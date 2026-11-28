@@ -208,9 +208,10 @@ DATASETS = [
         # última carga de `senado/votacoes` e são pedidos em blocos de 20 (`?idProcesso=` repetido).
         # Sem licença declarada: a base é a decisão do dono, no admin (a justificativa é dele).
         # Ficam de fora e são descartados na leitura `autoria` e `apelido` (podem citar pessoas) e
-        # as demais colunas do esquema (ADR 0005, emenda de leitura de 2026-11-28). Depois das
-        # 10:00 GMT, para pegar a carga das votações do mesmo dia. O sufixo `.json` escolhe o
-        # formato (o cliente não envia `Accept`).
+        # as demais colunas do esquema (ADR 0005, emenda de leitura de 2026-11-28). Não coleta
+        # antes das 10:00 GMT (só um piso de hora, que NÃO ordena nada): o agendador só o coleta
+        # depois de uma carga de `senado/votacoes` mais nova que a última dele (ADR 0036,
+        # decisão 2). O sufixo `.json` escolhe o formato (o cliente não envia `Accept`).
         "source": "senado",
         "slug": "processos",
         "name": "Processos do Senado citados pelas votações",
