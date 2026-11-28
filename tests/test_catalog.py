@@ -331,10 +331,11 @@ def test_o_agendador_normaliza_as_proposicoes_das_votacoes_da_camara_depois_da_c
     )
 
 
-def test_processos_do_senado_so_leem_a_allowlist_do_adr_0036_e_coletam_depois_das_votacoes():
+def test_processos_do_senado_so_leem_a_allowlist_do_adr_0036_e_nao_coletam_antes_das_10h_utc():
+    # A ordem em relação às votações NÃO é garantida pelo catálogo: o piso de hora só impede a
+    # coleta antes das 10:00 GMT. Quem a garante é o agendador (`test_scheduling.py`, ADR 0036).
     seed()
     processos = Dataset.objects.get(source__slug="senado", slug="processos")
-    votacoes = Dataset.objects.get(source__slug="senado", slug="votacoes")
     assert processos.url == "https://legis.senado.leg.br/dadosabertos/processo.json"
     assert processos.format == Dataset.Format.JSON_SENADO_PROCESS
     assert processos.allowed_columns == [
@@ -351,7 +352,7 @@ def test_processos_do_senado_so_leem_a_allowlist_do_adr_0036_e_coletam_depois_da
     ]
     assert processos.internal_columns == []
     assert processos.schedule_interval_hours == 24
-    assert processos.earliest_hour_utc > votacoes.earliest_hour_utc
+    assert processos.earliest_hour_utc == 10
 
 
 def test_o_catalogo_nao_deixa_o_processo_ler_autoria_nem_apelido():

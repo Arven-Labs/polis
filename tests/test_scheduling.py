@@ -226,6 +226,132 @@ def test_dentro_da_janela_coleta_no_mesmo_dia(agendador, ingest):
     assert len(ingest.calls) == 1
 
 
+# --- Processos do Senado esperam as votações (ADR 0036, decisão 2) ---
+
+
+def senado_com_processos():
+    """`senado/votacoes` (não vencido) e `senado/processos` (vencido, formato dos processos)."""
+    fonte = make_source("senado")
+    votacoes = make_dataset(
+        fonte, slug="votacoes", earliest=8, next_at=NOW + timedelta(days=1), interval=24
+    )
+    processos = make_dataset(fonte, slug="processos", earliest=0)
+    Dataset.objects.filter(pk=processos.pk).update(format=Dataset.Format.JSON_SENADO_PROCESS)
+    processos.refresh_from_db()
+    return votacoes, processos
+
+
+def execucao(dataset, inicio, fim, falhou=False):
+    campos = {"state": IngestionRun.State.SUCCEEDED, "sha256_original": HASH}
+    if falhou:
+        campos = {"state": IngestionRun.State.FAILED, "error_code": "download"}
+    return IngestionRun.objects.create(
+        dataset=dataset, source_url=dataset.url, started_at=inicio, finished_at=fim, **campos
+    )
+
+
+def horas(n):
+    return NOW - timedelta(hours=n)
+
+
+def test_processos_sem_nenhuma_carga_de_votacoes_esperam_sem_criar_execucao(agendador, ingest):
+    _, processos = senado_com_processos()
+    vencido = processos.next_collection_at
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+    assert IngestionRun.objects.count() == 0
+    processos.refresh_from_db()
+    assert processos.next_collection_at == vencido
+
+
+def test_votacoes_que_so_falharam_nao_liberam_os_processos(agendador, ingest):
+    votacoes, _ = senado_com_processos()
+    execucao(votacoes, horas(2), horas(2), falhou=True)
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_votacoes_bem_sucedidas_liberam_os_processos_que_nunca_coletaram(agendador, ingest):
+    votacoes, _ = senado_com_processos()
+    execucao(votacoes, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["processos"]
+
+
+def test_votacoes_mais_velhas_que_a_ultima_coleta_de_processos_nao_liberam_de_novo(
+    agendador, ingest
+):
+    votacoes, processos = senado_com_processos()
+    execucao(votacoes, horas(6), horas(5))
+    execucao(processos, horas(4), horas(4))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_votacoes_mais_novas_que_a_ultima_coleta_de_processos_liberam(agendador, ingest):
+    votacoes, processos = senado_com_processos()
+    execucao(processos, horas(30), horas(30))
+    execucao(votacoes, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["processos"]
+
+
+def test_execucao_de_processos_que_falhou_nao_trava_a_nova_tentativa(agendador, ingest):
+    votacoes, processos = senado_com_processos()
+    execucao(processos, horas(30), horas(30))
+    execucao(votacoes, horas(3), horas(3))
+    execucao(processos, horas(2), horas(2), falhou=True)
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["processos"]
+
+
+def test_a_propria_carga_de_processos_nao_conta_como_votacao_nova(agendador, ingest):
+    # Uma carga termina depois de começar: se `senado/processos` contasse, ficaria sempre liberado.
+    _, processos = senado_com_processos()
+    execucao(processos, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_votacoes_da_outra_casa_nao_liberam_os_processos_do_senado(agendador, ingest):
+    _, _ = senado_com_processos()
+    camara = make_dataset(make_source("camara"), slug="votacoes", next_at=NOW + timedelta(days=1))
+    execucao(camara, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_na_mesma_passada_os_processos_esperam_e_coletam_na_seguinte(agendador, ingest):
+    votacoes, processos = senado_com_processos()
+    Dataset.objects.filter(pk=votacoes.pk).update(next_collection_at=NOW - timedelta(minutes=1))
+
+    coletar(agendador)
+    assert [slug for slug, _ in ingest.calls] == ["votacoes"]
+    assert not IngestionRun.objects.filter(dataset=processos).exists()
+
+    coletar(agendador, now=NOW + timedelta(minutes=1))
+    assert [slug for slug, _ in ingest.calls] == ["votacoes", "processos"]
+    assert not IngestionRun.objects.filter(
+        dataset=processos, state=IngestionRun.State.FAILED
+    ).exists()
+
+
 @pytest.mark.parametrize("hora_local", [3, 7, 23])
 def test_ao_armar_a_proxima_nunca_cai_antes_da_janela(agendador, ingest, hora_local):
     agora = datetime(2026, 11, 11, hora_local, 10, tzinfo=UTC)
