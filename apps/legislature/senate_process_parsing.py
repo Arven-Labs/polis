@@ -23,7 +23,7 @@ from .parsing import RowError, _int, _text
 from .senate_voting_parsing import _date
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
-_SUMMARY_MAX = 20_000
+_SUMMARY_MAX = 20_001
 _URL = re.compile(r"https?://\S+")
 _DATETIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?")
 
