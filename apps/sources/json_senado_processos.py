@@ -141,7 +141,7 @@ def fetch_senate_processes(client, url, destination, ids):
     if len(found) < len(wanted):
         # Quantidades, nunca ids (as mensagens de erro não citam valores).
         raise InvalidJsonError(
-            f"{len(wanted) - len(found)} de {len(wanted)} processos pedidos a fonte não devolveu"
+            f"{len(found)} de {len(wanted)} processos pedidos a fonte não devolveu"
         )
     text = json.dumps(
         {"dados": [found[key] for key in sorted(found)]},
