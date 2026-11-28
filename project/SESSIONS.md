@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-11-28 — Sessão 127 (ADR 0036 promovido a "aceito"; sessão individual; só registro)
+
+- **Pedido**: "por onde continuamos?" e "sim" ao plano: item 1 = fechar o estado do ADR 0036. O cabeçalho dizia "rascunho… conjunto desabilitado, nenhuma coleta real feita", o que já era falso (coleta real da Sessão 124, correções da revisão #425 e medição da Sessão 126).
+- **O que o dono decidiu**: promover o ADR 0036 para "aceito" (2026-11-28), com os pontos ainda não validados mantidos em "Consequências".
+- **Mudança no repositório**: cabeçalho do ADR 0036; "ainda rascunho" trocado em `fontes/senado.md` e `fontes/README.md`; P-24(c) no `PENDING.md`; este registro. Nenhum código.
+- **Não verificado**: se há outro texto do repositório que ainda chame o ADR 0036 de rascunho (conferi por `grep` em `project/`, sem o histórico de `SESSIONS.md`, que é registro do momento).
+
 ### 2026-11-28 — Sessão 126 (T3: o que o Senado devolve para `idProcesso` inexistente; sessão individual; só medição e registro)
 
 - **Pedido**: "vamos de t3". Equipe não serve (cadeia em série: medir, decidir, corrigir; a medição chama o Senado); o dono aprovou a medição de 5 requisições e a sessão individual.
