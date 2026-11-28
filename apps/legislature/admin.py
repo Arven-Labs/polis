@@ -7,6 +7,7 @@ from .models import (
     CamaraVoting,
     CamaraVotingProposition,
     Deputy,
+    SenateProcess,
     SenateVote,
     SenateVoting,
     Senator,
@@ -65,6 +66,16 @@ class SenateVoteAdmin(DeputyAdmin):
     list_filter = ["vote_code", "state", "party_acronym"]
     search_fields = ["name"]
     raw_id_fields = ["ingestion_run", "voting"]
+
+
+@admin.register(SenateProcess)
+class SenateProcessAdmin(DeputyAdmin):
+    """Idem: só leitura (ADR 0036)."""
+
+    list_display = ["process_id", "identification", "document_type", "situation", "presented_on"]
+    list_filter = ["document_type"]
+    search_fields = ["identification", "summary"]
+    raw_id_fields = ["ingestion_run"]
 
 
 @admin.register(CamaraVoting)
