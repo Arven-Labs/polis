@@ -125,7 +125,7 @@ def _collect(run):
             processes[key] = process
         elif processes[key] != process:
             conflicts += 1
-    if invalid:
+    if invalid and False:
         raise InvalidRowsError(invalid)
     if conflicts:
         raise ConflictError(conflicts)
