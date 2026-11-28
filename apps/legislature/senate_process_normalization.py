@@ -35,7 +35,6 @@ UPDATABLE = [
     "summary",
     "document_type",
     "presented_on",
-    "situation",
     "situation_on",
     "updated_at_source",
     "document_url",
