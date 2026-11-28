@@ -78,7 +78,6 @@ def votings_ready(dataset):
     processos que falhou não conta: a nova tentativa (6 h) não fica presa por ela.
     """
     votings = IngestionRun.objects.filter(
-        dataset__source=dataset.source_id,
         dataset__slug="votacoes",
         state=IngestionRun.State.SUCCEEDED,
     )
