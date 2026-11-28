@@ -81,9 +81,7 @@ def find_dataset():
 def latest_run(dataset):
     """Execução bem-sucedida mais recente que gravou linhas (arquivo igual grava 0)."""
     return (
-        IngestionRun.objects.filter(
-            dataset=dataset, state=IngestionRun.State.SUCCEEDED, rows_loaded__gt=0
-        )
+        IngestionRun.objects.filter(state=IngestionRun.State.SUCCEEDED, rows_loaded__gt=0)
         .order_by("-started_at", "-pk")
         .first()
     )
