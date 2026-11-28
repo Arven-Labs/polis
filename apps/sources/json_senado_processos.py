@@ -53,7 +53,7 @@ def voting_process_ids():
     values = RawRecord.objects.filter(run=run).values_list("values__idProcesso", flat=True)
     for value in values.iterator():
         valid = isinstance(value, str) and value.isascii() and value.isdigit()
-        if not valid or len(value) > _ID_MAX_DIGITS or int(value) == 0:
+        if not valid or len(value) > _ID_MAX_DIGITS:
             raise InvalidJsonError("idProcesso inválido no bruto das votações")
         ids.add(int(value))
     if not ids:
