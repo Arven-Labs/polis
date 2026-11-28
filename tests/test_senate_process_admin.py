@@ -127,10 +127,10 @@ def test_a_lista_mostra_cada_coluna_na_linha_do_processo(admin_client, processos
             "9001",
             TIPO_LEI,
             "Aguardando designação do relator",
-            "5 de março de 2024",
+            "5 de Março de 2024",
         ),
-        ("PEC 7/2023", "9002", TIPO_PEC, "Em tramitação", "10 de agosto de 2023"),
-        ("PL 55/2022", "9003", TIPO_LEI, "Arquivada", "30 de novembro de 2022"),
+        ("PEC 7/2023", "9002", TIPO_PEC, "Em tramitação", "10 de Agosto de 2023"),
+        ("PL 55/2022", "9003", TIPO_LEI, "Arquivada", "30 de Novembro de 2022"),
     }
 
 
