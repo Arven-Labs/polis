@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-28 — Sessão 126 (T3: o que o Senado devolve para `idProcesso` inexistente; sessão individual; só medição e registro)
+
+- **Pedido**: "vamos de t3". Equipe não serve (cadeia em série: medir, decidir, corrigir; a medição chama o Senado); o dono aprovou a medição de 5 requisições e a sessão individual.
+- **Medido (2026-11-28, 21:12 UTC, em série, pausa de 3 s)**: `?idProcesso=<inexistente>` sozinho dá `200` e `[]`; um id real mais o inexistente dá `200` só com o real, **sem aviso**; `/processo/<inexistente>` dá `404`; a repetição é idêntica (mesmo SHA-256); o controle com dois reais devolve 2. Detalhe em `project/fontes/senado-processo-inexistente.md`.
+- **Lido no código**: `fetch_senate_processes` (`json_senado_processos.py`) recusa a carga quando `len(found) < len(wanted)`; `ingestion.py` grava `failed` com `error_code = SCHEMA`; `scheduling.py` retenta a cada 6 h (`RETRY_HOURS = 6`) com os mesmos ids. Confirmada a premissa da decisão 6 do ADR 0036: um processo que o Senado deixe de devolver trava a coleta dos outros.
+- **O que o dono decidiu**: manter a falha fechada, sem mudar código (opção A; B tolerar até um teto e C re-pedir os ausentes ficaram descartadas por ora). Gatilho para rever: uma execução de `senado/processos` falhar por esse motivo.
+- **Não verificado**: o comportamento para um processo que **existiu e foi retirado** (medi só um id que nunca existiu); o texto do alerta de `failed` por `SCHEMA` (não li); a janela de 360 dias (valor do ADR, não medido); blocos com mais de 2 ids.
+- **Mudança no repositório**: `project/fontes/senado-processo-inexistente.md` (novo), `fontes/README.md`, ADR 0036 (decisão 6 e "Ainda não validado"), `PENDING.md` (P-24 b) e este registro. Nenhum código.
+
 ### 2026-11-28 — Sessão 125 (equipe multiagente, rodada 1: admin de leitura dos processos do Senado e correção das divergências de registro; 2 workers, 2 PRs)
 
 - **Pedido**: "vamos de multiagente" depois de `/projeto polis`. Plano aprovado: T1 admin de leitura de `SenateProcess` (#440) e T2 divergências de registro do P-24(f) (#442) em paralelo; T3 (o que o Senado devolve para `idProcesso` inexistente) **não despachada**, fica para depois do merge, em série (chama o Senado).
