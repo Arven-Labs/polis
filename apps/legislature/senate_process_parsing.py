@@ -31,7 +31,7 @@ _DATETIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\
 def _summary(values):
     value = values.get("ementa")
     if type(value) is str:
-        value = _BREAK_OR_TAB.sub(" ", value)
+        value = _BREAK_OR_TAB.sub("", value)
     return _text({"ementa": value}, "ementa", _SUMMARY_MAX, required=False)
 
 
