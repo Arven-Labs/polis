@@ -83,7 +83,7 @@ def _process_id(item):
 
 def fetch_senate_processes(client, url, destination, ids):
     """Baixa os processos de `ids` em blocos e grava em `destination` o arquivo `{"dados": ...}`."""
-    wanted = sorted(set(ids))
+    wanted = list(dict.fromkeys(ids))
     if not wanted:
         raise InvalidJsonError("sem ids para pedir")
     if len(wanted) > MAX_IDS:
