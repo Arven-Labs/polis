@@ -168,7 +168,7 @@ class JsonListReader:
         for column in self.optional_columns:
             if items and not any(column in item for item in items):
                 raise MissingFieldError(f"campo permitido ausente: {column}")
-        required = [c for c in self.allowed_columns if c not in self.optional_columns]
+        required = list(self.allowed_columns)
         for item in items:
             self.rows_read += 1
             missing = [column for column in required if column not in item]
