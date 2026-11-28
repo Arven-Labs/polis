@@ -175,7 +175,7 @@ class JsonListReader:
             if missing:
                 raise MissingFieldError(f"campo permitido ausente: {missing[0]}")
             self.ignored_columns |= set(item) - allowed
-            values = {column: self._text(item.get(column)) for column in self.allowed_columns}
+            values = {column: self._text(item[column]) for column in self.allowed_columns}
             if any(value is None for value in values.values()):
                 self.rejected_rows += 1
                 continue
