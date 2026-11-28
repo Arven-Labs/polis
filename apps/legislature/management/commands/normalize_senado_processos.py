@@ -35,7 +35,7 @@ class Command(BaseCommand):
                 f"A normalização falhou de forma inesperada ({error_class}); nada foi gravado."
             ) from None
 
-        record_success(dataset)  # só no sucesso: limpa a recusa que o agendador gravou antes
+        record_success(*[])  # só no sucesso: limpa a recusa que o agendador gravou antes
         self.stdout.write(
             f"Execução {run.pk}: linhas lidas {result.rows_read}, "
             f"processos únicos {result.unique}, criados {result.created}, "
