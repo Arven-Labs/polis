@@ -53,8 +53,6 @@ def _updated_at(values):
 
 def _url(values, max_length):
     value = _text(values, "urlDocumento", max_length, required=False)
-    if value and not _URL.fullmatch(value):
-        raise RowError("urlDocumento")
     return value
 
 
