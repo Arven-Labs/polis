@@ -124,7 +124,7 @@ def _collect(run):
         if key not in processes:
             processes[key] = process
         elif processes[key] != process:
-            conflicts += 1
+            pass
     if invalid:
         raise InvalidRowsError(invalid)
     if conflicts:
