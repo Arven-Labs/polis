@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-28
 
-**Estado:** rascunho para aprovação do dono. Implementado em #374, #384, #402 e na correção da revisão (conjunto **desabilitado**, nenhuma coleta real feita).
+**Estado:** aceito pelo dono em 2026-11-28 (era rascunho desde a Sessão 122). Implementado em #374, #384, #402 e na correção da revisão (#425). A 1ª coleta real foi feita em 2026-11-28 no banco de desenvolvimento do dono (Sessão 124), onde os conjuntos `senado/votacoes` e `senado/processos` foram habilitados por ele; **em produção os conjuntos seguem desabilitados**. Os pontos que ainda não foram validados estão em "Consequências", item "Ainda não validado".
 
 ## Contexto
 A votação do Senado (ADR 0029) guarda `process_id` e `matter_id` sem ligação com nenhum cadastro, e o Senado não tem proposição no polis (a Câmara tem, ADR 0033). A Etapa 1 do PRD (§15) lista "Proposições e tramitações". A medição da Sessão 121 (`fontes/senado-processo-ids.md`, `-tramitacao.md`, `-regras.md`, PRs #370 a #372) mostrou:

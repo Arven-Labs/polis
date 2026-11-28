@@ -19,7 +19,7 @@ Medições usam poucas requisições, em série, sem autenticação, com `User-A
 |---|---|---|---|
 | Câmara dos Deputados (Dados Abertos) | [camara.md](camara.md) | 2026-11-05 | Medida; sem integração |
 | Senado Federal (Dados Abertos Legislativos) | [senado.md](senado.md) | 2026-11-13 | Medida; integrada em parte (senadores, votações e processos citados pelas votações: ADR 0028, 0029 e 0036); detalhe do senador e tramitações sem integração |
-| Senado: `/processo` e os ids das votações (volume e correspondência) | [senado-processo-ids.md](senado-processo-ids.md) | 2026-11-28 | Medida; base do ADR 0036 (ADR 0036 ainda rascunho; código integrado) |
+| Senado: `/processo` e os ids das votações (volume e correspondência) | [senado-processo-ids.md](senado-processo-ids.md) | 2026-11-28 | Medida; base do ADR 0036 (ADR 0036 aceito em 2026-11-28; código integrado) |
 | Senado: tramitações do processo (`/processo/{id}`) | [senado-processo-tramitacao.md](senado-processo-tramitacao.md) | 2026-11-28 | Medida; sem integração (fora da fatia do ADR 0036, decisão 9) |
 | Senado: regras de processos e tramitações (levantamento) | [senado-processo-regras.md](senado-processo-regras.md) | n/a (levantamento de 2026-11-28) | Levantamento; não decide nada |
 | Senado: `/processo?idProcesso=` com id inexistente | [senado-processo-inexistente.md](senado-processo-inexistente.md) | 2026-11-28 | Medida (5 requisições); base da decisão 6 do ADR 0036 |
