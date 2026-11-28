@@ -46,7 +46,7 @@ def _updated_at(values):
     if type(value) is not str or not _DATETIME.fullmatch(value):
         raise RowError("dataUltimaAtualizacao")
     try:
-        return datetime.fromisoformat(value).replace(tzinfo=BRASILIA)
+        return datetime.fromisoformat(value).replace(tzinfo=ZoneInfo("UTC"))
     except ValueError:
         raise RowError("dataUltimaAtualizacao") from None
 
