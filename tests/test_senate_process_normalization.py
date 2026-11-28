@@ -190,6 +190,37 @@ def test_segunda_carga_atualiza_o_que_mudou_sem_duplicar(dataset):
     assert gravado(1).ingestion_run_id == segunda.pk
 
 
+def test_segunda_carga_atualiza_todos_os_campos_que_a_fonte_pode_corrigir(dataset):
+    normalizar_run(carga(dataset, [linha(1)]))
+    corrigida = linha(
+        1,
+        codigoMateria="9999",
+        identificacao="PL 1/2026 - corrigida",
+        ementa="Ementa corrigida.",
+        tipoDocumento="Requerimento",
+        dataApresentacao="2026-04-02",
+        situacaoAtual="ARQUIVADA",
+        dataSituacaoAtual="2026-06-03",
+        dataUltimaAtualizacao="2026-06-04T08:30:15.5",
+        urlDocumento="https://legis.example.org/documento/outro",
+    )
+
+    normalizar_run(carga(dataset, [corrigida]))
+
+    processo = gravado(1)
+    assert processo.matter_id == 9999
+    assert processo.identification == "PL 1/2026 - corrigida"
+    assert processo.summary == "Ementa corrigida."
+    assert processo.document_type == "Requerimento"
+    assert processo.presented_on == date(2026, 4, 2)
+    assert processo.situation == "ARQUIVADA"
+    assert processo.situation_on == date(2026, 6, 3)
+    assert processo.updated_at_source == datetime(
+        2026, 6, 4, 8, 30, 15, 500000, tzinfo=ZoneInfo("America/Sao_Paulo")
+    )
+    assert processo.document_url == "https://legis.example.org/documento/outro"
+
+
 def test_processo_que_saiu_da_carga_nao_e_apagado(dataset):
     normalizar_run(carga(dataset, [linha(1), linha(2)]))
     normalizar_run(carga(dataset, [linha(2)]))
