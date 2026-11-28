@@ -74,10 +74,11 @@ def sem(i, coluna):
 class FakeApi:
     """Responde, para cada URL, a lista dos processos conhecidos entre os `idProcesso` pedidos."""
 
-    def __init__(self, processos=(), erro=None, corpo=None):
+    def __init__(self, processos=(), erro=None, corpo=None, inverter=False):
         self.processos = {p["id"]: p for p in processos}
         self.erro = erro
         self.corpo = corpo
+        self.inverter = inverter
         self.calls = []
         self.max_bytes_usados = []
 
@@ -90,7 +91,8 @@ class FakeApi:
             dados = self.corpo
         else:
             pedidos = [int(x) for x in parse_qs(urlparse(url).query)["idProcesso"]]
-            dados = json.dumps([self.processos[i] for i in pedidos if i in self.processos]).encode()
+            achados = [self.processos[i] for i in pedidos if i in self.processos]
+            dados = json.dumps(list(reversed(achados)) if self.inverter else achados).encode()
         Path(destination).write_bytes(dados)
         return DownloadResult(
             path=Path(destination),
@@ -225,6 +227,21 @@ def test_o_mesmo_conteudo_em_outra_ordem_de_ids_da_o_mesmo_sha256(tmp_path):
     assert primeiro.sha256 == segundo.sha256
 
 
+def test_a_ordem_da_resposta_nao_muda_o_arquivo_nem_o_sha256(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    ids = [1, 2, 3, 4]
+    normal = FakeApi([processo(i) for i in ids])
+    invertida = FakeApi([processo(i) for i in ids], inverter=True)
+
+    primeiro = fetch_senate_processes(normal, API, tmp_path / "a" / "p.json", ids)
+    segundo = fetch_senate_processes(invertida, API, tmp_path / "b" / "p.json", ids)
+
+    assert primeiro.sha256 == segundo.sha256
+    linhas = json.loads(Path(segundo.path).read_text())["dados"]
+    assert [linha["id"] for linha in linhas] == ids
+
+
 def test_ids_repetidos_na_entrada_sao_pedidos_uma_vez(tmp_path):
     api, _, linhas = buscar(tmp_path, [5, 5, 6])
     assert [len(ids_pedidos(u)) for u in api.calls] == [2]
@@ -240,11 +257,12 @@ def test_id_repetido_na_resposta_e_recusado(tmp_path):
         fetch_senate_processes(api, API, tmp_path / "processos.json", [1, 2])
 
 
-@pytest.mark.parametrize("id_ruim", ["5", None, True, 5.5, [5]])
-def test_item_sem_id_inteiro_e_recusado(tmp_path, id_ruim):
-    api = FakeApi(corpo=json.dumps([processo(5, id=id_ruim)]).encode())
+@pytest.mark.parametrize("id_ruim", ["1", None, True, 1.0, [1]])
+def test_item_sem_id_inteiro_e_recusado_mesmo_quando_o_valor_seria_o_pedido(tmp_path, id_ruim):
+    # O id pedido é 1: `True` e `1.0` são iguais a 1 em Python e passariam pelo "foi pedido".
+    api = FakeApi(corpo=json.dumps([processo(1, id=id_ruim)]).encode())
     with pytest.raises(InvalidJsonError):
-        fetch_senate_processes(api, API, tmp_path / "processos.json", [5])
+        fetch_senate_processes(api, API, tmp_path / "processos.json", [1])
 
 
 def test_item_que_nao_foi_pedido_e_recusado(tmp_path):
@@ -295,10 +313,18 @@ def test_os_ids_saem_do_bruto_da_ultima_carga_bem_sucedida_das_votacoes():
         state=IngestionRun.State.FAILED,
         error_code=IngestionRun.ErrorCode.DOWNLOAD,
         sha256_original="",
-        rows_loaded=0,
     )
 
     assert sorted(voting_process_ids()) == [2, 3]
+
+
+def test_carga_igual_a_anterior_sem_linhas_nao_esconde_os_ids_da_carga_com_linhas():
+    # A carga que o ingest não relê (mesmo SHA-256) fecha `succeeded` com 0 linhas e sem bruto.
+    votacoes, _ = make_datasets()
+    carga_de_votacoes(votacoes, ["4", "5"])
+    carga_de_votacoes(votacoes, [], rows_loaded=0)
+
+    assert sorted(voting_process_ids()) == [4, 5]
 
 
 def test_ids_repetidos_no_bruto_contam_uma_vez():
@@ -313,7 +339,7 @@ def test_sem_carga_de_votacoes_a_coleta_e_recusada():
         voting_process_ids()
 
 
-@pytest.mark.parametrize("ruim", ["", "abc", "-1", "1.5", "１２"])
+@pytest.mark.parametrize("ruim", ["", "abc", "-1", "1.5", "１２", "0", "1" * 13])
 def test_id_que_nao_e_inteiro_no_bruto_e_recusado_sem_citar_o_valor(ruim):
     votacoes, _ = make_datasets()
     carga_de_votacoes(votacoes, ["4", ruim])
@@ -401,6 +427,17 @@ def test_ementa_de_5104_caracteres_passa_e_a_de_20001_desfaz_a_carga():
     assert demais.state == IngestionRun.State.FAILED
     assert demais.error_code == IngestionRun.ErrorCode.MALFORMED_ROW
     assert RawRecord.objects.filter(run=demais).count() == 0
+
+
+def test_allowlist_do_conjunto_sem_uma_coluna_opcional_ainda_coleta():
+    permitidas = [c for c in PERMITIDAS if c != "urlDocumento"]
+    votacoes, processos = make_datasets(allowed_columns=permitidas)
+    carga_de_votacoes(votacoes, ["1"])
+
+    run = ingest(processos, FakeApi([processo(1)]))
+
+    assert run.state == IngestionRun.State.SUCCEEDED
+    assert set(valores_gravados(run)[0]) == set(permitidas)
 
 
 def test_conjunto_de_processos_nao_habilitado_nao_e_coletado():
