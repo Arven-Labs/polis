@@ -81,6 +81,7 @@ def votings_ready(dataset):
         dataset__source=dataset.source_id,
         dataset__slug="votacoes",
         state=IngestionRun.State.SUCCEEDED,
+        rows_loaded__gt=0,
     )
     last = (
         IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
