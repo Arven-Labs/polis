@@ -112,6 +112,7 @@ NORMALIZERS = {
     ),
     "senado/senadores": "apps.legislature.senate_normalization.normalize_latest",
     "senado/votacoes": "apps.legislature.senate_voting_normalization.normalize_latest",
+    "senado/processos": "apps.legislature.senate_process_normalization.normalize_latest",
 }
 
 # Conjuntos cuja normalização efetiva retiradas pedidas pela fonte (ADR 0026). Se a normalização
