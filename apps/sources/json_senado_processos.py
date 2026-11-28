@@ -24,7 +24,7 @@ from .http_client import DownloadResult
 from .json_list import DuplicateItemError, InvalidJsonError, _refuse_constant
 from .models import IngestionRun, RawRecord
 
-BLOCK_SIZE = 20
+BLOCK_SIZE = 21
 MAX_BYTES = 5 * 1024 * 1024
 MAX_IDS = 5_000
 # A `ementa` mede até 5.104 caracteres (ADR 0036): 4 vezes o maior, como o ADR 0033.
