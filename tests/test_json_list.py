@@ -21,6 +21,7 @@ from apps.sources.json_list import (
     DuplicateItemError,
     InvalidJsonError,
     JsonListReader,
+    MissingFieldError,
     TooManyPagesError,
     fetch_pages,
 )
@@ -437,3 +438,84 @@ def test_fetch_barra_id_repetido_com_erro_proprio(tmp_path):
 
     with pytest.raises(DuplicateItemError):
         fetch_pages(FakeApi(paginas), API, tmp_path / "juntas.json", page_size=2)
+
+
+# --- coluna opcional: "ao menos um item da carga tem a coluna" ------------------------------------
+
+
+def sem(i, coluna):
+    """Item sem uma chave (a fonte não a mandou), como o Senado faz com `urlDocumento`."""
+    dado = item(i)
+    del dado[coluna]
+    return dado
+
+
+def ler(tmp_path, itens, **kwargs):
+    caminho = tmp_path / "juntas.json"
+    caminho.write_bytes(pagina(*itens))
+    leitor = JsonListReader(caminho, PERMITIDAS, **kwargs)
+    return [valores for _, valores in leitor.rows()]
+
+
+def test_coluna_opcional_ausente_em_alguns_itens_vira_vazio_e_a_carga_passa(tmp_path):
+    linhas = ler(
+        tmp_path, [sem(1, "siglaUf"), item(2), sem(3, "siglaUf")], optional_columns=["siglaUf"]
+    )
+
+    assert [linha["siglaUf"] for linha in linhas] == ["", "SP", ""]
+
+
+def test_a_coluna_so_no_ultimo_item_basta_e_a_ordem_nao_importa(tmp_path):
+    linhas = ler(
+        tmp_path, [sem(1, "siglaUf"), sem(2, "siglaUf"), item(3)], optional_columns=["siglaUf"]
+    )
+
+    assert [linha["siglaUf"] for linha in linhas] == ["", "", "SP"]
+
+
+def test_coluna_opcional_ausente_em_todos_os_itens_falha_fechada(tmp_path):
+    with pytest.raises(MissingFieldError):
+        ler(tmp_path, [sem(1, "siglaUf"), sem(2, "siglaUf")], optional_columns=["siglaUf"])
+
+
+def test_a_chave_presente_com_nulo_conta_como_presente(tmp_path):
+    linhas = ler(tmp_path, [item(1, siglaUf=None), sem(2, "siglaUf")], optional_columns=["siglaUf"])
+
+    assert [linha["siglaUf"] for linha in linhas] == ["", ""]
+
+
+def test_so_a_coluna_declarada_opcional_e_tolerada(tmp_path):
+    with pytest.raises(MissingFieldError):
+        ler(tmp_path, [sem(1, "nome"), item(2)], optional_columns=["siglaUf"])
+
+
+def test_a_mensagem_da_falha_cita_so_o_nome_da_coluna(tmp_path):
+    with pytest.raises(MissingFieldError) as erro:
+        ler(
+            tmp_path,
+            [sem(1, "siglaUf"), sem(2, "siglaUf")],
+            optional_columns=["siglaUf"],
+        )
+
+    assert "siglaUf" in str(erro.value)
+    assert "DEPUTADO" not in str(erro.value)
+
+
+def test_lista_vazia_com_coluna_opcional_nao_levanta_erro(tmp_path):
+    assert ler(tmp_path, [], optional_columns=["siglaUf"]) == []
+
+
+@pytest.mark.parametrize(
+    "opcionais", ["siglaUf", ["nao_esta_na_allowlist"], ["siglaUf", "siglaUf"]]
+)
+def test_opcional_em_texto_fora_da_allowlist_ou_repetido_e_recusado(tmp_path, opcionais):
+    caminho = tmp_path / "juntas.json"
+    caminho.write_bytes(pagina(item(1)))
+
+    with pytest.raises(ValueError):
+        JsonListReader(caminho, PERMITIDAS, optional_columns=opcionais)
+
+
+def test_sem_opcionais_o_comportamento_antigo_continua(tmp_path):
+    with pytest.raises(MissingFieldError):
+        ler(tmp_path, [sem(1, "siglaUf"), item(2)])

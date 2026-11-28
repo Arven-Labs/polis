@@ -131,6 +131,7 @@ class JsonListReader:
         *,
         max_items=MAX_ITEMS,
         max_value_chars=MAX_VALUE_CHARS,
+        optional_columns=(),
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -147,6 +148,7 @@ class JsonListReader:
         self.allowed_columns = columns
         self.max_items = max_items
         self.max_value_chars = max_value_chars
+        self.optional_columns = optional_columns
         self.rows_read = 0
         self.rejected_rows = 0
         self.ignored_columns = set()
