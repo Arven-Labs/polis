@@ -8,7 +8,8 @@ um SHA-256 (não reler carga igual, retenção, falha que não apaga a anterior)
   dele; `itens` ≤ 100, ADR 0008), junta tudo num arquivo ordenado pelo id (o mesmo conteúdo dá o
   mesmo SHA-256 mesmo se a fonte trocar a ordem) e para na primeira página incompleta. Falha
   fechada: página fora do formato, id repetido ou páginas demais (`MAX_PAGES`).
-- `JsonListReader`: leitura por **nome** de campo; campo permitido que falta é erro; campo novo é
+- `JsonListReader`: leitura por **nome** de campo; campo permitido que falta é erro (exceto os
+  declarados em `optional_columns`, que podem faltar em alguns itens mas não em todos); campo novo é
   ignorado e contado; valor que não seja texto, número ou nulo rejeita a linha (tolerância zero,
   quem decide é o `ingest`). As mensagens de erro nunca citam valores, só nomes de campo.
 """
@@ -131,6 +132,7 @@ class JsonListReader:
         *,
         max_items=MAX_ITEMS,
         max_value_chars=MAX_VALUE_CHARS,
+        optional_columns=(),
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -147,6 +149,10 @@ class JsonListReader:
         self.allowed_columns = columns
         self.max_items = max_items
         self.max_value_chars = max_value_chars
+        optional = list(optional_columns)  # um texto vira letras soltas e cai no teste abaixo
+        if len(set(optional)) != len(optional) or not set(optional) <= set(columns):
+            raise ValueError("As colunas opcionais devem ser nomes únicos da allowlist.")
+        self.optional_columns = optional
         self.rows_read = 0
         self.rejected_rows = 0
         self.ignored_columns = set()
@@ -157,13 +163,19 @@ class JsonListReader:
         if len(items) > self.max_items:
             raise InvalidJsonError("itens demais")
         allowed = set(self.allowed_columns)
+        # Coluna opcional: pode faltar em alguns itens, mas não em todos. Se a fonte a retirou da
+        # carga inteira, é mudança de esquema e falha fechada (ADR 0005, decisão 6).
+        for column in self.optional_columns:
+            if items and not any(column in item for item in items):
+                raise MissingFieldError(f"campo permitido ausente: {column}")
+        required = [c for c in self.allowed_columns if c not in self.optional_columns]
         for item in items:
             self.rows_read += 1
-            missing = [column for column in self.allowed_columns if column not in item]
+            missing = [column for column in required if column not in item]
             if missing:
                 raise MissingFieldError(f"campo permitido ausente: {missing[0]}")
             self.ignored_columns |= set(item) - allowed
-            values = {column: self._text(item[column]) for column in self.allowed_columns}
+            values = {column: self._text(item.get(column)) for column in self.allowed_columns}
             if any(value is None for value in values.values()):
                 self.rejected_rows += 1
                 continue
