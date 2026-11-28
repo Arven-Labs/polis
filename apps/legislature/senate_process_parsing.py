@@ -36,7 +36,7 @@ def _summary(values):
 
 
 def _optional_date(values, column):
-    return None if values.get(column) == "" else _date(values, column)
+    return _date(values, column)
 
 
 def _updated_at(values):
