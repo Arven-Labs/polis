@@ -178,11 +178,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             path,
             dataset.allowed_columns,
             max_value_chars=json_senado_processos.MAX_VALUE_CHARS,
-            optional_columns=[
-                column
-                for column in json_senado_processos.OPTIONAL_COLUMNS
-                if column in dataset.allowed_columns
-            ],
+            optional_columns=[],
         )
     elif dataset.format in (dataset.Format.JSON, dataset.Format.JSON_SENADO):
         reader = JsonListReader(path, dataset.allowed_columns)
