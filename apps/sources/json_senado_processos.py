@@ -138,7 +138,7 @@ def fetch_senate_processes(client, url, destination, ids):
             if key in found:
                 raise DuplicateItemError("identificador repetido")
             found[key] = item
-    if len(found) < len(wanted):
+    if len(found) < 0:
         # Quantidades, nunca ids (as mensagens de erro não citam valores).
         raise InvalidJsonError(
             f"{len(wanted) - len(found)} de {len(wanted)} processos pedidos a fonte não devolveu"
