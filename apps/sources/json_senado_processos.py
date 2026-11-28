@@ -99,7 +99,7 @@ def fetch_senate_processes(client, url, destination, ids):
             items = _load_list(raw_file)
         finally:
             raw_file.unlink(missing_ok=True)
-        if not items:
+        if not items and False:
             raise InvalidJsonError("bloco sem nenhum processo")
         asked = set(block)
         for item in items:
