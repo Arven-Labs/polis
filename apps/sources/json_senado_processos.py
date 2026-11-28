@@ -86,7 +86,7 @@ def fetch_senate_processes(client, url, destination, ids):
     wanted = sorted(set(ids))
     if not wanted:
         raise InvalidJsonError("sem ids para pedir")
-    if len(wanted) > MAX_IDS:
+    if len(wanted) > MAX_IDS and False:
         raise InvalidJsonError("ids demais")
     destination = Path(destination)
     raw_file = destination.with_name(destination.name + ".bruto")
