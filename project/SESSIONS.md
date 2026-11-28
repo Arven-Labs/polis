@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-28 — Sessão 128 (ADR 0037 em rascunho: informes dos processos do Senado; sessão individual; só docs)
+
+- **Pedido**: seguir o item 2 do plano ("sim"): abrir o ADR das tramitações do Senado antes de qualquer código.
+- **Leitura que mudou a pergunta**: a `descricaoTramitacao` da Câmara é um rótulo curto (até 57 caracteres, 112 valores) e o texto livre da Câmara é o `despacho`, que o dono não ingeriu (ADR 0034, decisão 2). O Senado não tem rótulo curto: o texto é só a `descricao`, o equivalente do `despacho`. Copiar a política da Câmara deixaria o informe sem o que aconteceu. Gravar a `descricao` é difícil de desfazer (apagar dado pessoal); voltar depois é migração aditiva.
+- **O que o dono decidiu (2026-11-28)**: (1) só os **informes legislativos** (sem movimentações nem situações); (2) **`descricao` fica fora**; (3) universo = **só os processos citados pelas votações** (71 processos, cerca de 4 min por carga).
+- **Proposta minha, a aprovar** (ADR 0037): conjunto `senado/informes`, formato `json_senado_step` (16 caracteres), 5 campos por informe, modelo `SenateProcessStep` único em (`process_id`, `step_id`), cópia exata vale uma linha e o mesmo `id` com conteúdo diferente recusa, falha fechada como o ADR 0036, ordem pelo `votings_ready`.
+- **Não verificado**: a série entre o conjunto de processos e o de informes no agendador (não li); o `id` do informe entre cargas; o detalhe de um processo retirado; processos com mais de 1 autuação; os campos mantidos não foram lidos um a um nos 670 informes.
+- **Mudança no repositório**: `project/adr/0037-tramitacoes-dos-processos-do-senado.md` (novo, rascunho), `PENDING.md` (P-24 d) e este registro. Nenhum código nem emenda no ADR 0005 (a emenda de leitura é proposta, vem com o ADR aceito).
+
 ### 2026-11-28 — Sessão 127 (ADR 0036 promovido a "aceito"; sessão individual; só registro)
 
 - **Pedido**: "por onde continuamos?" e "sim" ao plano: item 1 = fechar o estado do ADR 0036. O cabeçalho dizia "rascunho… conjunto desabilitado, nenhuma coleta real feita", o que já era falso (coleta real da Sessão 124, correções da revisão #425 e medição da Sessão 126).
