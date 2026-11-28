@@ -181,7 +181,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             optional_columns=[
                 column
                 for column in json_senado_processos.OPTIONAL_COLUMNS
-                if column in dataset.allowed_columns
+                if column in json_senado_processos.OPTIONAL_COLUMNS
             ],
         )
     elif dataset.format in (dataset.Format.JSON, dataset.Format.JSON_SENADO):
