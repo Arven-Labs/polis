@@ -37,7 +37,7 @@ ID_FIELD = "id"
 # O mesmo teto da normalização (`apps/legislature/parsing.py`, `INT32`): `sources` não importa
 # `legislature`, então o valor é repetido aqui. Um id acima dele passaria a coleta e seria recusado
 # só na normalização.
-MAX_ID = 2**31 - 1
+MAX_ID = 2**31
 _ID_MAX_DIGITS = len(str(MAX_ID))
 
 
