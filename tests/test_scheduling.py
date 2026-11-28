@@ -317,6 +317,16 @@ def test_execucao_de_processos_que_falhou_nao_trava_a_nova_tentativa(agendador, 
     assert [slug for slug, _ in ingest.calls] == ["processos"]
 
 
+def test_a_propria_carga_de_processos_nao_conta_como_votacao_nova(agendador, ingest):
+    # Uma carga termina depois de começar: se `senado/processos` contasse, ficaria sempre liberado.
+    _, processos = senado_com_processos()
+    execucao(processos, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
 def test_votacoes_da_outra_casa_nao_liberam_os_processos_do_senado(agendador, ingest):
     _, _ = senado_com_processos()
     camara = make_dataset(make_source("camara"), slug="votacoes", next_at=NOW + timedelta(days=1))
