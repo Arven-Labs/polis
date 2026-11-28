@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-28 — Sessão 124 (habilitar e coletar de verdade os processos do Senado no banco de desenvolvimento do dono; roteiro de blocos; só registro no repositório)
+
+- **Pedido**: "vamos pra 1" (habilitar `senado/processos`) e "pode ser por comando?". Roteiro em 4 blocos colados pelo dono num terminal do PC dele (fora do Claude Code): (1) atualizar o código por URL (`fetch` + `merge --ff-only`, `0 0`) e ler o estado (`migrate --plan`: só `sources.0014` e `legislature.0009`, aditivas); (2) aplicar as migrações e `seed_sources` (cadastrou `senado/processos`, desabilitado) e ler a justificativa dos senadores; (3) habilitar `senado/votacoes` e `senado/processos` com justificativas que eu **rascunhei, o dono leu e colou** (`full_clean()` antes do `save()`, sem `update(enabled=True)`); (4) coleta real em série e medição.
+- **Erro meu**: eu tinha dito que `senado/votacoes` já tinha justificativa do dono; o banco mostrou `enabled=False`, sem justificativa e sem nenhuma coleta (só os senadores estavam habilitados). Os processos dependem das votações, então as votações foram habilitadas junto.
+- **Medido (1ª coleta real, 2026-11-28)**: `senado/votacoes` 7.290 linhas (90 votações) e `senado/processos` 71 linhas, ambos `succeeded`, normalização sem recusa (execuções 14 e 15); **0 das 90 votações sem processo**. Máximos: `identificacao` 30 (limite 60), `tipoDocumento` 33 (100), `situacaoAtual` 47 (200), `urlDocumento` 100 (500). Ausentes: `situacaoAtual` e `dataSituacaoAtual` em 2, `dataUltimaAtualizacao` em 7, `urlDocumento` em 0, `ementa` vazia em 0. **Hosts de `urlDocumento`: 71 de 71 `https://legis.senado.gov.br`** (a sugestão do auditor, `*.senado.leg.br`, teria recusado todos). Blocos de 20 ids funcionaram (4 requisições).
+- **O que o dono decidiu**: habilitar os dois conjuntos nesse banco, com as justificativas gravadas por ele (decisão de 2026-11-28). Redistribuição e uso comercial seguem no P-16.
+- **Não verificado**: a coleta pelo agendador (o Compose de desenvolvimento não tem o `agendador`); a ordem real entre os conjuntos; o que o Senado devolve para `idProcesso` inexistente; a estabilidade dos ids entre cargas (uma só coleta); o fuso de `dataUltimaAtualizacao`. Em produção, nada foi habilitado.
+- **Mudança no repositório**: só `project/adr/0036-processos-do-senado.md` (medição), `PENDING.md` e este registro.
+
 ### 2026-11-28 — Sessão 123 (correções da revisão adversarial e da auditoria dos processos do Senado; sessão individual; conjunto ainda desabilitado)
 
 - **Pedido**: rodar revisão adversarial (`adversarial-reviewer`) e auditoria (`security-auditor`) sobre o #384 e o #402, mesclados sem elas na Sessão 122. Nenhum achado crítico; 4 importantes (revisor) e 1 importante (auditor).
