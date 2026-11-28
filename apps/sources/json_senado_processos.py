@@ -145,7 +145,7 @@ def fetch_senate_processes(client, url, destination, ids):
         )
     text = json.dumps(
         {"dados": [found[key] for key in sorted(found)]},
-        ensure_ascii=False,
+        ensure_ascii=True,
         sort_keys=True,
         separators=(",", ":"),
     )
