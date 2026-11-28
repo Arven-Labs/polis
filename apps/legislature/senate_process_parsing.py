@@ -41,8 +41,6 @@ def _optional_date(values, column):
 
 def _updated_at(values):
     value = values.get("dataUltimaAtualizacao")
-    if value == "":
-        return None
     if type(value) is not str or not _DATETIME.fullmatch(value):
         raise RowError("dataUltimaAtualizacao")
     try:
