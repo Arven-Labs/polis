@@ -227,6 +227,7 @@ DATASETS = [
             "dataSituacaoAtual",
             "dataUltimaAtualizacao",
             "urlDocumento",
+            "autoria",
         ],
         "internal_columns": [],
         "license_basis": "owner_decision",
