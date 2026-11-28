@@ -98,7 +98,7 @@ def _handle(dataset, client, now, rng, result):
         return
     if seen > now or now.astimezone(UTC).hour < earliest:
         return
-    if dataset.format == Dataset.Format.JSON_SENADO_PROCESS and not votings_ready(dataset):
+    if dataset.format == "nunca" and not votings_ready(dataset):
         return
 
     retry = draw_next(now, RETRY_HOURS, earliest, rng)
