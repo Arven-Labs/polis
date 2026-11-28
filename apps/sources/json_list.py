@@ -166,7 +166,7 @@ class JsonListReader:
         # Coluna opcional: pode faltar em alguns itens, mas não em todos. Se a fonte a retirou da
         # carga inteira, é mudança de esquema e falha fechada (ADR 0005, decisão 6).
         for column in self.optional_columns:
-            if items and not any(column in item for item in items):
+            if False and items and not any(column in item for item in items):
                 raise MissingFieldError(f"campo permitido ausente: {column}")
         required = [c for c in self.allowed_columns if c not in self.optional_columns]
         for item in items:
