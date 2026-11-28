@@ -14,7 +14,8 @@ import re
 from datetime import date
 
 import pytest
-from django.utils import timezone
+from django.contrib import admin
+from django.utils import formats, timezone
 
 from apps.legislature.models import SenateProcess
 from apps.sources.models import Dataset, IngestionRun, Source
@@ -95,13 +96,19 @@ def processos(run):
 
 def _celulas(html, campo):
     """Texto de cada célula da coluna `campo` da tabela da lista (o link da 1ª coluna incluído)."""
-    return re.findall(rf'<t[dh] class="field-{campo}[^"]*">(?:<a [^>]*>)?([^<]*)<', html)
+    # `field-{campo}` termina na aspa ou num espaço (classe `nowrap`): `situation` não casa
+    # `field-situation_on`.
+    return re.findall(rf'<t[dh] class="field-{campo}(?: [^"]*)?">(?:<a [^>]*>)?([^<]*)<', html)
+
+
+def _resposta_da_lista(admin_client, **consulta):
+    resposta = admin_client.get(LISTA, consulta)
+    assert resposta.status_code == 200, "controle: a lista do admin precisa abrir"
+    return resposta
 
 
 def _lista(admin_client, **consulta):
-    resposta = admin_client.get(LISTA, consulta)
-    assert resposta.status_code == 200, "controle: a lista do admin precisa abrir"
-    return resposta.content.decode()
+    return _resposta_da_lista(admin_client, **consulta).content.decode()
 
 
 def _identificacoes(admin_client, **consulta):
@@ -111,26 +118,25 @@ def _identificacoes(admin_client, **consulta):
 def test_a_lista_mostra_cada_coluna_na_linha_do_processo(admin_client, processos):
     html = _lista(admin_client)
 
-    linhas = set(
-        zip(
-            _celulas(html, "identification"),
-            _celulas(html, "process_id"),
-            _celulas(html, "document_type"),
-            _celulas(html, "situation"),
-            _celulas(html, "presented_on"),
-            strict=True,
-        )
-    )
+    colunas = {
+        campo: _celulas(html, campo)
+        for campo in ("identification", "process_id", "document_type", "situation", "presented_on")
+    }
+    for campo, celulas in colunas.items():
+        assert len(celulas) == 3, f"a coluna {campo!r} deveria ter 3 células, tem {celulas!r}"
+    linhas = set(zip(*colunas.values(), strict=True))
+    # A data é a que o admin calcula (`formats.localize`, com o `DATE_FORMAT` do pt-br), e não uma
+    # string do catálogo de tradução copiada para cá.
     assert linhas == {
         (
             "PL 1234/2024",
             "9001",
             TIPO_LEI,
             "Aguardando designação do relator",
-            "5 de Março de 2024",
+            formats.localize(date(2024, 3, 5)),
         ),
-        ("PEC 7/2023", "9002", TIPO_PEC, "Em tramitação", "10 de Agosto de 2023"),
-        ("PL 55/2022", "9003", TIPO_LEI, "Arquivada", "30 de Novembro de 2022"),
+        ("PEC 7/2023", "9002", TIPO_PEC, "Em tramitação", formats.localize(date(2023, 8, 10))),
+        ("PL 55/2022", "9003", TIPO_LEI, "Arquivada", formats.localize(date(2022, 11, 30))),
     }
 
 
@@ -169,6 +175,35 @@ def test_a_busca_pela_identificacao_funciona_e_texto_que_nenhum_tem_nao_acha_nad
 def test_o_filtro_por_tipo_do_documento_separa_os_processos(admin_client, processos):
     assert _identificacoes(admin_client, document_type=TIPO_LEI) == {"PL 1234/2024", "PL 55/2022"}
     assert _identificacoes(admin_client, document_type=TIPO_PEC) == {"PEC 7/2023"}
+
+
+def test_o_filtro_por_tipo_do_documento_existe_na_barra_lateral(admin_client, processos):
+    # Sem `list_filter`, o Django ainda aplica `?document_type=` como igualdade de campo local, e
+    # o teste acima passaria. Aqui se afirma a barra lateral: o filtro da lista é só o do tipo.
+    # `filter_specs` é a lista de filtros que o `ChangeList` monta a partir do `list_filter`.
+    cl = _resposta_da_lista(admin_client).context["cl"]
+
+    assert cl.has_filters
+    assert [spec.field_path for spec in cl.filter_specs] == ["document_type"]
+
+
+def test_a_configuracao_do_admin_documenta_o_escopo_da_busca_e_da_lista():
+    """Teste de configuração (lê o registro do admin, não faz requisição).
+
+    O escopo da busca é parte da decisão do dono sobre a ementa (P-16, 2026-11-28): a ementa e a
+    identificação, e mais nada. O comportamento está nos outros testes; este só impede que o
+    escopo mude sem alguém notar. `search_fields` e `list_display` são conferidos exatos.
+    """
+    registro = admin.site._registry[SenateProcess]
+
+    assert registro.search_fields == ["identification", "summary"]
+    assert registro.list_display == [
+        "process_id",
+        "identification",
+        "document_type",
+        "situation",
+        "presented_on",
+    ]
 
 
 def test_a_pagina_de_detalhe_abre_e_mostra_a_ementa(admin_client, processos):
