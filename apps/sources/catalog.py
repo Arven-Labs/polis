@@ -204,6 +204,39 @@ DATASETS = [
         "earliest_hour_utc": 8,
     },
     {
+        # Processos do Senado citados pelas votações (ADR 0036): os `idProcesso` saem do bruto da
+        # última carga de `senado/votacoes` e são pedidos em blocos de 20 (`?idProcesso=` repetido).
+        # Sem licença declarada: a base é a decisão do dono, no admin (a justificativa é dele).
+        # Ficam de fora e são descartados na leitura `autoria` e `apelido` (podem citar pessoas) e
+        # as demais colunas do esquema (ADR 0005, emenda de leitura de 2026-11-28). Depois das
+        # 10:00 GMT, para pegar a carga das votações do mesmo dia. O sufixo `.json` escolhe o
+        # formato (o cliente não envia `Accept`).
+        "source": "senado",
+        "slug": "processos",
+        "name": "Processos do Senado citados pelas votações",
+        "url": "https://legis.senado.leg.br/dadosabertos/processo.json",
+        "format": "json_senado_process",
+        "allowed_columns": [
+            "id",
+            "codigoMateria",
+            "identificacao",
+            "ementa",
+            "tipoDocumento",
+            "dataApresentacao",
+            "situacaoAtual",
+            "dataSituacaoAtual",
+            "dataUltimaAtualizacao",
+            "urlDocumento",
+        ],
+        "internal_columns": [],
+        "license_basis": "owner_decision",
+        "license_id": "",
+        "license_url": "",
+        "license_check_url": "",
+        "schedule_interval_hours": 24,
+        "earliest_hour_utc": 10,
+    },
+    {
         # Votações da Câmara em 2026, pelo arquivo anual em massa (ADR 0031): 20 colunas, 9.153
         # votações, 5,6 MB, medido em 2026-11-24 (arquivo regenerado às 06:50 GMT). Sem licença
         # declarada: a base é a decisão do dono, no admin. Ano fixo no cadastro: virar o ano é um
