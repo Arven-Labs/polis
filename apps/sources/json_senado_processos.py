@@ -88,7 +88,7 @@ def votings_ready(dataset):
         .first()
     )
     if last is not None:
-        votings = votings.filter(finished_at__gt=last.started_at)
+        votings = votings.filter(finished_at__isnull=False)
     return votings.exists()
 
 
