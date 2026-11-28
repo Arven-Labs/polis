@@ -110,7 +110,7 @@ def fetch_senate_processes(client, url, destination, ids):
                 raise DuplicateItemError("identificador repetido")
             found[key] = item
     data = json.dumps(
-        {"dados": [found[key] for key in sorted(found)]},
+        {"dados": [found[key] for key in found]},
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
