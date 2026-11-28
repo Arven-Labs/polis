@@ -117,6 +117,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
         "camara/proposicoes-tramitacoes-2026",
         "senado/senadores",
         "senado/votacoes",
+        "senado/processos",
     }
     assert str(dataset_tse()) == "tse/consulta-cand-2026"
 
@@ -124,7 +125,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
 def test_os_conjuntos_sem_licenca_declarada_nascem_desabilitados_e_sem_justificativa():
     seed()
     conjuntos = Dataset.objects.filter(source__slug__in=("camara", "senado"))
-    assert conjuntos.count() == 8
+    assert conjuntos.count() == 9
     for conjunto in conjuntos:
         assert conjunto.enabled is False
         assert conjunto.license_basis == Dataset.LicenseBasis.OWNER_DECISION
@@ -330,6 +331,35 @@ def test_o_agendador_normaliza_as_proposicoes_das_votacoes_da_camara_depois_da_c
     )
 
 
+def test_processos_do_senado_so_leem_a_allowlist_do_adr_0036_e_coletam_depois_das_votacoes():
+    seed()
+    processos = Dataset.objects.get(source__slug="senado", slug="processos")
+    votacoes = Dataset.objects.get(source__slug="senado", slug="votacoes")
+    assert processos.url == "https://legis.senado.leg.br/dadosabertos/processo.json"
+    assert processos.format == Dataset.Format.JSON_SENADO_PROCESS
+    assert processos.allowed_columns == [
+        "id",
+        "codigoMateria",
+        "identificacao",
+        "ementa",
+        "tipoDocumento",
+        "dataApresentacao",
+        "situacaoAtual",
+        "dataSituacaoAtual",
+        "dataUltimaAtualizacao",
+        "urlDocumento",
+    ]
+    assert processos.internal_columns == []
+    assert processos.schedule_interval_hours == 24
+    assert processos.earliest_hour_utc > votacoes.earliest_hour_utc
+
+
+def test_o_catalogo_nao_deixa_o_processo_ler_autoria_nem_apelido():
+    seed()
+    processos = Dataset.objects.get(source__slug="senado", slug="processos")
+    assert not {"autoria", "apelido"} & set(processos.allowed_columns)
+
+
 def test_o_agendador_normaliza_as_votacoes_do_senado_depois_da_coleta():
     assert (
         settings.NORMALIZERS["senado/votacoes"]
@@ -390,7 +420,7 @@ def test_segunda_execucao_nao_duplica_nem_cria():
     seed()
     texto = seed()
     assert Source.objects.count() == 3
-    assert Dataset.objects.count() == 9
+    assert Dataset.objects.count() == 10
     assert "0 criad" in texto
 
 
