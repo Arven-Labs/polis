@@ -44,7 +44,7 @@ def voting_process_ids():
             state=IngestionRun.State.SUCCEEDED,
             rows_loaded__gt=0,
         )
-        .order_by("-started_at", "-pk")
+        .order_by("started_at", "pk")
         .first()
     )
     if run is None:
