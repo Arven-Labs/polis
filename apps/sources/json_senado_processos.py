@@ -41,7 +41,6 @@ def voting_process_ids():
         IngestionRun.objects.filter(
             dataset__source__slug="senado",
             dataset__slug="votacoes",
-            state=IngestionRun.State.SUCCEEDED,
             rows_loaded__gt=0,
         )
         .order_by("-started_at", "-pk")
