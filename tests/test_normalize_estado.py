@@ -34,6 +34,10 @@ COMANDOS = {
         "apps.legislature.senate_voting_normalization",
         [("senado", "votacoes")],
     ),
+    "normalize_senado_processos": (
+        "apps.legislature.senate_process_normalization",
+        [("senado", "processos")],
+    ),
     "normalize_camara_votacoes": (
         "apps.legislature.camara_voting_normalization",
         [("camara", "votacoes-2026"), ("camara", "votos-2026")],

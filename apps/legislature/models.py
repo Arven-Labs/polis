@@ -267,6 +267,45 @@ class CamaraVote(models.Model):
         return f"{self.camara_id}: {self.vote or 'sem posição'}"
 
 
+class SenateProcess(models.Model):
+    """Processo do Senado citado por uma votação, de `GET /processo` (ADR 0036).
+
+    A chave é o `id` do processo (`process_id`; `codigoMateria` é 1:1 com ele em 28.355 medidos).
+    Sem chave para `SenateVoting`: a ligação é por `process_id`, na leitura. `situation`, a data
+    dela, a última atualização e a URL faltam em parte dos processos (colunas opcionais, vazias
+    ou nulas aqui). O horário da última atualização vem sem fuso: grava-se como horário de
+    Brasília, **não verificado** (como o ADR 0034). O texto da ementa vem da fonte com quebra de
+    linha e TAB trocados por espaço; a página futura deve escapá-lo.
+    """
+
+    process_id = models.PositiveIntegerField("código do processo")
+    matter_id = models.PositiveIntegerField("código da matéria")
+    identification = models.CharField("identificação", max_length=60)
+    summary = models.TextField("ementa", blank=True)
+    document_type = models.CharField("tipo do documento", max_length=100)
+    presented_on = models.DateField("data de apresentação")
+    situation = models.CharField("situação atual", max_length=200, blank=True)
+    situation_on = models.DateField("data da situação atual", null=True, blank=True)
+    updated_at_source = models.DateTimeField("última atualização na fonte", null=True, blank=True)
+    document_url = models.CharField("endereço do documento", max_length=500, blank=True)
+    ingestion_run = models.ForeignKey(
+        IngestionRun,
+        on_delete=models.PROTECT,
+        related_name="senate_processes",
+        verbose_name="última execução de coleta que a viu",
+    )
+
+    class Meta:
+        verbose_name = "processo do Senado"
+        verbose_name_plural = "processos do Senado"
+        constraints = [
+            models.UniqueConstraint(fields=["process_id"], name="senate_process_unique_id"),
+        ]
+
+    def __str__(self):
+        return self.identification
+
+
 class CamaraProposition(models.Model):
     """Proposição que uma votação da Câmara tem como objeto, dos arquivos anuais em massa
     `votacoesProposicoes` e `votacoesObjetos` (Rodada 4 de `fontes/camara.md`).
