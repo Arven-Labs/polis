@@ -277,9 +277,58 @@ def test_bloco_que_volta_vazio_e_recusado(tmp_path):
         fetch_senate_processes(api, API, tmp_path / "processos.json", [5, 6])
 
 
-def test_id_que_a_fonte_nao_devolveu_num_bloco_com_outros_nao_derruba_a_carga(tmp_path):
-    _, _, linhas = buscar(tmp_path, [1, 2, 3], processos=[processo(1), processo(3)])
-    assert [linha["id"] for linha in linhas] == [1, 3]
+@pytest.mark.parametrize(
+    ("quantos", "faltando"),
+    [(3, 2), (20, 20), (21, 21), (22, 22), (45, 1)],
+    ids=["meio", "fim do 1o bloco", "sozinho no 2o", "no 2o com outro", "o primeiro"],
+)
+def test_id_pedido_que_a_fonte_nao_devolveu_recusa_a_carga_em_qualquer_posicao(
+    tmp_path, quantos, faltando
+):
+    # A mesma regra para todo id, esteja ele num bloco cheio ou sozinho no último (ADR 0036).
+    ids = list(range(1, quantos + 1))
+    api = FakeApi([processo(i) for i in ids if i != faltando])
+
+    with pytest.raises(InvalidJsonError) as erro:
+        fetch_senate_processes(api, API, tmp_path / "processos.json", ids)
+
+    assert not (tmp_path / "processos.json").exists()
+    assert str(erro.value).startswith(f"1 de {quantos} processos pedidos")
+
+
+def test_todos_os_ids_devolvidos_passam_sem_recusa_por_falta(tmp_path):
+    _, _, linhas = buscar(tmp_path, list(range(1, 46)))
+    assert len(linhas) == 45
+
+
+@pytest.mark.parametrize("corpo_do_texto", ["a\ud800b", "\udfff"])
+def test_texto_com_surrogate_solitario_recusa_como_json_invalido(tmp_path, corpo_do_texto):
+    # `json.loads` aceita o escape; gravar em UTF-8 falharia com `UnicodeEncodeError` (`other`).
+    api = FakeApi(corpo=json.dumps([processo(5, ementa=corpo_do_texto)]).encode())
+
+    with pytest.raises(InvalidJsonError):
+        fetch_senate_processes(api, API, tmp_path / "processos.json", [5])
+
+
+def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
+    votacoes, processos = make_datasets()
+    carga_de_votacoes(votacoes, ["5"])
+
+    run = ingest(processos, FakeApi(corpo=json.dumps([processo(5, ementa="a\ud800b")]).encode()))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+
+
+def test_o_ingest_marca_id_faltando_como_esquema_sem_gravar_nada():
+    votacoes, processos = make_datasets()
+    carga_de_votacoes(votacoes, ["1", "2", "3"])
+
+    run = ingest(processos, FakeApi([processo(1), processo(3)]))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert RawRecord.objects.filter(run=run).count() == 0
 
 
 @pytest.mark.parametrize("corpo", [b"{}", b'{"dados": []}', b'"x"', b"nao e json", b"[1, 2]"])
@@ -339,7 +388,15 @@ def test_sem_carga_de_votacoes_a_coleta_e_recusada():
         voting_process_ids()
 
 
-@pytest.mark.parametrize("ruim", ["", "abc", "-1", "1.5", "１２", "0", "1" * 13])
+def test_o_maior_id_aceito_e_o_do_int32_que_a_normalizacao_aceita():
+    votacoes, _ = make_datasets()
+    carga_de_votacoes(votacoes, ["2147483647"])
+    assert voting_process_ids() == {2147483647}
+
+
+@pytest.mark.parametrize(
+    "ruim", ["", "abc", "-1", "1.5", "１２", "0", "1" * 13, "2147483648", "99999999999"]
+)
 def test_id_que_nao_e_inteiro_no_bruto_e_recusado_sem_citar_o_valor(ruim):
     votacoes, _ = make_datasets()
     carga_de_votacoes(votacoes, ["4", ruim])

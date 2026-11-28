@@ -61,6 +61,11 @@ def voting_process_ids():
     return ids
 
 
+def votings_ready(dataset):
+    """Esqueleto: sempre pronto."""
+    return True
+
+
 def _load_list(path):
     path = Path(path)
     if path.stat().st_size > MAX_BYTES:

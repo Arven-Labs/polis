@@ -30,6 +30,7 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from .ingestion import IngestionError, ingest
+from .json_senado_processos import votings_ready
 from .models import Dataset, IngestionRun, Source
 from .normalization import NormalizationRefused, NormalizationWaiting, unexpected_error_class
 
@@ -96,6 +97,8 @@ def _handle(dataset, client, now, rng, result):
             result.lines.append(f"{name}: armado, próxima {_stamp(first)}")
         return
     if seen > now or now.astimezone(UTC).hour < earliest:
+        return
+    if dataset.format == Dataset.Format.JSON_SENADO_PROCESS and not votings_ready(dataset):
         return
 
     retry = draw_next(now, RETRY_HOURS, earliest, rng)
