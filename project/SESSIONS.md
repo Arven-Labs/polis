@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-11-28 — Sessão 121 (medição das proposições do Senado; equipe de 3 workers; só docs, nenhum código)
+
+- **Pedido**: "quero equipe, e o que fazemos de código agora?". Objetivo escolhido: **medir** `/processo` do Senado antes de modelar (espelho dos ADRs 0033/0034/0035 da Câmara). DCO autorizado para os workers desta sessão.
+- **Feito (3 PRs só de docs, mesclados pelo dono em 14:56 a 14:57 UTC, CI verde, 7 checks em cada)**: #371 `fontes/senado-processo-ids.md` (volume, ids, vínculo com as votações, opções de escopo); #372 `fontes/senado-processo-tramitacao.md` (formato, 00:00, duplicatas, dados pessoais, incremental); #370 `fontes/senado-processo-regras.md` (licença, etiqueta de rede, limites do leitor JSON, decisões D1 a D13). Squash: `0128406`, `73efd5e`, `a0c6136`.
+- **Medido (2026-11-28, só do que a API devolveu)**: `/processo?ano=2026` 3.467 itens; `tramitando=S` 10.951; `tramitouLegislaturaAtual=S` 26.978 (22,9 MB); `id` ↔ `codigoMateria` 1:1 em 28.355. **"Só 2026" liga 33 das 90 votações (37%)**. Tramitação só em `GET /processo/{id}`, data `aaaa-mm-dd hh:mm:ss` sem fuso, sem `sequencia`; 49% de cópias exatas; 00:00 em 1 de 220 informes de 2026 (amostra pequena). Carga serial completa: 3,5 h a 10,7 h. Com o `_text` da Câmara, `descricao` seria recusada em 318 de 670 (47%) por `\n` ou mais de 200 caracteres.
+- **Equipe**: despacho 13:57 UTC; workers voltaram 14:07 (#370), 14:13 (#371) e 14:20 (#372); revisões adversariais 14:21 a 14:33; ajustes; CI final verde ~14:55. Rodadas de CI: #371 e #372 uma vermelha (`ruff format --check` também formata blocos ```python em Markdown) e depois verde; #370 verde. Sem PR de controle (investigação e docs). `equipe-medir.sh`: 59 amostras, RAM disponível 3.459 a 3.855 MB, swap máximo 600 MB, PSI máximo 1,60, 2 processos `claude`. Sem controle de sessão individual.
+- **O que a revisão pegou e o worker e o CI não**: 33 contra 34 votações; recuo de 6 h citado no ADR 0008 (é o 0023, decisão 5); recusa de `descricao` que ignorava o teto de 200 caracteres; afirmação de que `dataUltimaAtualizacao` faltava nas listas (o worker leu só o 1º item; é 93,6% dos itens de 2026); viés de seleção do `numdias`.
+- **Erros meus**: despachei #371 e #372 juntos, os dois chamando a API do Senado, contra a regra de série do ADR 0008 (latências "não confiáveis", documentado nos PRs). O worker do #372 acrescentou o último bloco por `python3`, contra o `CLAUDE.md` (avisado; o dono mesclou assim). Sem 3ª revisão do último lote.
+- **Não verificado**: nenhuma decisão de modelo; `descricao`/`autoria` e o "tipo" do ADR 0005 sem decisão; a justificativa de licença é do dono (`owner_decision`).
+- **Fluxo (sugestões, não editadas)**: tarefas que chamam a mesma API vão em série; o prompt do worker proíbe escrita por `python3`; citar outro PR por seção e SHA, não por linha.
+
 ### 2026-11-28 — Sessão 120 (P-23: tramitação em 00:00 mostra só a data; sessão individual)
 
 - **Pedido**: "seguir em código". Recomendei o P-23 (única pendência de código já medida, só front). Plano aprovado em plan mode; decisão do dono: **só a data** quando a hora em Brasília for exatamente 00:00 (alternativas: sempre a hora com aviso na nota, ou medir mais antes).
