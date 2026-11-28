@@ -145,4 +145,4 @@ def _write(run, rows_read, processes):
             )
         created = SenateProcess.objects.count() - before
     unique = len(objects)
-    return Result(rows_read, unique, created, unique - created)
+    return Result(rows_read, unique, created, unique)
