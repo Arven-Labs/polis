@@ -18,7 +18,10 @@ Medições usam poucas requisições, em série, sem autenticação, com `User-A
 | Fonte | Arquivo | Última medição | Estado |
 |---|---|---|---|
 | Câmara dos Deputados (Dados Abertos) | [camara.md](camara.md) | 2026-11-05 | Medida; sem integração |
-| Senado Federal (Dados Abertos Legislativos) | [senado.md](senado.md) | 2026-11-05 | Medida; sem integração |
+| Senado Federal (Dados Abertos Legislativos) | [senado.md](senado.md) | 2026-11-13 | Medida; integrada em parte (senadores, votações e processos citados pelas votações: ADR 0028, 0029 e 0036); detalhe do senador e tramitações sem integração |
+| Senado: `/processo` e os ids das votações (volume e correspondência) | [senado-processo-ids.md](senado-processo-ids.md) | 2026-11-28 | Medida; base do ADR 0036 (integrada) |
+| Senado: tramitações do processo (`/processo/{id}`) | [senado-processo-tramitacao.md](senado-processo-tramitacao.md) | 2026-11-28 | Medida; sem integração (fora da fatia do ADR 0036, decisão 9) |
+| Senado: regras de processos e tramitações (levantamento) | [senado-processo-regras.md](senado-processo-regras.md) | não mede a API (leitura de código, ADRs e docs em 2026-11-28) | Levantamento; não decide nada |
 | TSE (Portal de Dados Abertos) | [tse.md](tse.md) | 2026-11-05 | Medida (ciclos 2026 e 2024); sem integração |
 
 ## Regimes de uso lado a lado (leitura de 2026-11-06)

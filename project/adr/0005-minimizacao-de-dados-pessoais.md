@@ -50,6 +50,9 @@ A linha **Senado** do processo ("`id`, `codigoMateria`, identificação, ementa,
 
 Ainda não medido: o CPF no detalhe para mais de um deputado; os votos nominais da Câmara pela API (travaram em 504); a lista completa de valores de `voto`; discursos e apartes.
 
+### Emenda de leitura (2026-11-28, ADR 0029)
+Corrige um registro, não uma decisão: a linha **Senado** da tabela acima põe, nos votos individuais, `nomeParlamentar` e `siglaUFParlamentar` em "Fora" e manda calcular `totalVotosSim`/`Nao`/`Abstencao` a partir dos votos, e a "Revisão da allowlist (Sessão 7)" diz que nome e UF ficam só na tabela de pessoas. **O ADR 0029 (decisão 3, 5 e 6) decidiu outra coisa e é o que está no código:** a allowlist do conjunto `senado/votacoes` tem 19 colunas e **inclui** `nomeParlamentar`, `siglaUFParlamentar`, `votacaoSecreta` e os três totais (`apps/sources/catalog.py`, entrada `"slug": "votacoes"`, `allowed_columns`); o voto guarda nome, partido e UF do momento do voto, sem chave para `Senator`, e os totais vêm como a fonte manda (nulos nas abertas), sem cálculo. Vale o ADR 0029 para esse conjunto (a lista de senadores já guarda nome e UF, ADR 0028, decisão 2). O resto da linha (sexo, `descricaoVotoParlamentar`, nome civil e demais itens de "Fora" e "Interno") não muda. As 11 decisões não mudam.
+
 ## Alternativas
 - **Ingerir tudo e esconder o que for sensível só na exibição:** descartado. Uma coluna nova ou uma que muda de conteúdo (o CPF do TSE) já estaria no banco, e cada tela teria de lembrar de escondê-la. Lista de permissão falha para o lado seguro; lista de bloqueio falha para o lado inseguro.
 - **Camada bruta intacta (com CPF):** descartada. Guardaria o que a decisão 1 manda descartar. Custo aceito da alternativa escolhida: se uma coluna entrar na allowlist depois, é preciso baixar de novo da fonte.
