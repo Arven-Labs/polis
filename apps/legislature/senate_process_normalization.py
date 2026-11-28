@@ -39,7 +39,6 @@ UPDATABLE = [
     "situation_on",
     "updated_at_source",
     "document_url",
-    "ingestion_run",
 ]
 
 
