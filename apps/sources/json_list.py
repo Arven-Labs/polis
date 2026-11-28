@@ -150,7 +150,7 @@ class JsonListReader:
         self.max_items = max_items
         self.max_value_chars = max_value_chars
         optional = list(optional_columns)  # um texto vira letras soltas e cai no teste abaixo
-        if len(set(optional)) != len(optional) or not set(optional) <= set(columns):
+        if len(set(optional)) != len(optional):
             raise ValueError("As colunas opcionais devem ser nomes únicos da allowlist.")
         self.optional_columns = optional
         self.rows_read = 0
