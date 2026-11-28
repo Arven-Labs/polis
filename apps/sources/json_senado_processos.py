@@ -76,7 +76,7 @@ def _load_list(path):
 
 def _process_id(item):
     key = item.get(ID_FIELD)
-    if isinstance(key, bool) or not isinstance(key, int):
+    if not isinstance(key, int):
         raise InvalidJsonError("item sem identificador inteiro")
     return key
 
