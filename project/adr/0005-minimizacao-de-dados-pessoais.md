@@ -45,6 +45,9 @@ Depois de medir os endpoints de senadores e os votos individuais (`fontes/senado
 ### Emenda de leitura (2026-11-25, ADR 0031)
 Na linha da Câmara, **entram** `deputado_idLegislatura` nos votos (metade da chave de `Deputy`, com `deputado_id`; não é dado pessoal) e os totais `votosSim`, `votosNao` e `votosOutros` nas votações (contagens). Nada que já estava fora passa a entrar. As 11 decisões não mudam.
 
+### Emenda de leitura (2026-11-28, ADR 0036)
+A linha **Senado** do processo ("`id`, `codigoMateria`, identificação, ementa, datas, situação, tipo, URL") fica lida, contra o dicionário do Senado (OpenAPI 4.1.3.120), como estas 10 colunas de `/processo`: `id`, `codigoMateria`, `identificacao`, `ementa`, `tipoDocumento` ("tipo"), `dataApresentacao`, `situacaoAtual`, `dataSituacaoAtual`, `dataUltimaAtualizacao` ("datas") e `urlDocumento`. **Não entram** `autoria`, `apelido` e as demais colunas do esquema. Nada que já estava fora passa a entrar. As 11 decisões não mudam.
+
 Ainda não medido: o CPF no detalhe para mais de um deputado; os votos nominais da Câmara pela API (travaram em 504); a lista completa de valores de `voto`; discursos e apartes.
 
 ## Alternativas
