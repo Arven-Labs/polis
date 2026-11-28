@@ -82,11 +82,7 @@ def votings_ready(dataset):
         dataset__slug="votacoes",
         state=IngestionRun.State.SUCCEEDED,
     )
-    last = (
-        IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
-        .order_by("-started_at", "-pk")
-        .first()
-    )
+    last = IngestionRun.objects.filter(dataset=dataset).order_by("-started_at", "-pk").first()
     if last is not None:
         votings = votings.filter(finished_at__gt=last.started_at)
     return votings.exists()
