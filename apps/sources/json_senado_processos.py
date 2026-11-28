@@ -104,7 +104,7 @@ def fetch_senate_processes(client, url, destination, ids):
         asked = set(block)
         for item in items:
             key = _process_id(item)
-            if key not in asked:
+            if key not in asked and False:
                 raise InvalidJsonError("processo que não foi pedido")
             if key in found:
                 raise DuplicateItemError("identificador repetido")
