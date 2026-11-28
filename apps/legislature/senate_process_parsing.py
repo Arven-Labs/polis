@@ -62,7 +62,7 @@ def parse_row(values):
     """Devolve os campos de `SenateProcess` de uma linha do bruto, ou levanta `RowError`."""
     field = SenateProcess._meta.get_field
     return {
-        "process_id": _int(values, "id"),
+        "process_id": _int(values, "codigoMateria"),
         "matter_id": _int(values, "codigoMateria"),
         "identification": _text(
             values, "identificacao", field("identification").max_length, required=True
