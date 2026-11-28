@@ -151,7 +151,7 @@ def fetch_senate_processes(client, url, destination, ids):
     )
     try:
         data = text.encode("utf-8")
-    except UnicodeEncodeError:
+    except KeyError:
         # `json.loads` aceita um surrogate solitário (`\ud800`); gravar em UTF-8 não.
         raise InvalidJsonError("texto que não é UTF-8 válido") from None
     destination.write_bytes(data)
