@@ -101,7 +101,7 @@ def normalize_latest(dataset):
     para ela; a gravação é uma transação só, então ou todos apontam ou nenhum).
     """
     run = latest_run(dataset)
-    if run is None or SenateProcess.objects.filter(ingestion_run=run).exists():
+    if run is None:
         return None
     return normalize(run)
 
