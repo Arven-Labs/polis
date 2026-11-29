@@ -256,6 +256,24 @@ def test_valor_composto_num_campo_permitido_rejeita_a_linha_e_a_carga():
     assert RawRecord.objects.count() == 0
 
 
+@pytest.mark.parametrize("texto", ["a\ud800b", "\udfff"])
+def test_texto_com_surrogate_solitario_recusa_como_json_invalido(tmp_path, texto):
+    # `json.loads` aceita o escape; gravar em UTF-8 falharia com `UnicodeEncodeError` (`other`).
+    api = FakeApi(corpo(identificacao(1, NomeParlamentar=texto)))
+
+    with pytest.raises(InvalidJsonError):
+        fetch_senate_list(api, API, tmp_path / "senadores.json")
+
+
+def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi(corpo(identificacao(1, NomeParlamentar="a\ud800b"))))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+
+
 def test_resposta_grande_demais_e_recusada(tmp_path, monkeypatch):
     from apps.sources import json_senado
 
