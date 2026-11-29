@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135h (linhas defasadas do `fontes/README.md`; só registro)
+
+- **Pedido**: "vamos de 1" (a recomendação: corrigir o `fontes/README.md`, item (f) do P-24).
+- **Conferido no código antes de editar**: `apps/sources/catalog.py` tem `tse/consulta-cand-2026`; `camara/` deputados, votações, votos, votações-proposições, votações-objetos e proposições-tramitações; `senado/` senadores, votações, processos e informes.
+- **Mudança**: 4 linhas do `project/fontes/README.md` (Câmara, Senado, tramitações do Senado, TSE) deixam de dizer "sem integração"; P-24(f) atualizado.
+- **Não verificado**: se o ADR 0021 cobre mesmo os deputados e o 0031 os votos (citei pelo título dos arquivos); se o TSE tem só esse conjunto (disse "em parte"); o cabeçalho inteiro do ADR 0036.
+- **Erro meu**: a 1ª edição da linha do Senado deixou um `)` sobrando; vi ao reler a linha e corrigi antes do commit.
+- **Mudança no repositório**: só este registro.
+
 ### 2026-11-29 — Sessão 135g (texto do alerta de `failed` lido; só registro)
 
 - **Pedido**: "alerta em sessão individual" (item "texto não lido" da Sessão 135f e do P-24).
