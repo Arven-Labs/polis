@@ -61,6 +61,7 @@ class Dataset(models.Model):
         JSON_SENADO = "json_senado", "JSON do Senado"
         JSON_SENADO_VOTACOES = "json_senado_votacoes", "JSON das votações do Senado"
         JSON_SENADO_PROCESS = "json_senado_process", "JSON dos processos do Senado"
+        JSON_SENADO_STEP = "json_senado_step", "JSON dos informes dos processos do Senado"
         XML = "xml", "XML"
         OTHER = "other", "Outro"
 

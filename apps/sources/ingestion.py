@@ -36,7 +36,7 @@ from pathlib import Path
 from django.db import transaction
 from django.utils import timezone
 
-from . import json_senado_processos, plain_csv, zip_csv
+from . import json_senado_informes, json_senado_processos, plain_csv, zip_csv
 from .ckan import CkanError, read_license_id
 from .http_client import BlockedError, DownloadError
 from .json_list import JsonListError, JsonListReader, fetch_pages
@@ -119,6 +119,13 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
             result = json_senado_processos.fetch_senate_processes(
                 client, dataset.url, destination, json_senado_processos.voting_process_ids()
             )
+        elif dataset.format == dataset.Format.JSON_SENADO_STEP:
+            # Os ids vêm do bruto de `senado/votacoes`, como nos processos; o detalhe de cada um é
+            # uma requisição (ADR 0037). 404 e 403 de um detalhe chegam como `DownloadError` e
+            # `BlockedError`, tratados abaixo.
+            result = json_senado_informes.fetch_senate_steps(
+                client, dataset.url, destination, json_senado_processos.voting_process_ids()
+            )
         elif dataset.format == dataset.Format.CSV:
             # Mesmo teto do leitor (ADR 0031): o cliente recusa no Content-Length ou ao passar do
             # teto durante o fluxo, sem gravar nada.
@@ -181,6 +188,21 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             optional_columns=[
                 column
                 for column in json_senado_processos.OPTIONAL_COLUMNS
+                if column in dataset.allowed_columns
+            ],
+        )
+    elif dataset.format == dataset.Format.JSON_SENADO_STEP:
+        # Uma linha por informe: até 300 processos x 2.000 (acima do teto padrão de 10 mil itens)
+        # e siglas curtas; `colegiado_sigla` e `situacao_sigla` faltam em parte dos informes
+        # (ADR 0037).
+        reader = JsonListReader(
+            path,
+            dataset.allowed_columns,
+            max_items=json_senado_informes.MAX_ITEMS,
+            max_value_chars=json_senado_informes.MAX_VALUE_CHARS,
+            optional_columns=[
+                column
+                for column in json_senado_informes.OPTIONAL_COLUMNS
                 if column in dataset.allowed_columns
             ],
         )

@@ -238,6 +238,38 @@ DATASETS = [
         "earliest_hour_utc": 10,
     },
     {
+        # Informes legislativos (tramitações) dos processos citados pelas votações (ADR 0037): uma
+        # requisição `GET <url>/<id>.json` por processo, em série, com os ids do bruto da última
+        # carga de `senado/votacoes` (o id vai no CAMINHO, validado de novo na coleta; a URL do
+        # conjunto não é um template). Sem `Accept`: o detalhe devolve JSON de qualquer jeito
+        # (medido em `project/fontes/senado-processo-informes.md`). A coleta achata cada informe
+        # numa linha de 6 colunas: `processo` e `id`, `data`, e as siglas de `colegiado`,
+        # `enteAdministrativo` e `siglaSituacaoIniciada`. `descricao` (cita pessoas),
+        # `documentosAssociados` e os nomes ficam de fora (decisões 2 e 6). Sem licença declarada: a
+        # base é a decisão do dono, no admin (a justificativa é dele). Mesmo piso de hora e mesma
+        # espera pelas votações dos processos (decisão 10), que o catálogo não ordena.
+        "source": "senado",
+        "slug": "informes",
+        "name": "Informes legislativos dos processos do Senado citados pelas votações",
+        "url": "https://legis.senado.leg.br/dadosabertos/processo",
+        "format": "json_senado_step",
+        "allowed_columns": [
+            "processo",
+            "id",
+            "data",
+            "colegiado_sigla",
+            "ente_sigla",
+            "situacao_sigla",
+        ],
+        "internal_columns": [],
+        "license_basis": "owner_decision",
+        "license_id": "",
+        "license_url": "",
+        "license_check_url": "",
+        "schedule_interval_hours": 24,
+        "earliest_hour_utc": 10,
+    },
+    {
         # Votações da Câmara em 2026, pelo arquivo anual em massa (ADR 0031): 20 colunas, 9.153
         # votações, 5,6 MB, medido em 2026-11-24 (arquivo regenerado às 06:50 GMT). Sem licença
         # declarada: a base é a decisão do dono, no admin. Ano fixo no cadastro: virar o ano é um
