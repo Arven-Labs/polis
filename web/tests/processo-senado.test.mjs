@@ -1,18 +1,21 @@
 // Página de um processo do Senado (`/senado/processos/<id>/`, ADR 0038), contra o servidor de
 // produção e uma API falsa. Dados todos sintéticos. O que mais importa: a hora do informe aparece em
-// Brasília a partir do instante que a API manda, e 00:00 aparece COM a hora (no Senado é um instante
-// real, ao contrário da Câmara, P-23); os informes saem na ordem da API; a ementa longa sai
-// recolhida; o documento só é link quando a API manda o endereço; a nota diz que a maioria dos
-// informes não traz a situação; texto da fonte sai escapado; id inválido é 404 sem chamar a API; e
-// uma resposta fora do formato derruba a página sem mostrar nada dela.
+// Brasília a partir do instante que a API manda, e 00:00 aparece COM a hora (decisão do dono,
+// 2026-11-29, não verificado; a regra de "só a data" é da Câmara, P-23); os informes saem na ordem
+// da API; a ementa longa sai recolhida; o documento só é link quando a API manda o endereço; a nota
+// conta os informes deste processo sem situação; a hora vem com a nota de fuso; texto da fonte sai
+// escapado; id inválido é 404 sem chamar a API; e uma resposta fora do formato derruba a página
+// sem mostrar nada dela, e pelo motivo certo (a mensagem do `ErroDaApi` no log do Next).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
 import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
 
-const NOTA =
-  "A maioria dos informes não traz a situação: na medição do polis (670 informes), 63% vieram sem ela.";
-const SEM_INFORME = "Sem informe para este processo.";
+const NOTA_DA_SITUACAO =
+  "Informes sem situação neste processo: 2 de 3. A fonte nem sempre traz a situação do informe.";
+const NOTA_DO_FUSO = "A hora é a da fonte, gravada como horário de Brasília (não verificado).";
+const SEM_INFORME = "Nenhum informe coletado para este processo.";
+const ERRO_DO_FORMATO = "a API devolveu um processo do Senado fora do formato esperado";
 const ID_DO_PROCESSO = 9127383;
 
 let api;
@@ -77,26 +80,28 @@ function processo(extra = {}) {
   };
 }
 
-// Os três informes estão fora da ordem dos códigos (880021, 12, 7000003) e das datas (07/05 16:58,
-// 07/05 00:00, 01/03): a página não pode reordenar.
+// Os três informes não são monótonos em nada que a página poderia ordenar: data e hora (07/05 16:58,
+// 01/03 10:15, 07/05 00:00: desce e sobe), código (880021, 7000003, 12: sobe e desce) e ente (SGM,
+// SLSF, SEXPE: sobe e desce). Ordenar no front, em qualquer sentido, muda a tabela. Dois dos três
+// vêm sem situação (a nota conta 2 de 3).
 function resposta(extra = {}) {
   return {
     processo: processo(),
     informes: [
       informe(),
       informe({
+        codigo: 7000003,
+        data_hora: "2026-03-01T10:15:00-03:00",
+        ente: "SLSF",
+        colegiado: "CE",
+        situacao: null,
+      }),
+      informe({
         codigo: 12,
         data_hora: "2026-05-07T00:00:00-03:00",
         ente: "SEXPE",
         colegiado: null,
         situacao: null,
-      }),
-      informe({
-        codigo: 7000003,
-        data_hora: "2026-03-01T10:15:00-03:00",
-        ente: "SLSF",
-        colegiado: "CE",
-        situacao: "RELATADA",
       }),
     ],
     atribuicao_do_processo: atribuicaoDoProcesso(),
@@ -169,15 +174,20 @@ test("processo: tabela de informes na ordem da API, cada dado na sua coluna, hor
 
   const informes = tabela(html, "Informes");
   assert.ok(informes, "não achei a tabela de informes");
-  assert.deepEqual(informes.cabecalho, ["Data e hora", "Ente", "Colegiado", "Situação"]);
+  assert.deepEqual(informes.cabecalho, [
+    "Data e hora",
+    "Ente",
+    "Colegiado",
+    "Situação iniciada (sigla)",
+  ]);
   assert.deepEqual(informes.linhas, [
     ["07/05/2026 às 16:58", "SGM", "PLEN", "AGDELIB"],
+    ["01/03/2026 às 10:15", "SLSF", "CE", ""],
     ["07/05/2026 às 00:00", "SEXPE", "", ""],
-    ["01/03/2026 às 10:15", "SLSF", "CE", "RELATADA"],
   ]);
 });
 
-test("processo: informe em 00:00 de Brasília mostra a hora (no Senado é um instante real)", async () => {
+test("processo: informe em 00:00 de Brasília mostra a hora (decisão do dono, não verificado)", async () => {
   const { html } = await pagina(
     resposta({
       informes: [informe({ data_hora: "2026-01-02T00:00:00-03:00", ente: "SOMENTE_MEIA_NOITE" })],
@@ -225,6 +235,23 @@ test("processo sem documento: nenhum link e nenhum rótulo do documento", async 
   assert.ok(!html.includes("<dt>Documento</dt>"));
 });
 
+// A API só manda `https` do host do Senado (ADR 0038, decisão 3) e a página confia nisso: ela só
+// passa o endereço por `linkSeguro`, que recusa o que não é http(s).
+test("processo com endereço que não é http(s) (javascript:): 200, sem link e sem rótulo do documento", async () => {
+  const controle = await pagina();
+  assert.ok(controle.html.includes("legis.senado.gov.br"), "controle: com o endereço certo há link");
+
+  const { status, html } = await pagina(
+    resposta({ processo: processo({ endereco_do_documento: "javascript:alert(1)" }) }),
+  );
+
+  assert.equal(status, 200);
+  const marcacao = semScripts(html);
+  assert.ok(!marcacao.includes("javascript:"));
+  assert.ok(!marcacao.includes("Documento no site do Senado"));
+  assert.ok(!marcacao.includes("<dt>Documento</dt>"));
+});
+
 test("processo: campos nulos somem, sem 'null' nem 'undefined' na página", async () => {
   const { status, html } = await pagina(
     resposta({
@@ -248,25 +275,71 @@ test("processo: campos nulos somem, sem 'null' nem 'undefined' na página", asyn
   }
   assert.deepEqual(ementas(marcacao), []);
   assert.deepEqual(tabela(html, "Informes").linhas, [["07/05/2026 às 16:58", "SGM", "", ""]]);
+  assert.ok(marcacao.includes("Informes sem situação neste processo: 1 de 1."));
 });
 
-test("processo sem informe: aviso, nenhuma tabela, sem a nota da situação e só a atribuição do processo", async () => {
+test("processo sem informe: aviso, nenhuma tabela, nenhuma nota e só a atribuição do processo", async () => {
   const { status, html } = await pagina(resposta({ informes: [], atribuicao_dos_informes: null }));
 
   assert.equal(status, 200);
   assert.ok(html.includes(SEM_INFORME));
   assert.equal(tabela(html, "Informes"), null);
-  assert.ok(!html.includes(NOTA));
+  assert.ok(!html.includes("Informes sem situação neste processo"));
+  assert.ok(!html.includes(NOTA_DO_FUSO));
   assert.ok(html.includes("Processos do Senado (sintético)"));
   assert.ok(!html.includes("Informes dos processos do Senado (sintético)"));
   assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
 });
 
-test("processo com informes: a nota diz que a maioria dos informes não traz a situação", async () => {
+test("processo com informes: a nota conta os informes deste processo sem situação (2 de 3)", async () => {
   const { html } = await pagina();
 
-  assert.ok(html.includes(`<p class="nota">${NOTA}</p>`));
+  assert.ok(html.includes(`<p class="nota">${NOTA_DA_SITUACAO}</p>`));
 });
+
+// Sem informe sem situação a nota não tem o que contar e some (o aviso da fonte ficaria sem objeto).
+test("processo com informes, todos com situação: sem a nota da situação", async () => {
+  const controle = await pagina();
+  assert.ok(controle.html.includes("Informes sem situação neste processo"), "controle: a nota existe");
+
+  const { status, html } = await pagina(
+    resposta({
+      informes: [
+        informe(),
+        informe({ codigo: 7000003, ente: "SLSF", situacao: "RELATADA" }),
+        informe({ codigo: 12, ente: "SEXPE", situacao: "ARQUIVADA" }),
+      ],
+    }),
+  );
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("Informes sem situação neste processo"));
+  assert.equal(tabela(html, "Informes").linhas.length, 3);
+});
+
+test("processo com informes: a nota de fuso diz que a hora é a da fonte, como horário de Brasília", async () => {
+  const { html } = await pagina();
+
+  assert.ok(html.includes(`<p class="nota">${NOTA_DO_FUSO}</p>`));
+});
+
+// A API manda `ultima_atualizacao_na_fonte` com fração de segundo quando a fonte a traz (o parser
+// aceita 1 a 6 dígitos e `isoformat` escreve 6): `.956000` já derrubou a página com 500.
+for (const [texto, esperado] of [
+  ["2026-10-21T17:09:43-03:00", "21/10/2026 às 17:09"],
+  ["2026-10-21T17:09:43.956-03:00", "21/10/2026 às 17:09"],
+  ["2026-10-21T17:09:43.956000-03:00", "21/10/2026 às 17:09"],
+  ["2026-10-21T17:09:43.123456-03:00", "21/10/2026 às 17:09"],
+]) {
+  test(`processo: última atualização ${texto} é aceita e mostrada em Brasília`, async () => {
+    const { status, html } = await pagina(
+      resposta({ processo: processo({ ultima_atualizacao_na_fonte: texto }) }),
+    );
+
+    assert.equal(status, 200);
+    assert.ok(html.includes(`<dt>Última atualização na fonte</dt><dd>${esperado}</dd>`));
+  });
+}
 
 test("processo com informes: as duas atribuições, cada uma com o conjunto e o endereço de origem", async () => {
   const { html } = await pagina();
@@ -443,17 +516,39 @@ const foraDoFormato = {
   },
   "atribuicao_do_processo nula": () => resposta({ atribuicao_do_processo: null }),
   "atribuicao_dos_informes que não é objeto": () => resposta({ atribuicao_dos_informes: "x" }),
+  "codigo_da_materia em texto": () =>
+    resposta({ processo: processo({ codigo_da_materia: "7766554" }) }),
+  "colegiado vazio em vez de null": () => resposta({ informes: [informe({ colegiado: "" })] }),
+  "data_hora no formato certo e valor impossível": () =>
+    resposta({ informes: [informe({ data_hora: "2026-13-45T99:99:99-03:00" })] }),
 };
+
+// A causa do 500: a mensagem do `ErroDaApi` (`lib/api.js`) vai ao log do Next, que os helpers
+// expõem em `front.saida()`. Sem isto, "processo ausente" e parecidos passariam por qualquer erro
+// (a página quebraria sozinha ao ler `processo.identificacao`). Só olha o que saiu depois de `desde`.
+async function saidaComAMensagem(desde) {
+  for (let tentativa = 0; tentativa < 40; tentativa++) {
+    const nova = front.saida().slice(desde);
+    if (nova.includes(ERRO_DO_FORMATO)) return nova;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return front.saida().slice(desde);
+}
 
 for (const [nome, montar] of Object.entries(foraDoFormato)) {
   test(`resposta fora do formato é recusada inteira: ${nome}`, async () => {
     const controle = await pagina();
     assert.equal(controle.status, 200, "controle: com o formato certo a página existe");
+    const desde = front.saida().length;
 
     const { status, html } = await pagina(montar());
 
     assert.equal(status, 500);
     assert.ok(!html.includes("REQ 210/2026"));
     assert.ok(!html.includes("Requer a realização de sessão de debates"));
+    assert.ok(
+      (await saidaComAMensagem(desde)).includes(ERRO_DO_FORMATO),
+      "o 500 não veio da recusa do formato (a mensagem do ErroDaApi não está no log do Next)",
+    );
   });
 }
