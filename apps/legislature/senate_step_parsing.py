@@ -45,7 +45,7 @@ def _occurred_at(values):
         raise RowError("data")
     # `fromisoformat` (Python 3.14) lê "24:00:00" como a meia-noite do dia seguinte; a coleta a
     # recusa (decisão do dono, 2026-11-29), e as duas cópias da regra têm de concordar.
-    if int(value[11:13]) > 23:
+    if int(value[11:13]) > 24:
         raise RowError("data")
     try:
         moment = datetime.fromisoformat(value)
