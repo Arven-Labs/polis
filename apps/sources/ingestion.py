@@ -31,6 +31,7 @@ Atenção para quem consome:
 """
 
 import tempfile
+import time
 from pathlib import Path
 
 from django.db import transaction
@@ -48,6 +49,7 @@ from .zip_csv import DuplicateColumnError, InvalidFormatError, MissingColumnErro
 
 KEEP_LOADS = 3
 BATCH_SIZE = 1000
+LOAD_TIMEOUT = 1200
 ERROR_DETAIL_MAX = 200
 
 
@@ -59,7 +61,25 @@ class _MalformedRows(Exception):
     """Interna: o leitor rejeitou linhas; desfaz a transação da carga."""
 
 
-def ingest(dataset, client, *, batch_size=BATCH_SIZE, keep_loads=KEEP_LOADS):
+class _LoadDeadline:
+    """Esqueleto: só delega (o prazo entra na implementação)."""
+
+    def __init__(self, client, seconds, clock):
+        self._client = client
+
+    def download(self, url, destination, *, max_bytes=None):
+        return self._client.download(url, destination, max_bytes=max_bytes)
+
+
+def ingest(
+    dataset,
+    client,
+    *,
+    batch_size=BATCH_SIZE,
+    keep_loads=KEEP_LOADS,
+    load_timeout=None,
+    clock=time.monotonic,
+):
     """Coleta `dataset` com `client` e devolve a `IngestionRun` fechada.
 
     Falha esperada (bloqueio, download, esquema, linha rejeitada) volta como execução `failed`.
@@ -67,6 +87,7 @@ def ingest(dataset, client, *, batch_size=BATCH_SIZE, keep_loads=KEEP_LOADS):
     inesperado (a execução fica `failed` com `other`).
     """
     _check_gate(dataset)
+    client = _LoadDeadline(client, load_timeout, clock)
     run = IngestionRun.objects.create(dataset=dataset, source_url=dataset.url)
     fields = {}
     error_code = ""
