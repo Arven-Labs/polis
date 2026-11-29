@@ -34,7 +34,7 @@ while :; do
   while kill -0 "$filho" 2>/dev/null; do
     decorrido=$((SECONDS - inicio))
     if [ "$decorrido" -lt "$teto" ] && [ $((decorrido % pulso)) -eq 0 ]; then
-      touch "$batimento"
+      :
     fi
     sleep 1
   done
