@@ -189,7 +189,7 @@ def _normalize(dataset, name, result, now):
         updated = getattr(summary, "updated", None)
         if updated is not None:
             line += f", atualizados {updated}"
-        missing = getattr(summary, "missing", None)
-        if missing is not None:
-            line += f", sumidos {missing}"
+            missing = getattr(summary, "missing", None)
+            if missing is not None:
+                line += f", sumidos {missing}"
         result.lines.append(line)
