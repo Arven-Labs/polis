@@ -264,7 +264,7 @@ def fetch_senate_steps(client, url, destination, ids):
     if not with_key:
         # A fonte pode ter renomeado a chave: sem isto a carga fecharia `succeeded` com 0 linhas.
         raise InvalidJsonError(f"{len(wanted)} processos e nenhum com a chave dos informes")
-    if not rows and len(wanted) >= MIN_PROCESSES_FOR_EMPTY_REFUSAL:
+    if not rows and len(wanted) > MIN_PROCESSES_FOR_EMPTY_REFUSAL:
         # A fonte devolve `[]` para todos: o mesmo `succeeded` com 0 linhas e "Em dia" no painel.
         raise InvalidJsonError(f"{len(wanted)} processos e nenhum informe")
     rows.sort(key=lambda row: (int(row["processo"]), int(row["id"])))
