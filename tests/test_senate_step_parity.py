@@ -1,44 +1,48 @@
 """Paridade das duas cópias da regra de sigla e de data/hora do informe do Senado (ADR 0037).
 
 A Sessão 132 manteve duas cópias da regra e decidiu garantir a paridade por teste:
-- a coleta, `apps/sources/json_senado_informes.py`: `_acronym` (linhas 98-121) e `_date_time`
-  (linhas 124-136), que levantam `InvalidJsonError`;
-- a normalização, `apps/legislature/senate_step_parsing.py`: `parse_row` (linhas 84-100), que
-  chama `_occurred_at` (42-52) e `_acronym` (61-81) e levanta `RowError` com o nome da coluna.
-`_acronym` e `_date_time` da coleta são privados e o teste os importa de propósito: são a regra que
-a coleta aplica a cada sigla (`_project`, linhas 185, 189 e 191) e à data (linha 181). Do lado da
-normalização entra a função pública `parse_row`, com uma linha do bruto em que só a coluna do caso
-muda, para que o teto venha do `max_length` do modelo, como em produção.
+- a coleta, `apps/sources/json_senado_informes.py`: `_acronym` e `_date_time`, que levantam
+  `InvalidJsonError`, aplicados por `_project` à data e aos três pontos de sigla do informe
+  (`colegiado.sigla`, `enteAdministrativo.sigla` e `siglaSituacaoIniciada`);
+- a normalização, `apps/legislature/senate_step_parsing.py`: `parse_row`, que chama `_occurred_at`
+  e `_acronym` e levanta `RowError` com o nome da coluna.
+`_acronym`, `_date_time` e `_project` da coleta são privados e o teste os importa de propósito: são
+a regra que a coleta aplica. Do lado da normalização entra a função pública `parse_row`, com uma
+linha do bruto em que só a coluna do caso muda, para que o teto venha do `max_length` do modelo,
+como em produção.
 
-Cada caso da tabela roda nos DOIS lados e compara com o mesmo esperado: aceita com o valor
-normalizado (a sigla em NFC; a data como a coleta a grava, e o `occurred_at` do parsing formatado
-de volta em `aaaa-mm-dd hh:mm:ss`) ou recusa. A recusa confere a premissa: no parsing, que a coluna
-recusada é a do caso (`RowError.column`); na coleta, que a mensagem é a da sigla ou a da data.
+Cada caso da tabela roda nos DOIS lados e compara com o mesmo esperado, numa tupla
+`(coleta, parsing)`: aceita com o valor normalizado (a sigla em NFC; a data como a coleta a grava,
+e o `occurred_at` do parsing formatado de volta em `aaaa-mm-dd hh:mm:ss`) ou recusa. A recusa
+confere a premissa: no parsing, que a coluna recusada é a do caso (`RowError.column`); na coleta,
+que a mensagem é a da sigla ou a da data. A tabela de siglas usa o ente (a sigla obrigatória); uma
+amostra passa pelas TRÊS colunas do parsing e pelos três pontos do `_project`.
 
-O teto LIDO no código é o mesmo nos dois lados, 40: `MAX_ACRONYM_CHARS = 40`
-(json_senado_informes.py:72) e `max_length=40` nas três siglas (apps/legislature/models.py:328-330),
-que o `parse_row` passa ao `_acronym` (senate_step_parsing.py:91-99). A coleta não tem teto de 24:
-o caso de 25 caracteres passa nos dois.
+O teto LIDO no código é o mesmo nos dois lados, 40: a constante `MAX_ACRONYM_CHARS` da coleta e o
+`max_length` das três siglas de `SenateProcessStep`, que o `parse_row` passa ao `_acronym`. A coleta
+não tem teto de 24: o caso de 25 caracteres passa nos dois.
 
-A ausência tem semântica diferente de propósito e fica fora da tabela: a coleta OMITE a chave
-opcional ausente (`_project`, linhas 182-191) e recusa a sigla `""` presente na fonte (`_acronym`,
-linha 110); o parsing recebe a coluna opcional ausente como `""` (o leitor a converte) e a grava em
-branco (senate_step_parsing.py:66-69). Os testes de ausência afirmam cada lado separadamente.
+A ausência tem semântica diferente de propósito e não entra na comparação por igual: a coleta
+OMITE a chave opcional ausente (`_project`) e recusa a sigla `""` presente na fonte (`_acronym`); o
+parsing recebe a coluna opcional ausente como `""` (o leitor a converte) e a grava em branco
+(`_acronym` com `required=False`). Os testes de ausência e de vazio afirmam cada lado.
 
-Duas divergências reais, não decididas, ficam fora da tabela, num teste que afirma o comportamento
-de hoje de cada lado: a hora `24:00:00` (o `datetime.fromisoformat` do Python 3.14 a lê como a
-meia-noite do dia seguinte, senate_step_parsing.py:47; o `datetime(*parts)` da coleta a recusa,
-json_senado_informes.py:133) e a subclasse de `str` (`isinstance` na coleta, linhas 107 e 126;
-`type(...) is str` no parsing, linhas 44 e 63). Pelo caminho da carga nenhuma das duas chega ao
-parsing: a coleta roda antes e o arquivo é relido pelo `json`, que só produz `str`.
+Duas divergências reais, não decididas, ficam num teste que afirma o comportamento de hoje de cada
+lado, e são inalcançáveis por motivos diferentes:
+- a subclasse de `str` (`isinstance` na coleta, `type(...) is str` no parsing) é inalcançável por
+  natureza: a coleta lê a fonte com `json.loads` (`_load_object`) e o parsing recebe
+  `RawRecord.values`, um `JSONField` que o Django decodifica com `json`, e o `json` só produz `str`
+  exato;
+- a hora `24:00:00` (o `datetime.fromisoformat` do Python 3.14, em `_occurred_at`, a lê como a
+  meia-noite do dia seguinte; o `datetime(*parts)` de `_date_time` a recusa) é inalcançável SÓ
+  enquanto a coleta for o único escritor do bruto de `senado/informes` e a recusar: se vier outro
+  escritor de `RawRecord`, o parsing grava `2024-01-01 24:00:00` como 00:00 de 2024-01-02.
 
-O que faria este teste falhar (conferido no código): trocar `<=` por `<` na faixa de ano de UMA das
-cópias (`FIRST_YEAR <= parts[0] <= LAST_YEAR`, json_senado_informes.py:130, ou
-`_FIRST_YEAR <= moment.year <= _LAST_YEAR`, senate_step_parsing.py:50) recusa naquele lado o caso
-de 1988 ou o de 2100; tirar o `unicodedata.normalize("NFC", ...)` de uma delas (linha 109 ou 65)
-recusa o caso decomposto, porque a marca combinante não é letra latina; mudar `MAX_ACRONYM_CHARS`
-ou o `max_length` do ente derruba o caso de 40 ou o de 41, e o de qualquer das três siglas derruba
-o teste das constantes.
+O que faria este teste falhar é análise de LEITURA do código, não execução: trocar `<=` por `<` na
+faixa de ano de UMA das cópias (`_date_time` ou `_occurred_at`) recusa naquele lado o caso de 1988
+ou o de 2100; tirar o `unicodedata.normalize("NFC", ...)` de um dos `_acronym` recusa o caso
+decomposto, porque a marca combinante não é letra latina; mudar `MAX_ACRONYM_CHARS` ou o
+`max_length` de uma sigla derruba o caso de 40 ou o de 41 e o teste das constantes.
 """
 
 import unicodedata
@@ -74,6 +78,27 @@ def sigla_na_coleta(valor):
     except InvalidJsonError as erro:
         assert str(erro) == "sigla fora do formato"
         return RECUSA
+
+
+INFORME = {"id": 1, "data": "2026-03-05 14:30:00", "enteAdministrativo": {"sigla": "SLSF"}}
+
+
+def informe_com(coluna, valor):
+    """O informe bruto com `valor` no ponto do `_project` que grava `coluna`; o resto é válido."""
+    if coluna == "colegiado_sigla":
+        return {**INFORME, "colegiado": {"sigla": valor}}
+    if coluna == "ente_sigla":
+        return {**INFORME, "enteAdministrativo": {"sigla": valor}}
+    return {**INFORME, "siglaSituacaoIniciada": valor}
+
+
+def sigla_no_project(valor, coluna):
+    try:
+        projetado, _ = coleta._project(informe_com(coluna, valor))
+    except InvalidJsonError as erro:
+        assert str(erro) == "sigla fora do formato"
+        return RECUSA
+    return projetado[coluna]
 
 
 def sigla_no_parsing(valor, coluna="ente_sigla"):
@@ -112,6 +137,11 @@ SIGLAS = [
     pytest.param("AP_SF-(PLEN)", "AP_SF-(PLEN)", id="simbolos-permitidos"),
     pytest.param("_-()", RECUSA, id="so-simbolos"),
     pytest.param("SF.CCJ", RECUSA, id="ponto"),
+    pytest.param("CCJ/SF", RECUSA, id="barra"),
+    pytest.param("A", "A", id="1-caractere"),
+    pytest.param("Ａ", RECUSA, id="letra-de-largura-total"),
+    pytest.param("✝", RECUSA, id="cruz-latina-e-simbolo"),
+    pytest.param("CC✝", RECUSA, id="cruz-latina-depois-de-letras"),
     pytest.param("ΣΦ", RECUSA, id="letras-gregas"),
     pytest.param("СCJ", RECUSA, id="c-cirilico-com-cara-de-latino"),
     pytest.param("CCª", RECUSA, id="indicador-ordinal"),
@@ -137,8 +167,7 @@ SIGLAS = [
 
 @pytest.mark.parametrize(("valor", "esperado"), SIGLAS)
 def test_a_sigla_tem_o_mesmo_resultado_na_coleta_e_no_parsing(valor, esperado):
-    assert sigla_na_coleta(valor) == esperado
-    assert sigla_no_parsing(valor) == esperado
+    assert (sigla_na_coleta(valor), sigla_no_parsing(valor)) == (esperado, esperado)
 
 
 DATAS = [
@@ -159,6 +188,7 @@ DATAS = [
     pytest.param("2024-01-01 10:00:00-03:00", RECUSA, id="com-fuso"),
     pytest.param("2024-01-01 10:00:00.000", RECUSA, id="com-fracao"),
     pytest.param(" 2024-01-01 10:00:00", RECUSA, id="espaco-no-inicio"),
+    pytest.param("2024-01-01 10:00:00\n", RECUSA, id="quebra-de-linha-no-fim"),
     pytest.param("01/01/2024 10:00:00", RECUSA, id="dia-mes-ano"),
     pytest.param("２０２４-01-01 10:00:00", RECUSA, id="digito-de-largura-total"),
     pytest.param("", RECUSA, id="vazio"),
@@ -169,8 +199,7 @@ DATAS = [
 
 @pytest.mark.parametrize(("valor", "esperado"), DATAS)
 def test_a_data_tem_o_mesmo_resultado_na_coleta_e_no_parsing(valor, esperado):
-    assert data_na_coleta(valor) == esperado
-    assert data_no_parsing(valor) == esperado
+    assert (data_na_coleta(valor), data_no_parsing(valor)) == (esperado, esperado)
 
 
 def test_premissa_a_forma_decomposta_difere_da_composta():
@@ -184,24 +213,38 @@ def test_o_teto_da_sigla_e_40_nos_dois_lados():
     assert [campo(nome).max_length for nome in CAMPO.values()] == [40, 40, 40]
 
 
-@pytest.mark.parametrize("coluna", ["colegiado_sigla", "situacao_sigla"])
-def test_no_parsing_a_sigla_opcional_vazia_e_gravada_em_branco(coluna):
-    assert sigla_no_parsing("", coluna) == ""
+@pytest.mark.parametrize("coluna", list(CAMPO))
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [
+        pytest.param(DECOMPOSTA, COMPOSTA, id="nfd-vira-nfc"),
+        pytest.param("A" * 41, RECUSA, id="41-caracteres"),
+        pytest.param("ΣΦ", RECUSA, id="letras-gregas"),
+    ],
+)
+def test_a_amostra_tem_o_mesmo_resultado_nas_tres_siglas(coluna, valor, esperado):
+    assert (sigla_no_project(valor, coluna), sigla_no_parsing(valor, coluna)) == (
+        esperado,
+        esperado,
+    )
 
 
-def test_na_coleta_a_sigla_opcional_ausente_e_omitida_e_a_vazia_recusa():
-    informe = {
-        "id": 1,
-        "data": "2026-03-05 14:30:00",
-        "colegiado": {},
-        "enteAdministrativo": {"sigla": "SLSF"},
-    }
-    projetado, _ = coleta._project(informe)
+@pytest.mark.parametrize(
+    ("coluna", "no_parsing"),
+    [
+        pytest.param("colegiado_sigla", "", id="colegiado-em-branco-no-parsing"),
+        pytest.param("situacao_sigla", "", id="situacao-em-branco-no-parsing"),
+        pytest.param("ente_sigla", RECUSA, id="ente-obrigatorio-recusa-nos-dois"),
+    ],
+)
+def test_a_sigla_vazia_recusa_na_coleta_e_no_parsing_so_a_opcional_passa(coluna, no_parsing):
+    """Semântica de ausência diferente de propósito: na coleta, ausente é a chave omitida."""
+    assert (sigla_no_project("", coluna), sigla_no_parsing("", coluna)) == (RECUSA, no_parsing)
+
+
+def test_na_coleta_a_sigla_opcional_ausente_e_omitida():
+    projetado, _ = coleta._project({**INFORME, "colegiado": {}})
     assert projetado == {"id": "1", "data": "2026-03-05 14:30:00", "ente_sigla": "SLSF"}
-    with pytest.raises(InvalidJsonError, match="sigla fora do formato"):
-        coleta._project({**informe, "colegiado": {"sigla": ""}})
-    with pytest.raises(InvalidJsonError, match="sigla fora do formato"):
-        coleta._project({**informe, "siglaSituacaoIniciada": ""})
 
 
 @pytest.mark.parametrize(
@@ -213,9 +256,10 @@ def test_na_coleta_a_sigla_opcional_ausente_e_omitida_e_a_vazia_recusa():
     ],
 )
 def test_divergencia_conhecida_a_hora_24_so_passa_no_parsing(valor, na_coleta, no_parsing):
-    """Divergência real, não decidida: se uma cópia mudar, este teste falha e a escolha aparece."""
-    assert data_na_coleta(valor) == na_coleta
-    assert data_no_parsing(valor) == no_parsing
+    """Divergência real, não decidida: alcançável se outro escritor gravar o bruto."""
+    assert (data_na_coleta(valor), data_no_parsing(valor)) == (na_coleta, no_parsing), (
+        "uma das cópias mudou ou o fromisoformat do Python mudou: a divergência precisa de decisão"
+    )
 
 
 class TextoDerivado(str):
@@ -226,7 +270,5 @@ def test_divergencia_conhecida_subclasse_de_str_so_passa_na_coleta():
     """Divergência real, não decidida: se uma cópia mudar, este teste falha e a escolha aparece."""
     sigla = TextoDerivado("SLSF")
     data = TextoDerivado("2026-03-05 14:30:00")
-    assert sigla_na_coleta(sigla) == "SLSF"
-    assert sigla_no_parsing(sigla) is RECUSA
-    assert data_na_coleta(data) == "2026-03-05 14:30:00"
-    assert data_no_parsing(data) is RECUSA
+    assert (sigla_na_coleta(sigla), sigla_no_parsing(sigla)) == ("SLSF", RECUSA)
+    assert (data_na_coleta(data), data_no_parsing(data)) == ("2026-03-05 14:30:00", RECUSA)
