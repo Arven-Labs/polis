@@ -495,13 +495,40 @@ def com_sigla(onde, valor):
         "a-b",
         "CI",
         "1A",
-        "X" * 24,
-        "é" * 24,
+        "X" * 40,
+        "é" * 40,
     ],
 )
 def test_sigla_de_letras_digitos_sublinhado_hifen_e_parenteses_passa(tmp_path, onde, valor):
     _, _, linhas = buscar(tmp_path, processo_com(com_sigla(onde, valor)))
     assert linhas[0][ONDE[onde]] == valor
+
+
+@pytest.mark.parametrize("onde", list(ONDE))
+@pytest.mark.parametrize("valor", ["CCß", "CCÆ", "CCı", "CCſ"])
+def test_letra_latina_fora_do_ascii_passa_na_sigla(tmp_path, onde, valor):
+    """O nome Unicode de `ß`, `Æ`, `ı` e `ſ` começa com LATIN: são letras latinas e passam.
+
+    Decisão registrada (a mesma do T2, `senate_step_parsing.py` do PR #449). O valor gravado é o
+    de entrada: o NFC não muda nenhuma das 4 (`ſ` só vira `s` no NFKC, que a coleta não usa).
+    """
+    assert unicodedata.normalize("NFC", valor) == valor
+    _, _, linhas = buscar(tmp_path, processo_com(com_sigla(onde, valor)))
+    assert linhas[0][ONDE[onde]] == valor
+
+
+@pytest.mark.parametrize("onde", list(ONDE))
+@pytest.mark.parametrize("valor", ["CCª", "CCº"])
+def test_indicador_ordinal_nao_e_letra_latina_e_recusa_a_sigla(tmp_path, onde, valor):
+    """`ª` e `º` são letras para o Python (`isalpha`), mas o nome Unicode é FEMININE/MASCULINE
+    ORDINAL INDICATOR, sem LATIN: recusam.
+
+    Decisão registrada (a mesma do T2, `senate_step_parsing.py` do PR #449), a rever com o dono se
+    a fonte trouxer uma sigla como "1ª".
+    """
+    assert valor[-1].isalpha()
+    assert not unicodedata.name(valor[-1]).startswith("LATIN")
+    recusa(tmp_path, processo_com(com_sigla(onde, valor)))
 
 
 @pytest.mark.parametrize("onde", list(ONDE))
@@ -518,13 +545,14 @@ def test_sigla_acentuada_e_gravada_normalizada_em_nfc_seja_qual_for_a_forma_de_e
 
 
 @pytest.mark.parametrize("onde", list(ONDE))
-def test_o_teto_de_24_caracteres_conta_depois_da_normalizacao_nfc(tmp_path, onde):
-    cabe = unicodedata.normalize("NFD", "É" * 24)  # 48 caracteres antes, 24 depois
-    assert len(cabe) == 48
+def test_o_teto_de_40_caracteres_conta_depois_da_normalizacao_nfc(tmp_path, onde):
+    # 40 é o teto do ADR 0037 (decisão 6) e do modelo do T2; o maior valor medido tem 16.
+    cabe = unicodedata.normalize("NFD", "É" * 40)  # 80 caracteres antes, 40 depois
+    assert len(cabe) == 80
     _, _, linhas = buscar(tmp_path, processo_com(com_sigla(onde, cabe)))
-    assert linhas[0][ONDE[onde]] == "É" * 24
+    assert linhas[0][ONDE[onde]] == "É" * 40
     (tmp_path / "x").mkdir()
-    recusa(tmp_path / "x", processo_com(com_sigla(onde, unicodedata.normalize("NFD", "É" * 25))))
+    recusa(tmp_path / "x", processo_com(com_sigla(onde, unicodedata.normalize("NFD", "É" * 41))))
 
 
 @pytest.mark.parametrize("onde", list(ONDE))
@@ -534,9 +562,8 @@ def test_o_teto_de_24_caracteres_conta_depois_da_normalizacao_nfc(tmp_path, onde
         "",
         " ",
         "a b",
-        "A" * 25,
-        "é" * 25,
         "A" * 41,
+        "é" * 41,
         "1234",
         "12345678901",
         "123-45",
@@ -850,19 +877,51 @@ def test_chave_dos_informes_renomeada_em_todos_os_processos_recusa(tmp_path):
     assert ids_chamados(api) == [1, 2, 3]
 
 
-@pytest.mark.parametrize("quantos", [1, 9, 10, 12])
-def test_chave_presente_mesmo_vazia_em_todos_passa_com_zero_linhas(tmp_path, quantos):
+@pytest.mark.parametrize("quantos", [1, 9])
+def test_menos_de_10_processos_com_a_chave_vazia_em_todos_passam_com_zero_linhas(tmp_path, quantos):
+    # Abaixo do limiar (ADR 0037, decisão 9: "dezenas de processos"), zero informes é legítimo.
     api, _, linhas = buscar(tmp_path, {i: detalhe(i, []) for i in range(1, quantos + 1)})
     assert linhas == []
     assert ids_chamados(api) == list(range(1, quantos + 1))
 
 
-def test_9_processos_sem_a_chave_e_1_com_lista_vazia_passam_com_zero_linhas(tmp_path):
+@pytest.mark.parametrize("quantos", [10, 12])
+def test_10_ou_mais_processos_com_a_chave_vazia_em_todos_recusam_a_carga(tmp_path, quantos):
+    # A 2ª cláusula da decisão 9: a fonte devolve `[]` para todos e a carga fecharia `succeeded`
+    # com 0 linhas ("Em dia" no painel). A chave EXISTE em todos: só esta regra recusa.
+    # Ids fora de 1..n, para a mensagem não coincidir com a contagem por acaso.
+    ids = [PROCESSO_SECRETO + n for n in range(quantos)]
+    api, achado = recusa(tmp_path, {i: detalhe(i, []) for i in ids})
+    assert ids_chamados(api) == ids
+    mensagem = str(achado.value)
+    assert str(quantos) in mensagem
+    assert not [i for i in ids if str(i) in mensagem]
+
+
+def test_9_processos_sem_a_chave_e_1_com_lista_vazia_tambem_recusam(tmp_path):
+    # 10 processos, 1 com a chave (passa na 1ª cláusula) e zero informes: a 2ª recusa.
     detalhes = {i: detalhe_sem_a_chave(i) for i in range(1, 10)}
     detalhes[10] = detalhe(10, [])
-    api, _, linhas = buscar(tmp_path, detalhes)
-    assert linhas == []
+    api, _ = recusa(tmp_path, detalhes)
     assert ids_chamados(api) == list(range(1, 11))
+
+
+def test_9_processos_com_lista_vazia_e_1_com_informe_passam(tmp_path):
+    detalhes = {i: detalhe(i, []) for i in range(1, 10)}
+    detalhes[10] = detalhe(10, [informe(1)])
+    _, _, linhas = buscar(tmp_path, detalhes)
+    assert [(linha["processo"], linha["id"]) for linha in linhas] == [("10", "1")]
+
+
+def test_o_limiar_de_processos_para_recusar_zero_informes_vem_do_modulo(tmp_path, monkeypatch):
+    from apps.sources import json_senado_informes
+
+    assert json_senado_informes.MIN_PROCESSES_FOR_EMPTY_REFUSAL == 10
+    monkeypatch.setattr(json_senado_informes, "MIN_PROCESSES_FOR_EMPTY_REFUSAL", 2)
+    recusa(tmp_path, {1: detalhe(1, []), 2: detalhe(2, [])})
+    (tmp_path / "um").mkdir()
+    _, _, linhas = buscar(tmp_path / "um", {1: detalhe(1, [])})
+    assert linhas == []
 
 
 def test_1_processo_com_a_chave_e_informes_e_9_sem_a_chave_passam(tmp_path):
@@ -934,6 +993,48 @@ def test_32_chaves_novas_distintas_na_carga_passam_e_33_recusam(
     else:
         _, _, linhas = buscar(tmp_path, detalhes)
         assert len({c for linha in linhas for c in linha if c.startswith("?")}) == 32
+
+
+@pytest.mark.parametrize(
+    ("seguras", "recusa_esperada"), [(31, False), (32, True)], ids=["31+1 passam", "32+1 recusam"]
+)
+def test_a_coluna_fixa_do_nome_inseguro_conta_no_teto_de_32_da_carga(
+    tmp_path, seguras, recusa_esperada
+):
+    # Processo 1: um nome inseguro (vira `?_nome_invalido`); os demais: uma chave segura cada.
+    detalhes = {1: detalhe(1, [informe(1, **{"a-b": "v"})])}
+    for n in range(seguras):
+        detalhes[n + 2] = detalhe(n + 2, [informe(1, **{f"campo{n}": "v"})])
+    if recusa_esperada:
+        api, _ = recusa(tmp_path, detalhes)
+        assert len(api.calls) == seguras + 1
+    else:
+        _, _, linhas = buscar(tmp_path, detalhes)
+        colunas = {c for linha in linhas for c in linha if c.startswith("?")}
+        assert len(colunas) == 32
+        assert "?_nome_invalido" in colunas
+
+
+def test_chave_real_chamada_nome_invalido_cai_na_mesma_coluna_fixa_e_conta_uma_vez(tmp_path):
+    # Comportamento aceito: a chave segura `_nome_invalido` vira `?_nome_invalido`, a MESMA coluna
+    # fixa do nome rejeitado. Sem erro e uma coluna só; a única perda é que o `dropped_columns`
+    # mistura "chave segura chamada _nome_invalido" com "nome rejeitado".
+    detalhes = {1: detalhe(1, [informe(1, _nome_invalido="v", **{"a-b": "v"})])}
+    for n in range(31):
+        detalhes[n + 2] = detalhe(n + 2, [informe(1, **{f"campo{n}": "v"})])
+    _, _, linhas = buscar(tmp_path, detalhes)
+    assert [c for c in linhas[0] if c.startswith("?")] == ["?_nome_invalido"]
+    assert linhas[0]["?_nome_invalido"] == ""
+    assert len({c for linha in linhas for c in linha if c.startswith("?")}) == 32
+
+
+def test_o_teto_de_8_chaves_novas_vale_por_informe_bruto_e_a_linha_junta_as_copias(tmp_path):
+    # Duas cópias do mesmo `id`, 8 chaves novas diferentes em cada: cada cópia cabe no teto, e a
+    # linha única leva as 16 colunas `?` (o teto de 32 da carga continua valendo).
+    copias = [informe(1, **chaves_novas(8, "a")), informe(1, **chaves_novas(8, "b"))]
+    _, _, linhas = buscar(tmp_path, {5: detalhe(5, copias)})
+    assert len(linhas) == 1
+    assert len([c for c in linhas[0] if c.startswith("?")]) == 16
 
 
 def test_a_mesma_chave_nova_em_todos_os_processos_conta_uma_vez(tmp_path):
