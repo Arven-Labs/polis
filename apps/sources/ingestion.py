@@ -74,7 +74,7 @@ class _LoadDeadline:
         self._client = client
         self._seconds = seconds
         self._clock = clock
-        self._started = clock()
+        self._started = 0
 
     def download(self, url, destination, *, max_bytes=None):
         if self._clock() - self._started >= self._seconds:
