@@ -39,7 +39,7 @@ urlpatterns = [
     # Código do processo de 1 a 9 dígitos (o `process_id` é inteiro); o resto é 404 sem banco
     # (ADR 0038). `[0-9]` e não `\d`, pelo mesmo motivo das rotas acima.
     re_path(
-        r"^senado/processos/(?P<process_id>[1-9][0-9]{0,8})/$",
+        r"^senado/processos/(?P<process_id>[1-9]\d{0,8})/$",
         views.senate_process_detail,
         name="senate-process-detail",
     ),
