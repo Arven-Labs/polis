@@ -1,7 +1,10 @@
 """A busca de todo admin com `search_fields` aguenta um NUL (`\\x00`) no termo (P-24).
 
-O PostgreSQL não guarda NUL em texto, e o driver recusa o parâmetro com `ValueError`: sem
-tratamento, o `?q=a%00b` do admin viraria 500. O teste percorre o registro do admin (não uma lista
+O PostgreSQL não guarda NUL em texto: o ORM puro levanta `DataError` com `name__icontains="a\\x00b"`
+(medido no CI, Sessão 135). O admin do Django, porém, respondeu 200 nos 18 admins com busca (o
+palpite do P-24, "provável 500", estava errado; a causa não foi lida no Django). Este teste é guarda
+de regressão: caracterização, passa na `main`, e vale para um admin novo ou uma versão nova do
+Django que passe a deixar o `DataError` escapar. O teste percorre o registro do admin (não uma lista
 escrita à mão), então um admin novo com `search_fields` entra sozinho. O cliente de teste relança a
 exceção da view, então um 500 aparece aqui como erro do teste, com o nome do modelo no id.
 """
@@ -30,15 +33,3 @@ def test_busca_com_nul_nao_quebra_o_admin(admin_client, rotulo):
     url = reverse(f"admin:{modelo._meta.app_label}_{modelo._meta.model_name}_changelist")
     resposta = admin_client.get(url, {"q": "a\x00b"})
     assert resposta.status_code == 200
-
-
-@pytest.mark.django_db
-def test_controle_orm_com_nul():
-    from apps.sources.models import Source
-
-    try:
-        n = Source.objects.filter(name__icontains="a\x00b").count()
-        resultado = f"SEM ERRO, count={n}"
-    except Exception as erro:
-        resultado = f"ERRO {type(erro).__module__}.{type(erro).__name__}: {erro}"
-    pytest.fail(f"CONTROLE-NUL {resultado}")
