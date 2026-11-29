@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135m (API interna dos processos do Senado, ADR 0038; sessão individual; testes primeiro; 15 mutações e uma repetida)
+
+- **Pedido**: seguir o plano aprovado da Sessão 135l (PR 2). Dono mesclou o ADR (#521) e colou a contagem: **71 processos, 1.441 informes, máximo 90, mediana 14, p99 90**; o `8986903` do teste de paridade **não existe** no banco dele (era valor de teste, não processo coletado).
+- **Mudança** (PR #522): rota `GET /internal/v1/senado/processos/<id>/` (`apps/legislature/urls.py`, `views.py`: `senate_process_detail` e helpers). 404 só para processo conhecido; ementa devolvida; `endereco_do_documento` só se `https` e `hostname` exatamente `legis.senado.gov.br` (compara o host já separado por `urlsplit`; `ValueError` de URL malformada vira `null`); informes ordenados em Python (data e hora, depois código); `data_hora` com `-03:00`; 2 consultas no 200. Testes: `tests/test_senate_process_api.py` (arquivo novo). O padrão da rota já limita o código a 9 dígitos, então não há checagem de int32 separada.
+- **Provas pelo CI**: esqueleto que só responde 404 (`ee11cf0`): **38 falharam por asserção e 2915 passaram** (37 em "controle: esperava 200 em 9127383", 1 em `999999999`). Implementação (`39c1ca8`): 2953 passaram. Reforço antes de mutar (`ae7345c`, 2955 passaram): id com 1º dígito latino e o resto árabe (a mutação `\d` teria sobrevivido sem ele) e URL malformada (sem o `try/except` a API daria 500).
+- **15 mutações mais a M10b (1 PR rascunho cada, nomes lidos no log): 14 das 15 caíram como previsto, 1 sobreviveu e a M10b caiu**: M1 a M9 e M11 a M15 caíram nos testes previstos (M3 e M8 caíram em 1 teste a mais cada: `host-em-maiusculas` e a ordem, que lê a hora). **M10 (ordem só por data e hora) SOBREVIVEU**: o Postgres devolve os informes pelo índice único `(process_id, step_id)`, já em ordem de código, e os testes por HTTP não distinguem. Corrigido com um teste direto da função de ordem (`66c6161`, 2956 passaram); a M10b sobre ele caiu em exatamente esse teste.
+- **Erros meus**: (1) a previsão da M4 estava errada no plano (o `endswith("senado.gov.br")` não cai em `legis.senado.gov.br.evil.com`, que termina em `evil.com`; cai em `evil.legis.senado.gov.br`), corrigida antes de mutar; (2) meu teste de id árabe não distinguia `\d` de `[0-9]` (o id todo era árabe e já falhava no 1º dígito) e a URL malformada não tinha caso: vi ao perguntar "que outro valor deixaria passar?", antes de mutar; (3) a M11 saiu sem passar no `ruff format` e o script a recusou (nenhuma contou); a branch da M12 foi criada carregando a edição, apaguei e refiz.
+- **Não verificado**: a rota lida por um cliente real (use o processo `9127383`, 90 informes); o tamanho real da resposta de 90 informes (estimativa); o plano das 2 consultas com dado real (só contagem); o `Compose` não foi lido por mutação (roda a mesma suíte e caiu junto nas que falharam).
+- **Mudança no repositório**: #522 (código, testes, ADR 0038 atualizado, registro).
+
 ### 2026-11-29 — Sessão 135l (ADR 0038, API interna dos processos do Senado: proposta; só documentação; plan mode)
 
 - **Pedido**: "por onde continuamos em código" → li o `OVERVIEW.md` (Etapa 1 em andamento, Senado sem API nem página dos processos e informes) e propus a API; dono: "claro". Plano aprovado em plan mode, em 2 PRs (ADR, depois código).
