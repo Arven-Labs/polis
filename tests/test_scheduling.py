@@ -6,6 +6,7 @@ Relógio e sorteio entram por parâmetro (`now`, `rng`).
 """
 
 import socket
+from dataclasses import fields
 from datetime import UTC, datetime, timedelta
 from io import StringIO
 from types import SimpleNamespace
@@ -709,6 +710,102 @@ def test_coleta_bem_sucedida_chama_o_normalizador_e_conta_o_que_entrou(
         in resultado.lines
     )
     assert resultado.normalization_failed == 0
+
+
+def coletar_informes(agendador, registrar_normalizador, resumo):
+    """Coleta `senado/informes` com um normalizador falso que devolve `resumo`.
+
+    O formato fica o padrão de `make_dataset` (JSON), de propósito: a espera pelas votações
+    (ADR 0037, decisão 10) só vale para o formato dos informes, e aqui só importa a linha do log.
+    """
+    registrar_normalizador("senado/informes", FakeNormalizador(resultado=resumo))
+    make_dataset(fonte=make_source("senado"), slug="informes")
+    return coletar(agendador)
+
+
+def test_resumo_com_atualizados_e_sumidos_poe_os_dois_no_fim_da_linha_do_log(
+    agendador, ingest, registrar_normalizador
+):
+    """O resumo dos informes do Senado (ADR 0037) conta também `updated` e `missing`."""
+    resumo = SimpleNamespace(rows_read=9, unique=9, created=4, existing=5, updated=2, missing=1)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 9, criadas 4, já existentes 5, "
+        "atualizados 2, sumidos 1"
+    ) in resultado.lines
+    assert resultado.normalization_failed == 0
+
+
+def test_atualizados_e_sumidos_zerados_tambem_aparecem_na_linha_do_log(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=3, unique=3, created=0, existing=3, updated=0, missing=0)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 3, criadas 0, já existentes 3, "
+        "atualizados 0, sumidos 0"
+    ) in resultado.lines
+
+
+def test_resumo_so_com_os_tres_contadores_do_contrato_mantem_a_linha_de_antes(
+    agendador, ingest, registrar_normalizador
+):
+    """Regressão: os outros normalizadores não têm `updated` nem `missing` (ADR 0023)."""
+    resumo = SimpleNamespace(rows_read=7, created=4, existing=3)
+    registrar_normalizador("camara/deputados", FakeNormalizador(resultado=resumo))
+    make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert (
+        "camara/deputados: normalizado, linhas lidas 7, criadas 4, já existentes 3"
+        in resultado.lines
+    )
+    assert not any("atualizados" in linha or "sumidos" in linha for linha in resultado.lines)
+
+
+def test_cada_contador_extra_aparece_sozinho_quando_so_ele_existe(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=6, created=1, existing=5, updated=3)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 6, criadas 1, já existentes 5, atualizados 3"
+        in resultado.lines
+    )
+    assert not any("sumidos" in linha for linha in resultado.lines)
+
+
+def test_sumidos_aparece_sozinho_quando_o_resumo_nao_tem_atualizados(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=4, created=1, existing=3, missing=2)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 4, criadas 1, já existentes 3, sumidos 2"
+        in resultado.lines
+    )
+    assert not any("atualizados" in linha for linha in resultado.lines)
+
+
+def test_o_resumo_real_dos_informes_tem_os_campos_que_o_log_do_agendador_le():
+    """Ligação: o agendador lê `updated` e `missing` por `getattr`, que cala um campo renomeado.
+
+    Os testes acima usam um resumo falso; este prende os nomes ao `Result` real (ADR 0037).
+    """
+    from apps.legislature.senate_step_normalization import Result
+
+    nomes = {campo.name for campo in fields(Result)}
+
+    assert {"rows_read", "created", "existing", "updated", "missing"} <= nomes
 
 
 def test_coleta_que_falhou_nao_normaliza(agendador, ingest, registrar_normalizador):

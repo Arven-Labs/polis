@@ -180,7 +180,16 @@ def _normalize(dataset, name, result, now):
         return
     _record_normalization(dataset, now, also=getattr(summary, "datasets", ()))
     if summary is not None:
-        result.lines.append(
+        line = (
             f"{name}: normalizado, linhas lidas {summary.rows_read}, "
             f"criadas {summary.created}, já existentes {summary.existing}"
         )
+        # O resumo que tiver `updated`/`missing` (hoje só os informes do Senado, ADR 0037);
+        # `is not None` mantém o 0.
+        updated = getattr(summary, "updated", None)
+        if updated is not None:
+            line += f", atualizados {updated}"
+        missing = getattr(summary, "missing", None)
+        if missing is not None:
+            line += f", sumidos {missing}"
+        result.lines.append(line)
