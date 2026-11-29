@@ -63,7 +63,7 @@ def load_json(path, max_bytes, *, object_pairs_hook=None):
     é `InvalidJsonError`, sem citar valores.
     """
     path = Path(path)
-    if path.stat().st_size > max_bytes:
+    if path.stat().st_size >= max_bytes:
         raise InvalidJsonError("arquivo grande demais")
     try:
         return json.loads(
