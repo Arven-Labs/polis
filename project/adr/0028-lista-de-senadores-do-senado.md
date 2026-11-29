@@ -27,5 +27,6 @@ A lista `GET /senador/lista/atual.json` (81 senadores, medida de novo em 2026-11
 - **Não validado por mim:** a aplicação da política do portal aos dados da API; a interpretação jurídica é do P-16. O significado de `em_exercicio: false` é o do ADR 0027 (pode ser licença, titular de volta ou fim de mandato).
 - Dá para ter dois ids legados e novos no Senado (processo e matéria) quando entrarem votações; esta fatia usa só o código do parlamentar.
 - A duplicação com o código da Câmara fica anotada para refatorar depois.
+  **Atualização (2026-11-29, Sessão 135, PRs #487 e #498):** a leitura (tamanho, `NaN`/`Infinity`, JSON inválido) e a gravação (`{"dados": ...}` compacto, UTF-8, SHA-256, surrogate solitário recusado como `schema`) do JSON bruto foram unificadas em `load_json` e `write_dados` (`apps/sources/json_list.py`) nos 5 leitores. Continuam por fonte, de propósito: a validação do formato e os laços de download. A duplicação da normalização e dos leitores CSV (ADR 0022, 0031) segue adiada.
 - Reversível: desabilitar o `Dataset` no admin; as cargas seguem a retenção de 3 execuções.
 - **Achado da sessão, fora desta decisão:** o `parse_row` da Câmara exige `id` inteiro, mas o leitor grava texto; nada rodou de ponta a ponta com a Câmara. Corrigir num PR próprio.
