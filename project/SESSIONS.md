@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135j (teto do pulso do agendador lido; só registro; plan mode)
+
+- **Pedido**: "quero código" → recomendei o teto do pulso (P-24) e o dono aprovou ("pode ser") a minha opção B, o `collect_due` bater o batimento a cada conjunto.
+- **Lido** (`apps/sources/scheduling.py:64-76`, `scripts/agendador.sh`, healthcheck de `compose.prod.yaml:73-77`, `collect_due.py`): os conjuntos vencidos rodam em série num comando; o pulso para em 1800 s desde o início do comando; o healthcheck exige batimento de menos de 3 min; cada carga pode levar até 20 min (#503). Duas cargas dentro do prazo passam do teto.
+- **Erro meu**: a B que descrevi (só o Python tocar o batimento por conjunto) **não resolve**: depois dos 30 min o pulso do shell já parou e um toque por conjunto envelhece no meio de um conjunto longo. Vi ao ler o `agendador.sh` para o plano, antes de escrever código. A B completa precisa de um arquivo de progresso e do teto contado desde o último progresso (4 arquivos, infra §4).
+- **Decisão do dono (2026-11-29)**: registrar e esperar a produção (nada habilitado lá; maior conjunto 3 min 36 s). Alternativas adiadas: B completa e subir o teto (A, número arbitrário).
+- **Não verificado**: nenhuma carga real acima de 30 min; se o Compose reinicia um contêiner `unhealthy` (impacto do alerta falso); nenhum código nem teste mudou.
+- **Mudança no repositório**: só este registro e o P-24.
+
 ### 2026-11-29 — Sessão 135i (hora `24:00:00` do informe recusada também no parsing; sessão individual)
 
 - **Pedido**: "recusar nos dois" (decisão do dono, 2026-11-29, entre recusar nos dois, aceitar nos dois ou deixar), sobre a divergência da paridade (Sessão 133): a coleta recusava `24:00:00` e a normalização a gravava como 00:00 do dia seguinte (`fromisoformat` do Python 3.14).
