@@ -306,6 +306,46 @@ class SenateProcess(models.Model):
         return self.identification
 
 
+class SenateProcessStep(models.Model):
+    """Informe legislativo de um processo do Senado, de `GET /processo/{id}` (ADR 0037).
+
+    A chave é (`process_id`, `step_id`): o `id` do informe é inteiro, dado pela fonte e único por
+    processo nos 46 medidos. Sem chave para `SenateProcess`: a ligação é por `process_id`, na
+    leitura (ADR 0037, decisão 7), então a normalização não espera o processo nem corre contra a
+    coleta dele. As três siglas são hipótese de dado institucional (ADR 0037, decisão 6);
+    `colegiado` e `siglaSituacaoIniciada` faltam em parte dos informes (em branco aqui).
+
+    `occurred_at` vem sem fuso na fonte e é gravado como horário de Brasília, **não verificado**
+    (como o ADR 0034). `descricao` e `documentosAssociados` estão fora de propósito: a descrição é
+    texto livre que cita senadores e convidados (ADR 0037, decisão 2).
+    """
+
+    process_id = models.PositiveIntegerField("código do processo")
+    step_id = models.PositiveIntegerField("código do informe")
+    occurred_at = models.DateTimeField("data e hora")
+    collegiate_acronym = models.CharField("sigla do colegiado", max_length=40, blank=True)
+    entity_acronym = models.CharField("sigla do ente administrativo", max_length=40)
+    situation_acronym = models.CharField("sigla da situação iniciada", max_length=40, blank=True)
+    ingestion_run = models.ForeignKey(
+        IngestionRun,
+        on_delete=models.PROTECT,
+        related_name="senate_process_steps",
+        verbose_name="última execução de coleta que a viu",
+    )
+
+    class Meta:
+        verbose_name = "informe do processo do Senado"
+        verbose_name_plural = "informes dos processos do Senado"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["process_id", "step_id"], name="senate_process_step_unique_key"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.process_id}: informe {self.step_id}"
+
+
 class CamaraProposition(models.Model):
     """Proposição que uma votação da Câmara tem como objeto, dos arquivos anuais em massa
     `votacoesProposicoes` e `votacoesObjetos` (Rodada 4 de `fontes/camara.md`).
