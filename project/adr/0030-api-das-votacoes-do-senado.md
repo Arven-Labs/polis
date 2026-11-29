@@ -22,7 +22,7 @@ As votações do Senado (ADR 0029) estão no banco com dado real (Sessão 70: 87
 
 ## Consequências
 - O cliente trata duas formas no detalhe (`votos` ou `participacao`). É o custo de a forma errada não existir.
-- Detalhe em 3 consultas desde a emenda da decisão 6 (votação com execução, conjunto e fonte num JOIN; os votos; os códigos com perfil), lista em 2 (contagem e página), fixadas por teste.
+- **Atualização (Sessão 136, #540):** o detalhe passou a **4 consultas** com o `.exists()` de `votacao.tem_processo` (existe `SenateProcess` com o `process_id` da votação, fixado por teste). Um `Exists()` anotado na consulta da votação manteria 3 (há precedente em `views.py`, `has_votes`); ficou o `.exists()` por legibilidade, e trocar é uma linha. Detalhe em 3 consultas desde a emenda da decisão 6 (votação com execução, conjunto e fonte num JOIN; os votos; os códigos com perfil), lista em 2 (contagem e página), fixadas por teste.
 - Se `contagem_por_sigla` e `totais_da_fonte` divergirem numa secreta, a divergência aparece; não é escondida.
 - Reversível: só leitura, sem migração. Mudar o formato depois custa a API e a página.
 - **Não validado por mim:** o significado das siglas; o uso real pela página (fatia seguinte); nada vai a público antes do P-16.
