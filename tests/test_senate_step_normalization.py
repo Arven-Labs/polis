@@ -279,6 +279,20 @@ def test_o_sumico_e_contado_uma_vez_e_nao_acumula_nas_cargas_seguintes(dataset):
     assert chaves() == [(10, 1), (10, 2)]
 
 
+def test_normalizar_de_novo_a_mesma_execucao_manualmente_zera_o_missing(dataset):
+    # Limite conhecido, NÃO garantia: `missing` não é idempotente no comando manual. Depois da 1ª
+    # normalização as linhas já apontam para a 2ª execução, então repetir dá 0. O `normalize_latest`
+    # do agendador tem a guarda (só normaliza a carga que nenhum informe referencia).
+    normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2)]))
+    segunda = carga(dataset, [linha(10, 1)])
+
+    primeira_vez = normalizar_run(segunda)
+    repetida = normalizar_run(segunda)
+
+    assert (primeira_vez.missing, repetida.missing) == (1, 0)
+    assert chaves() == [(10, 1), (10, 2)]
+
+
 def test_cada_sumico_novo_conta_so_o_que_sumiu_na_carga_anterior(dataset):
     normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2), linha(10, 3)]))
 

@@ -132,8 +132,8 @@ def _collect(run):
 def _stored_before(steps):
     """Linhas do banco dos processos desta carga: `{(process_id, step_id): (conteúdo, run_id)}`.
 
-    Uma consulta só (o ADR 0037, decisão 11, limita a carga a 300 processos). `occurred_at` volta
-    em UTC.
+    Uma consulta só: depende do teto de 300 processos por carga da coleta (ADR 0037, decisão 11),
+    que esta normalização NÃO verifica. `occurred_at` volta em UTC.
     """
     processes = {process_id for process_id, _ in steps}
     rows = SenateProcessStep.objects.filter(process_id__in=processes).values_list(
@@ -162,8 +162,21 @@ def _missing(stored, steps):
 
     Só conta a linha do banco cujo `step_id` não está na carga E cuja execução é a mais recente
     entre as linhas do mesmo processo (a "carga anterior" daquele processo): o sumiço é contado
-    uma vez, e não de novo a cada carga seguinte. Limite: processo que volta com ZERO informes
-    não aparece em `steps`, então nada é contado; e a execução mais recente é a de maior `pk`.
+    uma vez, e não de novo a cada carga seguinte. Cenários (informes do mesmo processo por carga):
+
+    - {1,2} -> {1} -> {1}: `missing` 1 e depois 0;
+    - {1,2,3} -> {1,2} -> {1}: `missing` 1 e depois 1 (o 3 já foi contado; agora é o 2);
+    - o processo volta com zero informes: não conta (limite a).
+
+    Limites conhecidos, não garantias:
+    a) Processo que volta com ZERO informes não é visto: não aparece em `steps`, então nada é
+       contado (ADR 0037, decisão 9: chave ausente ou `[]` é legítimo, e o sinal some nesse caso).
+    b) A "execução mais recente" é a de maior `pk`, não a de maior `started_at`. O fluxo normal as
+       mantém na mesma ordem; com normalizações fora de ordem, um sumiço já contado pode ser
+       contado de novo.
+    c) `missing` NÃO é idempotente no comando manual: normalizar de novo a MESMA execução dá 0,
+       porque as linhas já apontam para ela. O `normalize_latest` do agendador tem a guarda
+       (só normaliza a carga que nenhum informe referencia).
     """
     latest = {}
     for (process_id, _), (run_id, _) in stored.items():

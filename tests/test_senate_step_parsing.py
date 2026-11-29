@@ -3,7 +3,9 @@
 Dado externo, falha fechada, erro só com o NOME da coluna. O bruto guarda tudo como TEXTO; coluna
 opcional ausente chega como "". Dados sintéticos, no formato medido em 2026-11-29: `data` em
 `aaaa-mm-dd hh:mm:ss` (com espaço), sem fuso, gravada como horário de Brasília (não verificado,
-como o ADR 0034). As siglas são letras Unicode, dígitos, `_`, `-`, `(` e `)`, de 1 a 40.
+como o ADR 0034). As siglas: texto normalizado para NFC, só letras do alfabeto latino, dígitos
+ASCII, `_`, `-`, `(` e `)`, com ao menos uma letra, de 1 a 40 caracteres depois do NFC (o limite da
+coluna no modelo; a coleta T1 usa 24, segundo o coordenador: não lido por aqui).
 """
 
 import unicodedata
@@ -171,6 +173,36 @@ def test_o_limite_de_40_caracteres_conta_depois_da_normalizacao():
 @pytest.mark.parametrize("coluna", list(CAMPO_DA_SIGLA))
 def test_letra_que_nao_e_do_alfabeto_latino_recusa(coluna, sigla):
     assert erro_de(bruto(**{coluna: sigla})).column == coluna
+
+
+@pytest.mark.parametrize(
+    ("letra", "aceita"),
+    [
+        ("ß", True),
+        ("Æ", True),
+        ("ı", True),
+        ("ſ", True),
+        ("Ʒ", True),
+        ("ª", False),
+        ("º", False),
+        ("ℓ", False),
+        ("Ａ", False),  # largura total
+        ("𝐀", False),  # A matemático em negrito
+    ],
+)
+def test_escolhas_sobre_letras_latinas_sao_decisao_registrada(letra, aceita):
+    """Decisão registrada, a rever com o dono se a fonte trouxer "1ª".
+
+    A regra é "o nome Unicode da letra começa com LATIN": letras latinas de outras línguas
+    (`ß`, `Æ`, `ı`, `ſ`, `Ʒ`) passam; indicadores ordinais, símbolo de letra, largura total e
+    alfabeto matemático (`ª`, `º`, `ℓ`, `Ａ`, `𝐀`) recusam. Não é medido que a fonte use qualquer
+    uma delas: o teste só documenta o que o código faz.
+    """
+    sigla = f"CC{letra}"
+    if aceita:
+        assert parse_row(bruto(ente_sigla=sigla))["entity_acronym"] == sigla
+    else:
+        assert erro_de(bruto(ente_sigla=sigla)).column == "ente_sigla"
 
 
 @pytest.mark.parametrize("sigla", ["CCJ٣", "CCJ²", "CCJ１", "CCJ४"])

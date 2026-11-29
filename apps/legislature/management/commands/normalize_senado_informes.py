@@ -8,7 +8,9 @@ class Command(BaseCommand):
     help = (
         "Normaliza o bruto dos informes dos processos do Senado (senado/informes) em informes "
         "dos processos do Senado. Lê a execução mais recente que gravou linhas, sem rede. "
-        "Linha inválida ou conflito param tudo e não gravam nada; nunca apaga."
+        "Linha inválida ou conflito param tudo e não gravam nada; nunca apaga. 'sumidos' depende "
+        "de a execução ainda não ter sido normalizada: repetir o comando sobre a mesma execução "
+        "dá 0."
     )
 
     def handle(self, *args, **options):
