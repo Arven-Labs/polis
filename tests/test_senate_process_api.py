@@ -245,6 +245,8 @@ def test_a_hora_sai_em_brasilia_com_o_deslocamento_mesmo_guardada_em_utc(client)
         pytest.param("https://legis.senado.gov.br@evil.com/doc", None, id="host-no-usuario"),
         pytest.param("https://www.senado.leg.br/doc", None, id="outro-dominio-do-senado"),
         pytest.param("", None, id="vazio"),
+        # O carregador só exige `http(s)://` sem espaço; o `urlsplit` levanta `ValueError` aqui.
+        pytest.param("https://[legis.senado.gov.br/doc", None, id="ipv6-malformado-sem-erro-500"),
     ],
 )
 def test_o_endereco_do_documento_so_sai_com_o_host_permitido(client, endereco, esperado):
@@ -340,7 +342,18 @@ def test_a_atribuicao_dos_informes_e_a_da_coleta_mais_recente_entre_eles(client)
 
 @pytest.mark.parametrize(
     "id_",
-    ["0", "01", "abc", "1x", "-1", "٩١٢٧٣٨٣", "1234567890", "2147483648", "99999999999999"],
+    [
+        "0",
+        "01",
+        "abc",
+        "1x",
+        "-1",
+        "٩١٢٧٣٨٣",
+        "9١٢٧٣٨٣",  # 1º dígito latino e o resto árabe: o `int()` o leria como 9127383
+        "1234567890",
+        "2147483648",
+        "99999999999999",
+    ],
 )
 def test_id_que_nao_e_valido_e_404_sem_consultar_o_banco(
     client, com_informe, id_, django_assert_num_queries
