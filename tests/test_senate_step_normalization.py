@@ -8,7 +8,7 @@ nada; upsert por (processo, informe), nunca apaga; linhas idênticas viram uma. 
 não traz). As mensagens de erro citam só nomes de coluna e contagens.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from io import StringIO
 from zoneinfo import ZoneInfo
 
@@ -258,14 +258,82 @@ def test_sumido_e_atualizado_e_criado_juntos_na_mesma_carga(dataset):
     assert chaves() == [(10, 1), (10, 2), (10, 3), (10, 4), (20, 7)]
 
 
-def test_informe_que_voltou_depois_de_sumir_nao_duplica(dataset):
+def test_informe_que_voltou_depois_de_sumir_nao_duplica_e_nao_conta_como_sumido(dataset):
     normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2)]))
+    sumiu = normalizar_run(carga(dataset, [linha(10, 1)]))
+
+    voltou = normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2)]))
+
+    assert sumiu.missing == 1
+    assert contagens(voltou) == (2, 2, 0, 2, 0, 0)
+    assert modelo().objects.count() == 2
+
+
+def test_o_sumico_e_contado_uma_vez_e_nao_acumula_nas_cargas_seguintes(dataset):
+    normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2)]))
+
+    primeira = normalizar_run(carga(dataset, [linha(10, 1)]))
+    repetida = normalizar_run(carga(dataset, [linha(10, 1)]))
+
+    assert (primeira.missing, repetida.missing) == (1, 0)
+    assert chaves() == [(10, 1), (10, 2)]
+
+
+def test_cada_sumico_novo_conta_so_o_que_sumiu_na_carga_anterior(dataset):
+    normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2), linha(10, 3)]))
+
+    sumiu_o_3 = normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2)]))
+    sumiu_o_2 = normalizar_run(carga(dataset, [linha(10, 1)]))
+
+    assert (sumiu_o_3.missing, sumiu_o_2.missing) == (1, 1)
+    assert chaves() == [(10, 1), (10, 2), (10, 3)]
+
+
+def test_o_sumico_e_medido_por_processo_e_nao_pela_carga_inteira(dataset):
+    normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2), linha(20, 7), linha(20, 8)]))
+    # O processo 20 não veio nesta carga e o 10 perdeu o informe 2.
     normalizar_run(carga(dataset, [linha(10, 1)]))
 
-    resultado = normalizar_run(carga(dataset, [linha(10, 1), linha(10, 2)]))
+    # O processo 20 volta com o informe 7 só: o 8 sumiu em relação à última carga DELE.
+    resultado = normalizar_run(carga(dataset, [linha(10, 1), linha(20, 7)]))
 
-    assert contagens(resultado) == (2, 2, 0, 2, 0, 0)
-    assert modelo().objects.count() == 2
+    assert resultado.missing == 1
+    assert chaves() == [(10, 1), (10, 2), (20, 7), (20, 8)]
+
+
+def test_horario_ambiguo_ou_inexistente_repetido_nao_conta_como_atualizado(dataset):
+    # Em São Paulo, 2015-02-21 23:30 ocorre duas vezes (fim do horário de verão) e 2015-10-18 00:30
+    # não ocorre (início): o `==` entre datetimes de fusos diferentes dá False nos dois casos.
+    horarios = {1: "2015-02-21 23:30:00", 2: "2015-10-18 00:30:00", 3: "2026-03-05 14:30:00"}
+    linhas = [linha(10, i, data=data) for i, data in horarios.items()]
+    primeira = normalizar_run(carga(dataset, linhas))
+
+    repetida = normalizar_run(carga(dataset, linhas))
+
+    assert (primeira.created, primeira.updated) == (3, 0)
+    assert contagens(repetida) == (3, 3, 0, 3, 0, 0)
+    for i, data in horarios.items():
+        esperado = datetime.fromisoformat(data).replace(tzinfo=BRASILIA).astimezone(UTC)
+        assert gravado(10, i).occurred_at == esperado
+
+
+def test_mudar_o_horario_ambiguo_ou_inexistente_conta_como_atualizado(dataset):
+    normalizar_run(
+        carga(
+            dataset,
+            [linha(10, 1, data="2015-02-21 23:30:00"), linha(10, 2, data="2015-10-18 00:30:00")],
+        )
+    )
+
+    resultado = normalizar_run(
+        carga(
+            dataset,
+            [linha(10, 1, data="2015-02-21 23:31:00"), linha(10, 2, data="2015-10-18 00:30:00")],
+        )
+    )
+
+    assert (resultado.existing, resultado.updated) == (2, 1)
+    assert gravado(10, 1).occurred_at == datetime(2015, 2, 22, 1, 31, tzinfo=UTC)
 
 
 def test_a_restricao_unique_do_banco_recusa_a_duplicata_direta(dataset):

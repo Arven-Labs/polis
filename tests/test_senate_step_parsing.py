@@ -6,6 +6,7 @@ opcional ausente chega como "". Dados sintéticos, no formato medido em 2026-11-
 como o ADR 0034). As siglas são letras Unicode, dígitos, `_`, `-`, `(` e `)`, de 1 a 40.
 """
 
+import unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -83,8 +84,11 @@ def test_colegiado_e_situacao_ausentes_viram_em_branco():
     assert parse_row(sem("situacao_sigla"))["situation_acronym"] == ""
 
 
-def test_coluna_extra_com_nome_de_alerta_e_ignorada():
-    assert parse_row(bruto(**{"?descricao": ""})) == parse_row(bruto())
+def test_coluna_extra_com_valor_nao_vazio_e_ruim_e_ignorada():
+    resultado = parse_row(bruto(**{"?descricao": "3", "?coluna_nova": SEGREDO}))
+
+    assert resultado == parse_row(bruto())
+    assert SEGREDO not in repr(resultado)
 
 
 def test_ente_vazio_ou_ausente_recusa_com_o_nome_da_coluna():
@@ -98,7 +102,10 @@ def test_coluna_obrigatoria_vazia_ou_ausente_recusa(coluna):
     assert erro_de(sem(coluna)).column == coluna
 
 
-@pytest.mark.parametrize("sigla", ["Mesa", "AUDIÊNCIA", "AGINCL(RQ)", "APRCD(DT)", "CCJ", "a-b_1"])
+@pytest.mark.parametrize(
+    "sigla",
+    ["Mesa", "AUDIÊNCIA", "AGINCL(RQ)", "APRCD(DT)", "CCJ", "a-b_1", "APROV_APRES_PLEN"],
+)
 @pytest.mark.parametrize("coluna", ["colegiado_sigla", "ente_sigla", "situacao_sigla"])
 def test_sigla_valida_passa_nas_tres_colunas(coluna, sigla):
     campo = {
@@ -122,6 +129,75 @@ def test_sigla_invalida_recusa_nas_tres_colunas(coluna, sigla):
 def test_sigla_de_40_caracteres_passa_e_de_41_recusa(coluna):
     assert parse_row(bruto(**{coluna: "x" * 40}))
     assert erro_de(bruto(**{coluna: "x" * 41})).column == coluna
+
+
+CAMPO_DA_SIGLA = {
+    "colegiado_sigla": "collegiate_acronym",
+    "ente_sigla": "entity_acronym",
+    "situacao_sigla": "situation_acronym",
+}
+
+
+@pytest.mark.parametrize("coluna", list(CAMPO_DA_SIGLA))
+def test_sigla_decomposta_e_normalizada_para_nfc_antes_de_validar_e_de_gravar(coluna):
+    decomposta = unicodedata.normalize("NFD", "AUDIÊNCIA")
+    assert decomposta != "AUDIÊNCIA" and len(decomposta) == 11
+
+    gravada = parse_row(bruto(**{coluna: decomposta}))[CAMPO_DA_SIGLA[coluna]]
+
+    assert gravada == "AUDIÊNCIA"
+    assert unicodedata.is_normalized("NFC", gravada)
+
+
+def test_o_limite_de_40_caracteres_conta_depois_da_normalizacao():
+    decomposta = unicodedata.normalize("NFD", "Ê" * 40)
+    assert len(decomposta) == 80
+    assert parse_row(bruto(ente_sigla=decomposta))["entity_acronym"] == "Ê" * 40
+    assert erro_de(bruto(ente_sigla=unicodedata.normalize("NFD", "Ê" * 41))).column == "ente_sigla"
+
+
+@pytest.mark.parametrize(
+    "sigla",
+    [
+        "CCЈ",  # cirílico "Је": parece um J
+        "СCJ",  # cirílico "С": parece um C
+        "ΣCJ",  # grego sigma maiúsculo
+        "委员会",
+        "Ａ",  # A de largura total: o nome Unicode não começa com LATIN
+        "x̂",  # letra sem forma pré-composta, com marca combinante
+        "̂",  # marca combinante sozinha
+    ],
+)
+@pytest.mark.parametrize("coluna", list(CAMPO_DA_SIGLA))
+def test_letra_que_nao_e_do_alfabeto_latino_recusa(coluna, sigla):
+    assert erro_de(bruto(**{coluna: sigla})).column == coluna
+
+
+@pytest.mark.parametrize("sigla", ["CCJ٣", "CCJ²", "CCJ１", "CCJ४"])
+@pytest.mark.parametrize("coluna", list(CAMPO_DA_SIGLA))
+def test_digito_que_nao_e_ascii_recusa(coluna, sigla):
+    assert erro_de(bruto(**{coluna: sigla})).column == coluna
+
+
+@pytest.mark.parametrize("sigla", ["12345678901", "12345678901234", "123", "(-)", "_", "1_2-3"])
+@pytest.mark.parametrize("coluna", list(CAMPO_DA_SIGLA))
+def test_sigla_sem_nenhuma_letra_recusa(coluna, sigla):
+    assert erro_de(bruto(**{coluna: sigla})).column == coluna
+
+
+def test_sigla_com_uma_letra_e_dados_em_volta_passa():
+    assert parse_row(bruto(ente_sigla="1A"))["entity_acronym"] == "1A"
+    assert parse_row(bruto(ente_sigla="(a)"))["entity_acronym"] == "(a)"
+
+
+def test_informe_de_horario_de_verao_grava_com_offset_menos_2():
+    horario = parse_row(bruto(data="2015-01-15 12:00:00"))["occurred_at"]
+    assert horario.utcoffset().total_seconds() == -2 * 3600
+
+
+def test_informe_fora_do_horario_de_verao_grava_com_offset_menos_3():
+    horario = parse_row(bruto(data="2026-03-05 12:00:00"))["occurred_at"]
+    assert horario.utcoffset().total_seconds() == -3 * 3600
 
 
 @pytest.mark.parametrize(
