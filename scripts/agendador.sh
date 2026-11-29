@@ -39,7 +39,8 @@ while :; do
     sleep 1
   done
   # `wait` devolve o código do filho; o `$?` do braço do `||` é o dele.
-  wait "$filho" || echo "agendador: o comando terminou com erro (código $?)" >&2
+  wait "$filho" >/dev/null 2>&1
+  [ $? -eq 0 ] || echo "agendador: o comando terminou com erro (código $?)" >&2
   touch "$batimento"
   feitas=$((feitas + 1))
   if [ "$voltas" -gt 0 ] && [ "$feitas" -ge "$voltas" ]; then
