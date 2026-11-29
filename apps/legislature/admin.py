@@ -95,7 +95,7 @@ class SenateProcessStepAdmin(DeputyAdmin):
     # Código exato (decisão do dono): sem o `__exact`, o Django faria `icontains` e "810" acharia
     # 8101 e 8102. Um termo que não é inteiro não casa nada (não gera erro); com vários termos o
     # resultado é a interseção.
-    search_fields = ["process_id__exact"]
+    search_fields = ["process_id__exact", "situation_acronym"]
     raw_id_fields = ["ingestion_run"]
 
 
