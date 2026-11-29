@@ -49,8 +49,12 @@ def test_constante_nao_padrao_do_python_e_recusada(tmp_path, corpo):
 
 
 def test_aninhamento_gigante_vira_erro_de_json_e_nao_recursion_error(tmp_path):
-    with pytest.raises(InvalidJsonError, match="JSON inválido"):
-        load_json(arquivo(tmp_path, b"[" * 100_000), 1_000_000)
+    # 200.000 níveis, como no teste do `informes`: com 100.000 o `json.loads` já dava um erro de
+    # JSON comum, e o teste passava mesmo sem tratar o `RecursionError` (mutação M7 sobreviveu).
+    with pytest.raises(InvalidJsonError, match="JSON inválido") as achado:
+        load_json(arquivo(tmp_path, b"[" * 200_000), 1_000_000)
+
+    assert isinstance(achado.value.__context__, RecursionError)
 
 
 @pytest.mark.parametrize("corpo", [b'{"a": [1, 2', b"", b"nao e json"])
