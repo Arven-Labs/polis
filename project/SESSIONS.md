@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 130 (ADR 0037, decisão 13: medições (a) e (b); sessão individual; só medição e registro)
+
+- **Pedido**: "pode sim" (rodar (a) e (b) no Senado; (c) e (d) precisam dos 71 ids do banco do dono).
+- **Medido (2026-11-29, 00:36 UTC, 6 requisições em série, pausa de 3 s)**: (a) `/processo/8986903.json` sem `Accept`, `/processo/8986903` com e sem `Accept` dão 200, JSON e o **mesmo SHA-256** (55.715 bytes); `/processo/999999999.json` dá o mesmo `404` `application/problem+json`. (b) REQ 210/2026 (9053761): autuação **sem a chave** `informesLegislativos`; REQ 1/2026 (2 informes) e PEC 1/2026 (6) a trazem; os três têm 1 autuação. Detalhe em `project/fontes/senado-processo-informes.md`.
+- **O que isso muda no ADR 0037**: nada na decisão (a regra "ausente ou `[]` vale zero linhas" da decisão 9 era necessária, não preventiva; o `PoliteClient` sem `Accept` basta); a decisão 13 marca (a) e (b) como feitas.
+- **Não verificado**: (c) as siglas distintas e o comprimento máximo e (d) `autuacoes`, `404` e latência dos 71 (precisam do banco do dono); o caso de ausência foi visto em 1 processo (PET e os outros 2 dos 3 "sem informes" da amostra não foram abertos); só 1 processo para o sufixo `.json`; XML não medido.
+- **Mudança no repositório**: `fontes/senado-processo-informes.md` (novo), `fontes/README.md` (1 linha), decisão 13 do ADR 0037 e este registro. Nenhum código.
+
 ### 2026-11-29 — Sessão 129 (ADR 0037 aceito; ampliação do ADR 0005; sessão individual; só docs)
 
 - **Pedido**: "adr" (aceitar o ADR 0037 antes das medições). Pergunta única ao dono: os 5 campos por informe. **Decisão do dono (2026-11-29): aceitar os 5 campos** (`id`, `data`, `colegiado.sigla`, `enteAdministrativo.sigla`, `siglaSituacaoIniciada`).
