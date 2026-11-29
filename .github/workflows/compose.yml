@@ -161,6 +161,53 @@ jobs:
             AGENDADOR_BATIMENTO="$RUNNER_TEMP/batimento" scripts/agendador.sh
           test -f "$RUNNER_TEMP/batimento"
 
+      # Batimento durante a coleta (Sessão 135): `collect_due` leva mais de 3 min (informes do Senado:
+      # 3 min 31 s medidos) e o healthcheck exige um batimento de menos de 3 min.
+      - name: O agendador bate o pulso enquanto o comando roda
+        run: |
+          b="$RUNNER_TEMP/batimento-pulso"
+          touch -d '1 hour ago' "$b"
+          AGENDADOR_COMANDO='sleep 6' AGENDADOR_VOLTAS=1 AGENDADOR_PULSO=1 AGENDADOR_BATIMENTO="$b" \
+            scripts/agendador.sh &
+          pid=$!
+          sleep 3
+          idade=$(( $(date +%s) - $(stat -c %Y "$b") ))
+          echo "idade do batimento com o comando ainda rodando: ${idade}s"
+          test "$idade" -le 2
+          wait "$pid"
+
+      - name: O agendador diz o código de saída do comando, não o de outra coisa
+        run: |
+          echo 'exit 7' > "$RUNNER_TEMP/sai7.sh"
+          AGENDADOR_COMANDO="bash $RUNNER_TEMP/sai7.sh" AGENDADOR_VOLTAS=1 AGENDADOR_PULSO=1 \
+            AGENDADOR_BATIMENTO="$RUNNER_TEMP/batimento-codigo" \
+            scripts/agendador.sh 2>"$RUNNER_TEMP/erro-codigo.txt"
+          cat "$RUNNER_TEMP/erro-codigo.txt"
+          grep -q 'código 7)' "$RUNNER_TEMP/erro-codigo.txt"
+
+      - name: O agendador para de bater o pulso passado o teto (comando pendurado fica visível)
+        run: |
+          b="$RUNNER_TEMP/batimento-teto"
+          touch -d '1 hour ago' "$b"
+          AGENDADOR_COMANDO='sleep 9' AGENDADOR_VOLTAS=1 AGENDADOR_PULSO=1 AGENDADOR_TETO=3 \
+            AGENDADOR_BATIMENTO="$b" scripts/agendador.sh &
+          pid=$!
+          sleep 2
+          idade=$(( $(date +%s) - $(stat -c %Y "$b") ))
+          echo "idade antes do teto: ${idade}s"
+          test "$idade" -le 2
+          sleep 5
+          idade=$(( $(date +%s) - $(stat -c %Y "$b") ))
+          echo "idade depois do teto: ${idade}s"
+          test "$idade" -ge 3
+          wait "$pid"
+
+      - name: O agendador não espera um pulso inteiro quando o comando já terminou
+        run: |
+          AGENDADOR_COMANDO=true AGENDADOR_VOLTAS=1 AGENDADOR_PULSO=30 \
+            AGENDADOR_BATIMENTO="$RUNNER_TEMP/batimento-rapido" timeout 5 scripts/agendador.sh
+          test -f "$RUNNER_TEMP/batimento-rapido"
+
       - name: Sobe o banco e migra (passo manual do runbook)
         run: |
           docker compose up -d --wait db
