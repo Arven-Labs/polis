@@ -248,18 +248,18 @@ def test_na_coleta_a_sigla_opcional_ausente_e_omitida():
 
 
 @pytest.mark.parametrize(
-    ("valor", "na_coleta", "no_parsing"),
+    ("valor", "esperado"),
     [
-        pytest.param("2024-01-01 24:00:00", RECUSA, "2024-01-02 00:00:00", id="dia-seguinte"),
-        pytest.param("1987-12-31 24:00:00", RECUSA, "1988-01-01 00:00:00", id="vira-1988"),
-        pytest.param("2100-12-31 24:00:00", RECUSA, RECUSA, id="vira-2101-recusa-nos-dois"),
+        pytest.param("2024-01-01 24:00:00", RECUSA, id="24h-recusa-dia-seguinte"),
+        pytest.param("1987-12-31 24:00:00", RECUSA, id="24h-recusa-viraria-1988"),
+        pytest.param("2100-12-31 24:00:00", RECUSA, id="24h-recusa-viraria-2101"),
+        pytest.param("2024-01-01 24:00:01", RECUSA, id="24h-com-segundo-recusa"),
+        pytest.param("2024-01-01 23:59:59", "2024-01-01 23:59:59", id="23h59-aceita"),
     ],
 )
-def test_divergencia_conhecida_a_hora_24_so_passa_no_parsing(valor, na_coleta, no_parsing):
-    """Divergência real, não decidida: alcançável se outro escritor gravar o bruto."""
-    assert (data_na_coleta(valor), data_no_parsing(valor)) == (na_coleta, no_parsing), (
-        "uma das cópias mudou ou o fromisoformat do Python mudou: a divergência precisa de decisão"
-    )
+def test_a_hora_24_e_recusada_nos_dois_lados_e_23h59_passa(valor, esperado):
+    """Decisão do dono (2026-11-29): `24:00:00` é recusada na coleta e no parsing."""
+    assert (data_na_coleta(valor), data_no_parsing(valor)) == (esperado, esperado)
 
 
 class TextoDerivado(str):
