@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135 (batimento do agendador durante a coleta longa; sessão individual; infra de deploy, §4)
+
+- **Pedido**: "equipe, o que você recomenda de código?" → recomendação: o healthcheck de 3 min do `agendador` (`compose.prod.yaml:73-77`) contra a coleta de `senado/informes` de 3 min 31 s, porque `scripts/agendador.sh` só tocava o batimento depois do `collect_due` terminar (lido). Dono: "individual, 1" (opção do pulso em segundo plano), "1 segue a recomendação" (teto de **30 min**) e "2 manda bala" (autoriza mexer na infra e o DCO `-s`).
+- **Mudança** (PR #482): `scripts/agendador.sh` roda o comando em segundo plano e dá `touch` a cada `AGENDADOR_PULSO` s (30) até `AGENDADOR_TETO` s (1800); passado o teto o pulso para e o healthcheck acusa o comando pendurado (nada é morto). O batimento do fim da volta continua. `compose.prod.yaml` não mudou. 4 passos novos no job `producao` do `compose.yml`.
+- **Prova pelo CI**: commit só-de-testes `09c160c`: o passo do pulso falhou por asserção (batimento com 3603 s de idade, esperado ≤ 2); os outros 3 ficaram *skipped* (o job para no 1º erro), então para eles a prova é a mutação. Correção `2dc5697`: 6 de 6 checks verdes, lidos no log (idade 1 s com o comando rodando; "código 7"; 1 s antes do teto e 5 s depois).
+- **3 mutações (1 PR rascunho cada, nomes de passo lidos no log)**: M1 sem `touch` no pulso → passo do pulso (3603 s); M2 código de saída lido de um `[ ]` → passo do código ("código 1" no lugar de 7); M3 sem a condição do teto → passo do teto (idade 1 s depois do teto, esperado ≥ 3). As 3 caíram por asserção como previsto; PRs #483 a #485 fechados e branches apagadas.
+- **Não verificado**: a mutação `-lt` → `-le` no teto (prevista como sobrevivente: o último pulso cai a 3 s e a asserção ≥ 3 aos 7 s ainda passa); o comportamento do Compose/Docker ao marcar `unhealthy` (não li se reinicia o container); `SIGTERM` com o laço em segundo plano (o `bash` é o PID 1, como antes); o agendador com carga real; `shellcheck` (não está instalado nem no CI visto).
+- **Erro meu**: o passo 4 (teto) da 1ª versão do plano só provaria o teto com uma 1ª checagem de pulso, senão passava no código antigo; corrigi antes de empurrar.
+
 ### 2026-11-29 — Sessão 134 (habilitar e coletar de verdade os informes do Senado no banco de desenvolvimento do dono; roteiro de blocos; só registro no repositório)
 
 - **Pedido**: "vamos de 1" (primeira coleta real de `senado/informes`). Blocos colados pelo dono num terminal do PC dele, fora do Claude Code: (1) atualizar o código por URL (`merge --ff-only` até `88af531`, `rev-list` `0 0`; PostgreSQL nativo `inactive`); (2) leitura do banco, sem alterar: este PC é o da Sessão 124 (`senado/votacoes` 7.290 linhas em 90 votações, `senado/processos` 71, os dois habilitados e `succeeded`), e `migrate --plan` listou só `legislature.0010` e `sources.0015`, aditivas; (3) `pg_dump` (178 MB, em `~/polis-dev-antes-informes.sql`, sem apagar), `migrate` e `seed_sources` (1 conjunto criado, desabilitado, justificativa vazia); (4) habilitar com `full_clean()` antes do `save()`; (5) coleta, normalização e medição só de contagens.
