@@ -603,13 +603,17 @@ function dataValida(texto) {
   return typeof texto === "string" && PADRAO_DA_DATA.test(texto);
 }
 
-// Data e hora com o deslocamento (`-03:00`), como nas tramitações da Câmara: sem ele a hora é ambígua.
-function dataHoraComDeslocamentoValida(texto) {
-  return (
-    typeof texto === "string" &&
-    PADRAO_DA_DATA_HORA.test(texto) &&
-    !Number.isNaN(new Date(texto).getTime())
-  );
+// `ultima_atualizacao_na_fonte` pode vir com fração de segundo (1 a 6 dígitos): o parser da fonte
+// a aceita (`senate_process_parsing.py`, `_DATETIME`) e a API a escreve com `isoformat()`, que
+// acrescenta 6 dígitos quando há microssegundo. O `data_hora` do informe não tem fração (a coleta
+// só aceita `aaaa-mm-dd hh:mm:ss`, `senate_step_parsing.py`, `_DATE_TIME`), então segue com o padrão
+// sem fração, o mesmo das tramitações da Câmara.
+const PADRAO_DA_ATUALIZACAO_DO_SENADO =
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?[+-][0-9]{2}:[0-9]{2}$/;
+
+// Data e hora com o deslocamento (`-03:00`): sem ele a hora é ambígua.
+function dataHoraComDeslocamentoValida(texto, padrao = PADRAO_DA_DATA_HORA) {
+  return typeof texto === "string" && padrao.test(texto) && !Number.isNaN(new Date(texto).getTime());
 }
 
 // `ementa`, `situacao` e `endereco_do_documento` vazios saem `null`, nunca `""` (ADR 0038, decisão 6);
@@ -628,7 +632,10 @@ function camposDoProcessoDoSenadoValidos(item) {
     textoNaoVazioOuNulo(item.situacao) &&
     (item.data_da_situacao === null || dataValida(item.data_da_situacao)) &&
     (item.ultima_atualizacao_na_fonte === null ||
-      dataHoraComDeslocamentoValida(item.ultima_atualizacao_na_fonte)) &&
+      dataHoraComDeslocamentoValida(
+        item.ultima_atualizacao_na_fonte,
+        PADRAO_DA_ATUALIZACAO_DO_SENADO,
+      )) &&
     textoNaoVazioOuNulo(item.endereco_do_documento)
   );
 }

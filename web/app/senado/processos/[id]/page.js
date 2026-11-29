@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { buscarProcessoDoSenado } from "../../../../lib/api.js";
 import { dataBr, dataHoraBrasilia, linkSeguro } from "../../../../lib/formatar.js";
-import { NOTA_DOS_INFORMES, SEM_INFORME } from "../../../../lib/senado.js";
+import { NOTA_DO_FUSO, notaDaSituacao, SEM_INFORME } from "../../../../lib/senado.js";
 import Ementa from "../../../camara/Ementa.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
 
@@ -30,9 +30,10 @@ function Campo({ rotulo, children }) {
 }
 
 // Na ordem que a API manda (ADR 0038, decisão 8). A hora vem como instante com o deslocamento e é
-// mostrada em Brasília, sempre com a hora, inclusive 00:00: no Senado ela é um instante real, e a
-// regra de "só a data" é da Câmara (P-23). Ente, colegiado e situação são texto livre da fonte: o
-// React os escapa. Nulo vira célula vazia.
+// mostrada em Brasília, sempre com a hora, inclusive 00:00: decisão do dono (2026-11-29), não
+// verificado (1 de 220 informes de 2026 em 00:00, amostra agrupada, ADR 0037, decisão 12); a regra
+// de "só a data" é da Câmara (P-23). Ente, colegiado e situação são texto livre da fonte: o React
+// os escapa. Nulo vira célula vazia.
 function Informes({ informes }) {
   return (
     <table className="tabela">
@@ -42,7 +43,7 @@ function Informes({ informes }) {
           <th scope="col">Data e hora</th>
           <th scope="col">Ente</th>
           <th scope="col">Colegiado</th>
-          <th scope="col">Situação</th>
+          <th scope="col">Situação iniciada (sigla)</th>
         </tr>
       </thead>
       <tbody>
@@ -70,9 +71,12 @@ export default async function ProcessoDoSenado({ params }) {
     atribuicao_do_processo: atribuicaoDoProcesso,
     atribuicao_dos_informes: atribuicaoDosInformes,
   } = corpo;
+  // O host (`legis.senado.gov.br`, só `https`) é validado na API (ADR 0038, decisão 3) e a página
+  // confia nisso: aqui o endereço só passa por `linkSeguro`, que recusa o que não é http(s).
   const documento = processo.endereco_do_documento
     ? linkSeguro(processo.endereco_do_documento)
     : null;
+  const notaDaSituacaoDosInformes = notaDaSituacao(informes);
 
   return (
     <>
@@ -98,7 +102,8 @@ export default async function ProcessoDoSenado({ params }) {
       {processo.ementa && <Ementa texto={processo.ementa} />}
       {informes.length > 0 ? (
         <>
-          <p className="nota">{NOTA_DOS_INFORMES}</p>
+          {notaDaSituacaoDosInformes && <p className="nota">{notaDaSituacaoDosInformes}</p>}
+          <p className="nota">{NOTA_DO_FUSO}</p>
           <Informes informes={informes} />
         </>
       ) : (
