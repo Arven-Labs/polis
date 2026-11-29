@@ -701,7 +701,7 @@ def senate_process_detail(request, process_id):
         ),
         key=_senate_step_order,
     )
-    newest_run = max((step.ingestion_run for step in steps), key=_started, default=None)
+    newest_run = min((step.ingestion_run for step in steps), key=_started, default=None)
     return JsonResponse(
         {
             "processo": _senate_process_fields(process),
