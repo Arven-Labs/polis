@@ -424,6 +424,9 @@ def test_tem_processo_so_na_votacao_cujo_codigo_tem_senate_process(client, run):
 
 
 def test_processo_de_outro_codigo_nao_faz_a_votacao_ter_processo(client, run, aberta):
+    # Um vizinho de cada lado do 100 (99 e 101), e nenhum com o 100: um filtro por "menor ou igual"
+    # ou "maior ou igual" acharia um deles.
+    _processo(run, 99)
     _processo(run, 101)
 
     votacao = _detalhe(client, ABERTA)["votacao"]
