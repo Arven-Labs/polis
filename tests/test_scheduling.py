@@ -118,6 +118,7 @@ def make_dataset(
     earliest=0,
     next_at="vencido",
     enabled=True,
+    formato=Dataset.Format.JSON,
 ):
     fonte = fonte or make_source()
     proximo = NOW - timedelta(minutes=1) if next_at == "vencido" else next_at
@@ -126,7 +127,7 @@ def make_dataset(
         slug=slug,
         name=slug,
         url=f"https://example.org/{slug}",
-        format=Dataset.Format.JSON,
+        format=formato,
         allowed_columns=["id"],
         license_basis=Dataset.LicenseBasis.DECLARED,
         license_id="cc-by",
@@ -350,6 +351,121 @@ def test_na_mesma_passada_os_processos_esperam_e_coletam_na_seguinte(agendador, 
     assert not IngestionRun.objects.filter(
         dataset=processos, state=IngestionRun.State.FAILED
     ).exists()
+
+
+# --- Informes do Senado esperam as votações (ADR 0037, decisão 10) ---
+
+
+def senado_com_informes():
+    """`senado/votacoes` (não vencido) e `senado/informes` (vencido, formato dos informes)."""
+    fonte = make_source("senado")
+    votacoes = make_dataset(
+        fonte, slug="votacoes", earliest=8, next_at=NOW + timedelta(days=1), interval=24
+    )
+    informes = make_dataset(
+        fonte, slug="informes", earliest=0, formato=Dataset.Format.JSON_SENADO_STEP
+    )
+    return votacoes, informes
+
+
+def test_informes_sem_nenhuma_carga_de_votacoes_esperam_sem_criar_execucao(agendador, ingest):
+    _, informes = senado_com_informes()
+    vencido = informes.next_collection_at
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+    assert IngestionRun.objects.count() == 0
+    informes.refresh_from_db()
+    assert informes.next_collection_at == vencido
+
+
+def test_votacoes_que_so_falharam_nao_liberam_os_informes(agendador, ingest):
+    votacoes, _ = senado_com_informes()
+    execucao(votacoes, horas(2), horas(2), falhou=True)
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_votacoes_bem_sucedidas_liberam_os_informes_que_nunca_coletaram(agendador, ingest):
+    votacoes, _ = senado_com_informes()
+    execucao(votacoes, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["informes"]
+
+
+def test_votacoes_mais_velhas_que_a_ultima_coleta_de_informes_nao_liberam_de_novo(
+    agendador, ingest
+):
+    votacoes, informes = senado_com_informes()
+    execucao(votacoes, horas(6), horas(5))
+    execucao(informes, horas(4), horas(4))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_votacoes_mais_novas_que_a_ultima_coleta_de_informes_liberam(agendador, ingest):
+    votacoes, informes = senado_com_informes()
+    execucao(informes, horas(30), horas(30))
+    execucao(votacoes, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["informes"]
+
+
+def test_votacao_que_termina_entre_o_inicio_e_o_fim_da_ultima_carga_de_informes_libera(
+    agendador, ingest
+):
+    # Mede-se a partir do INÍCIO da última carga de informes: ela leu as votações que existiam
+    # quando começou, e esta votação (terminou 3 h atrás, durante a carga) ela não pode ter lido.
+    votacoes, informes = senado_com_informes()
+    execucao(votacoes, horas(5), horas(3))
+    execucao(informes, horas(4), horas(2))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["informes"]
+
+
+def test_a_propria_carga_de_informes_nao_conta_como_votacao_nova(agendador, ingest):
+    _, informes = senado_com_informes()
+    execucao(informes, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_carga_de_processos_nao_libera_os_informes(agendador, ingest):
+    # Só `senado/votacoes` libera: os processos do Senado têm o mesmo prefixo e outro conjunto.
+    _, _ = senado_com_informes()
+    processos = make_dataset(
+        Source.objects.get(slug="senado"), slug="processos", next_at=NOW + timedelta(days=1)
+    )
+    execucao(processos, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_na_mesma_passada_os_informes_esperam_e_coletam_na_seguinte(agendador, ingest):
+    votacoes, informes = senado_com_informes()
+    Dataset.objects.filter(pk=votacoes.pk).update(next_collection_at=NOW - timedelta(minutes=1))
+
+    coletar(agendador)
+    assert [slug for slug, _ in ingest.calls] == ["votacoes"]
+    assert not IngestionRun.objects.filter(dataset=informes).exists()
+
+    coletar(agendador, now=NOW + timedelta(minutes=1))
+    assert [slug for slug, _ in ingest.calls] == ["votacoes", "informes"]
 
 
 @pytest.mark.parametrize("hora_local", [3, 7, 23])
