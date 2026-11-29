@@ -12,7 +12,10 @@ aqui como "". O contrato da linha é: `processo`, `id`, `data`, `ente_sigla` obr
   Informes vão até 2009 e o horário de verão existiu até 2019 (ADR 0037, decisão 12): um horário
   da hora repetida (fim do verão) ou da hora que não existiu (início) é lido com `fold=0`, sem
   verificar se a fonte quis a primeira ou a segunda ocorrência. O `_DATE_TIME` da Câmara exige
-  `T` e recusaria todas as linhas;
+  `T` e recusaria todas as linhas. O ano tem faixa de sanidade, de 1988 a 2100 inclusive (recusa
+  fora): `9999-12-31 23:59:59` passa no regex e, em Brasília, estoura `OverflowError` no
+  `astimezone(UTC)` a partir das 21:00. A faixa é decisão do coordenador, e a coleta (T1) aplica
+  a mesma;
 - as siglas são hipótese de dado institucional (ADR 0037, decisão 6), na leitura mais restritiva:
   o texto é normalizado para NFC ANTES de validar (e é o valor normalizado que se grava); só
   letras do alfabeto LATINO (inclusive acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao
@@ -30,6 +33,8 @@ from .parsing import RowError, _int
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 _DATE_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}")
+_FIRST_YEAR = 1988
+_LAST_YEAR = 2100
 _ACRONYM_SYMBOLS = frozenset("_-()")
 _ASCII_DIGITS = frozenset("0123456789")
 
@@ -39,9 +44,12 @@ def _occurred_at(values):
     if type(value) is not str or not _DATE_TIME.fullmatch(value):
         raise RowError("data")
     try:
-        return datetime.fromisoformat(value).replace(tzinfo=BRASILIA)
+        moment = datetime.fromisoformat(value)
     except ValueError:
         raise RowError("data") from None
+    if not _FIRST_YEAR <= moment.year <= _LAST_YEAR:
+        raise RowError("data")
+    return moment.replace(tzinfo=BRASILIA)
 
 
 def _is_latin_letter(char):
