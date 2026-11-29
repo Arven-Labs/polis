@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135b (`q=%00` no admin: medido, não era bug; sessão individual; só teste e registro)
+
+- **Pedido**: "podemos seguir, o que você recomenda de código?" → recomendei `q=%00` no admin (P-24), depois de ler que a busca pública é segura (`apps/elections/search.py:74-79`, tokens `[a-z0-9]+`) e que não havia tratamento de NUL nem teste. Dono: "vamos de 1".
+- **Medido pelo CI (PR #486, rascunho)**: teste que faz `?q=a\x00b` em todo admin do registro com `search_fields` (18): **18 de 18 responderam 200**. Controle no ORM puro (`Source.objects.filter(name__icontains="a\x00b").count()`): `DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes`. Então o banco recusa o NUL e o admin do Django não deixa isso virar 500. **A hipótese do PENDING ("provável 500") estava errada**; a causa dentro do Django não foi lida.
+- **Mudança**: só `tests/test_admin_busca_com_nul.py` (guarda de regressão por admin, caracterização: passa na `main`, não há "falhava antes") e este registro. Nenhum código de produção.
+- **Não verificado**: por que o admin segura o `DataError` (não li o Django 6.1.3); o teste não derruba nada se o admin mudar (sem mutação possível: não há código meu para mutar).
+- **Erro meu**: acrescentei o teste de controle com `cat >>` num heredoc, contra o `CLAUDE.md` (só `Edit`/`Write`); o controle é descartável e foi removido antes do merge.
+
 ### 2026-11-29 — Sessão 135 (batimento do agendador durante a coleta longa; sessão individual; infra de deploy, §4)
 
 - **Pedido**: "equipe, o que você recomenda de código?" → recomendação: o healthcheck de 3 min do `agendador` (`compose.prod.yaml:73-77`) contra a coleta de `senado/informes` de 3 min 31 s, porque `scripts/agendador.sh` só tocava o batimento depois do `collect_due` terminar (lido). Dono: "individual, 1" (opção do pulso em segundo plano), "1 segue a recomendação" (teto de **30 min**) e "2 manda bala" (autoriza mexer na infra e o DCO `-s`).
