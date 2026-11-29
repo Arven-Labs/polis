@@ -31,6 +31,7 @@ Atenção para quem consome:
 """
 
 import tempfile
+import time
 from pathlib import Path
 
 from django.db import transaction
@@ -48,6 +49,7 @@ from .zip_csv import DuplicateColumnError, InvalidFormatError, MissingColumnErro
 
 KEEP_LOADS = 3
 BATCH_SIZE = 1000
+LOAD_TIMEOUT = 1200
 ERROR_DETAIL_MAX = 200
 
 
@@ -59,14 +61,54 @@ class _MalformedRows(Exception):
     """Interna: o leitor rejeitou linhas; desfaz a transação da carga."""
 
 
-def ingest(dataset, client, *, batch_size=BATCH_SIZE, keep_loads=KEEP_LOADS):
+class _LoadDeadline:
+    """Envolve o cliente de UMA carga e recusa o próximo download passado o prazo total dela.
+
+    Cada `download` do cliente já tem o seu prazo (30 min); uma carga de muitas requisições pequenas
+    (uma por processo, no `senado/informes`) não tinha nenhum e segurava o agendador, que roda os
+    conjuntos vencidos em série. O corte é ENTRE downloads: um download já em andamento termina ou
+    estoura o prazo dele. A mensagem não cita endereço (é a que se grava em `error_detail`).
+    """
+
+    def __init__(self, client, seconds, clock):
+        self._client = client
+        self._seconds = seconds
+        self._clock = clock
+        self._started = clock()
+
+    def download(self, url, destination, *, max_bytes=None):
+        if self._clock() - self._started >= self._seconds:
+            raise DownloadError(f"A carga passou do prazo total de {self._seconds:.15g} segundos.")
+        return self._client.download(url, destination, max_bytes=max_bytes)
+
+
+def _load_timeout(value):
+    """`LOAD_TIMEOUT` (lido na hora, para o teste trocá-lo) se `None`; senão `value`, validado."""
+    seconds = LOAD_TIMEOUT if value is None else value
+    if type(seconds) not in (int, float) or not seconds > 0:
+        raise ValueError("load_timeout deve ser um número positivo (segundos).")
+    return seconds
+
+
+def ingest(
+    dataset,
+    client,
+    *,
+    batch_size=BATCH_SIZE,
+    keep_loads=KEEP_LOADS,
+    load_timeout=None,
+    clock=time.monotonic,
+):
     """Coleta `dataset` com `client` e devolve a `IngestionRun` fechada.
 
     Falha esperada (bloqueio, download, esquema, linha rejeitada) volta como execução `failed`.
-    Levanta `ValueError` se o portão recusar (nada é criado) e `IngestionError` num erro
-    inesperado (a execução fica `failed` com `other`).
+    Levanta `ValueError` se o portão recusar ou se `load_timeout` for inválido (nada é criado) e
+    `IngestionError` num erro inesperado (a execução fica `failed` com `other`). A carga inteira tem
+    o prazo `load_timeout` (padrão `LOAD_TIMEOUT`); estourou, a execução falha com `download`.
     """
     _check_gate(dataset)
+    seconds = _load_timeout(load_timeout)
+    client = _LoadDeadline(client, seconds, clock)
     run = IngestionRun.objects.create(dataset=dataset, source_url=dataset.url)
     fields = {}
     error_code = ""
