@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135l (ADR 0038, API interna dos processos do Senado: proposta; só documentação; plan mode)
+
+- **Pedido**: "por onde continuamos em código" → li o `OVERVIEW.md` (Etapa 1 em andamento, Senado sem API nem página dos processos e informes) e propus a API; dono: "claro". Plano aprovado em plan mode, em 2 PRs (ADR, depois código).
+- **Decisões do dono (2026-11-29)**: só a API; a ementa sai, como no admin; `urlDocumento` só se o host for `legis.senado.gov.br`, senão `null`.
+- **Mudança** (PR deste registro): `project/adr/0038-api-dos-processos-do-senado.md` (**proposta**, no molde do ADR 0035: rota `GET /internal/v1/senado/processos/<id>/`, 404 só para processo conhecido, `-03:00`, ordem em Python, 2 consultas) e P-24. Nenhum código.
+- **Não verificado**: o máximo de informes por processo (só a média, cerca de 20); se 8986903 existe no banco do dono; o ADR não foi aprovado.
+- **Mudança no repositório**: só este registro, o ADR e o P-24.
+
 ### 2026-11-29 — Sessão 135k (auditoria por leitura das lacunas de mutação do P-24; só registro)
 
 - **Pedido**: "quero código" → sem tarefa de código firme; o dono pediu "faz a auditoria" (só leitura) da lista de lacunas da Sessão 133, e "sim" ao PR de registro.
