@@ -19,7 +19,6 @@ refatoração depois. Duas normalizações simultâneas continuam sem trava.
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import UTC
 
 from django.db import transaction
 
@@ -152,7 +151,7 @@ def _changed(stored_content, incoming):
     que não mudou.
     """
     occurred_at, *acronyms = stored_content
-    if occurred_at.astimezone(UTC) != incoming["occurred_at"].astimezone(UTC):
+    if occurred_at != incoming["occurred_at"]:
         return True
     return acronyms != [incoming[column] for column in CONTENT[1:]]
 
