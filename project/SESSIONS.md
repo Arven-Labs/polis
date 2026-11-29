@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135g (texto do alerta de `failed` lido; só registro)
+
+- **Pedido**: "alerta em sessão individual" (item "texto não lido" da Sessão 135f e do P-24).
+- **Lido**: `apps/sources/alerts.py:64-72` (`_detail`) monta `Última coleta falhou (<rótulo>)` a partir de `IngestionRun.ErrorCode(...).label` (`models.py:248-255`); `tests/test_alerts.py` já cobre `download` (l. 450-492) e `SCHEMA` (l. 497-515). O prazo total do #503 grava `error_code=download` e a mensagem em `error_detail` (`ingestion.py:70,199`), que o alerta não usa: aparece como "Falha de download", igual a uma queda de rede.
+- **Decisão do dono (2026-11-29)**: opção A, deixar como está (as outras eram acrescentar `error_detail` ao alerta, o que exigiria ler o `PoliteClient` para garantir que o texto não leva URL ou segredo, e um código novo `timeout`, com migração). Rever se um alerta por prazo confundir.
+- **Não verificado**: se `error_detail` aparece na página de detalhe do `IngestionRunAdmin`; se o texto de `error_detail` nunca cita URL ou segredo em todos os caminhos do `PoliteClient`; o painel (admin) do `failed` por `SCHEMA`. Nenhum código nem teste mudou.
+- **Mudança no repositório**: só este registro e o P-24.
+
 ### 2026-11-29 — Sessão 135f (prazo total por carga, P-24; sessão individual; plan mode)
 
 - **Pedido**: "vamos de prazo total por carga". Lido antes: cada `PoliteClient.download` tem prazo de 30 min com até 4 tentativas (`http_client.py:261,329`), mas nada limita a carga inteira; o `collect_due` usa um cliente e roda os conjuntos vencidos em série (`scheduling.py:64-76`); os coletores só chamam `client.download` (8 usos). **Decisões do dono (2026-11-29, plan mode)**: 20 min, constante única; corte entre downloads (sem mexer no `http_client.py`).
