@@ -71,7 +71,7 @@ def load_json(path, max_bytes, *, object_pairs_hook=None):
             parse_constant=_refuse_constant,
             object_pairs_hook=object_pairs_hook,
         )
-    except ValueError, RecursionError:
+    except ValueError:
         raise InvalidJsonError("JSON inválido") from None
 
 
