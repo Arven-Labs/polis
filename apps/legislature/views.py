@@ -17,6 +17,7 @@ não a do fim do mandato.
 import re
 import unicodedata
 from collections import Counter
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from django.db.models import Count, Exists, OuterRef
@@ -30,6 +31,8 @@ from .models import (
     CamaraVoting,
     CamaraVotingProposition,
     Deputy,
+    SenateProcess,
+    SenateProcessStep,
     SenateVote,
     SenateVoting,
     Senator,
@@ -44,6 +47,9 @@ _PROPOSITION_ORIGIN_ORDER = ("proposicoes", "objetos")
 # diz a hora com o deslocamento (`-03:00`). Maior id que o banco guarda (`PositiveIntegerField`).
 _BRASILIA = ZoneInfo("America/Sao_Paulo")
 _INT32_MAX = 2**31 - 1
+# Único host de `urlDocumento` nos 71 processos coletados (ADR 0036, 2026-11-28); outro host vira
+# decisão do dono (ADR 0038, decisão 3).
+_SENATE_DOCUMENT_HOST = "legis.senado.gov.br"
 # Só a forma canônica, de 1 a 9999: sem zero à esquerda (nem `0`) e só dígitos ASCII (`\d`
 # aceitaria dígitos de outras escritas). Mesma regra das rotas (`[1-9][0-9]{0,N}`).
 _PAGE_PATTERN = re.compile(r"[1-9][0-9]{0,3}")
@@ -623,10 +629,88 @@ def camara_proposition_detail(request, proposition_id):
     )
 
 
+def _senate_document_url(url):
+    """A URL do documento só sai se for `https` e o host for exatamente o permitido (ADR 0038,
+    decisão 3). Compara-se o `hostname` já separado: `endswith` ou `in` na string aceitaria
+    `legis.senado.gov.br.evil.com`, e `legis.senado.gov.br@evil.com` tem o host `evil.com`."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return None
+    if parts.scheme == "https" and host == _SENATE_DOCUMENT_HOST:
+        return url
+    return None
+
+
+def _senate_process_fields(process):
+    updated = process.updated_at_source
+    return {
+        "codigo": process.process_id,
+        "codigo_da_materia": process.matter_id,
+        "identificacao": process.identification,
+        "tipo": process.document_type,
+        "ementa": _or_none(process.summary),
+        "data_de_apresentacao": process.presented_on.isoformat(),
+        "situacao": _or_none(process.situation),
+        "data_da_situacao": process.situation_on.isoformat() if process.situation_on else None,
+        "ultima_atualizacao_na_fonte": (
+            updated.astimezone(_BRASILIA).isoformat() if updated else None
+        ),
+        "endereco_do_documento": _senate_document_url(process.document_url),
+    }
+
+
+def _senate_step_order(step):
+    """Data e hora, depois o código do informe (número): em Python, sem a collation (ADR 0038)."""
+    return (step.occurred_at, step.step_id)
+
+
+def _senate_step_item(step):
+    return {
+        "codigo": step.step_id,
+        "data_hora": step.occurred_at.astimezone(_BRASILIA).isoformat(),
+        "ente": step.entity_acronym,
+        "colegiado": _or_none(step.collegiate_acronym),
+        "situacao": _or_none(step.situation_acronym),
+    }
+
+
 @require_safe
 def senate_process_detail(request, process_id):
-    """Esqueleto (ADR 0038): ainda responde 404 a tudo; a implementação vem depois dos testes."""
-    return JsonResponse({"erro": "não encontrado"}, status=404)
+    """Um processo do Senado com os informes (ADR 0038).
+
+    404 se o polis não conhece o processo, mesmo havendo informes: o informe não tem chave para o
+    processo (ADR 0037, decisão 7) e a rota é quem decide o que existe. Processo conhecido sem
+    informe é 200 com `informes: []` e `atribuicao_dos_informes: null`. O padrão da rota já limita
+    o código a 9 dígitos (abaixo do int32). Duas consultas no 200, sem paginação (máximo medido:
+    90 informes).
+    """
+    code = int(process_id)
+    process = (
+        SenateProcess.objects.select_related("ingestion_run__dataset__source")
+        .filter(process_id=code)
+        .first()
+    )
+    if process is None:
+        return JsonResponse({"erro": "não encontrado"}, status=404)
+
+    steps = sorted(
+        SenateProcessStep.objects.filter(process_id=code).select_related(
+            "ingestion_run__dataset__source"
+        ),
+        key=_senate_step_order,
+    )
+    newest_run = max((step.ingestion_run for step in steps), key=_started, default=None)
+    return JsonResponse(
+        {
+            "processo": _senate_process_fields(process),
+            "informes": [_senate_step_item(step) for step in steps],
+            "atribuicao_do_processo": _attribution(process.ingestion_run),
+            "atribuicao_dos_informes": _attribution(newest_run) if newest_run else None,
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
 
 
 def _deputy_vote_item(vote):
