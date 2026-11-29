@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135d (surrogate solitário vira `SCHEMA` nos 5 leitores JSON, PR 2 do P-24(e); sessão individual)
+
+- **Pedido**: "pode seguir" ao PR 2, que o dono decidiu fazer separado do PR 1 (#487, mesclado).
+- **Medido pelo CI antes de consertar (PR #498, `0f64aa0`)**: a hipótese da Sessão 135c se confirmou. **11 falharam e 2887 passaram**: 3 leitores × (fetch e `ingest`) + 2 do helper; nos logs, 8 `UnicodeEncodeError` em `json_list.py:87` (a linha do `encode`) e 3 `IngestionError` com `ErrorCode.OTHER` no `ingest`. Ou seja, um surrogate solitário na resposta da Câmara, dos senadores ou das votações marcava a carga como `other` e levantava `IngestionError`, em vez de `schema` (sem corromper dado).
+- **Mudança**: `write_dados` (`json_list.py`) captura o `UnicodeEncodeError` e levanta `InvalidJsonError("texto que não é UTF-8 válido")` **antes de gravar**; o `try/except` do `json_senado_processos` sai. Testes: fetch e `ingest` para `json_list`, `json_senado` e `json_senado_votacoes` (`"a\ud800b"` e `"\udfff"`), e o do helper (antes documentava o `UnicodeEncodeError`) passa a esperar `InvalidJsonError`. O `informes` não precisou (descarta o texto antes de gravar).
+- **Provas pelo CI**: base `b981fa9`: 2898 passaram, 0 falharam. **3 mutações (1 PR rascunho cada, nomes lidos no log completo), 3 de 3 como previsto**: S1 `encode(errors="replace")` e S2 `ValueError` no lugar de `InvalidJsonError` derrubaram os mesmos 14 (3 leitores × 3, mais os 3 do `processos`, mais 2 do helper); S3 grava antes de recusar derrubou só os 2 "e não grava" do helper (nenhum outro teste confere que o arquivo não existe). PRs #499 a #501 fechados, branches apagadas.
+- **Não verificado**: o painel e o texto do alerta de `failed` por `SCHEMA` (não lido); coleta real com um surrogate (nenhum visto na fonte; o conserto vale para o caso hipotético); o `informes` com surrogate numa chave projetada (a validação de sigla e data já o recusa antes).
+- **Mudança no repositório**: #498 (código, testes) e este registro; P-24(e) atualizado.
+
 ### 2026-11-29 — Sessão 135c (leitura e gravação do JSON bruto unificadas, P-24(e); sessão individual; plan mode; refatoração pura)
 
 - **Pedido**: "pode seguir" → P-24(e). Plano aprovado em plan mode. **Decisão do dono (2026-11-29)**: o tratamento de surrogate dos 3 leitores que não o têm vira um **PR 2 separado**; este PR não muda comportamento.
