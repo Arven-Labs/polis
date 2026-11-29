@@ -127,7 +127,7 @@ def _date_time(value):
     if match is None:
         raise InvalidJsonError("data fora do formato")
     parts = [int(part) for part in match.groups()]
-    if not FIRST_YEAR <= parts[0] <= LAST_YEAR:
+    if not FIRST_YEAR <= parts[0] < LAST_YEAR:
         raise InvalidJsonError("data fora da faixa")
     try:
         datetime(*parts)
