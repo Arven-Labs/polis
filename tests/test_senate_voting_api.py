@@ -37,6 +37,7 @@ CHAVES_VOTACAO = {
     "resultado",
     "secreta",
     "id_processo",
+    "tem_processo",
     "codigo_materia",
     "totais_da_fonte",
 }
@@ -155,6 +156,21 @@ def _senador(run, senate_id, **extra):
     return Senator.objects.create(**campos)
 
 
+def _processo(run, process_id, **extra):
+    from apps.legislature.models import SenateProcess
+
+    campos = {
+        "process_id": process_id,
+        "matter_id": 163001,
+        "identification": "PL 1234/2026",
+        "document_type": "Projeto de Lei",
+        "presented_on": date(2026, 3, 1),
+        "ingestion_run": run,
+        **extra,
+    }
+    return SenateProcess.objects.create(**campos)
+
+
 def _ok(client, url):
     resposta = client.get(url)
     assert resposta.status_code == 200, f"controle: esperava 200 em {url}"
@@ -214,6 +230,7 @@ def test_votacao_aberta_com_os_campos_da_fonte(client, aberta):
         "resultado": "A",
         "secreta": False,
         "id_processo": 100,
+        "tem_processo": False,
         "codigo_materia": 200,
         "totais_da_fonte": {"sim": None, "nao": None, "abstencao": None},
     }
@@ -328,7 +345,7 @@ def test_codigo_malformado_da_404_sem_consultar_o_banco(
     assert resposta.status_code == 404
 
 
-def test_o_detalhe_custa_tres_consultas_mesmo_com_muitos_votos(
+def test_o_detalhe_custa_quatro_consultas_mesmo_com_muitos_votos(
     client, run, django_assert_num_queries
 ):
     votacao = _votacao(run, ABERTA)
@@ -338,8 +355,9 @@ def test_o_detalhe_custa_tres_consultas_mesmo_com_muitos_votos(
             _senador(run, codigo)
     _detalhe(client, ABERTA)  # controle (e aquece o que o Django guarda em cache)
 
-    # votação com a atribuição, votos, e os códigos que têm perfil (uma consulta só, sem N+1)
-    with django_assert_num_queries(3):
+    # votação com a atribuição, votos, os códigos que têm perfil (uma consulta só, sem N+1) e se o
+    # processo da votação é conhecido (um `exists`, independente do número de votos)
+    with django_assert_num_queries(4):
         client.get(f"{LISTA}{ABERTA}/")
 
 
@@ -382,6 +400,49 @@ def test_senador_fora_da_lista_de_exercicio_ainda_tem_perfil(client, run, aberta
 
 def test_sem_nenhum_senator_ninguem_tem_perfil(client, aberta):
     assert not any(_tem_perfil_por_codigo(_detalhe(client, ABERTA)).values())
+
+
+# --- Link para o processo (`tem_processo`) -------------------------------------------------------
+# `SenateVoting.process_id` não aceita nulo (sem `null=True` no modelo), então "id_processo nulo"
+# não é um caso possível e não tem teste. A junção é por código, na leitura, sem chave estrangeira.
+
+
+def test_tem_processo_so_na_votacao_cujo_codigo_tem_senate_process(client, run):
+    # Os dois códigos fogem do 100 da fixture e o `matter_id` do processo (163001) difere do da
+    # votação (200): passar por "há algum processo" ou por casar `matter_id` não basta.
+    _votacao(run, ABERTA, process_id=555)
+    _votacao(run, SECRETA, process_id=100)
+    _processo(run, 555)
+
+    com_processo = _detalhe(client, ABERTA)["votacao"]
+    sem_processo = _detalhe(client, SECRETA)["votacao"]
+
+    assert com_processo["id_processo"] == 555
+    assert com_processo["tem_processo"] is True
+    assert sem_processo["id_processo"] == 100
+    assert sem_processo["tem_processo"] is False
+
+
+def test_processo_de_outro_codigo_nao_faz_a_votacao_ter_processo(client, run, aberta):
+    _processo(run, 101)
+
+    votacao = _detalhe(client, ABERTA)["votacao"]
+
+    assert votacao["id_processo"] == 100
+    assert votacao["tem_processo"] is False
+
+
+def test_tem_processo_nas_duas_formas_da_votacao_e_e_booleano(client, run, aberta, secreta):
+    # As duas fixtures usam o processo 100.
+    for codigo in (ABERTA, SECRETA):
+        assert _detalhe(client, codigo)["votacao"]["tem_processo"] is False
+
+    _processo(run, 100)
+
+    for codigo in (ABERTA, SECRETA):
+        tem_processo = _detalhe(client, codigo)["votacao"]["tem_processo"]
+        assert tem_processo is True
+        assert type(tem_processo) is bool
 
 
 # --- Lista ---------------------------------------------------------------------------------------
