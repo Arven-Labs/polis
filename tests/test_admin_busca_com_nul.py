@@ -30,3 +30,15 @@ def test_busca_com_nul_nao_quebra_o_admin(admin_client, rotulo):
     url = reverse(f"admin:{modelo._meta.app_label}_{modelo._meta.model_name}_changelist")
     resposta = admin_client.get(url, {"q": "a\x00b"})
     assert resposta.status_code == 200
+
+
+@pytest.mark.django_db
+def test_controle_orm_com_nul():
+    from apps.sources.models import Source
+
+    try:
+        n = Source.objects.filter(name__icontains="a\x00b").count()
+        resultado = f"SEM ERRO, count={n}"
+    except Exception as erro:
+        resultado = f"ERRO {type(erro).__module__}.{type(erro).__name__}: {erro}"
+    pytest.fail(f"CONTROLE-NUL {resultado}")
