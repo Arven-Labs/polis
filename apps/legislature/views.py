@@ -696,9 +696,7 @@ def senate_process_detail(request, process_id):
         return JsonResponse({"erro": "não encontrado"}, status=404)
 
     steps = sorted(
-        SenateProcessStep.objects.filter(process_id=code).select_related(
-            "ingestion_run__dataset__source"
-        ),
+        SenateProcessStep.objects.all().select_related("ingestion_run__dataset__source"),
         key=_senate_step_order,
     )
     newest_run = max((step.ingestion_run for step in steps), key=_started, default=None)
