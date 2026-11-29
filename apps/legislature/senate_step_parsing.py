@@ -47,7 +47,7 @@ def _occurred_at(values):
         moment = datetime.fromisoformat(value)
     except ValueError:
         raise RowError("data") from None
-    if not _FIRST_YEAR <= moment.year <= _LAST_YEAR:
+    if not _FIRST_YEAR <= moment.year < _LAST_YEAR:
         raise RowError("data")
     return moment.replace(tzinfo=BRASILIA)
 
