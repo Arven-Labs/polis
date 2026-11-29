@@ -160,9 +160,7 @@ def _load_object(path):
     if path.stat().st_size > MAX_BYTES:
         raise InvalidJsonError("arquivo grande demais")
     try:
-        body = json.loads(
-            path.read_bytes(), parse_constant=_refuse_constant, object_pairs_hook=_no_repeated_key
-        )
+        body = json.loads(path.read_bytes(), parse_constant=_refuse_constant)
     except ValueError, RecursionError:
         raise InvalidJsonError("JSON inválido") from None
     return _object(body)
