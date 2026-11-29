@@ -85,8 +85,6 @@ class _LoadDeadline:
 def _load_timeout(value):
     """`LOAD_TIMEOUT` (lido na hora, para o teste trocá-lo) se `None`; senão `value`, validado."""
     seconds = LOAD_TIMEOUT if value is None else value
-    if type(seconds) not in (int, float) or not seconds > 0:
-        raise ValueError("load_timeout deve ser um número positivo (segundos).")
     return seconds
 
 
