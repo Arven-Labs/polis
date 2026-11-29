@@ -18,7 +18,7 @@ Os ADRs 0036 (processos) e 0037 (informes) puseram "API interna e página" fora 
 8. **Ordem dos informes, em Python:** `data_hora` crescente, depois `codigo`. O banco ordenaria pela collation, que varia (ADR 0032, decisão 2).
 9. **Atribuições:** `atribuicao_do_processo` é a da execução que viu o processo por último; `atribuicao_dos_informes` é a da coleta mais recente entre os informes, **nula só quando `informes` é `[]`** (mesma regra do ADR 0035, decisão 6).
 10. **Consultas:** 200 com informes, **2** (processo com a execução, e informes com a execução, ambas por `select_related`); 404 por processo desconhecido, 1; 404 por formato do id ou int32, 0. Fixadas por teste.
-11. **Sem paginação, condicionada a uma medição:** só entra assim se o máximo de informes por processo for pequeno. **Medido em 2026-11-29 no banco de desenvolvimento do dono: 71 processos, 1.441 informes, máximo 90 (processo 9127383), mediana 14, p99 90** (os três maiores: 90, 70 e 68). Sem paginação; se um dia o máximo passar de algumas centenas, este ADR ganha uma emenda. O tamanho da resposta no pior caso (90 informes) é estimativa minha, não medida.
+11. **Sem paginação, condicionada a uma medição:** só entra assim se o máximo de informes por processo for pequeno. **Medido em 2026-11-29 no banco de desenvolvimento do dono: 71 processos, 1.441 informes, máximo 90 (processo 9127383), mediana 14, p99 90** (os três maiores: 90, 70 e 68). Sem paginação; se um dia o máximo passar de algumas centenas, este ADR ganha uma emenda. **Tamanho medido no pior caso (2026-11-29, PC do dono, depois do #522): 12.022 bytes** para o processo 9127383, com 90 informes (a estimativa era cerca de 10 KB).
 12. **Fora desta fatia:** página, link a partir da votação (`tem_processo`, no molde do `total_tramitacoes` do ADR 0035, decisão 8), lista de processos, `descricao`, movimentações, situações, regra de tela para `00:00`.
 
 ## Alternativas
@@ -33,4 +33,4 @@ Os ADRs 0036 (processos) e 0037 (informes) puseram "API interna e página" fora 
 - O contrato público interno ganha uma rota e um formato; mudá-lo depois custa a API e a página. Sem migração; reversível (tirar a rota).
 - A ementa e a URL passam a ser lidas pelo front: o limite "nada público antes do P-16" continua valendo e vira condição da página.
 - O estado do processo só aparece em parte dos informes (63% ficam sem `siglaSituacaoIniciada`, ADR 0037): a página deve dizer isso.
-- **Não validado por mim:** o tamanho real da resposta no pior caso (decisão 11); o plano das duas consultas com dado real (a medição é de contagem, não de `EXPLAIN`); a rota lida por um cliente real.
+- **Não validado por mim:** o plano das duas consultas com dado real (a medição é de contagem, não de `EXPLAIN`); a rota lida por um cliente real (só `curl`, no PC do dono, em 2026-11-29: 200, 404 e 404).
