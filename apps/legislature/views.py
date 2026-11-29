@@ -633,11 +633,8 @@ def _senate_document_url(url):
     """A URL do documento só sai se for `https` e o host for exatamente o permitido (ADR 0038,
     decisão 3). Compara-se o `hostname` já separado: `endswith` ou `in` na string aceitaria
     `legis.senado.gov.br.evil.com`, e `legis.senado.gov.br@evil.com` tem o host `evil.com`."""
-    try:
-        parts = urlsplit(url)
-        host = parts.hostname
-    except ValueError:
-        return None
+    parts = urlsplit(url)
+    host = parts.hostname
     if parts.scheme == "https" and host == _SENATE_DOCUMENT_HOST:
         return url
     return None
