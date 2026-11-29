@@ -90,9 +90,7 @@ _ASCII_DIGITS = frozenset("0123456789")
 
 
 def _is_latin_letter(char):
-    return unicodedata.category(char).startswith("L") and unicodedata.name(char, "").startswith(
-        "LATIN"
-    )
+    return unicodedata.category(char).startswith("L") and "LATIN" in unicodedata.name(char, "")
 
 
 def _acronym(value):
