@@ -693,7 +693,7 @@ def senate_process_detail(request, process_id):
         .first()
     )
     if process is None:
-        return JsonResponse({"erro": "não encontrado"}, status=404)
+        return JsonResponse({"processo": None, "informes": []})
 
     steps = sorted(
         SenateProcessStep.objects.filter(process_id=code).select_related(
