@@ -124,6 +124,15 @@ export default async function VotacaoDoSenado({ params }) {
           <dt>Resultado</dt>
           <dd>{resultado.completo}</dd>
         </div>
+        {/* Só com `tem_processo`: o polis conhece parte dos processos, e a rota dá 404 para o resto. */}
+        {votacao.tem_processo === true && (
+          <div>
+            <dt>Processo</dt>
+            <dd>
+              <Link href={`/senado/processos/${votacao.id_processo}/`}>Ver o processo no polis</Link>
+            </dd>
+          </div>
+        )}
       </dl>
       {resultado.inferido && <p className="nota">{NOTA_DO_RESULTADO}</p>}
       {votacao.ementa && <p className="ementa">{votacao.ementa}</p>}
