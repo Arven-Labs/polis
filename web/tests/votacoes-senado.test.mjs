@@ -71,6 +71,7 @@ function votacao(extra = {}) {
     resultado: "A",
     secreta: false,
     id_processo: 100,
+    tem_processo: false,
     codigo_materia: 200,
     totais_da_fonte: { sim: null, nao: null, abstencao: null },
     ...extra,
@@ -512,3 +513,112 @@ test("`tem_perfil` que não é booleano é recusado (string não vira link)", as
 
   assert.equal(status, 500);
 });
+
+// --- Link para o processo (`tem_processo`) -------------------------------------------------------
+
+const ERRO_DO_FORMATO = "a API devolveu uma votação fora do formato esperado";
+
+// Troca campos de `votacao` (o `aberta`/`secreta` só aceitam extras no topo do corpo). Valor
+// `undefined` tira a chave, como se a API não a mandasse.
+function comNaVotacao(corpo, extra) {
+  const votacaoNova = { ...corpo.votacao, ...extra };
+  for (const [chave, valor] of Object.entries(extra)) {
+    if (valor === undefined) delete votacaoNova[chave];
+  }
+  return { ...corpo, votacao: votacaoNova };
+}
+
+// A causa do 500: a mensagem do `ErroDaApi` (`lib/api.js`) vai ao log do Next, que os helpers
+// expõem em `front.saida()`. Sem isto, qualquer erro da página passaria por "recusa do formato".
+// Só olha o que saiu depois de `desde`.
+async function saidaComAMensagem(desde) {
+  for (let tentativa = 0; tentativa < 40; tentativa++) {
+    const nova = front.saida().slice(desde);
+    if (nova.includes(ERRO_DO_FORMATO)) return nova;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return front.saida().slice(desde);
+}
+
+// `codigo_materia` (200) e `codigo` (7001) são diferentes de `id_processo` (4321) de propósito: o
+// link só pode sair do `id_processo`.
+const comProcesso = (montar) => comNaVotacao(montar(), { id_processo: 4321, tem_processo: true });
+
+test("votação com `tem_processo` verdadeiro liga ao processo pelo `id_processo`", async () => {
+  const { status, html } = await detalhe(comProcesso(aberta));
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("<dt>Processo</dt>"));
+  assert.ok(html.includes('<a href="/senado/processos/4321/">Ver o processo no polis</a>'));
+});
+
+test("o link do processo usa `id_processo`, não `codigo_materia` nem o código da votação", async () => {
+  const { status, html } = await detalhe(comProcesso(aberta));
+
+  assert.equal(status, 200, "controle: a página precisa existir");
+  assert.ok(html.includes('href="/senado/processos/4321/"'), "controle: o link existe");
+  assert.ok(!html.includes('href="/senado/processos/200/"'), "usou codigo_materia");
+  assert.ok(!html.includes('href="/senado/processos/7001/"'), "usou o código da votação");
+});
+
+for (const [forma, montar] of [
+  ["aberta", aberta],
+  ["secreta", secreta],
+]) {
+  test(`votação ${forma} com processo conhecido mostra o link`, async () => {
+    const { status, html } = await detalhe(comProcesso(montar));
+
+    assert.equal(status, 200);
+    assert.ok(html.includes('<a href="/senado/processos/4321/">Ver o processo no polis</a>'));
+  });
+
+  test(`votação ${forma} com \`tem_processo\` falso não mostra link nem rótulo`, async () => {
+    const { status, html } = await detalhe(
+      comNaVotacao(montar(), { id_processo: 4321, tem_processo: false }),
+    );
+
+    assert.equal(status, 200);
+    assert.ok(!html.includes("/senado/processos/"), "há link para o processo");
+    assert.ok(!html.includes("Processo</dt>"), "sobrou o rótulo sem link");
+    assert.ok(html.includes("<dt>Resultado</dt>"), "controle: o resto da lista de dados continua");
+  });
+}
+
+// O link depende de `tem_processo`, e o `id_processo` tem de ser um inteiro mesmo quando não vira
+// link: uma resposta que perca qualquer um dos dois é recusada inteira.
+const foraDoFormato = {
+  "sem `tem_processo`": () => comNaVotacao(aberta(), { tem_processo: undefined }),
+  "`tem_processo` como string (não vira link)": () =>
+    comNaVotacao(aberta(), { id_processo: 4321, tem_processo: "true" }),
+  "`tem_processo` como número": () =>
+    comNaVotacao(aberta(), { id_processo: 4321, tem_processo: 1 }),
+  "`tem_processo` nulo": () => comNaVotacao(aberta(), { id_processo: 4321, tem_processo: null }),
+  "sem `id_processo`, com `tem_processo` verdadeiro": () =>
+    comNaVotacao(aberta(), { id_processo: undefined, tem_processo: true }),
+  "sem `id_processo`, com `tem_processo` falso": () =>
+    comNaVotacao(aberta(), { id_processo: undefined, tem_processo: false }),
+  "`id_processo` como string": () =>
+    comNaVotacao(aberta(), { id_processo: "4321", tem_processo: true }),
+  "`id_processo` nulo": () => comNaVotacao(aberta(), { id_processo: null, tem_processo: false }),
+  "`id_processo` fracionário": () =>
+    comNaVotacao(aberta(), { id_processo: 4321.5, tem_processo: true }),
+  "secreta sem `tem_processo`": () => comNaVotacao(secreta(), { tem_processo: undefined }),
+};
+
+for (const [nome, montar] of Object.entries(foraDoFormato)) {
+  test(`resposta fora do formato do processo é recusada inteira: ${nome}`, async () => {
+    const controle = await detalhe();
+    assert.equal(controle.status, 200, "controle: com o formato certo a página existe");
+    const desde = front.saida().length;
+
+    const { status, html } = await detalhe(montar());
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("Ana"));
+    assert.ok(!html.includes("/senado/processos/"), "virou link mesmo fora do formato");
+    assert.ok(
+      (await saidaComAMensagem(desde)).includes(ERRO_DO_FORMATO),
+      "o 500 não veio da recusa do formato (a mensagem do ErroDaApi não está no log do Next)",
+    );
+  });
+}
