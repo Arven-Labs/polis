@@ -87,7 +87,7 @@ def write_dados(destination, rows):
     try:
         data = text.encode("utf-8")
     except UnicodeEncodeError:
-        raise InvalidJsonError("texto que não é UTF-8 válido") from None
+        raise ValueError("texto que não é UTF-8 válido") from None
     destination.write_bytes(data)
     return DownloadResult(
         path=destination,
