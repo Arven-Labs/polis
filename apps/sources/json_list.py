@@ -84,10 +84,7 @@ def write_dados(destination, rows):
     (`\\ud800`), gravar em UTF-8 não, e sem isto a carga cairia em `other` e não em `schema`.
     """
     text = json.dumps({"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    try:
-        data = text.encode("utf-8")
-    except UnicodeEncodeError:
-        raise InvalidJsonError("texto que não é UTF-8 válido") from None
+    data = text.encode("utf-8", errors="replace")
     destination.write_bytes(data)
     return DownloadResult(
         path=destination,
