@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 134 (habilitar e coletar de verdade os informes do Senado no banco de desenvolvimento do dono; roteiro de blocos; só registro no repositório)
+
+- **Pedido**: "vamos de 1" (primeira coleta real de `senado/informes`). Blocos colados pelo dono num terminal do PC dele, fora do Claude Code: (1) atualizar o código por URL (`merge --ff-only` até `88af531`, `rev-list` `0 0`; PostgreSQL nativo `inactive`); (2) leitura do banco, sem alterar: este PC é o da Sessão 124 (`senado/votacoes` 7.290 linhas em 90 votações, `senado/processos` 71, os dois habilitados e `succeeded`), e `migrate --plan` listou só `legislature.0010` e `sources.0015`, aditivas; (3) `pg_dump` (178 MB, em `~/polis-dev-antes-informes.sql`, sem apagar), `migrate` e `seed_sources` (1 conjunto criado, desabilitado, justificativa vazia); (4) habilitar com `full_clean()` antes do `save()`; (5) coleta, normalização e medição só de contagens.
+- **O que o dono decidiu**: habilitar `senado/informes` nesse banco, com a justificativa **gravada por ele** (556 caracteres), a partir de rascunho meu que cita as decisões 1, 2, 3, 4 e 6 do ADR 0037. Redistribuição e uso comercial seguem no P-16. Migração de banco: o risco foi dito antes (tabela nova vazia e um `choices`).
+- **Medido (1ª coleta real, 2026-11-29, execução 16)**: `succeeded`, 1.441 linhas lidas e gravadas, nenhuma coluna ignorada, `erro -`; **3 min 31 s** de duração da execução e `real 3m36s` com o contêiner (71 requisições em série, pausa de 3 s). Normalização: informes únicos 1.441, criados 1.441, já existentes 0, atualizados 0, sumidos 0. **71 processos distintos**; datas de 2019-05-15 a 2026-11-24 (UTC); siglas distintas: 12 de ente, 10 de colegiado, 31 de situação; **maiores tamanhos 6, 4 e 16** (limite 40); em branco: 187 colegiados e 762 situações.
+- **Não explicado**: a Sessão 132 mediu 1.594 informes em 70 processos, e esta deu 1.441 em 71. Não comparei o bruto das duas coletas, nem se os ids são os mesmos (a lista de ids sai do bruto da última carga de votações, de 2026-11-28).
+- **Não verificado**: a coleta pelo agendador (o Compose de desenvolvimento não tem o `agendador`); o admin com dado real (ninguém abriu a lista); o conteúdo das siglas (a medição imprimiu só contagens e tamanhos); a estabilidade dos `id` entre cargas (uma só coleta); o que acontece se o Senado omitir um dos 71 ids (carga inteira recusada, decisão de manter a falha fechada).
+- **Custo medido**: o healthcheck de 3 min do ambiente já é menor que a carga (3 min 31 s); o ambiente de produção não foi tocado. Segue sem prazo total por carga.
+- **Mudança no repositório**: só este registro e o P-24 (nenhum código). Banco do dono: migrações `legislature.0010` e `sources.0015` aplicadas, `senado/informes` cadastrado e habilitado, 1.441 informes.
+
 ### 2026-11-29 — Sessão 133 (informes do Senado: admin de leitura (T3), teste de paridade da sigla e da data, `updated` e `missing` no log do agendador; equipe de 3 workers `opus`; 9 mutações)
 
 - **Pedido**: "manda bala" ao plano em plan mode (recomendação do coordenador: as 3 pendências do P-24(d) que sobraram da Sessão 132). **Decisão do dono (2026-11-29)**: a busca do admin por `process_id` é por **código exato** (`process_id__exact`), não substring. O DCO foi autorizado pelo dono para a rodada (`-s`).
