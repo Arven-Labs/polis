@@ -118,6 +118,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
         "senado/senadores",
         "senado/votacoes",
         "senado/processos",
+        "senado/informes",
     }
     assert str(dataset_tse()) == "tse/consulta-cand-2026"
 
@@ -125,7 +126,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
 def test_os_conjuntos_sem_licenca_declarada_nascem_desabilitados_e_sem_justificativa():
     seed()
     conjuntos = Dataset.objects.filter(source__slug__in=("camara", "senado"))
-    assert conjuntos.count() == 9
+    assert conjuntos.count() == 10
     for conjunto in conjuntos:
         assert conjunto.enabled is False
         assert conjunto.license_basis == Dataset.LicenseBasis.OWNER_DECISION
@@ -361,6 +362,38 @@ def test_o_catalogo_nao_deixa_o_processo_ler_autoria_nem_apelido():
     assert not {"autoria", "apelido"} & set(processos.allowed_columns)
 
 
+def test_informes_do_senado_so_leem_as_6_colunas_do_adr_0037_e_nascem_desabilitados():
+    # A ordem em relação às votações NÃO é garantida pelo catálogo: quem a garante é o agendador
+    # (`test_scheduling.py`, ADR 0037, decisão 10).
+    seed()
+    informes = Dataset.objects.get(source__slug="senado", slug="informes")
+    assert informes.name == "Informes legislativos dos processos do Senado citados pelas votações"
+    assert informes.url == "https://legis.senado.leg.br/dadosabertos/processo"
+    assert informes.format == Dataset.Format.JSON_SENADO_STEP == "json_senado_step"
+    assert informes.allowed_columns == [
+        "processo",
+        "id",
+        "data",
+        "colegiado_sigla",
+        "ente_sigla",
+        "situacao_sigla",
+    ]
+    assert informes.internal_columns == []
+    assert informes.license_basis == Dataset.LicenseBasis.OWNER_DECISION
+    assert (informes.license_id, informes.license_url, informes.license_check_url) == ("", "", "")
+    assert informes.license_justification == ""
+    assert informes.enabled is False
+    assert informes.schedule_interval_hours == 24
+    assert informes.earliest_hour_utc == 10
+
+
+def test_o_catalogo_nao_deixa_os_informes_ler_descricao_nome_nem_autoria():
+    seed()
+    informes = Dataset.objects.get(source__slug="senado", slug="informes")
+    fora = {"descricao", "documentosAssociados", "autoria", "nome", "colegiado_nome", "ente_nome"}
+    assert not fora & set(informes.allowed_columns)
+
+
 def test_o_agendador_normaliza_as_votacoes_do_senado_depois_da_coleta():
     assert (
         settings.NORMALIZERS["senado/votacoes"]
@@ -421,7 +454,7 @@ def test_segunda_execucao_nao_duplica_nem_cria():
     seed()
     texto = seed()
     assert Source.objects.count() == 3
-    assert Dataset.objects.count() == 10
+    assert Dataset.objects.count() == 11
     assert "0 criad" in texto
 
 
