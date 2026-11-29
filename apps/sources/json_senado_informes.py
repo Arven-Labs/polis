@@ -1,13 +1,15 @@
 """Coleta dos informes legislativos dos processos do Senado (`/processo/{id}.json`, ADR 0037).
 
-O universo são os processos que as votações citam: os ids saem do BRUTO da última carga
-bem-sucedida de `senado/votacoes` (`json_senado_processos.voting_process_ids`, sem importar
-`apps.legislature`). Cada processo é UMA requisição `GET <url>/<id>.json`, em série (o
-`PoliteClient` faz a pausa de 3 s, ADR 0008). O detalhe é um objeto com `autuacoes` (lista de 1) e,
-dentro da autuação, `informesLegislativos`. Aqui cada informe vira uma linha PLANA só com texto, e
-o arquivo `{"dados": [...]}` sai ordenado por (processo, id) como números; o resto do pipeline é
-o do Senado (`JsonListReader`: leitura por nome, só a allowlist, tolerância zero, ADR 0005). O
-mesmo conteúdo dá o mesmo SHA-256.
+O universo são os processos que as votações citam: quem chama (`ingestion._execute`) passa os ids
+de `json_senado_processos.voting_process_ids`, tirados do BRUTO da última carga bem-sucedida de
+`senado/votacoes`; este módulo não importa `apps.legislature`. Cada processo é UMA requisição
+`GET <url>/<id>.json`, em série (o `PoliteClient` faz a pausa de 3 s, ADR 0008). A `url` do
+conjunto é a BASE, sem query, fragmento nem `/` final: o id entra depois dela, no caminho, e a URL
+nunca é um template (recusa antes de qualquer requisição). O detalhe é um objeto com `autuacoes`
+(lista de 1) e, dentro da autuação, `informesLegislativos`. Aqui cada informe vira uma linha PLANA
+só com texto, e o arquivo `{"dados": [...]}` sai ordenado por (processo, id) como números; o resto
+do pipeline é o do Senado (`JsonListReader`: leitura por nome, só a allowlist, tolerância zero,
+ADR 0005). O mesmo conteúdo dá o mesmo SHA-256.
 
 A linha tem `processo`, `id`, `data`, `ente_sigla` e, SE a fonte as tem, `colegiado_sigla` e
 `situacao_sigla`: a chave ausente é omitida, nunca `""` nem `null` (as duas são colunas opcionais do
@@ -15,23 +17,36 @@ leitor, `JsonListReader`: a falta em TODOS os itens recusa a carga). Ficam de fo
 `descricao`, `documentosAssociados` e `idSituacaoIniciada`, e os nomes dos objetos `colegiado` e
 `enteAdministrativo` (ADR 0037, decisão 6). Chave nova de informe, fora das conhecidas, entra só
 pelo NOME, como a coluna `?<nome>` com valor vazio: o leitor a registra em `dropped_columns` (o
-alerta de coluna nova do ADR 0005) e nunca a grava. O valor nunca vai ao arquivo.
+alerta de coluna nova do ADR 0005) e nunca a grava. Nome fora de `[A-Za-z0-9_]{1,40}` é IGNORADO
+(decisão do dono, 2026-11-29): vira a coluna fixa `?_nome_invalido`, uma vez, e nem o nome nem o
+valor vão ao arquivo. Até 8 chaves novas por informe e 32 colunas novas na carga.
+
+MEDIDO em 2026-11-29 (1.594 informes de 70 processos, só contagens): `enteAdministrativo` é objeto
+COM `sigla` em 1.594; `colegiado` é objeto em 1.594 (183 sem `sigla`; nunca ausente nem `null`);
+`siglaSituacaoIniciada` ausente em 754 e texto em 840, NUNCA `null`; 0 chaves JSON repetidas nos 70
+detalhes; chaves do informe: id, data, colegiado, enteAdministrativo, descricao,
+idSituacaoIniciada, siglaSituacaoIniciada, documentosAssociados. Por isso as regras são estritas:
+ente obrigatório e `null` em qualquer sigla recusa.
 
 Falha fechada: ids que não são inteiros até o INT32, lista vazia ou mais de `MAX_PROCESSES`
 (recusados ANTES de qualquer requisição), corpo que não é objeto JSON válido (constante
-`NaN`/`Infinity`, chave repetida), `id` do corpo diferente do pedido, `autuacoes` que não tem
-exatamente 1, `informesLegislativos` presente e que não é lista, informe ou objeto de sigla fora do
-formato, `id` repetido com campo projetado diferente na mesma resposta, informes demais (contados
-brutos) e carga de dezenas de processos sem nenhum informe recusam a carga (`JsonListError`), em vez
-de gravar um recorte silenciosamente menor. `informesLegislativos` AUSENTE ou `[]` vale zero linhas
-(requerimento sem informes, medido em 2026-11-29). Erro de download (inclusive o 404 de um processo)
-e bloqueio passam sem mudança: o `ingest` já os mapeia (`ingestion._execute`: `DownloadError` vira
-`download`, `BlockedError` pausa a fonte). As mensagens de erro nunca citam valores, nem ids.
+`NaN`/`Infinity`, chave repetida, arquivo acima de `MAX_BYTES`), `id` do corpo diferente do pedido,
+`autuacoes` que não tem exatamente 1, `informesLegislativos` presente e que não é lista, informe ou
+objeto de sigla fora do formato, data fora de 1988 a 2100, `id` repetido com campo projetado
+diferente na mesma resposta, informes demais por processo (contados brutos) ou linhas demais na
+carga (`MAX_ITEMS`, o teto real da coleta) e NENHUM processo com a chave `informesLegislativos`
+(a fonte pode tê-la renomeado) recusam a carga (`JsonListError`), em vez de gravar um recorte
+silenciosamente menor. `informesLegislativos` AUSENTE ou `[]` vale zero linhas (requerimento sem
+informes, medido em 2026-11-29), desde que ao menos um processo da carga traga a chave. Erro de
+download (inclusive o 404 de um processo) e bloqueio passam sem mudança: o `ingest` já os mapeia
+(`ingestion._execute`: `DownloadError` vira `download`; `BlockedError` vira `blocked` e `ingest`
+pausa a fonte). As mensagens de erro nunca citam valores, nem ids.
 """
 
 import hashlib
 import json
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -42,13 +57,18 @@ from .json_senado_processos import MAX_ID
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PROCESSES = 300
 MAX_STEPS_PER_PROCESS = 2_000
-MIN_PROCESSES_FOR_EMPTY_REFUSAL = 10
+# Teto REAL de linhas da carga (e o que o ingest passa ao leitor): 300 x 2.000 não cabe.
 MAX_ITEMS = 50_000
-# Sigla de até 40 caracteres (o maior medido tem 16); a data tem 19.
+# A sigla (até 24) e a data (19) são limitadas antes: o teto do leitor nunca é atingido.
 MAX_VALUE_CHARS = 64
-MAX_ACRONYM_CHARS = 40
-COLUMNS = ("processo", "id", "data", "colegiado_sigla", "ente_sigla", "situacao_sigla")
+MAX_ACRONYM_CHARS = 24
+MAX_NEW_KEYS_PER_STEP = 8
+MAX_NEW_KEYS_PER_LOAD = 32
+FIRST_YEAR = 1988
+LAST_YEAR = 2100
 OPTIONAL_COLUMNS = ("colegiado_sigla", "situacao_sigla")
+INVALID_NAME_COLUMN = "?_nome_invalido"
+STEPS_KEY = "informesLegislativos"
 
 # O que a coleta lê do informe e o que ela descarta de propósito (ADR 0037, decisão 6): o resto é
 # chave nova e vira alerta.
@@ -57,30 +77,52 @@ IGNORED_KEYS = frozenset({"descricao", "documentosAssociados", "idSituacaoInicia
 
 _DATE_TIME = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2})")
 _NEW_KEY = re.compile(r"[A-Za-z0-9_]{1,40}")
-# Além das letras (`str.isalpha`, inclusive as acentuadas), só estes: dígitos ASCII, `_`, `-`, `(`
-# e `)`. Espaço, controle, NUL, surrogate, dígito de outro alfabeto e separador Unicode ficam fora.
-_ACRONYM_SYMBOLS = frozenset("0123456789_-()")
+_ACRONYM_SYMBOLS = frozenset("_-()")
+_ASCII_DIGITS = frozenset("0123456789")
+
+
+def _is_latin_letter(char):
+    return unicodedata.category(char).startswith("L") and unicodedata.name(char, "").startswith(
+        "LATIN"
+    )
 
 
 def _acronym(value):
-    """A sigla institucional (ADR 0037, decisão 6), ou `InvalidJsonError` (sem citar o valor)."""
-    valid = (
-        isinstance(value, str)
-        and 1 <= len(value) <= MAX_ACRONYM_CHARS
-        and all(char.isalpha() or char in _ACRONYM_SYMBOLS for char in value)
-    )
-    if not valid:
+    """A sigla institucional (ADR 0037, decisão 6), ou `InvalidJsonError` (sem citar o valor).
+
+    A mesma regra da leitura em `apps/legislature/senate_step_parsing.py` (lida), mais estreita no
+    tamanho: normaliza para NFC ANTES de validar e devolve o valor normalizado; só letras do
+    alfabeto LATINO (inclusive acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao menos uma
+    letra (só dígitos, como um CPF ou CNPJ, recusa), de 1 a `MAX_ACRONYM_CHARS` depois da
+    normalização, sem aparar espaço.
+    """
+    if not isinstance(value, str):
+        raise InvalidJsonError("sigla fora do formato")
+    value = unicodedata.normalize("NFC", value)
+    if not 1 <= len(value) <= MAX_ACRONYM_CHARS:
+        raise InvalidJsonError("sigla fora do formato")
+    has_letter = False
+    for char in value:
+        if char in _ACRONYM_SYMBOLS or char in _ASCII_DIGITS:
+            continue
+        if not _is_latin_letter(char):
+            raise InvalidJsonError("sigla fora do formato")
+        has_letter = True
+    if not has_letter:
         raise InvalidJsonError("sigla fora do formato")
     return value
 
 
 def _date_time(value):
-    """`aaaa-mm-dd hh:mm:ss` (sem fuso) e um instante que existe."""
+    """`aaaa-mm-dd hh:mm:ss` (sem fuso), de `FIRST_YEAR` a `LAST_YEAR`, e um instante que existe."""
     match = _DATE_TIME.fullmatch(value) if isinstance(value, str) else None
     if match is None:
         raise InvalidJsonError("data fora do formato")
+    parts = [int(part) for part in match.groups()]
+    if not FIRST_YEAR <= parts[0] <= LAST_YEAR:
+        raise InvalidJsonError("data fora da faixa")
     try:
-        datetime(*(int(part) for part in match.groups()))
+        datetime(*parts)
     except ValueError:
         raise InvalidJsonError("data inexistente") from None
     return value
@@ -118,8 +160,16 @@ def _load_object(path):
     return _object(body)
 
 
+def _new_columns(step):
+    """As colunas `?<nome>` das chaves novas do informe; o nome inseguro vira uma coluna fixa."""
+    keys = [key for key in step if key not in READ_KEYS and key not in IGNORED_KEYS]
+    if len(keys) > MAX_NEW_KEYS_PER_STEP:
+        raise InvalidJsonError("chaves novas demais num informe")
+    return {f"?{key}" if _NEW_KEY.fullmatch(key) else INVALID_NAME_COLUMN for key in keys}
+
+
 def _project(step):
-    """Os campos de um informe que a coleta grava, e os NOMES das chaves novas dele."""
+    """Os campos de um informe que a coleta grava, e as colunas das chaves novas dele."""
     projected = {"id": str(_step_id(step.get("id"))), "data": _date_time(step.get("data"))}
     if "colegiado" in step:
         collegiate = _object(step["colegiado"])
@@ -131,36 +181,35 @@ def _project(step):
     projected["ente_sigla"] = _acronym(entity["sigla"])
     if "siglaSituacaoIniciada" in step:
         projected["situacao_sigla"] = _acronym(step["siglaSituacaoIniciada"])
-    new_keys = [key for key in step if key not in READ_KEYS and key not in IGNORED_KEYS]
-    if not all(_NEW_KEY.fullmatch(key) for key in new_keys):
-        raise InvalidJsonError("chave nova de informe com nome fora do formato")
-    return projected, new_keys
+    return projected, _new_columns(step)
 
 
 def _process_rows(body, process_id):
-    """As linhas planas dos informes do detalhe `body` do processo `process_id`."""
+    """As linhas planas do detalhe `body` de `process_id` e se a chave dos informes veio nele."""
     body_id = body.get("id")
     if type(body_id) is not int or body_id != process_id:
         raise InvalidJsonError("o detalhe não é do processo pedido")
     autuacoes = body.get("autuacoes")
     if not isinstance(autuacoes, list) or len(autuacoes) != 1:
         raise InvalidJsonError("esperava exatamente 1 autuação")
-    steps = _object(autuacoes[0]).get("informesLegislativos", [])
+    autuacao = _object(autuacoes[0])
+    steps = autuacao.get(STEPS_KEY, [])
     if not isinstance(steps, list):
         raise InvalidJsonError("os informes não são uma lista")
     if len(steps) > MAX_STEPS_PER_PROCESS:
         raise InvalidJsonError("informes demais num processo")
     seen = {}
-    new_keys = {}
+    columns = {}
     for step in steps:
         projected, found = _project(_object(step))
         if seen.setdefault(projected["id"], projected) != projected:
             raise DuplicateItemError("informe repetido com campos diferentes")
-        new_keys.setdefault(projected["id"], set()).update(found)
-    return [
-        {"processo": str(process_id), **projected, **{f"?{key}": "" for key in new_keys[step_id]}}
+        columns.setdefault(projected["id"], set()).update(found)
+    rows = [
+        {"processo": str(process_id), **projected, **{name: "" for name in columns[step_id]}}
         for step_id, projected in seen.items()
     ]
+    return rows, STEPS_KEY in autuacao
 
 
 def _validated_ids(ids):
@@ -175,22 +224,38 @@ def _validated_ids(ids):
     return wanted
 
 
+def _check_base_url(url):
+    if "?" in url or "#" in url or url.endswith("/"):
+        raise InvalidJsonError("a URL do conjunto deve ser a base, sem query, fragmento nem barra")
+
+
 def fetch_senate_steps(client, url, destination, ids):
     """Baixa o detalhe de cada processo de `ids` e grava em `destination` as linhas dos informes."""
+    _check_base_url(url)
     wanted = _validated_ids(ids)
     destination = Path(destination)
     raw_file = destination.with_name(destination.name + ".bruto")
     rows = []
+    new_columns = set()
+    with_key = 0
     for process_id in wanted:
         client.download(f"{url}/{process_id}.json", raw_file, max_bytes=MAX_BYTES)
         try:
             body = _load_object(raw_file)
         finally:
             raw_file.unlink(missing_ok=True)
-        rows.extend(_process_rows(body, process_id))
-    if len(wanted) >= MIN_PROCESSES_FOR_EMPTY_REFUSAL and not rows:
+        process_rows, has_key = _process_rows(body, process_id)
+        if has_key:
+            with_key += 1
+        rows.extend(process_rows)
+        if len(rows) > MAX_ITEMS:
+            raise InvalidJsonError("linhas demais na carga")
+        new_columns.update(name for row in process_rows for name in row if name.startswith("?"))
+        if len(new_columns) > MAX_NEW_KEYS_PER_LOAD:
+            raise InvalidJsonError("colunas novas demais na carga")
+    if not with_key:
         # A fonte pode ter renomeado a chave: sem isto a carga fecharia `succeeded` com 0 linhas.
-        raise InvalidJsonError(f"{len(wanted)} processos e nenhum informe")
+        raise InvalidJsonError(f"{len(wanted)} processos e nenhum com a chave dos informes")
     rows.sort(key=lambda row: (int(row["processo"]), int(row["id"])))
     # Todo texto gravado passou por `_acronym`, `_date_time` ou `_NEW_KEY`: nenhum surrogate chega
     # aqui, então o `encode` não falha.
