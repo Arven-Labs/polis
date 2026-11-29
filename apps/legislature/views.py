@@ -180,6 +180,10 @@ def senate_voting_detail(request, code):
     Na votação secreta a lista sai como `participacao`, nunca como `votos`: a sigla `Votou` diz que
     o senador votou, não como (ADR 0029, decisão 6). `contagem_por_sigla` é calculada pelo polis a
     partir dos itens; `totais_da_fonte` são os do Senado, como vieram (nulos nas abertas).
+
+    `tem_processo` diz se o polis conhece o processo da votação (existe `SenateProcess` com o mesmo
+    `process_id`): a rota do processo dá 404 para os desconhecidos. `process_id` não aceita nulo
+    no modelo, então não há caso "sem processo" por nulo.
     """
     voting = _votings_with_attribution().filter(session_voting_code=code).first()
     if voting is None:
@@ -193,6 +197,8 @@ def senate_voting_detail(request, code):
             "senate_id", flat=True
         )
     )
+    # Mesma junção por código, sem chave estrangeira (`SenateProcess` não aponta para a votação).
+    has_process = SenateProcess.objects.filter(process_id=voting.process_id).exists()
     list_key = "participacao" if voting.secret else "votos"
     return JsonResponse(
         {
@@ -207,6 +213,7 @@ def senate_voting_detail(request, code):
                 "resultado": voting.result,
                 "secreta": voting.secret,
                 "id_processo": voting.process_id,
+                "tem_processo": has_process,
                 "codigo_materia": voting.matter_id,
                 "totais_da_fonte": {
                     "sim": voting.total_yes,
