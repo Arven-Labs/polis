@@ -36,6 +36,13 @@ urlpatterns = [
         views.senate_voting_detail,
         name="senate-voting-detail",
     ),
+    # Código do processo de 1 a 9 dígitos (o `process_id` é inteiro); o resto é 404 sem banco
+    # (ADR 0038). `[0-9]` e não `\d`, pelo mesmo motivo das rotas acima.
+    re_path(
+        r"^senado/processos/(?P<process_id>[1-9][0-9]{0,8})/$",
+        views.senate_process_detail,
+        name="senate-process-detail",
+    ),
     re_path(r"^camara/votacoes/$", views.camara_voting_list, name="camara-voting-list"),
     # O id da votação da Câmara é TEXTO (`2641546-7`) e a rota o casa como o parser da normalização
     # o grava (`[0-9]{1,10}-[0-9]{1,10}`, ASCII `[0-9]` e não `\d`): `01-2` e `1-2` são registros

@@ -623,6 +623,12 @@ def camara_proposition_detail(request, proposition_id):
     )
 
 
+@require_safe
+def senate_process_detail(request, process_id):
+    """Esqueleto (ADR 0038): ainda responde 404 a tudo; a implementação vem depois dos testes."""
+    return JsonResponse({"erro": "não encontrado"}, status=404)
+
+
 def _deputy_vote_item(vote):
     voting = vote.voting
     return {
