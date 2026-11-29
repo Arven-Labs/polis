@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 131 (ADR 0037, decisão 13: medições (c) e (d); sessão individual; só medição e registro)
+
+- **Pedido**: colar o resultado do bloco no PC do dono. O bloco falhou duas vezes: a porta 5432 (PostgreSQL nativo; resolvido com `systemctl stop`) e depois `ModuleNotFoundError: apps.sources.json_senado_processos`, porque o checkout desse PC está em `a109e56` (PR #292), anterior ao ADR 0036 (não é o PC da coleta da Sessão 124). Decisão minha: não atualizar, migrar e coletar de novo só para ler ids; tirar os ids de `/votacao.json` (mesma janela de 360 dias) e medir daqui.
+- **Medido (2026-11-29, 2 passadas, 70 processos, pausa de 3 s)**: 70 de 70 `200`, 1 autuação cada, a chave `informesLegislativos` presente em todos (1 a 90 itens, 1.594 no total), 0 conflitos de `id`, 0 `data` fora do formato; siglas: 9 + 12 + 28 valores distintos, **todos institucionais**; **21 informes fogem de `[A-Z0-9_-]`** (`Mesa`, `AUDIÊNCIA`, `AGINCL(RQ)`, `APRCD(DT)`); latência mediana 0,34 s com um pico de 15,25 s na 1ª passada e máximo 0,39 s na 2ª. Detalhe em `project/fontes/senado-processo-informes.md`.
+- **O que mudou no ADR 0037**: a decisão 6 aceita letras acentuadas, minúsculas e parênteses (de 1 a 40 caracteres), porque o formato proposto recusaria dados reais e a falha fechada desfaria a carga todo dia; a decisão 13 marca (c) e (d) como feitas. A hipótese de siglas institucionais ganha apoio, mas continua hipótese (não li o texto dos 1.594 informes). **A decisão 6 não volta ao dono** (nenhuma sigla é texto livre), mas a mudança do formato é minha e está registrada aqui.
+- **Não verificado**: processo que existiu e foi retirado; REQ e PET entre os 70 (nenhum); a janela é a de 2026-11-29, não a da coleta real; a coleta pelo agendador; a reação do ambiente ao healthcheck de 3 min contra a carga de 4 a 5 min.
+- **Mudança no repositório**: `fontes/senado-processo-informes.md` (seção (c) e (d)), decisões 6 e 13 do ADR 0037, P-24(d) e este registro. Nenhum código.
+
 ### 2026-11-29 — Sessão 130 (ADR 0037, decisão 13: medições (a) e (b); sessão individual; só medição e registro)
 
 - **Pedido**: "pode sim" (rodar (a) e (b) no Senado; (c) e (d) precisam dos 71 ids do banco do dono).
