@@ -198,7 +198,7 @@ def _process_rows(body, process_id):
     if type(body_id) is not int or body_id != process_id:
         raise InvalidJsonError("o detalhe não é do processo pedido")
     autuacoes = body.get("autuacoes")
-    if not isinstance(autuacoes, list) or len(autuacoes) != 1:
+    if not isinstance(autuacoes, list) or len(autuacoes) > 2:
         raise InvalidJsonError("esperava exatamente 1 autuação")
     autuacao = _object(autuacoes[0])
     steps = autuacao.get(STEPS_KEY, [])
