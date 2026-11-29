@@ -7,9 +7,14 @@ decisão 2): a lista mostra só as chaves, a data e as três siglas.
 O que a lista mostra é lido das células da tabela (`<td class="field-...">`), e não do HTML todo:
 a barra lateral do `list_filter` repete as siglas e passaria por engano.
 
-A busca é por `process_id`, que é inteiro: o Django usa `icontains` e o PostgreSQL compara o
-número convertido em texto (`UPPER("process_id"::text) LIKE ...`). Os códigos da fixture não são
-substring um do outro, então "acha só os do processo" não depende disso.
+A busca é pelo código exato do processo (decisão do dono, 2026-11-29): `process_id__exact`. Sem o
+`__exact`, o Django usaria `icontains` e o PostgreSQL compararia o número como texto, e `810`
+acharia 8101 e 8102. Com o `__exact` em campo inteiro, o Django converte o termo pelo campo de
+formulário (`forms.IntegerField.to_python`) e pula o termo que não converte (`abc`, ou número com
+mais algarismos do que o `int()` aceita); número fora da faixa da coluna vira resultado vazio
+(`IntegerFieldExact`, `EmptyResultSet`). Nos dois casos a lista abre vazia, sem erro 500
+(`django/contrib/admin/options.py`, `get_search_results`, e `django/db/models/lookups.py`, Django
+6.1.3).
 """
 
 import re
@@ -172,6 +177,12 @@ def test_o_filtro_por_colegiado_que_nenhum_informe_tem_nao_acha_nada(admin_clien
     assert _chaves(admin_client, collegiate_acronym="CAE") == set()
 
 
+def test_o_filtro_por_colegiado_em_branco_acha_so_o_informe_sem_colegiado(admin_client, informes):
+    # O colegiado em branco é texto vazio, não nulo: a opção da barra lateral manda
+    # `?collegiate_acronym=` e o Django filtra por igualdade com "".
+    assert _chaves(admin_client, collegiate_acronym="") == {C}
+
+
 def test_os_filtros_existem_na_barra_lateral(admin_client, informes):
     # Sem `list_filter`, o Django ainda aplica `?entity_acronym=` como igualdade de campo local, e
     # os testes acima passariam. Aqui se afirma a barra lateral: o ente e o colegiado, nessa ordem.
@@ -190,10 +201,37 @@ def test_a_busca_pelo_codigo_do_processo_acha_so_os_informes_dele(admin_client, 
     assert _chaves(admin_client, q="8102") == {C}
 
 
-def test_a_busca_nao_olha_o_codigo_do_informe_nem_as_siglas(admin_client, informes):
-    # A busca é só pelo processo: o código do informe e as siglas não acham nada.
+@pytest.mark.parametrize("parte", ["810", "101"])
+def test_a_busca_e_pelo_codigo_inteiro_e_nao_por_parte_dele(admin_client, informes, parte):
+    # "810" é o começo de 8101 e de 8102 (com `icontains` acharia os três informes); "101" é o fim
+    # de 8101 (acharia A e B).
+    assert _chaves(admin_client, q=parte) == set()
+
+
+def test_a_busca_nao_olha_o_codigo_do_informe(admin_client, informes):
     assert _chaves(admin_client, q="70001") == set()
-    assert _chaves(admin_client, q="CCJ") == set()
+
+
+# Uma sigla de cada coluna: colegiado, situação (de dois informes) e ente.
+@pytest.mark.parametrize("sigla", ["CCJ", "AGDREL", "APROVADA", "SF"])
+def test_a_busca_nao_olha_as_siglas(admin_client, informes, sigla):
+    assert _chaves(admin_client, q=sigla) == set()
+
+
+def test_a_busca_por_texto_que_nao_e_numero_abre_a_lista_vazia(admin_client, informes):
+    # O termo não converte para inteiro e o Django pula a comparação (não chega ao banco).
+    assert _chaves(admin_client, q="abc") == set()
+
+
+def test_a_busca_por_numero_fora_da_faixa_da_coluna_abre_a_lista_vazia(admin_client, informes):
+    # 3000 algarismos: o `int()` aceita (o limite do Python é 4300), mas passa do teto do
+    # `PositiveIntegerField`, e o Django devolve vazio sem mandar o número ao banco.
+    assert _chaves(admin_client, q="9" * 3000) == set()
+
+
+def test_a_busca_por_numero_maior_que_o_limite_do_int_abre_a_lista_vazia(admin_client, informes):
+    # 5000 algarismos: o `int()` recusa (`ValueError`), e o Django pula o termo como em "abc".
+    assert _chaves(admin_client, q="9" * 5000) == set()
 
 
 def test_a_configuracao_do_admin_documenta_a_lista_e_a_busca():
@@ -205,7 +243,8 @@ def test_a_configuracao_do_admin_documenta_a_lista_e_a_busca():
     assert admin.site.is_registered(SenateProcessStep)
     registro = admin.site._registry[SenateProcessStep]
 
-    assert registro.search_fields == ["process_id"]
+    assert registro.search_fields == ["process_id__exact"]
+    assert registro.raw_id_fields == ["ingestion_run"]
     assert registro.list_display == [
         "process_id",
         "step_id",
@@ -225,22 +264,67 @@ def test_a_pagina_de_detalhe_abre_e_mostra_as_siglas(admin_client, informes):
     assert "CCJ" in html
 
 
+def _post_completo(run):
+    """Todos os campos do formulário do admin, válidos e diferentes dos do informe A.
+
+    A data e hora vai em duas partes (`_0` e `_1`), como no `AdminSplitDateTime` do admin.
+    """
+    return {
+        "process_id": "8201",
+        "step_id": "71001",
+        "occurred_at_0": "2025-01-20",
+        "occurred_at_1": "11:45:00",
+        "collegiate_acronym": "CAE",
+        "entity_acronym": "CD",
+        "situation_acronym": "PRONTA",
+        "ingestion_run": str(run.pk),
+    }
+
+
+def _campos(informe):
+    return (
+        informe.process_id,
+        informe.step_id,
+        informe.occurred_at,
+        informe.collegiate_acronym,
+        informe.entity_acronym,
+        informe.situation_acronym,
+        informe.ingestion_run_id,
+    )
+
+
+def test_o_post_completo_e_valido_no_formulario_do_admin(rf, admin_user, informes, run):
+    """Controle dos testes de adicionar e de alterar: o POST que eles mandam é válido.
+
+    Com isso, o 403 e o banco inalterado deles só se explicam pela permissão negada, e não por
+    um formulário que a validação recusaria. Vale para criar e para alterar o informe A.
+    """
+    assert admin.site.is_registered(SenateProcessStep)
+    pedido = rf.get(ADICIONAR)
+    pedido.user = admin_user
+    formulario = admin.site._registry[SenateProcessStep].get_form(pedido)
+
+    novo = formulario(data=_post_completo(run))
+    assert novo.is_valid(), novo.errors
+    sobre_o_a = formulario(data=_post_completo(run), instance=informes)
+    assert sobre_o_a.is_valid(), sobre_o_a.errors
+
+
 def test_adicionar_e_negado(admin_client, run):
     assert admin_client.get(ADICIONAR).status_code == 403
-    resposta = admin_client.post(ADICIONAR, {"process_id": 1, "step_id": 1})
+    resposta = admin_client.post(ADICIONAR, _post_completo(run))
     assert resposta.status_code == 403
     assert SenateProcessStep.objects.count() == 0
 
 
-def test_alterar_e_negado_e_o_informe_fica_como_estava(admin_client, informes):
-    resposta = admin_client.post(
-        f"{LISTA}{informes.pk}/change/", {"collegiate_acronym": "CAE", "entity_acronym": "CD"}
-    )
+def test_alterar_e_negado_e_o_informe_fica_como_estava(admin_client, run, informes):
+    antes = _campos(informes)
+
+    resposta = admin_client.post(f"{LISTA}{informes.pk}/change/", _post_completo(run))
 
     assert resposta.status_code == 403
     informes.refresh_from_db()
-    assert informes.collegiate_acronym == "CCJ"
-    assert informes.entity_acronym == "SF"
+    assert _campos(informes) == antes
 
 
 def test_apagar_e_negado_pela_pagina_e_a_acao_em_lote_nem_e_oferecida(admin_client, informes):
