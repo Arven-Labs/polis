@@ -83,7 +83,7 @@ def write_dados(destination, rows):
     solitário) levanta `UnicodeEncodeError` antes de gravar qualquer coisa.
     """
     data = json.dumps(
-        {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        {"dados": rows}, ensure_ascii=False, sort_keys=False, separators=(",", ":")
     ).encode("utf-8")
     destination.write_bytes(data)
     return DownloadResult(
