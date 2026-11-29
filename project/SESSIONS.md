@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135e (ADRs 0028 e 0029 atualizados; correção de um erro de registro; só documentação)
+
+- **Pedido**: "vamos nos ADR" (os ADRs que o P-24(e) dizia ficarem defasados pelo #487). Dono escolheu: notas nos 0028 e 0029 e correção do registro.
+- **Erro meu corrigido**: na Sessão 135c escrevi no P-24 que "o ADR 0033 e o 0034 ainda dizem 'generalizar: adiada'", como se o #487 os tornasse defasados. Li as linhas: o "código copiado" do 0033 (l.34) e do 0034 (l.22) remete ao 0022 (a base da normalização copiada do app de eleições) e ao 0031 (separar o núcleo do `zip_csv.py`), **não** à leitura e gravação do JSON bruto. Quem anotava a duplicação do JSON eram o **0028 (l.29)** e o **0029 (l.33)**.
+- **Mudança**: "Atualização de 2026-11-29" nas duas linhas (0028 e 0029): `load_json` e `write_dados` nos 5 leitores; o que continua por fonte (validação do formato, laços de download); a normalização e os leitores CSV seguem adiados. `PENDING.md` (P-24(e)) corrigido. Nenhum código.
+- **Não verificado**: se os ADRs 0033 e 0034 têm a "terceira implementação" da normalização que o gatilho pede (contei só os leitores JSON, que eram 5; não contei as cópias de normalização).
+
 ### 2026-11-29 — Sessão 135d (surrogate solitário vira `SCHEMA` nos 5 leitores JSON, PR 2 do P-24(e); sessão individual)
 
 - **Pedido**: "pode seguir" ao PR 2, que o dono decidiu fazer separado do PR 1 (#487, mesclado).

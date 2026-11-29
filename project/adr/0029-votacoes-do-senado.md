@@ -31,5 +31,6 @@ A medição corrigiu duas premissas: **40 das 87 votações são secretas e traz
 - `rows_read` de cada carga é de ~7 mil linhas (uma por voto); o teto do leitor para este formato é 50.000 (o padrão de 10.000 estouraria perto de 125 votações por ano).
 - A janela só olha 360 dias para trás: votação mais antiga que isso só entra com um backfill que não existe (fatia futura, se for preciso).
 - A duplicação com o código da lista de senadores e da Câmara continua anotada para refatorar depois.
+  **Atualização (2026-11-29, Sessão 135, PRs #487 e #498):** a leitura (tamanho, `NaN`/`Infinity`, JSON inválido) e a gravação (`{"dados": ...}` compacto, UTF-8, SHA-256, surrogate solitário recusado como `schema`) do JSON bruto foram unificadas em `load_json` e `write_dados` (`apps/sources/json_list.py`) nos 5 leitores. Continuam por fonte, de propósito: a validação do formato e os laços de download. A duplicação da normalização e dos leitores CSV (ADR 0022, 0031) segue adiada.
 - Reversível: desabilitar o `Dataset` no admin; as tabelas novas são aditivas (migrações `sources/0009` e `legislature/0004`).
 - **Não validado por mim:** o significado das siglas; que `codigoSessaoVotacao` seja estável no tempo (visto em uma coleta); a interpretação jurídica (P-16).
