@@ -56,15 +56,48 @@ def _refuse_constant(_name):
     raise InvalidJsonError("constante JSON não permitida")
 
 
-def _load_items(path, max_bytes):
-    """Lê `{"dados": [objeto, ...]}` de `path`; qualquer outra forma é `InvalidJsonError`."""
+def load_json(path, max_bytes, *, object_pairs_hook=None):
+    """Lê o JSON de `path` (até `max_bytes`), recusando `NaN`/`Infinity` e JSON inválido.
+
+    Compartilhado pelos leitores de `apps/sources`: cada um valida a forma do que recebe. Todo erro
+    é `InvalidJsonError`, sem citar valores.
+    """
     path = Path(path)
     if path.stat().st_size > max_bytes:
         raise InvalidJsonError("arquivo grande demais")
     try:
-        body = json.loads(path.read_bytes(), parse_constant=_refuse_constant)
+        return json.loads(
+            path.read_bytes(),
+            parse_constant=_refuse_constant,
+            object_pairs_hook=object_pairs_hook,
+        )
     except ValueError, RecursionError:
         raise InvalidJsonError("JSON inválido") from None
+
+
+def write_dados(destination, rows):
+    """Grava `{"dados": rows}` em `destination` (compacto, UTF-8, chaves ordenadas).
+
+    O mesmo conteúdo dá o mesmo SHA-256, mesmo se a fonte trocar a ordem das chaves. Devolve o
+    `DownloadResult` do arquivo gravado (sem ETag). Um texto que não vira UTF-8 (surrogate
+    solitário) levanta `UnicodeEncodeError` antes de gravar qualquer coisa.
+    """
+    data = json.dumps(
+        {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    destination.write_bytes(data)
+    return DownloadResult(
+        path=destination,
+        sha256=hashlib.sha256(data).hexdigest(),
+        size_bytes=len(data),
+        etag="",
+        last_modified="",
+    )
+
+
+def _load_items(path, max_bytes):
+    """Lê `{"dados": [objeto, ...]}` de `path`; qualquer outra forma é `InvalidJsonError`."""
+    body = load_json(path, max_bytes)
     if not isinstance(body, dict) or not isinstance(body.get("dados"), list):
         raise InvalidJsonError('esperava um objeto com a lista "dados"')
     items = body["dados"]
@@ -110,18 +143,7 @@ def fetch_pages(
     else:
         raise TooManyPagesError("mais páginas do que o teto")
 
-    ordered = [items[key] for key in sorted(items, key=str)]
-    data = json.dumps(
-        {"dados": ordered}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-    destination.write_bytes(data)
-    return DownloadResult(
-        path=destination,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
-        etag="",
-        last_modified="",
-    )
+    return write_dados(destination, [items[key] for key in sorted(items, key=str)])
 
 
 class JsonListReader:

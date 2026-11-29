@@ -12,12 +12,9 @@ recusam a carga (`JsonListError`), em vez de virar uma lista de zero linhas que 
 como fora da lista. As mensagens de erro nunca citam valores.
 """
 
-import hashlib
-import json
 from pathlib import Path
 
-from .http_client import DownloadResult
-from .json_list import DuplicateItemError, InvalidJsonError, _refuse_constant
+from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ITEMS = 500
@@ -25,14 +22,7 @@ ID_FIELD = "CodigoParlamentar"
 
 
 def _senators(path):
-    path = Path(path)
-    if path.stat().st_size > MAX_BYTES:
-        raise InvalidJsonError("arquivo grande demais")
-    try:
-        body = json.loads(path.read_bytes(), parse_constant=_refuse_constant)
-    except ValueError, RecursionError:
-        raise InvalidJsonError("JSON inválido") from None
-    node = body
+    node = load_json(path, MAX_BYTES)
     for key in ("ListaParlamentarEmExercicio", "Parlamentares", "Parlamentar"):
         node = node.get(key) if isinstance(node, dict) else None
     if not isinstance(node, list) or not node:
@@ -65,15 +55,4 @@ def fetch_senate_list(client, url, destination):
         if key in seen:
             raise DuplicateItemError("identificador repetido")
         seen[key] = item
-    ordered = [seen[key] for key in sorted(seen, key=str)]
-    data = json.dumps(
-        {"dados": ordered}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-    destination.write_bytes(data)
-    return DownloadResult(
-        path=destination,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
-        etag="",
-        last_modified="",
-    )
+    return write_dados(destination, [seen[key] for key in sorted(seen, key=str)])

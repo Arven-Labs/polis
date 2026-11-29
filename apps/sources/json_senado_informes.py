@@ -47,15 +47,12 @@ de um processo) e bloqueio passam sem mudança: o `ingest` já os mapeia (`inges
 mensagens de erro nunca citam valores, nem ids: só contagens.
 """
 
-import hashlib
-import json
 import re
 import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-from .http_client import DownloadResult
-from .json_list import DuplicateItemError, InvalidJsonError, _refuse_constant
+from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
 from .json_senado_processos import MAX_ID
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -156,16 +153,7 @@ def _no_repeated_key(pairs):
 
 
 def _load_object(path):
-    path = Path(path)
-    if path.stat().st_size > MAX_BYTES:
-        raise InvalidJsonError("arquivo grande demais")
-    try:
-        body = json.loads(
-            path.read_bytes(), parse_constant=_refuse_constant, object_pairs_hook=_no_repeated_key
-        )
-    except ValueError, RecursionError:
-        raise InvalidJsonError("JSON inválido") from None
-    return _object(body)
+    return _object(load_json(path, MAX_BYTES, object_pairs_hook=_no_repeated_key))
 
 
 def _new_columns(step):
@@ -270,14 +258,4 @@ def fetch_senate_steps(client, url, destination, ids):
     rows.sort(key=lambda row: (int(row["processo"]), int(row["id"])))
     # Todo texto gravado passou por `_acronym`, `_date_time` ou `_NEW_KEY`: nenhum surrogate chega
     # aqui, então o `encode` não falha.
-    data = json.dumps(
-        {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-    destination.write_bytes(data)
-    return DownloadResult(
-        path=destination,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
-        etag="",
-        last_modified="",
-    )
+    return write_dados(destination, rows)
