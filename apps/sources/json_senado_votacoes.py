@@ -17,16 +17,13 @@ demais recusam a carga (`JsonListError`), em vez de gravar um recorte silenciosa
 mensagens de erro nunca citam valores.
 """
 
-import hashlib
-import json
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
 from django.utils import timezone
 
-from .http_client import DownloadResult
-from .json_list import DuplicateItemError, InvalidJsonError, _refuse_constant
+from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
 
 WINDOW_DAYS = 360
 MAX_BYTES = 20 * 1024 * 1024
@@ -55,13 +52,7 @@ def _code(value):
 
 
 def _load(path):
-    path = Path(path)
-    if path.stat().st_size > MAX_BYTES:
-        raise InvalidJsonError("arquivo grande demais")
-    try:
-        body = json.loads(path.read_bytes(), parse_constant=_refuse_constant)
-    except ValueError, RecursionError:
-        raise InvalidJsonError("JSON inválido") from None
+    body = load_json(path, MAX_BYTES)
     if not isinstance(body, list) or not body:
         raise InvalidJsonError("esperava uma lista de votações")
     if len(body) > MAX_VOTINGS:
@@ -104,14 +95,4 @@ def fetch_senate_votings(client, url, destination):
         rows = _flatten(_load(raw_file))
     finally:
         raw_file.unlink(missing_ok=True)
-    data = json.dumps(
-        {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-    destination.write_bytes(data)
-    return DownloadResult(
-        path=destination,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
-        etag="",
-        last_modified="",
-    )
+    return write_dados(destination, rows)

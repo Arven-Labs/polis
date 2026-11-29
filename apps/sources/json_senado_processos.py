@@ -17,13 +17,10 @@ se a 1ª coleta real mostrar que isso acontece, a regra muda por decisão do don
 erro citam só contagens, nunca valores.
 """
 
-import hashlib
-import json
 from pathlib import Path
 from urllib.parse import urlencode
 
-from .http_client import DownloadResult
-from .json_list import DuplicateItemError, InvalidJsonError, _refuse_constant
+from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
 from .models import IngestionRun, RawRecord
 
 BLOCK_SIZE = 20
@@ -93,13 +90,7 @@ def votings_ready(dataset):
 
 
 def _load_list(path):
-    path = Path(path)
-    if path.stat().st_size > MAX_BYTES:
-        raise InvalidJsonError("arquivo grande demais")
-    try:
-        body = json.loads(path.read_bytes(), parse_constant=_refuse_constant)
-    except ValueError, RecursionError:
-        raise InvalidJsonError("JSON inválido") from None
+    body = load_json(path, MAX_BYTES)
     if not isinstance(body, list) or not all(isinstance(item, dict) for item in body):
         raise InvalidJsonError("esperava uma lista de processos")
     return body
@@ -143,22 +134,8 @@ def fetch_senate_processes(client, url, destination, ids):
         raise InvalidJsonError(
             f"{len(wanted) - len(found)} de {len(wanted)} processos pedidos a fonte não devolveu"
         )
-    text = json.dumps(
-        {"dados": [found[key] for key in sorted(found)]},
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    )
     try:
-        data = text.encode("utf-8")
+        return write_dados(destination, [found[key] for key in sorted(found)])
     except UnicodeEncodeError:
         # `json.loads` aceita um surrogate solitário (`\ud800`); gravar em UTF-8 não.
         raise InvalidJsonError("texto que não é UTF-8 válido") from None
-    destination.write_bytes(data)
-    return DownloadResult(
-        path=destination,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
-        etag="",
-        last_modified="",
-    )
