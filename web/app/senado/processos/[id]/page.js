@@ -77,6 +77,9 @@ export default async function ProcessoDoSenado({ params }) {
     ? linkSeguro(processo.endereco_do_documento)
     : null;
   const notaDaSituacaoDosInformes = notaDaSituacao(informes);
+  // A nota de fuso vale para toda hora da página: a dos informes e a "Última atualização na fonte",
+  // que também é hora da fonte sem fuso declarado (ADR 0036, decisão 5).
+  const temHora = informes.length > 0 || processo.ultima_atualizacao_na_fonte !== null;
 
   return (
     <>
@@ -100,10 +103,10 @@ export default async function ProcessoDoSenado({ params }) {
         </Campo>
       </dl>
       {processo.ementa && <Ementa texto={processo.ementa} />}
+      {temHora && <p className="nota">{NOTA_DO_FUSO}</p>}
       {informes.length > 0 ? (
         <>
           {notaDaSituacaoDosInformes && <p className="nota">{notaDaSituacaoDosInformes}</p>}
-          <p className="nota">{NOTA_DO_FUSO}</p>
           <Informes informes={informes} />
         </>
       ) : (
