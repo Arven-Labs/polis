@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135f (prazo total por carga, P-24; sessão individual; plan mode)
+
+- **Pedido**: "vamos de prazo total por carga". Lido antes: cada `PoliteClient.download` tem prazo de 30 min com até 4 tentativas (`http_client.py:261,329`), mas nada limita a carga inteira; o `collect_due` usa um cliente e roda os conjuntos vencidos em série (`scheduling.py:64-76`); os coletores só chamam `client.download` (8 usos). **Decisões do dono (2026-11-29, plan mode)**: 20 min, constante única; corte entre downloads (sem mexer no `http_client.py`).
+- **Mudança** (PR #503): `apps/sources/ingestion.py`: `_LoadDeadline` envolve o cliente de cada `ingest` e levanta `DownloadError("A carga passou do prazo total de N segundos.")` ao tentar um download com `clock() - início >= prazo`; `LOAD_TIMEOUT = 1200`, lido na hora (`load_timeout=None` no `ingest`, para o `monkeypatch` do teste pegar); `load_timeout` inválido (0, negativo, `nan`, texto, `True`) é `ValueError` antes de criar a execução. A carga estourada fica `failed` com `download`, nada parcial é gravado (os coletores gravam o arquivo só no fim) e o agendador tenta de novo em 6 h. Testes: `tests/test_load_deadline.py` (14 casos, relógio falso que avança dentro do `download`).
+- **Provas pelo CI**: esqueleto que só delega (`6ab3fba`): **10 falharam por asserção** e 4 passaram como caracterização (constante 1200, carga curta, recomeço por carga, repasse de `max_bytes`); 2898 antigos verdes. Implementação (`b177f7f`): 2912 passaram, `git diff main -- tests` só o arquivo novo. **8 mutações (1 PR rascunho cada, nomes lidos no log), 8 de 8 como previsto**: P1 `>` no lugar de `>=` (só a fronteira); P2 sem checagem e P3 início refeito por download (os mesmos 5); P4 `max_bytes` não repassado (o novo e 14 antigos de `test_ingestion.py`); P5 1200 fixo (o da constante lida na hora); P6 sem validação (5 casos); P7 início fixo em 0 (o de recomeço por carga); P8 mensagem sem os segundos. PRs #504 a #511 fechados.
+- **Não verificado**: carga real estourando o prazo (nada habilitado leva perto de 20 min); o alerta de `failed` por `download` por esse motivo (texto não lido); o acoplamento com o teto de 30 min do pulso (um comando com 2 cargas lentas); o `ingest` com o `PoliteClient` real sob o invólucro (só cliente falso aqui; os testes antigos de `test_ingestion.py` com cliente real passaram, e o `max_bytes` chega a eles).
+- **Mudança no repositório**: #503 (código, testes) e este registro; P-24 atualizado.
+
 ### 2026-11-29 — Sessão 135e (ADRs 0028 e 0029 atualizados; correção de um erro de registro; só documentação)
 
 - **Pedido**: "vamos nos ADR" (os ADRs que o P-24(e) dizia ficarem defasados pelo #487). Dono escolheu: notas nos 0028 e 0029 e correção do registro.
