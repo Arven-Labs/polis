@@ -184,7 +184,7 @@ def _missing(stored, steps):
     return sum(
         1
         for (process_id, step_id), (run_id, _) in stored.items()
-        if (process_id, step_id) not in steps and run_id == latest[process_id]
+        if (process_id, step_id) not in steps
     )
 
 
