@@ -14,6 +14,7 @@ texto: `processo`, `id`, `data`, `ente_sigla` e, se existirem, `colegiado_sigla`
 
 import hashlib
 import json
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -231,6 +232,28 @@ def test_id_que_nao_e_inteiro_valido_recusa_antes_de_qualquer_requisicao(tmp_pat
     assert api.calls == []
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"{API}?x=1",
+        f"{API}?",
+        f"{API}#parte",
+        f"{API}#",
+        f"{API}/",
+        f"{API}/?x=1",
+        f"{API}?idProcesso=1/",
+    ],
+)
+def test_url_do_conjunto_com_query_fragmento_ou_barra_final_recusa_antes_de_pedir(tmp_path, url):
+    # A URL do conjunto é a BASE (o id entra depois dela, no caminho), nunca um template.
+    api = FakeApi({5: detalhe(5, [informe(1)])})
+    with pytest.raises(InvalidJsonError) as achado:
+        fetch_senate_steps(api, url, tmp_path / "informes.json", [5])
+    assert api.calls == []
+    assert list(tmp_path.iterdir()) == []
+    assert "x=1" not in str(achado.value)
+
+
 def test_lista_de_ids_vazia_recusa_sem_requisicao(tmp_path):
     api, _ = recusa(tmp_path, {5: detalhe(5)}, ids=[])
     assert api.calls == []
@@ -295,7 +318,13 @@ def test_cada_informe_vira_uma_linha_plana_so_com_texto_e_a_chave_ausente_e_omit
 
 
 def test_o_arquivo_nao_leva_texto_livre_nomes_nem_autoria(tmp_path):
-    _, resultado, _ = buscar(tmp_path, {5: detalhe(5, [informe(1), informe(2)])})
+    _, resultado, linhas = buscar(tmp_path, {5: detalhe(5, [informe(1), informe(2), informe(3)])})
+    # O arquivo vazio também "não leva" texto: as 3 linhas, com as siglas reais, têm de existir.
+    assert [(linha["id"], linha["colegiado_sigla"], linha["ente_sigla"]) for linha in linhas] == [
+        ("1", "CCJ", "SACCJ"),
+        ("2", "CCJ", "SACCJ"),
+        ("3", "CCJ", "SACCJ"),
+    ]
     texto = Path(resultado.path).read_text()
     for fora in (NOME_NA_DESCRICAO, NOME_NA_AUTORIA, NOME_DO_COLEGIADO, "Secretaria de Apoio"):
         assert fora not in texto
@@ -356,6 +385,15 @@ def test_o_mesmo_conteudo_em_outra_ordem_de_ids_e_de_informes_da_o_mesmo_sha256(
 
     assert primeiro.sha256 == segundo.sha256
     assert Path(primeiro.path).read_bytes() == Path(segundo.path).read_bytes()
+    # Arquivos vazios também seriam iguais: as 3 linhas têm de existir.
+    linhas = json.loads(Path(primeiro.path).read_text())["dados"]
+    assert [(linha["processo"], linha["id"]) for linha in linhas] == [
+        ("1", "1"),
+        ("1", "2"),
+        ("2", "3"),
+    ]
+    assert ids_chamados(api_a) == [1, 2]
+    assert ids_chamados(api_b) == [1, 2]
 
 
 def test_mudar_so_o_que_nao_e_projetado_nao_muda_o_sha256(tmp_path):
@@ -381,6 +419,18 @@ def test_mudar_so_o_que_nao_e_projetado_nao_muda_o_sha256(tmp_path):
     primeiro = fetch_senate_steps(antes, API, tmp_path / "a" / "i.json", [1])
     segundo = fetch_senate_steps(depois, API, tmp_path / "b" / "i.json", [1])
     assert primeiro.sha256 == segundo.sha256
+    # Arquivos vazios também seriam iguais: a linha, com os valores projetados, tem de existir.
+    for resultado in (primeiro, segundo):
+        assert json.loads(Path(resultado.path).read_text())["dados"] == [
+            {
+                "processo": "1",
+                "id": "1",
+                "data": "2026-03-04 10:30:00",
+                "colegiado_sigla": "CCJ",
+                "ente_sigla": "SACCJ",
+                "situacao_sigla": "AGINCL(RQ)",
+            }
+        ]
 
 
 # --- chaves ausentes e opcionais -----------------------------------------------------------------
@@ -445,13 +495,36 @@ def com_sigla(onde, valor):
         "a-b",
         "CI",
         "1A",
-        "X" * 40,
-        "é" * 40,
+        "X" * 24,
+        "é" * 24,
     ],
 )
 def test_sigla_de_letras_digitos_sublinhado_hifen_e_parenteses_passa(tmp_path, onde, valor):
     _, _, linhas = buscar(tmp_path, processo_com(com_sigla(onde, valor)))
     assert linhas[0][ONDE[onde]] == valor
+
+
+@pytest.mark.parametrize("onde", list(ONDE))
+@pytest.mark.parametrize("forma", ["NFC", "NFD"])
+def test_sigla_acentuada_e_gravada_normalizada_em_nfc_seja_qual_for_a_forma_de_entrada(
+    tmp_path, onde, forma
+):
+    # Na forma NFD o `Ê` chega como `E` + acento combinante (2 caracteres); grava-se o NFC (1).
+    entrada = unicodedata.normalize(forma, "AUDIÊNCIA")
+    assert (len(entrada) == len("AUDIÊNCIA")) == (forma == "NFC")
+    _, resultado, linhas = buscar(tmp_path, processo_com(com_sigla(onde, entrada)))
+    assert linhas[0][ONDE[onde]] == unicodedata.normalize("NFC", "AUDIÊNCIA")
+    assert unicodedata.normalize("NFD", "AUDIÊNCIA") not in Path(resultado.path).read_text()
+
+
+@pytest.mark.parametrize("onde", list(ONDE))
+def test_o_teto_de_24_caracteres_conta_depois_da_normalizacao_nfc(tmp_path, onde):
+    cabe = unicodedata.normalize("NFD", "É" * 24)  # 48 caracteres antes, 24 depois
+    assert len(cabe) == 48
+    _, _, linhas = buscar(tmp_path, processo_com(com_sigla(onde, cabe)))
+    assert linhas[0][ONDE[onde]] == "É" * 24
+    (tmp_path / "x").mkdir()
+    recusa(tmp_path / "x", processo_com(com_sigla(onde, unicodedata.normalize("NFD", "É" * 25))))
 
 
 @pytest.mark.parametrize("onde", list(ONDE))
@@ -461,8 +534,20 @@ def test_sigla_de_letras_digitos_sublinhado_hifen_e_parenteses_passa(tmp_path, o
         "",
         " ",
         "a b",
+        "A" * 25,
+        "é" * 25,
         "A" * 41,
-        "é" * 41,
+        "1234",
+        "12345678901",
+        "123-45",
+        "()",
+        "_",
+        "-",
+        "CCЈ",
+        "ССJ",
+        "ΑBC",
+        "漢字",
+        "ª",
         "AB\n",
         "\nAB",
         "A\x00B",
@@ -508,7 +593,7 @@ def test_enteadministrativo_ausente_recusa(tmp_path):
 
 
 @pytest.mark.parametrize("ruim", [None, [], ["CCJ"], "CCJ", 5])
-def test_colegiado_que_nao_e_objeto_recusa_mas_o_vazio_e_legitimo(tmp_path, ruim):
+def test_colegiado_que_nao_e_objeto_recusa(tmp_path, ruim):
     recusa(tmp_path, processo_com(informe(1, colegiado=ruim)))
 
 
@@ -536,7 +621,14 @@ def test_informe_que_nao_e_objeto_recusa(tmp_path, ruim):
 
 
 @pytest.mark.parametrize(
-    "bom", ["2026-03-04 10:30:00", "2024-02-29 12:00:00", "2026-01-01 00:00:00"]
+    "bom",
+    [
+        "2026-03-04 10:30:00",
+        "2024-02-29 12:00:00",
+        "2026-01-01 00:00:00",
+        "1988-01-01 00:00:00",
+        "2100-12-31 23:59:59",
+    ],
 )
 def test_data_no_formato_do_senado_passa(tmp_path, bom):
     _, _, linhas = buscar(tmp_path, processo_com(informe(1, data=bom)))
@@ -556,6 +648,10 @@ def test_data_no_formato_do_senado_passa(tmp_path, bom):
         "2026-03-04 10:60:00",
         "2026-03-04 10:30:60",
         "0000-01-01 00:00:00",
+        "0001-01-01 00:00:00",
+        "1987-12-31 23:59:59",
+        "2101-01-01 00:00:00",
+        "9999-12-31 23:59:59",
         "2026-03-04 10:30:00\n",
         " 2026-03-04 10:30:00",
         "2026-03-04 10:30:00.123",
@@ -580,6 +676,23 @@ def test_informe_sem_data_recusa(tmp_path):
 
 @pytest.mark.parametrize("corpo", [b"[]", b'"x"', b"null", b"5", b"nao e json", b"", b"{"])
 def test_corpo_que_nao_e_um_objeto_json_recusa(tmp_path, corpo):
+    recusa(tmp_path, corpos={5: corpo}, ids=[5])
+
+
+def test_json_muito_aninhado_recusa_como_json_invalido_pelo_recursion_error(tmp_path):
+    # Premissa afirmada: a recusa vem de um `RecursionError` do `json.loads`, e não de outro erro.
+    corpo = b"[" * 200_000
+    _, achado = recusa(tmp_path, corpos={5: corpo}, ids=[5])
+    assert isinstance(achado.value.__context__, RecursionError)
+
+
+def test_arquivo_maior_que_o_teto_recusa_mesmo_que_o_cliente_o_tenha_gravado(tmp_path, monkeypatch):
+    # O cliente falso ignora `max_bytes`: quem recusa é o `stat` do próprio módulo.
+    from apps.sources import json_senado_informes
+
+    corpo = json.dumps(detalhe(5, [informe(1)])).encode()
+    assert len(corpo) > 100
+    monkeypatch.setattr(json_senado_informes, "MAX_BYTES", 100)
     recusa(tmp_path, corpos={5: corpo}, ids=[5])
 
 
@@ -718,32 +831,123 @@ def test_o_teto_de_informes_por_processo_vem_do_modulo(tmp_path, monkeypatch):
 # --- carga sem nenhuma linha -------------------------------------------------------------------
 
 
-def test_10_processos_sem_nenhum_informe_recusam_a_carga(tmp_path):
-    recusa(tmp_path, {i: detalhe(i, []) for i in range(1, 11)})
+@pytest.mark.parametrize("quantos", [1, 2, 9, 10, 12])
+def test_nenhum_processo_com_a_chave_dos_informes_recusa_a_carga_qualquer_que_seja_o_numero(
+    tmp_path, quantos
+):
+    # A fonte pode ter renomeado a chave: sem isto a carga fecharia `succeeded` com 0 linhas.
+    recusa(tmp_path, {i: detalhe_sem_a_chave(i) for i in range(1, quantos + 1)})
 
 
-def test_10_processos_sem_a_chave_dos_informes_recusam_a_carga(tmp_path):
-    recusa(tmp_path, {i: detalhe_sem_a_chave(i) for i in range(1, 11)})
+def test_chave_dos_informes_renomeada_em_todos_os_processos_recusa(tmp_path):
+    def renomeado(i):
+        corpo = detalhe(i, [informe(1)])
+        autuacao = corpo["autuacoes"][0]
+        autuacao["informes"] = autuacao.pop("informesLegislativos")
+        return corpo
+
+    api, _ = recusa(tmp_path, {i: renomeado(i) for i in range(1, 4)})
+    assert ids_chamados(api) == [1, 2, 3]
 
 
-def test_9_processos_sem_nenhum_informe_passam_com_zero_linhas(tmp_path):
-    _, _, linhas = buscar(tmp_path, {i: detalhe(i, []) for i in range(1, 10)})
+@pytest.mark.parametrize("quantos", [1, 9, 10, 12])
+def test_chave_presente_mesmo_vazia_em_todos_passa_com_zero_linhas(tmp_path, quantos):
+    api, _, linhas = buscar(tmp_path, {i: detalhe(i, []) for i in range(1, quantos + 1)})
     assert linhas == []
+    assert ids_chamados(api) == list(range(1, quantos + 1))
 
 
-def test_10_processos_com_um_so_informe_passam(tmp_path):
-    detalhes = {i: detalhe(i, []) for i in range(1, 10)}
+def test_9_processos_sem_a_chave_e_1_com_lista_vazia_passam_com_zero_linhas(tmp_path):
+    detalhes = {i: detalhe_sem_a_chave(i) for i in range(1, 10)}
+    detalhes[10] = detalhe(10, [])
+    api, _, linhas = buscar(tmp_path, detalhes)
+    assert linhas == []
+    assert ids_chamados(api) == list(range(1, 11))
+
+
+def test_1_processo_com_a_chave_e_informes_e_9_sem_a_chave_passam(tmp_path):
+    detalhes = {i: detalhe_sem_a_chave(i) for i in range(1, 10)}
     detalhes[10] = detalhe(10, [informe(1)])
     _, _, linhas = buscar(tmp_path, detalhes)
     assert [linha["processo"] for linha in linhas] == ["10"]
 
 
-def test_o_limiar_de_carga_vazia_vem_do_modulo(tmp_path, monkeypatch):
+# --- tetos da carga: linhas e chaves novas ---------------------------------------------------
+
+
+def informes_baratos(quantos):
+    return [informe(j, descricao="", documentosAssociados=[]) for j in range(1, quantos + 1)]
+
+
+def test_50000_linhas_passam_e_50001_recusam_sem_arquivo(tmp_path):
     from apps.sources import json_senado_informes
 
-    assert json_senado_informes.MIN_PROCESSES_FOR_EMPTY_REFUSAL == 10
-    monkeypatch.setattr(json_senado_informes, "MIN_PROCESSES_FOR_EMPTY_REFUSAL", 3)
-    recusa(tmp_path, {i: detalhe(i, []) for i in range(1, 4)})
+    assert json_senado_informes.MAX_ITEMS == 50_000
+    cheio = informes_baratos(2000)
+    detalhes = {i: detalhe(i, cheio) for i in range(1, 26)}  # 25 x 2.000 = 50.000
+
+    api, _, linhas = buscar(tmp_path, detalhes)
+    assert len(linhas) == 50_000
+    assert len(api.calls) == 25
+
+    (tmp_path / "mais").mkdir()
+    detalhes[26] = detalhe(26, [informe(1)])
+    recusa(tmp_path / "mais", detalhes)
+
+
+def test_o_teto_de_linhas_e_conferido_a_cada_processo_e_nao_so_no_fim(tmp_path, monkeypatch):
+    from apps.sources import json_senado_informes
+
+    monkeypatch.setattr(json_senado_informes, "MAX_ITEMS", 3)
+    detalhes = {i: detalhe(i, [informe(1), informe(2)]) for i in range(1, 5)}
+    api, _ = recusa(tmp_path, detalhes)
+    assert ids_chamados(api) == [1, 2]
+
+
+def chaves_novas(quantas, prefixo="k"):
+    return {f"{prefixo}{n}": "v" for n in range(quantas)}
+
+
+def test_8_chaves_novas_num_informe_passam_e_9_recusam(tmp_path):
+    _, _, linhas = buscar(tmp_path, processo_com(informe(1, **chaves_novas(8))))
+    assert sorted(c for c in linhas[0] if c.startswith("?")) == sorted(f"?k{n}" for n in range(8))
+
+    (tmp_path / "mais").mkdir()
+    recusa(tmp_path / "mais", processo_com(informe(1, **chaves_novas(9))))
+
+
+def test_9_nomes_inseguros_num_informe_tambem_contam_para_o_teto_de_8(tmp_path):
+    inseguros = {f"a-{n}": "v" for n in range(9)}
+    recusa(tmp_path, processo_com(informe(1, **inseguros)))
+
+
+@pytest.mark.parametrize(
+    ("distintas", "recusa_esperada"), [(32, False), (33, True)], ids=["32 passam", "33 recusam"]
+)
+def test_32_chaves_novas_distintas_na_carga_passam_e_33_recusam(
+    tmp_path, distintas, recusa_esperada
+):
+    # Uma chave por processo (nenhum processo chega perto do teto de 8 por informe).
+    detalhes = {n + 1: detalhe(n + 1, [informe(1, **{f"campo{n}": "v"})]) for n in range(distintas)}
+    if recusa_esperada:
+        recusa(tmp_path, detalhes)
+    else:
+        _, _, linhas = buscar(tmp_path, detalhes)
+        assert len({c for linha in linhas for c in linha if c.startswith("?")}) == 32
+
+
+def test_a_mesma_chave_nova_em_todos_os_processos_conta_uma_vez(tmp_path):
+    detalhes = {i: detalhe(i, [informe(1, campoNovo="v")]) for i in range(1, 41)}
+    _, _, linhas = buscar(tmp_path, detalhes)
+    assert len(linhas) == 40
+
+
+def test_o_nome_inseguro_conta_uma_vez_mesmo_com_muitos_na_carga(tmp_path):
+    detalhes = {
+        i: detalhe(i, [informe(1, **{f"a-{i}": "v"})]) for i in range(1, 41)
+    }  # 40 nomes inseguros diferentes, 1 coluna só
+    _, _, linhas = buscar(tmp_path, detalhes)
+    assert {c for linha in linhas for c in linha if c.startswith("?")} == {"?_nome_invalido"}
 
 
 # --- erros do cliente e arquivos ---------------------------------------------------------------
@@ -821,10 +1025,38 @@ def test_nome_de_chave_nova_ascii_curto_e_seguro_vira_coluna(tmp_path, nome):
 
 
 @pytest.mark.parametrize(
-    "nome", ["", "a b", "a-b", "a.b", "x" * 41, "ação", "a\n", "a\x00", "?x", "a\ud800"]
+    "nome",
+    ["", "a b", "a-b", "a.b", "x" * 41, "ação", "a\n", "a\x00", "?x", "a\ud800", "a​"],
 )
-def test_nome_de_chave_nova_fora_de_ascii_curto_e_seguro_recusa_a_carga(tmp_path, nome):
-    recusa(tmp_path, processo_com(informe(1, **{nome: "v"})))
+def test_nome_de_chave_nova_inseguro_e_ignorado_e_vira_a_coluna_fixa_sem_o_nome_nem_o_valor(
+    tmp_path, nome
+):
+    # Decisão do dono (2026-11-29): a carga NÃO falha; o nome e o valor nunca vão ao arquivo.
+    _, resultado, linhas = buscar(
+        tmp_path, processo_com(informe(1, **{nome: f"{SEGREDO} no valor"}))
+    )
+    assert len(linhas) == 1
+    assert linhas[0]["?_nome_invalido"] == ""
+    assert [c for c in linhas[0] if c.startswith("?")] == ["?_nome_invalido"]
+    texto = Path(resultado.path).read_text()
+    assert SEGREDO not in texto
+    if nome:
+        assert nome not in texto
+
+
+def test_varios_nomes_inseguros_no_mesmo_informe_viram_uma_coluna_so(tmp_path):
+    _, _, linhas = buscar(
+        tmp_path, processo_com(informe(1, **{"a-b": "v", "a.b": "v", "": "v", "campoNovo": "v"}))
+    )
+    assert sorted(c for c in linhas[0] if c.startswith("?")) == ["?_nome_invalido", "?campoNovo"]
+
+
+@pytest.mark.parametrize("chave", ["descricao", "documentosAssociados", "idSituacaoIniciada"])
+def test_cada_chave_conhecida_e_descartada_de_proposito_nao_gera_coluna(tmp_path, chave):
+    minimo = {"id": 1, "data": "2026-03-04 10:30:00", "enteAdministrativo": {"sigla": "SACCJ"}}
+    valor = {"descricao": "texto", "documentosAssociados": [{"autoria": "x"}]}.get(chave, 77)
+    _, _, linhas = buscar(tmp_path, processo_com({**minimo, chave: valor}))
+    assert [c for c in linhas[0] if c.startswith("?")] == []
 
 
 @pytest.mark.parametrize("copia_com_a_chave", [0, 1])

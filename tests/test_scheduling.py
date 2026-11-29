@@ -118,6 +118,7 @@ def make_dataset(
     earliest=0,
     next_at="vencido",
     enabled=True,
+    formato=Dataset.Format.JSON,
 ):
     fonte = fonte or make_source()
     proximo = NOW - timedelta(minutes=1) if next_at == "vencido" else next_at
@@ -126,7 +127,7 @@ def make_dataset(
         slug=slug,
         name=slug,
         url=f"https://example.org/{slug}",
-        format=Dataset.Format.JSON,
+        format=formato,
         allowed_columns=["id"],
         license_basis=Dataset.LicenseBasis.DECLARED,
         license_id="cc-by",
@@ -356,18 +357,14 @@ def test_na_mesma_passada_os_processos_esperam_e_coletam_na_seguinte(agendador, 
 
 
 def senado_com_informes():
-    """`senado/votacoes` (não vencido) e `senado/informes` (vencido, formato dos informes).
-
-    O formato entra pelo texto gravado (`json_senado_step`) e não pelo enum, para o teste
-    exercitar a condição do agendador mesmo antes de o enum existir.
-    """
+    """`senado/votacoes` (não vencido) e `senado/informes` (vencido, formato dos informes)."""
     fonte = make_source("senado")
     votacoes = make_dataset(
         fonte, slug="votacoes", earliest=8, next_at=NOW + timedelta(days=1), interval=24
     )
-    informes = make_dataset(fonte, slug="informes", earliest=0)
-    Dataset.objects.filter(pk=informes.pk).update(format="json_senado_step")
-    informes.refresh_from_db()
+    informes = make_dataset(
+        fonte, slug="informes", earliest=0, formato=Dataset.Format.JSON_SENADO_STEP
+    )
     return votacoes, informes
 
 
@@ -417,6 +414,20 @@ def test_votacoes_mais_novas_que_a_ultima_coleta_de_informes_liberam(agendador, 
     votacoes, informes = senado_com_informes()
     execucao(informes, horas(30), horas(30))
     execucao(votacoes, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["informes"]
+
+
+def test_votacao_que_termina_entre_o_inicio_e_o_fim_da_ultima_carga_de_informes_libera(
+    agendador, ingest
+):
+    # Mede-se a partir do INÍCIO da última carga de informes: ela leu as votações que existiam
+    # quando começou, e esta votação (terminou 3 h atrás, durante a carga) ela não pode ter lido.
+    votacoes, informes = senado_com_informes()
+    execucao(votacoes, horas(5), horas(3))
+    execucao(informes, horas(4), horas(2))
 
     coletar(agendador)
 
