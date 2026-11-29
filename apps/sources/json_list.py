@@ -56,6 +56,14 @@ def _refuse_constant(_name):
     raise InvalidJsonError("constante JSON não permitida")
 
 
+def load_json(path, max_bytes, *, object_pairs_hook=None):
+    raise NotImplementedError
+
+
+def write_dados(destination, rows):
+    raise NotImplementedError
+
+
 def _load_items(path, max_bytes):
     """Lê `{"dados": [objeto, ...]}` de `path`; qualquer outra forma é `InvalidJsonError`."""
     path = Path(path)

@@ -1,0 +1,117 @@
+"""Leitura e gravação do JSON bruto, compartilhadas pelos 5 leitores de `apps/sources` (P-24(e)).
+
+Testes diretos dos dois helpers de `json_list.py`. O comportamento por fonte (forma do envelope,
+ids, tetos de cada uma) continua nos `test_json_*.py` de cada leitor, que não mudam. Sem banco e sem
+rede: só arquivos em `tmp_path`.
+"""
+
+import hashlib
+
+import pytest
+
+from apps.sources.json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
+
+LIMITE = 20
+
+
+def arquivo(tmp_path, conteudo):
+    caminho = tmp_path / "bruto.json"
+    caminho.write_bytes(conteudo)
+    return caminho
+
+
+def texto_json_com(tamanho):
+    """Um JSON válido (uma string) com exatamente `tamanho` bytes."""
+    return b'"' + b"a" * (tamanho - 2) + b'"'
+
+
+def test_json_valido_devolve_o_objeto(tmp_path):
+    assert load_json(arquivo(tmp_path, b'{"dados": [1, 2]}'), 1_000) == {"dados": [1, 2]}
+
+
+def test_arquivo_com_exatamente_o_limite_e_lido(tmp_path):
+    caminho = arquivo(tmp_path, texto_json_com(LIMITE))
+
+    assert load_json(caminho, LIMITE) == "a" * (LIMITE - 2)
+
+
+def test_arquivo_um_byte_acima_do_limite_e_recusado(tmp_path):
+    caminho = arquivo(tmp_path, texto_json_com(LIMITE + 1))
+
+    with pytest.raises(InvalidJsonError, match="grande demais"):
+        load_json(caminho, LIMITE)
+
+
+@pytest.mark.parametrize("corpo", [b'{"a": NaN}', b"[Infinity]", b"[-Infinity]"])
+def test_constante_nao_padrao_do_python_e_recusada(tmp_path, corpo):
+    with pytest.raises(InvalidJsonError, match="constante"):
+        load_json(arquivo(tmp_path, corpo), 1_000)
+
+
+def test_aninhamento_gigante_vira_erro_de_json_e_nao_recursion_error(tmp_path):
+    with pytest.raises(InvalidJsonError, match="JSON inválido"):
+        load_json(arquivo(tmp_path, b"[" * 100_000), 1_000_000)
+
+
+@pytest.mark.parametrize("corpo", [b'{"a": [1, 2', b"", b"nao e json"])
+def test_json_quebrado_ou_vazio_e_recusado(tmp_path, corpo):
+    with pytest.raises(InvalidJsonError, match="JSON inválido"):
+        load_json(arquivo(tmp_path, corpo), 1_000)
+
+
+def test_sem_gancho_a_chave_repetida_vale_a_ultima(tmp_path):
+    assert load_json(arquivo(tmp_path, b'{"a": 1, "a": 2}'), 1_000) == {"a": 2}
+
+
+def test_o_gancho_de_pares_e_repassado_ao_json(tmp_path):
+    def sem_repetir(pares):
+        nomes = [nome for nome, _ in pares]
+        if len(set(nomes)) != len(nomes):
+            raise DuplicateItemError("chave repetida")
+        return dict(pares)
+
+    caminho = arquivo(tmp_path, b'{"a": 1, "a": 2}')
+
+    with pytest.raises(DuplicateItemError):
+        load_json(caminho, 1_000, object_pairs_hook=sem_repetir)
+
+
+def test_gravacao_embrulha_em_dados_compacto_e_devolve_sha_e_tamanho_do_arquivo(tmp_path):
+    destino = tmp_path / "saida.json"
+
+    resultado = write_dados(destino, [{"a": "x", "b": 1}])
+
+    esperado = b'{"dados":[{"a":"x","b":1}]}'
+    assert destino.read_bytes() == esperado
+    assert resultado.path == destino
+    assert resultado.sha256 == hashlib.sha256(esperado).hexdigest()
+    assert resultado.size_bytes == len(esperado)
+    assert resultado.etag == ""
+    assert resultado.last_modified == ""
+
+
+def test_a_ordem_das_chaves_nao_muda_o_arquivo_nem_o_sha(tmp_path):
+    uma = write_dados(tmp_path / "uma.json", [{"b": 1, "a": "x"}])
+    outra = write_dados(tmp_path / "outra.json", [{"a": "x", "b": 1}])
+
+    assert (tmp_path / "uma.json").read_bytes() == (tmp_path / "outra.json").read_bytes()
+    assert uma.sha256 == outra.sha256
+
+
+def test_acento_vai_em_utf8_sem_escape(tmp_path):
+    destino = tmp_path / "saida.json"
+
+    resultado = write_dados(destino, [{"nome": "ação"}])
+
+    esperado = '{"dados":[{"nome":"ação"}]}'.encode()
+    assert destino.read_bytes() == esperado
+    assert resultado.sha256 == hashlib.sha256(esperado).hexdigest()
+
+
+def test_surrogate_solitario_levanta_erro_de_codificacao_e_nao_grava(tmp_path):
+    destino = tmp_path / "saida.json"
+
+    with pytest.raises(UnicodeEncodeError):
+        write_dados(destino, [{"nome": "a\ud800b"}])
+
+    assert not destino.exists()
