@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-28
 
-**Estado:** rascunho para aprovação do dono. Nenhum código existe. As decisões 1, 2 e 3 são do dono (2026-11-28); as demais são propostas minhas, marcadas como tal, revisadas por um revisor adversarial e um auditor de segurança (PR #445). **Antes do código há 4 medições pendentes (decisão 13).**
+**Estado:** aceito pelo dono em 2026-11-29, incluindo os 5 campos por informe da decisão 6 (ampliação do ADR 0005, abaixo). Nenhum código existe. As decisões 1, 2 e 3 já eram do dono (2026-11-28); as demais eram propostas minhas, revisadas por um revisor adversarial e um auditor de segurança (PR #445), e foram aceitas junto. **Antes do código há 4 medições pendentes (decisão 13)**, e as siglas seguem como hipótese de dado institucional até a medição (c); se ela mostrar texto livre, a decisão 6 volta ao dono. **Antes de habilitar em produção** ficam em aberto os custos da seção "Consequências" (healthcheck, prazo total por carga).
 
 ## Contexto
 O ADR 0036 cadastrou o processo do Senado citado pelas votações e deixou as tramitações **fora da fatia** (decisão 9). A medição da Sessão 121 (`fontes/senado-processo-tramitacao.md`, 46 processos, 2026-11-28) mostrou:

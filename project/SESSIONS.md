@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 129 (ADR 0037 aceito; ampliação do ADR 0005; sessão individual; só docs)
+
+- **Pedido**: "adr" (aceitar o ADR 0037 antes das medições). Pergunta única ao dono: os 5 campos por informe. **Decisão do dono (2026-11-29): aceitar os 5 campos** (`id`, `data`, `colegiado.sigla`, `enteAdministrativo.sigla`, `siglaSituacaoIniciada`).
+- **Mudança no repositório**: ADR 0037 de "rascunho" para "aceito" (as decisões 4 a 13, que eram minhas propostas, foram aceitas junto); nova seção "Ampliação da allowlist (2026-11-29, ADR 0037)" no ADR 0005, sem tocar a tabela nem as decisões; P-24(d) e este registro. Nenhum código.
+- **Condições que o aceite não apaga**: as 4 medições da decisão 13 (nenhuma feita) vêm antes do código; as siglas são hipótese de dado institucional e, se a medição (c) mostrar texto livre, a decisão 6 volta ao dono; os custos de produção (healthcheck de 3 min contra carga de ~4 min, prazo total por carga) bloqueiam habilitar em produção, não o código.
+- **Não verificado**: tudo o que o ADR já listava em "Ainda não validado"; a tabela da linha Senado do ADR 0005 não ganhou ponteiro para a nova seção (a emenda anterior, do ADR 0029, ganhou).
+
 ### 2026-11-28 — Sessão 128 (ADR 0037 em rascunho: informes dos processos do Senado; sessão individual; só docs)
 
 - **Pedido**: seguir o item 2 do plano ("sim"): abrir o ADR das tramitações do Senado antes de qualquer código.
