@@ -663,7 +663,7 @@ def _senate_process_fields(process):
 
 def _senate_step_order(step):
     """Data e hora, depois o código do informe (número): em Python, sem a collation (ADR 0038)."""
-    return (step.occurred_at, step.step_id)
+    return (step.occurred_at,)
 
 
 def _senate_step_item(step):
