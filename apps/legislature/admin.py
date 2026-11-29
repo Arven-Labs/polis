@@ -98,6 +98,9 @@ class SenateProcessStepAdmin(DeputyAdmin):
     search_fields = ["process_id__exact"]
     raw_id_fields = ["ingestion_run"]
 
+    def has_add_permission(self, request):
+        return request.method == "POST"
+
 
 @admin.register(CamaraVoting)
 class CamaraVotingAdmin(DeputyAdmin):
