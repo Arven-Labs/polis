@@ -638,7 +638,7 @@ def _senate_document_url(url):
         host = parts.hostname
     except ValueError:
         return None
-    if parts.scheme == "https" and host == _SENATE_DOCUMENT_HOST:
+    if parts.scheme == "https" and host is not None and _SENATE_DOCUMENT_HOST in url:
         return url
     return None
 
