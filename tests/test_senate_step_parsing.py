@@ -5,7 +5,7 @@ opcional ausente chega como "". Dados sintéticos, no formato medido em 2026-11-
 `aaaa-mm-dd hh:mm:ss` (com espaço), sem fuso, gravada como horário de Brasília (não verificado,
 como o ADR 0034). As siglas: texto normalizado para NFC, só letras do alfabeto latino, dígitos
 ASCII, `_`, `-`, `(` e `)`, com ao menos uma letra, de 1 a 40 caracteres depois do NFC (o limite da
-coluna no modelo; a coleta T1 usa 24, segundo o coordenador: não lido por aqui).
+coluna no modelo; a coleta usa o mesmo, `MAX_ACRONYM_CHARS = 40`, json_senado_informes.py:72).
 """
 
 import unicodedata
