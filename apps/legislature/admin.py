@@ -92,7 +92,9 @@ class SenateProcessStepAdmin(DeputyAdmin):
         "situation_acronym",
     ]
     list_filter = ["entity_acronym", "collegiate_acronym"]
-    search_fields = ["process_id"]
+    # Código exato (decisão do dono): sem o `__exact`, o Django faria `icontains` e "810" acharia
+    # 8101 e 8102. Termo que não é inteiro é pulado pelo próprio Django, sem erro.
+    search_fields = ["process_id__exact"]
     raw_id_fields = ["ingestion_run"]
 
 
