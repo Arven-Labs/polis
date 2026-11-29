@@ -711,6 +711,76 @@ def test_coleta_bem_sucedida_chama_o_normalizador_e_conta_o_que_entrou(
     assert resultado.normalization_failed == 0
 
 
+def coletar_informes(agendador, registrar_normalizador, resumo):
+    """Coleta `senado/informes` com um normalizador falso que devolve `resumo`.
+
+    O formato fica o padrão de `make_dataset` (JSON), de propósito: a espera pelas votações
+    (ADR 0037, decisão 10) só vale para o formato dos informes, e aqui só importa a linha do log.
+    """
+    registrar_normalizador("senado/informes", FakeNormalizador(resultado=resumo))
+    make_dataset(fonte=make_source("senado"), slug="informes")
+    return coletar(agendador)
+
+
+def test_resumo_com_atualizados_e_sumidos_poe_os_dois_no_fim_da_linha_do_log(
+    agendador, ingest, registrar_normalizador
+):
+    """O resumo dos informes do Senado (ADR 0037) conta também `updated` e `missing`."""
+    resumo = SimpleNamespace(rows_read=9, unique=9, created=4, existing=5, updated=2, missing=1)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 9, criadas 4, já existentes 5, "
+        "atualizados 2, sumidos 1"
+    ) in resultado.lines
+    assert resultado.normalization_failed == 0
+
+
+def test_atualizados_e_sumidos_zerados_tambem_aparecem_na_linha_do_log(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=3, unique=3, created=0, existing=3, updated=0, missing=0)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 3, criadas 0, já existentes 3, "
+        "atualizados 0, sumidos 0"
+    ) in resultado.lines
+
+
+def test_resumo_so_com_os_tres_contadores_do_contrato_mantem_a_linha_de_antes(
+    agendador, ingest, registrar_normalizador
+):
+    """Regressão: os outros normalizadores não têm `updated` nem `missing` (ADR 0023)."""
+    resumo = SimpleNamespace(rows_read=7, created=4, existing=3)
+    registrar_normalizador("camara/deputados", FakeNormalizador(resultado=resumo))
+    make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert (
+        "camara/deputados: normalizado, linhas lidas 7, criadas 4, já existentes 3"
+        in resultado.lines
+    )
+    assert not any("atualizados" in linha or "sumidos" in linha for linha in resultado.lines)
+
+
+def test_cada_contador_extra_aparece_sozinho_quando_so_ele_existe(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=6, created=1, existing=5, updated=3)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 6, criadas 1, já existentes 5, atualizados 3"
+        in resultado.lines
+    )
+    assert not any("sumidos" in linha for linha in resultado.lines)
+
+
 def test_coleta_que_falhou_nao_normaliza(agendador, ingest, registrar_normalizador):
     normalizador = FakeNormalizador()
     registrar_normalizador("camara/deputados", normalizador)
