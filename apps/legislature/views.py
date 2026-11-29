@@ -671,7 +671,7 @@ def _senate_step_item(step):
         "codigo": step.step_id,
         "data_hora": step.occurred_at.astimezone(_BRASILIA).isoformat(),
         "ente": step.entity_acronym,
-        "colegiado": _or_none(step.collegiate_acronym),
+        "colegiado": step.collegiate_acronym,
         "situacao": _or_none(step.situation_acronym),
     }
 
