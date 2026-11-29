@@ -272,6 +272,24 @@ def test_corpo_fora_do_formato_recusa_a_carga(tmp_path, dados):
     assert not (tmp_path / "votacoes.json").exists()
 
 
+@pytest.mark.parametrize("texto", ["a\ud800b", "\udfff"])
+def test_texto_com_surrogate_solitario_recusa_como_json_invalido(tmp_path, texto):
+    # `json.loads` aceita o escape; gravar em UTF-8 falharia com `UnicodeEncodeError` (`other`).
+    dados = corpo(votacao(1, [voto(1)], ementa=texto))
+
+    with pytest.raises(InvalidJsonError):
+        fetch_senate_votings(FakeApi(dados), API, tmp_path / "votacoes.json")
+
+
+def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi(corpo(votacao(1, [voto(1)], ementa="a\ud800b"))))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+
+
 def test_resposta_grande_demais_recusa(tmp_path):
     grande = corpo(votacao(1, [voto(1)], ementa="x" * (21 * 1024 * 1024)))
     with pytest.raises(InvalidJsonError):

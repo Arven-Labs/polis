@@ -112,10 +112,11 @@ def test_acento_vai_em_utf8_sem_escape(tmp_path):
     assert resultado.sha256 == hashlib.sha256(esperado).hexdigest()
 
 
-def test_surrogate_solitario_levanta_erro_de_codificacao_e_nao_grava(tmp_path):
+@pytest.mark.parametrize("texto", ["a\ud800b", "\udfff"])
+def test_surrogate_solitario_vira_erro_de_json_e_nao_grava(tmp_path, texto):
     destino = tmp_path / "saida.json"
 
-    with pytest.raises(UnicodeEncodeError):
-        write_dados(destino, [{"nome": "a\ud800b"}])
+    with pytest.raises(InvalidJsonError, match="UTF-8"):
+        write_dados(destino, [{"nome": texto}])
 
     assert not destino.exists()

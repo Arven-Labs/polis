@@ -206,6 +206,24 @@ def test_valor_que_nao_e_escalar_rejeita_a_carga_inteira(valor):
     assert RawRecord.objects.count() == 0
 
 
+@pytest.mark.parametrize("texto", ["a\ud800b", "\udfff"])
+def test_texto_com_surrogate_solitario_recusa_como_json_invalido(tmp_path, texto):
+    # `json.loads` aceita o escape; gravar em UTF-8 falharia com `UnicodeEncodeError` (`other`).
+    api = FakeApi({1: pagina(item(1, nome=texto))})
+
+    with pytest.raises(InvalidJsonError):
+        fetch_pages(api, API, tmp_path / "deputados.json")
+
+
+def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi({1: pagina(item(1, nome="a\ud800b"))}))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+
+
 def test_valor_gigante_rejeita_a_carga_inteira():
     dataset = make_dataset()
 

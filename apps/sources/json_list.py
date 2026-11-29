@@ -79,12 +79,15 @@ def write_dados(destination, rows):
     """Grava `{"dados": rows}` em `destination` (compacto, UTF-8, chaves ordenadas).
 
     O mesmo conteúdo dá o mesmo SHA-256, mesmo se a fonte trocar a ordem das chaves. Devolve o
-    `DownloadResult` do arquivo gravado (sem ETag). Um texto que não vira UTF-8 (surrogate
-    solitário) levanta `UnicodeEncodeError` antes de gravar qualquer coisa.
+    `DownloadResult` do arquivo gravado (sem ETag). Um texto que não vira UTF-8 é recusado como
+    `InvalidJsonError` antes de gravar qualquer coisa: `json.loads` aceita um surrogate solitário
+    (`\\ud800`), gravar em UTF-8 não, e sem isto a carga cairia em `other` e não em `schema`.
     """
-    data = json.dumps(
-        {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
+    text = json.dumps({"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    try:
+        data = text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise InvalidJsonError("texto que não é UTF-8 válido") from None
     destination.write_bytes(data)
     return DownloadResult(
         path=destination,

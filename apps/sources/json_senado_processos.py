@@ -134,8 +134,4 @@ def fetch_senate_processes(client, url, destination, ids):
         raise InvalidJsonError(
             f"{len(wanted) - len(found)} de {len(wanted)} processos pedidos a fonte não devolveu"
         )
-    try:
-        return write_dados(destination, [found[key] for key in sorted(found)])
-    except UnicodeEncodeError:
-        # `json.loads` aceita um surrogate solitário (`\ud800`); gravar em UTF-8 não.
-        raise InvalidJsonError("texto que não é UTF-8 válido") from None
+    return write_dados(destination, [found[key] for key in sorted(found)])
