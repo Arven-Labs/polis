@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-29
 
-**Estado:** **proposta**. As decisões 1 a 3 são do dono (2026-11-29); o resto é proposta minha, no molde do ADR 0035, a aprovar.
+**Estado:** aceito pelo dono em 2026-11-29 (PR #521, mesclado). As decisões 1 a 3 são do dono; o resto era proposta minha, no molde do ADR 0035. Implementado no PR #522 (Sessão 135m).
 
 ## Contexto
 Os ADRs 0036 (processos) e 0037 (informes) puseram "API interna e página" fora da fatia. Hoje o banco de desenvolvimento do dono tem dado real (Sessão 124: 71 processos; Sessão 134: 1.441 informes de 71 processos), um admin de leitura (Sessões 125 e 133) e nada que o front possa ler. A Câmara já tem o caminho completo (ADR 0035). Os informes não têm chave para o processo: a ligação é por `process_id`, na leitura (ADR 0037, decisão 7). Nada é público enquanto o P-16 estiver aberto.
@@ -18,7 +18,7 @@ Os ADRs 0036 (processos) e 0037 (informes) puseram "API interna e página" fora 
 8. **Ordem dos informes, em Python:** `data_hora` crescente, depois `codigo`. O banco ordenaria pela collation, que varia (ADR 0032, decisão 2).
 9. **Atribuições:** `atribuicao_do_processo` é a da execução que viu o processo por último; `atribuicao_dos_informes` é a da coleta mais recente entre os informes, **nula só quando `informes` é `[]`** (mesma regra do ADR 0035, decisão 6).
 10. **Consultas:** 200 com informes, **2** (processo com a execução, e informes com a execução, ambas por `select_related`); 404 por processo desconhecido, 1; 404 por formato do id ou int32, 0. Fixadas por teste.
-11. **Sem paginação, condicionada a uma medição:** só entra assim se o máximo de informes por processo for pequeno. A média é cerca de 20 (1.441 em 71); **o máximo não está em nenhum registro que li**. O PR do código começa por pedir a contagem ao dono (banco de desenvolvimento); se passar de algumas centenas, este ADR ganha uma emenda com paginação.
+11. **Sem paginação, condicionada a uma medição:** só entra assim se o máximo de informes por processo for pequeno. **Medido em 2026-11-29 no banco de desenvolvimento do dono: 71 processos, 1.441 informes, máximo 90 (processo 9127383), mediana 14, p99 90** (os três maiores: 90, 70 e 68). Sem paginação; se um dia o máximo passar de algumas centenas, este ADR ganha uma emenda. O tamanho da resposta no pior caso (90 informes) é estimativa minha, não medida.
 12. **Fora desta fatia:** página, link a partir da votação (`tem_processo`, no molde do `total_tramitacoes` do ADR 0035, decisão 8), lista de processos, `descricao`, movimentações, situações, regra de tela para `00:00`.
 
 ## Alternativas
