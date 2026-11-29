@@ -8,8 +8,9 @@ Mesmas regras de `senate_process_normalization`, com a chave (`process_id`, `ste
 - Idempotente: upsert pela chave, então a fonte que corrige uma sigla atualiza a linha.
 - Nunca apaga: informe que a fonte deixou de devolver continua no banco (ADR 0037, decisão 7).
 - O resultado conta, além do contrato do agendador (`rows_read`, `created`, `existing`, ADR 0023),
-  `updated` (já existia e mudou de conteúdo nesta carga) e `missing` (linhas do banco cujo
-  `process_id` está nesta carga mas cujo `step_id` não está): só contagens, sem valores.
+  `updated` (já existia e mudou de conteúdo nesta carga) e `missing` (linhas que a carga anterior
+  do mesmo processo trouxe e esta não traz, ver `_missing`): só contagens, sem valores. Os dois
+  são calculados antes do upsert, na mesma transação.
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
 
 O código dos processos do Senado foi copiado, não generalizado: a duplicação é candidata a
@@ -18,6 +19,7 @@ refatoração depois. Duas normalizações simultâneas continuam sem trava.
 
 from collections import Counter
 from dataclasses import dataclass
+from datetime import UTC
 
 from django.db import transaction
 
@@ -128,16 +130,49 @@ def _collect(run):
 
 
 def _stored_before(steps):
-    """Conteúdo das linhas do banco cujo processo está na carga, por (`process_id`, `step_id`)."""
-    processes = sorted({process_id for process_id, _ in steps})
-    stored = {}
-    for start in range(0, len(processes), BATCH_SIZE):
-        rows = SenateProcessStep.objects.filter(
-            process_id__in=processes[start : start + BATCH_SIZE]
-        ).values_list("process_id", "step_id", *CONTENT)
-        for process_id, step_id, *content in rows:
-            stored[(process_id, step_id)] = tuple(content)
-    return stored
+    """Linhas do banco dos processos desta carga: `{(process_id, step_id): (conteúdo, run_id)}`.
+
+    Uma consulta só (o ADR 0037, decisão 11, limita a carga a 300 processos). `occurred_at` volta
+    em UTC.
+    """
+    processes = {process_id for process_id, _ in steps}
+    rows = SenateProcessStep.objects.filter(process_id__in=processes).values_list(
+        "process_id", "step_id", "ingestion_run_id", *CONTENT
+    )
+    return {
+        (process_id, step_id): (run_id, content) for process_id, step_id, run_id, *content in rows
+    }
+
+
+def _changed(stored_content, incoming):
+    """O conteúdo guardado difere do que chegou?
+
+    `occurred_at` é comparado em UTC dos dois lados: entre fusos diferentes o `==` dá False num
+    horário ambíguo ou inexistente (PEP 495, `fold`), o que contaria como atualizada uma linha
+    que não mudou.
+    """
+    occurred_at, *acronyms = stored_content
+    if occurred_at.astimezone(UTC) != incoming["occurred_at"].astimezone(UTC):
+        return True
+    return acronyms != [incoming[column] for column in CONTENT[1:]]
+
+
+def _missing(stored, steps):
+    """Linhas que a última carga de cada processo trouxe e esta não traz (ADR 0037, decisão 7).
+
+    Só conta a linha do banco cujo `step_id` não está na carga E cuja execução é a mais recente
+    entre as linhas do mesmo processo (a "carga anterior" daquele processo): o sumiço é contado
+    uma vez, e não de novo a cada carga seguinte. Limite: processo que volta com ZERO informes
+    não aparece em `steps`, então nada é contado; e a execução mais recente é a de maior `pk`.
+    """
+    latest = {}
+    for (process_id, _), (run_id, _) in stored.items():
+        latest[process_id] = max(latest.get(process_id, run_id), run_id)
+    return sum(
+        1
+        for (process_id, step_id), (run_id, _) in stored.items()
+        if (process_id, step_id) not in steps and run_id == latest[process_id]
+    )
 
 
 def _write(run, rows_read, steps):
@@ -145,12 +180,8 @@ def _write(run, rows_read, steps):
     with transaction.atomic():
         stored = _stored_before(steps)
         existing_keys = steps.keys() & stored.keys()
-        updated = sum(
-            1
-            for key in existing_keys
-            if stored[key] != tuple(steps[key][column] for column in CONTENT)
-        )
-        missing = len(stored.keys() - steps.keys())
+        updated = sum(1 for key in existing_keys if _changed(stored[key][1], steps[key]))
+        missing = _missing(stored, steps)
         for start in range(0, len(objects), BATCH_SIZE):
             SenateProcessStep.objects.bulk_create(
                 objects[start : start + BATCH_SIZE],

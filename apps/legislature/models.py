@@ -316,8 +316,10 @@ class SenateProcessStep(models.Model):
     `colegiado` e `siglaSituacaoIniciada` faltam em parte dos informes (em branco aqui).
 
     `occurred_at` vem sem fuso na fonte e é gravado como horário de Brasília, **não verificado**
-    (como o ADR 0034). `descricao` e `documentosAssociados` estão fora de propósito: a descrição é
-    texto livre que cita senadores e convidados (ADR 0037, decisão 2).
+    (como o ADR 0034). Informes vão até 2009 e o horário de verão existiu até 2019 (ADR 0037,
+    decisão 12): a hora repetida e a hora que não existiu nunca foram verificadas contra a fonte.
+    `descricao` e `documentosAssociados` estão fora de propósito: a descrição é texto livre que
+    cita senadores e convidados (ADR 0037, decisão 2).
     """
 
     process_id = models.PositiveIntegerField("código do processo")

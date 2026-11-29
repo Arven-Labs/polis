@@ -1,15 +1,23 @@
 """Leitura de uma linha do bruto de `senado/informes`, sem banco (ADR 0037).
 
 Mesmas regras de `senate_process_parsing` (dado externo, falha fechada, erro só com o NOME da
-coluna; o bruto guarda tudo como TEXTO, e coluna opcional ausente chega como ""). O contrato da
-linha é: `processo`, `id`, `data`, `ente_sigla` obrigatórias; `colegiado_sigla` e `situacao_sigla`
-opcionais; colunas extras (como `?<nome>`, o alerta de coluna nova que vive no leitor) são
-ignoradas. Diferenças em relação aos processos:
+coluna; o bruto guarda tudo como TEXTO). A coleta (T1) OMITE a chave opcional ausente e o leitor a
+converte em "" (`apps/sources/json_list.py`, `rows` e `_text`), então coluna opcional ausente chega
+aqui como "". O contrato da linha é: `processo`, `id`, `data`, `ente_sigla` obrigatórias;
+`colegiado_sigla` e `situacao_sigla` opcionais; colunas extras (como `?<nome>`) são ignoradas: o
+`?<nome>` é contrato com a coleta (T1), e o leitor só registra a coluna fora da allowlist em
+`ignored_columns`. Diferenças em relação aos processos:
 - `data` é `aaaa-mm-dd hh:mm:ss`, com ESPAÇO e sem fuso (medido em 2026-11-29): grava-se como
-  horário de Brasília, **não verificado** (como o ADR 0034, decisão 7). O `_DATE_TIME` da Câmara
-  exige `T` e recusaria todas as linhas;
-- as siglas são hipótese de dado institucional (ADR 0037, decisão 6): só letras Unicode,
-  dígitos ASCII, `_`, `-`, `(` e `)`, de 1 a 40 caracteres, sem aparar espaço (espaço recusa).
+  horário de Brasília (`America/Sao_Paulo`), **não verificado** (como o ADR 0034, decisão 7).
+  Informes vão até 2009 e o horário de verão existiu até 2019 (ADR 0037, decisão 12): um horário
+  da hora repetida (fim do verão) ou da hora que não existiu (início) é lido com `fold=0`, sem
+  verificar se a fonte quis a primeira ou a segunda ocorrência. O `_DATE_TIME` da Câmara exige
+  `T` e recusaria todas as linhas;
+- as siglas são hipótese de dado institucional (ADR 0037, decisão 6), na leitura mais restritiva:
+  o texto é normalizado para NFC ANTES de validar (e é o valor normalizado que se grava); só
+  letras do alfabeto LATINO (inclusive acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao
+  menos uma letra (só dígitos, como um CPF ou CNPJ, recusa), de 1 a 40 caracteres contados depois
+  da normalização, sem aparar espaço (espaço recusa).
 """
 
 import re
@@ -36,21 +44,32 @@ def _occurred_at(values):
         raise RowError("data") from None
 
 
+def _is_latin_letter(char):
+    return unicodedata.category(char).startswith("L") and unicodedata.name(char, "").startswith(
+        "LATIN"
+    )
+
+
 def _acronym(values, column, max_length, *, required):
     value = values.get(column, "")
     if type(value) is not str:
         raise RowError(column)
+    value = unicodedata.normalize("NFC", value)
     if not value:
         if required:
             raise RowError(column)
         return ""
     if len(value) > max_length:
         raise RowError(column)
+    has_letter = False
     for char in value:
         if char in _ACRONYM_SYMBOLS or char in _ASCII_DIGITS:
             continue
-        if not unicodedata.category(char).startswith("L"):
+        if not _is_latin_letter(char):
             raise RowError(column)
+        has_letter = True
+    if not has_letter:
+        raise RowError(column)
     return value
 
 

@@ -6,9 +6,9 @@ from apps.sources.normalization import record_success, unexpected_error_class
 
 class Command(BaseCommand):
     help = (
-        "Normaliza o bruto dos informes dos processos do Senado (senado/informes) em informes. "
-        "Lê a execução mais recente que gravou linhas, sem rede. Linha inválida ou conflito "
-        "param tudo e não gravam nada; nunca apaga."
+        "Normaliza o bruto dos informes dos processos do Senado (senado/informes) em informes "
+        "dos processos do Senado. Lê a execução mais recente que gravou linhas, sem rede. "
+        "Linha inválida ou conflito param tudo e não gravam nada; nunca apaga."
     )
 
     def handle(self, *args, **options):
