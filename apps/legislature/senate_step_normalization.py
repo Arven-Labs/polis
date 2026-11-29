@@ -199,7 +199,7 @@ def _write(run, rows_read, steps):
             SenateProcessStep.objects.bulk_create(
                 objects[start : start + BATCH_SIZE],
                 update_conflicts=True,
-                unique_fields=["process_id", "step_id"],
+                unique_fields=["process_id"],
                 update_fields=UPDATABLE,
             )
     unique = len(objects)
