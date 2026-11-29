@@ -6,6 +6,7 @@ Relógio e sorteio entram por parâmetro (`now`, `rng`).
 """
 
 import socket
+from dataclasses import fields
 from datetime import UTC, datetime, timedelta
 from io import StringIO
 from types import SimpleNamespace
@@ -779,6 +780,32 @@ def test_cada_contador_extra_aparece_sozinho_quando_so_ele_existe(
         in resultado.lines
     )
     assert not any("sumidos" in linha for linha in resultado.lines)
+
+
+def test_sumidos_aparece_sozinho_quando_o_resumo_nao_tem_atualizados(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=4, created=1, existing=3, missing=2)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 4, criadas 1, já existentes 3, sumidos 2"
+        in resultado.lines
+    )
+    assert not any("atualizados" in linha for linha in resultado.lines)
+
+
+def test_o_resumo_real_dos_informes_tem_os_campos_que_o_log_do_agendador_le():
+    """Ligação: o agendador lê `updated` e `missing` por `getattr`, que cala um campo renomeado.
+
+    Os testes acima usam um resumo falso; este prende os nomes ao `Result` real (ADR 0037).
+    """
+    from apps.legislature.senate_step_normalization import Result
+
+    nomes = {campo.name for campo in fields(Result)}
+
+    assert {"rows_read", "created", "existing", "updated", "missing"} <= nomes
 
 
 def test_coleta_que_falhou_nao_normaliza(agendador, ingest, registrar_normalizador):
