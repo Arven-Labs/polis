@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135i (hora `24:00:00` do informe recusada também no parsing; sessão individual)
+
+- **Pedido**: "recusar nos dois" (decisão do dono, 2026-11-29, entre recusar nos dois, aceitar nos dois ou deixar), sobre a divergência da paridade (Sessão 133): a coleta recusava `24:00:00` e a normalização a gravava como 00:00 do dia seguinte (`fromisoformat` do Python 3.14).
+- **Mudança** (PR #514): `_occurred_at` (`apps/legislature/senate_step_parsing.py`) levanta `RowError("data")` se a hora for maior que 23 (`value[11:13]`, seguro porque o regex fixa a largura). Teste: o que afirmava a divergência virou `test_a_hora_24_e_recusada_nos_dois_lados_e_23h59_passa` (5 casos: 3 de `24:00:00`, `24:00:01` e `23:59:59` aceita); docstring do módulo atualizado.
+- **Prova pelo CI**: só os testes (`7c87a5f`): **2 falharam por asserção e 2912 passaram, em `Tests` e em `Compose`** (`24h-recusa-dia-seguinte` e `24h-recusa-viraria-1988`, como previsto); os outros 3 casos passaram já na `main` (guarda de regressão; o `24:00:01` era hipótese e o Python o recusa). Correção (`07ce061`): 2914 passaram, 6 de 6 checks verdes.
+- **4 mutações (1 PR rascunho cada, nomes lidos no log), 4 de 4 como previsto**: M1 sem a checagem, M2 `> 24` e M3 fatia `[10:12]` derrubaram os mesmos 2 (`24h-recusa-dia-seguinte`, `24h-recusa-viraria-1988`); M4 `> 22` derrubou 6: `23h59-aceita`, `ultimo-instante-da-faixa` (paridade), 2 de `test_senate_step_parsing.py` (`23:30:00`, `2100-12-31 23:59:59`) e 2 de `test_senate_step_normalization.py` (horário ambíguo repetido e mudado). **Erro meu**: previ que só o `23h59-aceita` pegaria a M4, sem fazer `grep` de horas 23 nos testes existentes (regra da Etapa D); 5 outros já a pegavam. PRs #515 a #518 fechados.
+- **Não verificado**: carga real com `24:00:00` (nenhuma vista; a coleta já a recusava, então nenhuma carga muda); outro escritor do bruto (não existe hoje); a mutação "checagem só na coleta" é a M1 (parsing sem a checagem), que caiu.
+- **Mudança no repositório**: #514 (código, testes) e este registro; P-24 atualizado.
+
 ### 2026-11-29 — Sessão 135h (linhas defasadas do `fontes/README.md`; só registro)
 
 - **Pedido**: "vamos de 1" (a recomendação: corrigir o `fontes/README.md`, item (f) do P-24).

@@ -43,6 +43,10 @@ def _occurred_at(values):
     value = values.get("data")
     if type(value) is not str or not _DATE_TIME.fullmatch(value):
         raise RowError("data")
+    # `fromisoformat` (Python 3.14) lê "24:00:00" como a meia-noite do dia seguinte; a coleta a
+    # recusa (decisão do dono, 2026-11-29), e as duas cópias da regra têm de concordar.
+    if int(value[11:13]) > 23:
+        raise RowError("data")
     try:
         moment = datetime.fromisoformat(value)
     except ValueError:
