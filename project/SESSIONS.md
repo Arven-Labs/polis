@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-11-29 — Sessão 135k (auditoria por leitura das lacunas de mutação do P-24; só registro)
+
+- **Pedido**: "quero código" → sem tarefa de código firme; o dono pediu "faz a auditoria" (só leitura) da lista de lacunas da Sessão 133, e "sim" ao PR de registro.
+- **Lido** (`tests/test_senate_step_parity.py`, `tests/test_senate_step_admin.py`, `apps/legislature/admin.py`, `senate_step_parsing.py`, `json_senado_informes.py`): a paridade já tem caso para `/` (`barra`), `✝` (`cruz-latina-*`; o nome Unicode é "LATIN CROSS", então só a checagem da categoria `L` o barra) e `\n` (`quebra-de-linha-no-fim`); no parsing, `fullmatch` → `$` é mutante equivalente; `iexact` é equivalente em comportamento num campo inteiro; as permissões vêm do `DeputyAdmin`, com 403 testado para adicionar, alterar e apagar.
+- **Resultado**: nenhuma lacuna de segurança nem de comportamento; sobra só o texto do rótulo vazio do colegiado na barra lateral (aparência).
+- **Não verificado**: tudo é leitura; nenhuma mutação rodada, então "coberto" é previsão (AGENTS.md, Etapa D); `PUT` e `_popup` no admin não têm teste próprio (cobertos por herança, por leitura).
+- **Mudança no repositório**: só este registro e o P-24.
+
 ### 2026-11-29 — Sessão 135j (teto do pulso do agendador lido; só registro; plan mode)
 
 - **Pedido**: "quero código" → recomendei o teto do pulso (P-24) e o dono aprovou ("pode ser") a minha opção B, o `collect_due` bater o batimento a cada conjunto.
