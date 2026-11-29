@@ -278,17 +278,36 @@ test("processo: campos nulos somem, sem 'null' nem 'undefined' na página", asyn
   assert.ok(marcacao.includes("Informes sem situação neste processo: 1 de 1."));
 });
 
-test("processo sem informe: aviso, nenhuma tabela, nenhuma nota e só a atribuição do processo", async () => {
+// A "Última atualização na fonte" também é hora da fonte, de fuso não verificado: a nota de fuso
+// aparece enquanto houver alguma hora na página (informes ou essa data); a da situação, só com informes.
+test("processo sem informe e com última atualização: aviso, nenhuma tabela, só a nota de fuso e só a atribuição do processo", async () => {
   const { status, html } = await pagina(resposta({ informes: [], atribuicao_dos_informes: null }));
 
   assert.equal(status, 200);
   assert.ok(html.includes(SEM_INFORME));
   assert.equal(tabela(html, "Informes"), null);
+  assert.ok(html.includes("<dt>Última atualização na fonte</dt><dd>27/11/2026 às 09:41</dd>"));
+  assert.ok(html.includes(`<p class="nota">${NOTA_DO_FUSO}</p>`));
   assert.ok(!html.includes("Informes sem situação neste processo"));
-  assert.ok(!html.includes(NOTA_DO_FUSO));
   assert.ok(html.includes("Processos do Senado (sintético)"));
   assert.ok(!html.includes("Informes dos processos do Senado (sintético)"));
   assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
+});
+
+test("processo sem informe e sem última atualização: nenhuma hora na página, nenhuma das duas notas", async () => {
+  const { status, html } = await pagina(
+    resposta({
+      processo: processo({ ultima_atualizacao_na_fonte: null }),
+      informes: [],
+      atribuicao_dos_informes: null,
+    }),
+  );
+
+  assert.equal(status, 200);
+  assert.ok(html.includes(SEM_INFORME));
+  assert.ok(!html.includes("<dt>Última atualização na fonte</dt>"));
+  assert.ok(!html.includes(NOTA_DO_FUSO));
+  assert.ok(!html.includes("Informes sem situação neste processo"));
 });
 
 test("processo com informes: a nota conta os informes deste processo sem situação (2 de 3)", async () => {
