@@ -62,7 +62,7 @@ def _acronym(values, column, max_length, *, required):
     value = values.get(column, "")
     if type(value) is not str:
         raise RowError(column)
-    value = unicodedata.normalize("NFC", value)
+    value = value
     if not value:
         if required:
             raise RowError(column)
