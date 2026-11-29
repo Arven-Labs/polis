@@ -10,11 +10,13 @@ a barra lateral do `list_filter` repete as siglas e passaria por engano.
 A busca é pelo código exato do processo (decisão do dono, 2026-11-29): `process_id__exact`. Sem o
 `__exact`, o Django usaria `icontains` e o PostgreSQL compararia o número como texto, e `810`
 acharia 8101 e 8102. Com o `__exact` em campo inteiro, o Django converte o termo pelo campo de
-formulário (`forms.IntegerField.to_python`) e pula o termo que não converte (`abc`, ou número com
-mais algarismos do que o `int()` aceita); número fora da faixa da coluna vira resultado vazio
-(`IntegerFieldExact`, `EmptyResultSet`). Nos dois casos a lista abre vazia, sem erro 500
+formulário (`forms.IntegerField.to_python`): um termo que não converte (`abc`, ou número com mais
+algarismos do que o `int()` aceita) não casa nada, sem gerar erro; número fora da faixa da coluna
+também não casa nada (`IntegerFieldExact`, `EmptyResultSet`). Com vários termos (separados por
+espaço) o resultado é a interseção, então um termo que não casa nada zera a busca inteira
 (`django/contrib/admin/options.py`, `get_search_results`, e `django/db/models/lookups.py`, Django
-6.1.3).
+6.1.3). Os testes de `abc` e dos números longos são guarda de regressão do Django (passam também
+com `icontains`); quem fixa a escolha do `__exact` é o teste de configuração.
 """
 
 import re
@@ -204,8 +206,25 @@ def test_a_busca_pelo_codigo_do_processo_acha_so_os_informes_dele(admin_client, 
 @pytest.mark.parametrize("parte", ["810", "101"])
 def test_a_busca_e_pelo_codigo_inteiro_e_nao_por_parte_dele(admin_client, informes, parte):
     # "810" é o começo de 8101 e de 8102 (com `icontains` acharia os três informes); "101" é o fim
-    # de 8101 (acharia A e B).
+    # de 8101 (acharia A e B). Não distingue `__exact` de `=process_id` (`iexact`, que também
+    # compara o texto inteiro): quem distingue é o teste de configuração.
     assert _chaves(admin_client, q=parte) == set()
+
+
+def test_a_busca_com_dois_codigos_e_intersecao_e_nao_uniao(admin_client, informes):
+    # Caracterização: o Django separa o termo por espaço e exige que cada parte case (AND).
+    # Nenhum informe é ao mesmo tempo do 8101 e do 8102.
+    assert _chaves(admin_client, q="8101 8102") == set()
+
+
+def test_a_busca_com_um_codigo_e_um_texto_nao_acha_nada(admin_client, informes):
+    # Caracterização: "abc" não casa nada, e a interseção com ele zera o resultado.
+    assert _chaves(admin_client, q="8101 abc") == set()
+
+
+def test_a_busca_vazia_mostra_todos_os_informes(admin_client, informes):
+    # Caracterização: termo vazio não filtra (`if search_fields and search_term`).
+    assert _chaves(admin_client, q="") == {A, B, C}
 
 
 def test_a_busca_nao_olha_o_codigo_do_informe(admin_client, informes):
@@ -219,18 +238,22 @@ def test_a_busca_nao_olha_as_siglas(admin_client, informes, sigla):
 
 
 def test_a_busca_por_texto_que_nao_e_numero_abre_a_lista_vazia(admin_client, informes):
-    # O termo não converte para inteiro e o Django pula a comparação (não chega ao banco).
+    # Guarda de regressão do Django: o termo não converte para inteiro e não casa nada, sem erro.
     assert _chaves(admin_client, q="abc") == set()
 
 
 def test_a_busca_por_numero_fora_da_faixa_da_coluna_abre_a_lista_vazia(admin_client, informes):
-    # 3000 algarismos: o `int()` aceita (o limite do Python é 4300), mas passa do teto do
-    # `PositiveIntegerField`, e o Django devolve vazio sem mandar o número ao banco.
+    # Guarda de regressão do Django. 3000 algarismos: o `int()` aceita (o limite padrão do Python,
+    # `sys.get_int_max_str_digits()`, é 4300), mas passa do teto do `PositiveIntegerField`, e o
+    # Django devolve vazio sem mandar o número ao banco.
     assert _chaves(admin_client, q="9" * 3000) == set()
 
 
 def test_a_busca_por_numero_maior_que_o_limite_do_int_abre_a_lista_vazia(admin_client, informes):
-    # 5000 algarismos: o `int()` recusa (`ValueError`), e o Django pula o termo como em "abc".
+    # Guarda de regressão do Django. 5000 algarismos: com o limite padrão do Python
+    # (`sys.get_int_max_str_digits()`, 4300) o `int()` recusa (`ValueError`) e o termo não casa
+    # nada, como "abc". O caminho depende desse limite: se ele for desligado (0) ou passar de
+    # 5000, o número converte e cai no caso de fora da faixa acima, vazio do mesmo jeito.
     assert _chaves(admin_client, q="9" * 5000) == set()
 
 
@@ -294,10 +317,12 @@ def _campos(informe):
 
 
 def test_o_post_completo_e_valido_no_formulario_do_admin(rf, admin_user, informes, run):
-    """Controle dos testes de adicionar e de alterar: o POST que eles mandam é válido.
+    """Higiene dos testes de adicionar e de alterar: o POST que eles mandam é válido.
 
-    Com isso, o 403 e o banco inalterado deles só se explicam pela permissão negada, e não por
-    um formulário que a validação recusaria. Vale para criar e para alterar o informe A.
+    Não é ganho de prova: o `PermissionDenied` sai antes do formulário (`_changeform_view`), então
+    um POST incompleto também só daria 403 pela permissão. Serve para o POST não envelhecer: se o
+    modelo ganhar campo obrigatório, este teste falha e o POST é atualizado. Vale para criar e
+    para alterar o informe A.
     """
     assert admin.site.is_registered(SenateProcessStep)
     pedido = rf.get(ADICIONAR)
