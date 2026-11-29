@@ -78,7 +78,7 @@ class _LoadDeadline:
 
     def download(self, url, destination, *, max_bytes=None):
         if self._clock() - self._started >= self._seconds:
-            raise DownloadError(f"A carga passou do prazo total de {self._seconds:.15g} segundos.")
+            raise DownloadError("A carga passou do prazo total.")
         return self._client.download(url, destination, max_bytes=max_bytes)
 
 
