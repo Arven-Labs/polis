@@ -195,7 +195,7 @@ def _project(step):
 def _process_rows(body, process_id):
     """As linhas planas do detalhe `body` de `process_id` e se a chave dos informes veio nele."""
     body_id = body.get("id")
-    if type(body_id) is not int or body_id != process_id:
+    if not isinstance(body_id, int) or body_id != process_id:
         raise InvalidJsonError("o detalhe não é do processo pedido")
     autuacoes = body.get("autuacoes")
     if not isinstance(autuacoes, list) or len(autuacoes) != 1:
