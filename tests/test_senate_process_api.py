@@ -18,6 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from apps.legislature.models import SenateProcess, SenateProcessStep
+from apps.legislature.views import _senate_step_order
 from apps.sources.models import Dataset, IngestionRun, Source
 
 pytestmark = pytest.mark.django_db
@@ -278,6 +279,16 @@ def test_o_codigo_do_informe_ordena_como_numero_e_nao_como_texto(client):
     for codigo in (100, 9, 10):
         _informe(run=run, step_id=codigo)
     assert [item["codigo"] for item in _ok(client)["informes"]] == [9, 10, 100]
+
+
+def test_a_funcao_de_ordem_desempata_pelo_codigo_sem_depender_do_banco():
+    # Sem consulta: o Postgres devolve os informes pelo índice único (process_id, step_id), já em
+    # ordem de código, e esconderia a falta do desempate nos testes por HTTP (a mutação "ordem só
+    # por data e hora" sobreviveu a eles, Sessão 135m). O ADR 0038 (decisão 8) manda não contar
+    # com a ordem do banco.
+    passos = [SenateProcessStep(step_id=codigo, occurred_at=QUANDO) for codigo in (30, 10, 100, 9)]
+    ordenados = sorted(passos, key=_senate_step_order)
+    assert [passo.step_id for passo in ordenados] == [9, 10, 30, 100]
 
 
 def test_os_90_informes_do_pior_caso_medido_saem_todos_sem_paginacao(client):
