@@ -8,6 +8,7 @@ from .models import (
     CamaraVotingProposition,
     Deputy,
     SenateProcess,
+    SenateProcessStep,
     SenateVote,
     SenateVoting,
     Senator,
@@ -75,6 +76,26 @@ class SenateProcessAdmin(DeputyAdmin):
     list_display = ["process_id", "identification", "document_type", "situation", "presented_on"]
     list_filter = ["document_type"]
     search_fields = ["identification", "summary"]
+    raw_id_fields = ["ingestion_run"]
+
+
+@admin.register(SenateProcessStep)
+class SenateProcessStepAdmin(DeputyAdmin):
+    """Idem: só leitura (ADR 0037)."""
+
+    list_display = [
+        "process_id",
+        "step_id",
+        "occurred_at",
+        "entity_acronym",
+        "collegiate_acronym",
+        "situation_acronym",
+    ]
+    list_filter = ["entity_acronym", "collegiate_acronym"]
+    # Código exato (decisão do dono): sem o `__exact`, o Django faria `icontains` e "810" acharia
+    # 8101 e 8102. Um termo que não é inteiro não casa nada (não gera erro); com vários termos o
+    # resultado é a interseção.
+    search_fields = ["process_id__exact"]
     raw_id_fields = ["ingestion_run"]
 
 
