@@ -184,7 +184,8 @@ def _normalize(dataset, name, result, now):
             f"{name}: normalizado, linhas lidas {summary.rows_read}, "
             f"criadas {summary.created}, já existentes {summary.existing}"
         )
-        # Só os informes do Senado contam também estes dois (ADR 0037); `is not None` mantém o 0.
+        # O resumo que tiver `updated`/`missing` (hoje só os informes do Senado, ADR 0037);
+        # `is not None` mantém o 0.
         updated = getattr(summary, "updated", None)
         if updated is not None:
             line += f", atualizados {updated}"
