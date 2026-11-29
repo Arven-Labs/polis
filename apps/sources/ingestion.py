@@ -192,10 +192,10 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             ],
         )
     elif dataset.format == dataset.Format.JSON_SENADO_STEP:
-        # Uma linha por informe. O teto real da carga é `MAX_ITEMS` (50.000 linhas, conferido na
-        # coleta: 300 processos x 2.000 informes seriam 600.000 e são recusados), acima do padrão
-        # de 10 mil do leitor. Siglas curtas; `colegiado_sigla` e `situacao_sigla` faltam em parte
-        # dos informes (ADR 0037).
+        # Uma linha por informe distinto (cópias exatas viram uma). O teto real da carga é
+        # `MAX_ITEMS` (50.000 linhas, conferido na coleta: 300 processos x 2.000 informes distintos
+        # seriam 600.000 e são recusados), acima do padrão de 10 mil do leitor. Siglas curtas;
+        # `colegiado_sigla` e `situacao_sigla` faltam em parte dos informes (ADR 0037).
         reader = JsonListReader(
             path,
             dataset.allowed_columns,

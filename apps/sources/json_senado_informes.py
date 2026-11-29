@@ -19,14 +19,16 @@ leitor, `JsonListReader`: a falta em TODOS os itens recusa a carga). Ficam de fo
 pelo NOME, como a coluna `?<nome>` com valor vazio: o leitor a registra em `dropped_columns` (o
 alerta de coluna nova do ADR 0005) e nunca a grava. Nome fora de `[A-Za-z0-9_]{1,40}` é IGNORADO
 (decisão do dono, 2026-11-29): vira a coluna fixa `?_nome_invalido`, uma vez, e nem o nome nem o
-valor vão ao arquivo. Até 8 chaves novas por informe e 32 colunas novas na carga.
+valor vão ao arquivo. Até 8 chaves novas por informe BRUTO (a linha final junta as chaves das
+cópias do mesmo `id`, então pode ter mais de 8 colunas `?`) e 32 colunas novas na carga.
 
-MEDIDO em 2026-11-29 (1.594 informes de 70 processos, só contagens): `enteAdministrativo` é objeto
-COM `sigla` em 1.594; `colegiado` é objeto em 1.594 (183 sem `sigla`; nunca ausente nem `null`);
-`siglaSituacaoIniciada` ausente em 754 e texto em 840, NUNCA `null`; 0 chaves JSON repetidas nos 70
-detalhes; chaves do informe: id, data, colegiado, enteAdministrativo, descricao,
-idSituacaoIniciada, siglaSituacaoIniciada, documentosAssociados. Por isso as regras são estritas:
-ente obrigatório e `null` em qualquer sigla recusa.
+MEDIDO em 2026-11-29 (1.594 informes de 70 processos, só contagens): `colegiado` é objeto em 1.594;
+nos 183 cujo `colegiado` não tem sigla, a chave `sigla` está AUSENTE (nenhum `null`; as 1.411
+siglas presentes são todas texto); `enteAdministrativo` é objeto com `sigla` texto em 1.594 de
+1.594; `siglaSituacaoIniciada` ausente em 754 e texto em 840, NUNCA `null`; 0 chaves JSON repetidas
+nos 70 detalhes; chaves do informe: id, data, colegiado, enteAdministrativo, descricao,
+idSituacaoIniciada, siglaSituacaoIniciada, documentosAssociados. Nenhum dos 70 tem zero informes.
+Por isso as regras são estritas: ente obrigatório e `null` em qualquer sigla recusa.
 
 Falha fechada: ids que não são inteiros até o INT32, lista vazia ou mais de `MAX_PROCESSES`
 (recusados ANTES de qualquer requisição), corpo que não é objeto JSON válido (constante
@@ -34,13 +36,15 @@ Falha fechada: ids que não são inteiros até o INT32, lista vazia ou mais de `
 `autuacoes` que não tem exatamente 1, `informesLegislativos` presente e que não é lista, informe ou
 objeto de sigla fora do formato, data fora de 1988 a 2100, `id` repetido com campo projetado
 diferente na mesma resposta, informes demais por processo (contados brutos) ou linhas demais na
-carga (`MAX_ITEMS`, o teto real da coleta) e NENHUM processo com a chave `informesLegislativos`
-(a fonte pode tê-la renomeado) recusam a carga (`JsonListError`), em vez de gravar um recorte
-silenciosamente menor. `informesLegislativos` AUSENTE ou `[]` vale zero linhas (requerimento sem
-informes, medido em 2026-11-29), desde que ao menos um processo da carga traga a chave. Erro de
-download (inclusive o 404 de um processo) e bloqueio passam sem mudança: o `ingest` já os mapeia
-(`ingestion._execute`: `DownloadError` vira `download`; `BlockedError` vira `blocked` e `ingest`
-pausa a fonte). As mensagens de erro nunca citam valores, nem ids.
+carga (`MAX_ITEMS`, o teto real da coleta) e "nenhum informe" (ADR 0037, decisão 9, duas
+cláusulas: NENHUM processo com a chave `informesLegislativos`, porque a fonte pode tê-la renomeado;
+ou zero informes na carga com `MIN_PROCESSES_FOR_EMPTY_REFUSAL` processos ou mais, a leitura de
+"dezenas") recusam a carga (`JsonListError`), em vez de gravar um recorte silenciosamente menor.
+`informesLegislativos` AUSENTE ou `[]` vale zero linhas (requerimento sem informes, medido em
+2026-11-29), desde que a carga não caia numa das duas cláusulas. Erro de download (inclusive o 404
+de um processo) e bloqueio passam sem mudança: o `ingest` já os mapeia (`ingestion._execute`:
+`DownloadError` vira `download`; `BlockedError` vira `blocked` e `ingest` pausa a fonte). As
+mensagens de erro nunca citam valores, nem ids: só contagens.
 """
 
 import hashlib
@@ -57,11 +61,15 @@ from .json_senado_processos import MAX_ID
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PROCESSES = 300
 MAX_STEPS_PER_PROCESS = 2_000
-# Teto REAL de linhas da carga (e o que o ingest passa ao leitor): 300 x 2.000 não cabe.
+# Teto REAL de linhas da carga (e o que o ingest passa ao leitor): 300 x 2.000 informes distintos
+# (cópias exatas viram uma linha) não cabe.
 MAX_ITEMS = 50_000
-# A sigla (até 24) e a data (19) são limitadas antes: o teto do leitor nunca é atingido.
+# ADR 0037, decisão 9, 2ª cláusula: zero informes com "dezenas" de processos recusa (lido como 10).
+MIN_PROCESSES_FOR_EMPTY_REFUSAL = 10
+# A sigla (até 40) e a data (19) são limitadas antes: o teto do leitor nunca é atingido.
 MAX_VALUE_CHARS = 64
-MAX_ACRONYM_CHARS = 24
+# ADR 0037, decisão 6, e o modelo do T2: 40 depois do NFC (o maior medido tem 16).
+MAX_ACRONYM_CHARS = 40
 MAX_NEW_KEYS_PER_STEP = 8
 MAX_NEW_KEYS_PER_LOAD = 32
 FIRST_YEAR = 1988
@@ -90,11 +98,11 @@ def _is_latin_letter(char):
 def _acronym(value):
     """A sigla institucional (ADR 0037, decisão 6), ou `InvalidJsonError` (sem citar o valor).
 
-    A mesma regra da leitura em `apps/legislature/senate_step_parsing.py` (lida), mais estreita no
-    tamanho: normaliza para NFC ANTES de validar e devolve o valor normalizado; só letras do
-    alfabeto LATINO (inclusive acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao menos uma
-    letra (só dígitos, como um CPF ou CNPJ, recusa), de 1 a `MAX_ACRONYM_CHARS` depois da
-    normalização, sem aparar espaço.
+    A mesma regra da leitura em `apps/legislature/senate_step_parsing.py`, arquivo do PR #449 (não
+    está nesta branch; lido em `origin/informes-modelo`), com o mesmo teto de 40: normaliza para
+    NFC ANTES de validar e devolve o valor normalizado; só letras do alfabeto LATINO (inclusive
+    acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao menos uma letra (só dígitos, como um
+    CPF ou CNPJ, recusa), de 1 a `MAX_ACRONYM_CHARS` depois da normalização, sem aparar espaço.
     """
     if not isinstance(value, str):
         raise InvalidJsonError("sigla fora do formato")
@@ -256,6 +264,9 @@ def fetch_senate_steps(client, url, destination, ids):
     if not with_key:
         # A fonte pode ter renomeado a chave: sem isto a carga fecharia `succeeded` com 0 linhas.
         raise InvalidJsonError(f"{len(wanted)} processos e nenhum com a chave dos informes")
+    if not rows and len(wanted) >= MIN_PROCESSES_FOR_EMPTY_REFUSAL:
+        # A fonte devolve `[]` para todos: o mesmo `succeeded` com 0 linhas e "Em dia" no painel.
+        raise InvalidJsonError(f"{len(wanted)} processos e nenhum informe")
     rows.sort(key=lambda row: (int(row["processo"]), int(row["id"])))
     # Todo texto gravado passou por `_acronym`, `_date_time` ou `_NEW_KEY`: nenhum surrogate chega
     # aqui, então o `encode` não falha.
