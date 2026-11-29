@@ -591,6 +591,87 @@ export const buscarProposicaoDaCamara = cache(async (id) => {
   return corpo;
 });
 
+// O id do processo do Senado: o padrão da rota `senado/processos/<id>/` (ADR 0038, decisão 4), o
+// mesmo código de 1 a 9 dígitos sem zero à esquerda da votação e do senador.
+export function idDeProcessoDoSenadoValido(id) {
+  return typeof id === "string" && PADRAO_DO_CODIGO_DO_SENADO.test(id);
+}
+
+const PADRAO_DA_DATA = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+function dataValida(texto) {
+  return typeof texto === "string" && PADRAO_DA_DATA.test(texto);
+}
+
+// `ultima_atualizacao_na_fonte` pode vir com fração de segundo (1 a 6 dígitos): o parser da fonte
+// a aceita (`senate_process_parsing.py`, `_DATETIME`) e a API a escreve com `isoformat()`, que
+// acrescenta 6 dígitos quando há microssegundo. O `data_hora` do informe não tem fração (a coleta
+// só aceita `aaaa-mm-dd hh:mm:ss`, `senate_step_parsing.py`, `_DATE_TIME`), então segue com o padrão
+// sem fração, o mesmo das tramitações da Câmara.
+const PADRAO_DA_ATUALIZACAO_DO_SENADO =
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?[+-][0-9]{2}:[0-9]{2}$/;
+
+// Data e hora com o deslocamento (`-03:00`): sem ele a hora é ambígua.
+function dataHoraComDeslocamentoValida(texto, padrao = PADRAO_DA_DATA_HORA) {
+  return typeof texto === "string" && padrao.test(texto) && !Number.isNaN(new Date(texto).getTime());
+}
+
+// `ementa`, `situacao` e `endereco_do_documento` vazios saem `null`, nunca `""` (ADR 0038, decisão 6);
+// a chave sempre vem. `data_da_situacao` e `ultima_atualizacao_na_fonte` são nulos quando a fonte
+// não os dá. O endereço só chega `https` e do host do Senado (decisão 3): a página ainda passa por
+// `linkSeguro` antes de virar `href`.
+function camposDoProcessoDoSenadoValidos(item) {
+  return (
+    Number.isInteger(item?.codigo) &&
+    Number.isInteger(item.codigo_da_materia) &&
+    typeof item.identificacao === "string" &&
+    item.identificacao !== "" &&
+    typeof item.tipo === "string" &&
+    textoNaoVazioOuNulo(item.ementa) &&
+    dataValida(item.data_de_apresentacao) &&
+    textoNaoVazioOuNulo(item.situacao) &&
+    (item.data_da_situacao === null || dataValida(item.data_da_situacao)) &&
+    (item.ultima_atualizacao_na_fonte === null ||
+      dataHoraComDeslocamentoValida(
+        item.ultima_atualizacao_na_fonte,
+        PADRAO_DA_ATUALIZACAO_DO_SENADO,
+      )) &&
+    textoNaoVazioOuNulo(item.endereco_do_documento)
+  );
+}
+
+// `colegiado` e `situacao` do informe vazios saem `null` (ADR 0038, decisão 6); o `ente` sempre vem.
+function informeDoSenadoValido(item) {
+  return (
+    Number.isInteger(item?.codigo) &&
+    dataHoraComDeslocamentoValida(item.data_hora) &&
+    typeof item.ente === "string" &&
+    textoNaoVazioOuNulo(item.colegiado) &&
+    textoNaoVazioOuNulo(item.situacao)
+  );
+}
+
+// `atribuicao_dos_informes` nula quer dizer "não há informes" e só nesse caso (ADR 0038, decisão 9).
+function processoDoSenadoComInformesValido(corpo) {
+  if (!camposDoProcessoDoSenadoValidos(corpo?.processo)) return false;
+  if (!Array.isArray(corpo.informes) || !corpo.informes.every(informeDoSenadoValido)) return false;
+  if (!atribuicaoValida(corpo.atribuicao_do_processo)) return false;
+  return corpo.informes.length === 0
+    ? corpo.atribuicao_dos_informes === null
+    : atribuicaoValida(corpo.atribuicao_dos_informes);
+}
+
+// Mesmo desenho de `buscarProposicaoDaCamara`: uma chamada por requisição, nunca em cache de dado.
+export const buscarProcessoDoSenado = cache(async (id) => {
+  if (!idDeProcessoDoSenadoValido(id)) return null;
+  const corpo = await lerDaApi(`/internal/v1/senado/processos/${id}/`);
+  if (corpo === null) return null;
+  if (!processoDoSenadoComInformesValido(corpo)) {
+    throw new ErroDaApi("a API devolveu um processo do Senado fora do formato esperado");
+  }
+  return corpo;
+});
+
 // Mesmo desenho de `buscarPerfil`: uma chamada por requisição, nunca em cache de dado.
 export const buscarDeputado = cache(async (id) => {
   if (!idDeDeputadoValido(id)) return null;
