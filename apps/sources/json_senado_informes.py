@@ -153,7 +153,7 @@ def _no_repeated_key(pairs):
 
 
 def _load_object(path):
-    return _object(load_json(path, MAX_BYTES, object_pairs_hook=_no_repeated_key))
+    return _object(load_json(path, MAX_BYTES))
 
 
 def _new_columns(step):
