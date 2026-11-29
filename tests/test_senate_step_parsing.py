@@ -141,7 +141,7 @@ CAMPO_DA_SIGLA = {
 @pytest.mark.parametrize("coluna", list(CAMPO_DA_SIGLA))
 def test_sigla_decomposta_e_normalizada_para_nfc_antes_de_validar_e_de_gravar(coluna):
     decomposta = unicodedata.normalize("NFD", "AUDIÊNCIA")
-    assert decomposta != "AUDIÊNCIA" and len(decomposta) == 11
+    assert decomposta != "AUDIÊNCIA" and len(decomposta) == 10
 
     gravada = parse_row(bruto(**{coluna: decomposta}))[CAMPO_DA_SIGLA[coluna]]
 
