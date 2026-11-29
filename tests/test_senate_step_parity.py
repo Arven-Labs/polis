@@ -27,16 +27,15 @@ OMITE a chave opcional ausente (`_project`) e recusa a sigla `""` presente na fo
 parsing recebe a coluna opcional ausente como `""` (o leitor a converte) e a grava em branco
 (`_acronym` com `required=False`). Os testes de ausência e de vazio afirmam cada lado.
 
-Duas divergências reais, não decididas, ficam num teste que afirma o comportamento de hoje de cada
-lado, e são inalcançáveis por motivos diferentes:
-- a subclasse de `str` (`isinstance` na coleta, `type(...) is str` no parsing) é inalcançável por
-  natureza: a coleta lê a fonte com `json.loads` (`_load_object`) e o parsing recebe
-  `RawRecord.values`, um `JSONField` que o Django decodifica com `json`, e o `json` só produz `str`
-  exato;
-- a hora `24:00:00` (o `datetime.fromisoformat` do Python 3.14, em `_occurred_at`, a lê como a
-  meia-noite do dia seguinte; o `datetime(*parts)` de `_date_time` a recusa) é inalcançável SÓ
-  enquanto a coleta for o único escritor do bruto de `senado/informes` e a recusar: se vier outro
-  escritor de `RawRecord`, o parsing grava `2024-01-01 24:00:00` como 00:00 de 2024-01-02.
+Uma divergência real, não decidida, fica num teste que afirma o comportamento de hoje de cada lado:
+a subclasse de `str` (`isinstance` na coleta, `type(...) is str` no parsing) é inalcançável por
+natureza: a coleta lê a fonte com `json.loads` (`_load_object`) e o parsing recebe
+`RawRecord.values`, um `JSONField` que o Django decodifica com `json`, e o `json` só produz `str`
+exato.
+
+A hora `24:00:00` era a outra divergência (o `datetime.fromisoformat` do Python 3.14 a lê como a
+meia-noite do dia seguinte e o parsing a gravava assim; o `datetime(*parts)` da coleta a recusa).
+O dono decidiu em 2026-11-29 recusá-la nos dois lados, e o teste de hora 24 a fixa.
 
 O que faria este teste falhar é análise de LEITURA do código, não execução: trocar `<=` por `<` na
 faixa de ano de UMA das cópias (`_date_time` ou `_occurred_at`) recusa naquele lado o caso de 1988
