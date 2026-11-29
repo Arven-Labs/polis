@@ -107,7 +107,7 @@ def _acronym(value):
     if not isinstance(value, str):
         raise InvalidJsonError("sigla fora do formato")
     value = unicodedata.normalize("NFC", value)
-    if not 1 <= len(value) <= MAX_ACRONYM_CHARS:
+    if not 2 <= len(value) <= MAX_ACRONYM_CHARS:
         raise InvalidJsonError("sigla fora do formato")
     has_letter = False
     for char in value:
