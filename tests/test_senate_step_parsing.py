@@ -7,7 +7,7 @@ como o ADR 0034). As siglas são letras Unicode, dígitos, `_`, `-`, `(` e `)`, 
 """
 
 import unicodedata
-from datetime import datetime
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -198,6 +198,30 @@ def test_informe_de_horario_de_verao_grava_com_offset_menos_2():
 def test_informe_fora_do_horario_de_verao_grava_com_offset_menos_3():
     horario = parse_row(bruto(data="2026-03-05 12:00:00"))["occurred_at"]
     assert horario.utcoffset().total_seconds() == -3 * 3600
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "9999-12-31 23:59:59",  # estoura OverflowError ao converter para UTC (a partir de 21:00)
+        "9999-12-31 21:00:00",
+        "0001-01-01 00:00:00",
+        "1987-12-31 23:59:59",
+        "2101-01-01 00:00:00",
+    ],
+)
+def test_data_fora_da_faixa_de_1988_a_2100_recusa_a_coluna(data):
+    assert erro_de(bruto(data=data)).column == "data"
+
+
+@pytest.mark.parametrize(
+    "data",
+    ["1988-01-01 00:00:00", "2015-02-21 23:30:00", "2026-03-05 14:30:00", "2100-12-31 23:59:59"],
+)
+def test_data_dentro_da_faixa_passa_e_converte_para_utc(data):
+    horario = parse_row(bruto(data=data))["occurred_at"]
+    assert horario.year == int(data[:4])
+    horario.astimezone(UTC)
 
 
 @pytest.mark.parametrize(
