@@ -2,6 +2,30 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 137 (rodada só de mutação sobre #540, #542 e #544; equipe de 6 workers; nenhum código de produção mudou)
+
+- **Pedido**: "oq fazemos agora?" → ofereci medir a faixa de ids ou a mutação nomeada; o dono respondeu "vamos de 1", eu li ambíguo (o "1" era da lista numerada, a mutação, mas a medição vinha sem número), perguntei, e ele escolheu a mutação ("vamos de b"). Aprovou o plano ("sim") com a tabela e as três decisões assumidas.
+- **Tarefa e PRs**: 6 mutações, 1 worker e 1 worktree cada, em 2 ondas (M1, M3, M5; depois M2, M4, M6), base congelada em `3c3c41c`. PRs rascunho de mutação #546 a #551, **todos fechados pelo coordenador com `--delete-branch`** e worktrees removidos; nada foi mesclado. Este PR só leva o registro.
+- **Resultado, lido por mim no log completo de cada run (nome por nome, `headSha` igual ao do commit)**: as 6 mutações foram pegas.
+
+| M | PR | Mudança de 1 linha | Testes que caíram (todos na asserção, nenhum por montagem) |
+|---|---|---|---|
+| M1 | #547 | `views.py`: `process_id=` → `process_id__lte=` | só `test_processo_de_outro_codigo_nao_faz_a_votacao_ter_processo` (`assert True is False`) |
+| M2 | #549 | `views.py`: `has_process = True` | 5 de `tests/test_senate_voting_api.py`: os 3 de `tem_processo`, `test_votacao_aberta_com_os_campos_da_fonte` (dicionário exato) e `test_o_detalhe_custa_quatro_consultas_mesmo_com_muitos_votos` (só a contagem, "4 queries but 3"); **4 pela asserção de `tem_processo`, 1 só pela contagem** |
+| M3 | #548 | página da votação: `=== true` → `!== undefined` | os 2 de "`tem_processo` falso não mostra link nem rótulo" (aberta e secreta), em `!html.includes("/senado/processos/")` |
+| M4 | #551 | `api.js`: tirou `typeof votacao.tem_processo === "boolean"` | 5 do laço `foraDoFormato`: sem `tem_processo`, string, número, nulo e secreta sem `tem_processo` (200 no lugar de 500); os 5 de `id_processo` seguraram (o `Number.isInteger` ficou) |
+| M5 | #546 | `api.js`: tirou `(\.[0-9]{1,6})?` do padrão da atualização | os 3 casos de fração (`.956`, `.956000`, `.123456`), 500 no lugar de 200; o sem fração passou |
+| M6 | #550 | `page.js`: `temHora = informes.length > 0` (tirou a metade `ultima_atualizacao_na_fonte !== null`) | só `processo sem informe e com última atualização: ...` (a nota de fuso some); é o único teste em que só a metade `B` decide |
+
+- **Previsão × resultado**: acertei os nomes em M1, M3, M5 e M6. **Errei por omissão na M2** (previ 4, caíram 5: o teste do dicionário exato também cai) e **errei a contagem da M4 antes de ler o laço** (previ 2 no plano; a leitura do arquivo antes de despachar corrigiu para 5, e foi 5). Reforça a regra da skill: ler o corpo dos testes que usam o valor mutado, não só os nomes.
+- **O que isto prova e o que não prova**: a ligação `tem_processo` (filtro por código, vizinhos 99 e 101, `exists()` de fato consultado), o `=== true` da página contra `false`, o validador booleano, a fração de segundo e a metade `B` do `temHora` têm teste que cai. A M1 só prova `__lte`; **`__gte`, `__lt`, `__gt` e `exists()` sem filtro foram analisados por leitura, não mutados**. A M3 não prova a asserção do rótulo `Processo</dt>` (a asserção anterior falha primeiro).
+- **Não verificado (fora da rodada)**: `notaDaSituacao` com `=== null` trocado por `!== null`; ordenar os informes no front; tirar o `linkSeguro` do documento; a metade `A` (`informes.length > 0`) do `temHora`; `{1,6}` → `{1,3}` na fração; `=== false` ou `!!tem_processo` na página da votação; mutação equivalente `=== true` → truthy (o validador a torna equivalente). Os abertos da Sessão 136 seguem: faixa de ids (9 dígitos × int32), ordem de deploy (API antes do web), `idProcesso` de requerimento, ementa que cita pessoas (P-16), leitura no navegador, estabilidade da espera de 2 s pela saída do Next.
+- **Equipe**: 6 workers de mutação (1 por mutação), 2 ondas de 3 (a 2ª partiu quando uma da 1ª voltou), sem worker de código e sem revisor (nenhum código mudou); 2 rodadas de CI. Não rodei `scripts/equipe-medir.sh` nesta rodada: sem medição de RAM. Horas UTC: 1ª onda despachada 00:58; M5 voltou antes das 01:03; M2 despachada 01:03; M1 e M3 voltaram até 01:08, quando M4 e M6 saíram; M2 voltou 01:12, M4 01:15, M6 por volta de 01:17.
+- **Registro**: CI de PRs de mutação lido no log de cada um. Este PR só toca `SESSIONS.md` e `PENDING.md`.
+- **Mudança no repositório**: só este registro (esta entrada e o P-24).
+
+---
+
 ### 2026-11-29 — Sessão 136 (página do processo do Senado e link na votação; equipe de 3 workers; sem mutação)
 
 - **Pedido**: "prefiro equipe, o que recomenda de código?" → recomendei a página `/senado/processos/<id>/` (a fatia que o ADR 0038, decisão 12, deixou) e o link a partir da votação. O dono escolheu equipe duas vezes, depois de eu dizer que eram poucas tarefas e que só uma parte seria paralela.
