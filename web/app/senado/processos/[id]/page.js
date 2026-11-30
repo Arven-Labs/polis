@@ -73,6 +73,7 @@ function Votacoes({ votacoes }) {
         <tr>
           <th scope="col">Data</th>
           <th scope="col">Votação</th>
+          <th scope="col">Código</th>
           <th scope="col">Resultado</th>
           <th scope="col">Secreta</th>
         </tr>
@@ -88,6 +89,7 @@ function Votacoes({ votacoes }) {
                 item.identificacao
               )}
             </td>
+            <td>{item.codigo}</td>
             <td>{resultadoParaExibir(item.resultado).curto}</td>
             <td>{item.secreta ? "Sim" : ""}</td>
           </tr>
