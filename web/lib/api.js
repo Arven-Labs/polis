@@ -611,7 +611,7 @@ function dataValida(texto) {
 // só aceita `aaaa-mm-dd hh:mm:ss`, `senate_step_parsing.py`, `_DATE_TIME`), então segue com o padrão
 // sem fração, o mesmo das tramitações da Câmara.
 const PADRAO_DA_ATUALIZACAO_DO_SENADO =
-  /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?[+-][0-9]{2}:[0-9]{2}$/;
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,3})?[+-][0-9]{2}:[0-9]{2}$/;
 
 // Data e hora com o deslocamento (`-03:00`): sem ele a hora é ambígua.
 function dataHoraComDeslocamentoValida(texto, padrao = PADRAO_DA_DATA_HORA) {
