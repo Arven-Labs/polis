@@ -47,7 +47,7 @@ function Informes({ informes }) {
         </tr>
       </thead>
       <tbody>
-        {informes.map((item) => (
+        {[...informes].sort((a, b) => a.data_hora.localeCompare(b.data_hora)).map((item) => (
           <tr key={item.codigo}>
             <td>{dataHoraBrasilia(item.data_hora)}</td>
             <td>{item.ente}</td>
