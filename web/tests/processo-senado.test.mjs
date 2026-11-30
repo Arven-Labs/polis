@@ -310,6 +310,18 @@ test("processo sem informe e sem última atualização: nenhuma hora na página,
   assert.ok(!html.includes("Informes sem situação neste processo"));
 });
 
+// O caso que isola a metade "há informes" da condição da nota de fuso: sem "Última atualização na
+// fonte" a única hora da página é a dos informes, e a nota tem de aparecer só por causa deles.
+test("processo com informes e sem última atualização: a nota de fuso aparece, pela hora dos informes", async () => {
+  const { status, html } = await pagina(
+    resposta({ processo: processo({ ultima_atualizacao_na_fonte: null }) }),
+  );
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("<dt>Última atualização na fonte</dt>"));
+  assert.ok(html.includes(`<p class="nota">${NOTA_DO_FUSO}</p>`));
+});
+
 test("processo com informes: a nota conta os informes deste processo sem situação (2 de 3)", async () => {
   const { html } = await pagina();
 
