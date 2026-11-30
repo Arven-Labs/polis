@@ -154,7 +154,7 @@ export default async function ProcessoDoSenado({ params }) {
       {votacoes.length > 0 && <Votacoes votacoes={votacoes} />}
       <Atribuicao atribuicao={atribuicaoDoProcesso} />
       {atribuicaoDosInformes && <Atribuicao atribuicao={atribuicaoDosInformes} />}
-      {atribuicaoDasVotacoes && <Atribuicao atribuicao={atribuicaoDasVotacoes} />}
+      {atribuicaoDasVotacoes && null}
     </>
   );
 }
