@@ -723,7 +723,7 @@ def senate_process_detail(request, process_id):
         .filter(process_id=code)
         .order_by("-voted_on", "-session_voting_code")
     )
-    newest_voting_run = max((v.ingestion_run for v in votings), key=_started, default=None)
+    newest_voting_run = min((v.ingestion_run for v in votings), key=_started, default=None)
     return JsonResponse(
         {
             "processo": _senate_process_fields(process),
