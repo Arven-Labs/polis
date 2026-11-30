@@ -717,6 +717,13 @@ const foraDoFormato = {
     resposta({ votacoes: [votacao({ data: "2026-11-31" })] }),
   "data da votação 29 de fevereiro em ano comum": () =>
     resposta({ votacoes: [votacao({ data: "2026-02-29" })] }),
+  // O ano separa as checagens: o `date.fromisoformat` da coleta recusa só o ano 0000, e a regra dos
+  // séculos faz 1900 e 0100 anos comuns.
+  "data da votação com ano 0000": () => resposta({ votacoes: [votacao({ data: "0000-01-01" })] }),
+  "data da votação 29 de fevereiro de 1900 (século comum)": () =>
+    resposta({ votacoes: [votacao({ data: "1900-02-29" })] }),
+  "data da votação 29 de fevereiro do ano 0100 (século comum)": () =>
+    resposta({ votacoes: [votacao({ data: "0100-02-29" })] }),
   "data_de_apresentacao com dia 30 de fevereiro": () =>
     resposta({ processo: processo({ data_de_apresentacao: "2026-02-30" }) }),
   "data_da_situacao com mês 00": () =>
@@ -755,8 +762,24 @@ async function saidaComAMensagem(desde) {
   return front.saida().slice(desde);
 }
 
+// A coleta grava o que o `date.fromisoformat` aceita (anos 0001 a 9999, `senate_voting_parsing.py`),
+// e a API o repassa: o front não pode dar 500 para um ano baixo que o backend guardou. 0004 e 2000
+// são bissextos; 0001 é o sentinela de "sem data" de alguns sistemas.
+test("processo: anos baixos e bissextos que o backend aceita não derrubam a página (0001, 0004-02-29, 2000-02-29)", async () => {
+  const { status, html } = await pagina(
+    resposta({
+      processo: processo({ data_de_apresentacao: "0004-02-29", data_da_situacao: "2000-02-29" }),
+      votacoes: [votacao({ data: "0001-01-01" })],
+    }),
+  );
+
+  assert.equal(status, 200);
+  assert.deepEqual(tabela(html, "Votações").linhas.map((linha) => linha[0]), ["01/01/0001"]);
+});
+
 // Controle do calendário: o limite que as recusas acima não podem apertar demais. 29 de fevereiro
-// de ano bissexto e o último dia de cada tipo de mês são datas reais nas três datas do processo.
+// de ano bissexto e o último dia de cada tipo de mês são datas reais: cada limite é testado em uma
+// das três datas (as recusas acima já cobrem as três).
 test("processo: datas válidas no limite do calendário são aceitas (29/02 bissexto, 31/12, 30/04)", async () => {
   const { status, html } = await pagina(
     resposta({
