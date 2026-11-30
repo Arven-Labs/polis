@@ -710,6 +710,24 @@ const foraDoFormato = {
   "codigo da votação em texto": () => resposta({ votacoes: [votacao({ codigo: "7003" })] }),
   "data da votação que não é data": () => resposta({ votacoes: [votacao({ data: "ontem" })] }),
   "data da votação nula": () => resposta({ votacoes: [votacao({ data: null })] }),
+  // Data com o formato certo e fora do calendário: o formato sozinho não basta.
+  "data da votação com mês 13": () => resposta({ votacoes: [votacao({ data: "2026-13-01" })] }),
+  "data da votação com dia 00": () => resposta({ votacoes: [votacao({ data: "2026-11-00" })] }),
+  "data da votação com dia 31 em mês de 30": () =>
+    resposta({ votacoes: [votacao({ data: "2026-11-31" })] }),
+  "data da votação 29 de fevereiro em ano comum": () =>
+    resposta({ votacoes: [votacao({ data: "2026-02-29" })] }),
+  // O ano separa as checagens: o `date.fromisoformat` da coleta recusa só o ano 0000, e a regra dos
+  // séculos faz 1900 e 0100 anos comuns.
+  "data da votação com ano 0000": () => resposta({ votacoes: [votacao({ data: "0000-01-01" })] }),
+  "data da votação 29 de fevereiro de 1900 (século comum)": () =>
+    resposta({ votacoes: [votacao({ data: "1900-02-29" })] }),
+  "data da votação 29 de fevereiro do ano 0100 (século comum)": () =>
+    resposta({ votacoes: [votacao({ data: "0100-02-29" })] }),
+  "data_de_apresentacao com dia 30 de fevereiro": () =>
+    resposta({ processo: processo({ data_de_apresentacao: "2026-02-30" }) }),
+  "data_da_situacao com mês 00": () =>
+    resposta({ processo: processo({ data_da_situacao: "2026-00-10" }) }),
   "identificação da votação vazia": () => resposta({ votacoes: [votacao({ identificacao: "" })] }),
   "identificação da votação que não é texto": () =>
     resposta({ votacoes: [votacao({ identificacao: 7 })] }),
@@ -743,6 +761,37 @@ async function saidaComAMensagem(desde) {
   }
   return front.saida().slice(desde);
 }
+
+// A coleta grava o que o `date.fromisoformat` aceita (anos 0001 a 9999, `senate_voting_parsing.py`),
+// e a API o repassa: o front não pode dar 500 para um ano baixo que o backend guardou. 0004 e 2000
+// são bissextos; 0001 é o menor ano que a coleta aceita. (Se a fonte já mandou uma data assim, não
+// foi medido: o teste só garante que o front não derruba a página por um dado que o backend guarda.)
+test("processo: anos baixos e bissextos que o backend aceita não derrubam a página (0001, 0004-02-29, 2000-02-29)", async () => {
+  const { status, html } = await pagina(
+    resposta({
+      processo: processo({ data_de_apresentacao: "0004-02-29", data_da_situacao: "2000-02-29" }),
+      votacoes: [votacao({ data: "0001-01-01" })],
+    }),
+  );
+
+  assert.equal(status, 200);
+  assert.deepEqual(tabela(html, "Votações").linhas.map((linha) => linha[0]), ["01/01/0001"]);
+});
+
+// Controle do calendário: o limite que as recusas acima não podem apertar demais. 29 de fevereiro
+// de ano bissexto e o último dia de cada tipo de mês são datas reais: cada limite é testado em uma
+// das três datas (as recusas acima já cobrem as três).
+test("processo: datas válidas no limite do calendário são aceitas (29/02 bissexto, 31/12, 30/04)", async () => {
+  const { status, html } = await pagina(
+    resposta({
+      processo: processo({ data_de_apresentacao: "2028-02-29", data_da_situacao: "2026-12-31" }),
+      votacoes: [votacao({ data: "2026-04-30" })],
+    }),
+  );
+
+  assert.equal(status, 200);
+  assert.deepEqual(tabela(html, "Votações").linhas.map((linha) => linha[0]), ["30/04/2026"]);
+});
 
 for (const [nome, montar] of Object.entries(foraDoFormato)) {
   test(`resposta fora do formato é recusada inteira: ${nome}`, async () => {

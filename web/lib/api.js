@@ -601,8 +601,17 @@ export function idDeProcessoDoSenadoValido(id) {
 
 const PADRAO_DA_DATA = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
+// O formato sozinho aceita `2026-13-45`: a data tem de existir no calendário. Confere por ida e
+// volta (o `Date` rola o excesso: 30 de fevereiro vira 2 de março, e então difere). Usa
+// `setUTCFullYear`, e não `Date.UTC`, que trata anos de 0 a 99 como 19xx. A coleta grava o que o
+// `date.fromisoformat` aceita (anos 0001 a 9999), então só o ano 0000 sai recusado.
 function dataValida(texto) {
-  return typeof texto === "string" && PADRAO_DA_DATA.test(texto);
+  if (typeof texto !== "string" || !PADRAO_DA_DATA.test(texto)) return false;
+  const [ano, mes, dia] = texto.split("-").map(Number);
+  if (ano < 1) return false;
+  const data = new Date(0);
+  data.setUTCFullYear(ano, mes - 1, dia);
+  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;
 }
 
 // `ultima_atualizacao_na_fonte` pode vir com fração de segundo (1 a 6 dígitos): o parser da fonte
