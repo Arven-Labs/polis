@@ -203,7 +203,7 @@ def senate_voting_detail(request, code):
     )
     # Mesma junção por código, sem chave estrangeira (`SenateProcess` não aponta para a votação).
     has_process = (
-        voting.process_id <= _SENATE_PROCESS_ROUTE_MAX
+        voting.process_id <= _INT32_MAX
         and SenateProcess.objects.filter(process_id=voting.process_id).exists()
     )
     list_key = "participacao" if voting.secret else "votos"
