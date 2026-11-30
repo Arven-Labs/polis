@@ -47,6 +47,9 @@ _PROPOSITION_ORIGIN_ORDER = ("proposicoes", "objetos")
 # diz a hora com o deslocamento (`-03:00`). Maior id que o banco guarda (`PositiveIntegerField`).
 _BRASILIA = ZoneInfo("America/Sao_Paulo")
 _INT32_MAX = 2**31 - 1
+# Maior código de processo que a rota do processo serve: o padrão de `urls.py` casa 1 a 9 dígitos,
+# e a coleta aceita até o int32 (10 dígitos). Acima disso a votação não tem página para linkar.
+_SENATE_PROCESS_ROUTE_MAX = 999_999_999
 # Único host de `urlDocumento` nos 71 processos coletados (ADR 0036, 2026-11-28); outro host vira
 # decisão do dono (ADR 0038, decisão 3).
 _SENATE_DOCUMENT_HOST = "legis.senado.gov.br"
@@ -182,7 +185,8 @@ def senate_voting_detail(request, code):
     partir dos itens; `totais_da_fonte` são os do Senado, como vieram (nulos nas abertas).
 
     `tem_processo` diz se o polis conhece o processo da votação (existe `SenateProcess` com o mesmo
-    `process_id`): a rota do processo dá 404 para os desconhecidos. `process_id` não aceita nulo
+    `process_id`) **e a rota do processo serve esse código** (até 9 dígitos): a rota dá 404 para os
+    desconhecidos e para os de 10 dígitos. `process_id` não aceita nulo
     no modelo, então não há caso "sem processo" por nulo.
     """
     voting = _votings_with_attribution().filter(session_voting_code=code).first()
@@ -198,7 +202,10 @@ def senate_voting_detail(request, code):
         )
     )
     # Mesma junção por código, sem chave estrangeira (`SenateProcess` não aponta para a votação).
-    has_process = SenateProcess.objects.filter(process_id=voting.process_id).exists()
+    has_process = (
+        voting.process_id <= _SENATE_PROCESS_ROUTE_MAX
+        and SenateProcess.objects.filter(process_id=voting.process_id).exists()
+    )
     list_key = "participacao" if voting.secret else "votos"
     return JsonResponse(
         {

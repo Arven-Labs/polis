@@ -2,6 +2,28 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 138 (`tem_processo` falso para id de processo acima de 9 dígitos; sessão individual; testes primeiro; 4 mutações)
+
+- **Pedido**: "oq fazemos de código agora?" → recomendei fechar a faixa de ids em aberto da Sessão 136 (a). O dono aprovou o plano em plan mode e escolheu a opção A (guarda no `tem_processo`), não a ampliação da rota (B) nem o teto da coleta (C).
+- **Premissa lida no código**: a coleta aceita `process_id` até int32 (`parsing.py` `_int`, e `test_o_maior_id_aceito_e_o_do_int32...` o fixa de propósito), a rota do processo casa só 1 a 9 dígitos (`urls.py`, `[1-9][0-9]{0,8}`) e o front também (`api.js`, `idDeProcessoDoSenadoValido`). Votação e senador seguem a mesma convenção de 9 dígitos. **Não medido**: o maior id real. A medição no banco do dono falhou: o volume do PC em que tentei não tinha as migrações 0009 e 0010 (sem `legislature_senateprocess`), então os 71 processos estão em outro banco ou máquina. Nenhum id de 10 dígitos conhecido; o maior visto tem 7.
+- **Mudança** (PR #553): `views.py`, `_SENATE_PROCESS_ROUTE_MAX = 999_999_999` e `has_process = voting.process_id <= MAX and exists()`; docstring de `tem_processo` atualizada. Testes novos em `tests/test_senate_voting_api.py` (4 funções, 6 casos): limite 999.999.999 verdadeiro; 1.000.000.000 e 2.147.483.647 falsos com o processo existindo; contrato "`tem_processo` verdadeiro implica a rota do processo = 200" para 555, 999.999.999 e 1.000.000.000.
+- **Prova antes da correção (commit só dos testes, `844c843`, lida no log de Tests e de Compose)**: 3 falharam por asserção e 2.962 passaram (os 2 casos falsos de 10 dígitos, `assert True is False`, e o caso 1.000.000.000 do contrato, `assert 404 == 200`). O plano previa "2"; eram 3 casos de teste.
+- **Depois da correção (`5369067`)**: os 6 workflows verdes.
+- **Mutações (1 PR rascunho cada, nomes lidos no log do Tests, todos fechados com `--delete-branch`)**: as 4 caíram.
+
+| M | PR | Mudança | Testes que caíram |
+|---|---|---|---|
+| M1 | #554 | `<=` → `<` | só `test_tem_processo_no_maior_id_que_a_rota_do_processo_aceita` |
+| M2 | #555 | teto da guarda → `_INT32_MAX` | os 3 casos: os 2 `..._falso_para_id_que_a_rota_do_processo_nao_serve` e o `[1000000000]` do contrato |
+| M3 | #556 | metade do limite sempre verdadeira (só `exists()`) | os mesmos 3 da M2 |
+| M4 | #557 | sem `exists()` (só o limite) | 5, e não só os 3 de `tem_processo` falso: também `test_votacao_aberta_com_os_campos_da_fonte` (dicionário exato) e `test_o_detalhe_custa_quatro_consultas_mesmo_com_muitos_votos` ("4 queries but 3"). **Errei por omissão na previsão**, como na M2 da Sessão 137. |
+
+  A M4 saiu na 1ª tentativa sem commit: o lint do `mutacao.sh` pegou `ruff format` (a mutação deixava um parêntese que o formatador junta); refeita já formatada.
+- **Não verificado**: o maior id real (banco do dono); `exists()` com `.filter(...)` trocado por outro campo (fora da rodada); o front continua aceitando só 9 dígitos de propósito. Se um dia a coleta trouxer id de 10 dígitos, ele fica sem página (`tem_processo` falso), não com link quebrado. Os outros abertos da 136 e 137 seguem (ordem de deploy, `idProcesso` de requerimento, P-16, mutações `notaDaSituacao`/`linkSeguro`/`{1,6}`).
+- **Mudança no repositório**: #553 (código, testes e este registro).
+
+---
+
 ### 2026-11-30 — Sessão 137 (rodada só de mutação sobre #540, #542 e #544; equipe de 6 workers; nenhum código de produção mudou)
 
 - **Pedido**: "oq fazemos agora?" → ofereci medir a faixa de ids ou a mutação nomeada; o dono respondeu "vamos de 1", eu li ambíguo (o "1" era da lista numerada, a mutação, mas a medição vinha sem número), perguntei, e ele escolheu a mutação ("vamos de b"). Aprovou o plano ("sim") com a tabela e as três decisões assumidas.
