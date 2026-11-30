@@ -2,6 +2,28 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 138b (rodada de mutação sobre o que a Sessão 137 deixou sem mutar; sessão individual; nenhum código de produção mudou; 6 de 7 pegas)
+
+- **Pedido**: "pode seguir com a rodada de mutação" (depois do #553). Base congelada em `061d6a2` (a `main` com o #553); 7 mutações, 1 PR rascunho cada (#558 a #564), todos fechados com `--delete-branch`. O CI do front (`web.yml`) tem só Build e Testes (sem lint nem prettier); o do backend roda ruff antes dos testes.
+- **Resultado, lido por nome no log de cada run (SHA igual ao do commit)**:
+
+| M | PR | Mudança de 1 linha | Testes que caíram |
+|---|---|---|---|
+| N1 | #558 | `senado.js`: `situacao === null` → `!== null` | 3, como previsto: `campos nulos somem...` (a nota "1 de 1"), `a nota conta os informes ... (2 de 3)` e `todos com situação: sem a nota da situação` |
+| N2 | #559 | `page.js`: `linkSeguro(x) ?? x` (o endereço cru quando o filtro devolve `null`) | só `processo com endereço que não é http(s) (javascript:): 200, sem link e sem rótulo do documento` |
+| N3 | #562 | `api.js`: fração `{1,6}` → `{1,3}` | 2, como previsto: os casos `.956000` e `.123456` (o `.956` passou) |
+| N4 | #560 | `page.js`: `informes.length > 0 \|\|` → `informes.length < 0 \|\|` (tira a metade dos informes do `temHora`) | **nenhum: SOBREVIVEU** (Web: 578 passaram, 0 falharam) |
+| N5 | #561 | `page.js`: `[...informes].sort(por data_hora)` antes do `map` | só `tabela de informes na ordem da API, cada dado na sua coluna, hora em Brasília` |
+| B1 | #563 | `views.py`: `process_id=` → `process_id__gte=` | 2: `test_tem_processo_so_na_votacao_cujo_codigo_tem_senate_process` e `test_processo_de_outro_codigo_nao_faz_a_votacao_ter_processo` |
+| B2 | #564 | `views.py`: `SenateProcess.objects.exists()` sem filtro | os mesmos 2 da B1 |
+
+- **N4 sobreviveu, e a causa é lacuna de teste (anterior a esta rodada)**: o único teste com informes e sem `ultima_atualizacao_na_fonte` (`processo: campos nulos somem, sem 'null' nem 'undefined' na página`) não confere a nota de fuso; os outros testes de nota de fuso usam a fixture com a data preenchida, então a metade `ultima_atualizacao_na_fonte !== null` decide sozinha. O teste que falta: processo com informes e `ultima_atualizacao_na_fonte: null` mostra `NOTA_DO_FUSO`. **Não corrigido aqui** (esta rodada não muda código nem testes); fica oferecido como PR separado.
+- **Previsão × resultado**: acertei os nomes em N1, N2, N3, N5, B1 e B2 e previ a sobrevivência da N4. Antes de rodar, a única referência a `tem_processo` fora do arquivo da API era `web/tests/votacoes-senado.test.mjs` (do front, não pega as mutações do backend).
+- **Não verificado**: `=== false` ou `!!tem_processo` na página da votação (`=== true` → truthy é equivalente, o validador a torna assim); a metade `ultima_atualizacao_na_fonte` do `temHora` (mutável só depois do teste novo); `.filter(...)` do `senate_voting_detail` trocado por outro campo.
+- **Registro**: este PR só toca `SESSIONS.md`; o `PENDING.md` (P-24) não foi alterado, e a lista "sem mutar" do P-24 continua como estava até o dono decidir se o PR do teste da N4 entra.
+
+---
+
 ### 2026-11-30 — Sessão 138 (`tem_processo` falso para id de processo acima de 9 dígitos; sessão individual; testes primeiro; 4 mutações)
 
 - **Pedido**: "oq fazemos de código agora?" → recomendei fechar a faixa de ids em aberto da Sessão 136 (a). O dono aprovou o plano em plan mode e escolheu a opção A (guarda no `tem_processo`), não a ampliação da rota (B) nem o teto da coleta (C).
