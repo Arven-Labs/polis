@@ -501,12 +501,12 @@ test("processo: votação com código fora da faixa da rota sai sem link, e o ma
 
   assert.equal(status, 200);
   assert.deepEqual(
-    tabela(html, "Votações").linhas.map((linha) => linha[1]),
+    tabela(html, "Votações").linhas.map((linha) => [linha[1], linha[2]]),
     [
-      '<a href="/senado/votacoes/999999999/">NO LIMITE</a>',
-      "ACIMA DO LIMITE",
-      "MAIOR INT32",
-      "ZERO",
+      ['<a href="/senado/votacoes/999999999/">NO LIMITE</a>', "999999999"],
+      ["ACIMA DO LIMITE", "1000000000"],
+      ["MAIOR INT32", "2147483647"],
+      ["ZERO", "0"],
     ],
   );
 });

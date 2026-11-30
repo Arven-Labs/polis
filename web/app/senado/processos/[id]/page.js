@@ -65,6 +65,8 @@ function Informes({ informes }) {
 // de votações; a nota de que o polis o lê pelo placar fica só no detalhe da votação. A
 // identificação é texto da fonte: o React a escapa. A rota da votação só aceita 1 a 9 dígitos e a
 // coleta aceita códigos até int32: fora da faixa a identificação sai sem link (o link daria 404).
+// O código fica em coluna própria: distingue duas votações da mesma matéria no mesmo dia e é o
+// único lugar onde ele aparece quando a identificação sai sem link.
 function Votacoes({ votacoes }) {
   return (
     <table className="tabela">
