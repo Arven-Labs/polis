@@ -2,6 +2,24 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 139 (rodada de mutação sobre o que a 138b deixou; sessão individual; nenhum código de produção mudou; 2 de 2 pegas)
+
+- **Pedido**: "equipe e oq vc recomenda de código?"; recomendei não montar equipe (só 2 mutações de uma linha, nenhum código novo) e o dono escolheu a sessão individual com a rodada de mutação, autorizando os commits assinados (`-s`, DCO).
+- **O que sobrava, lido no código e no registro**: da lista "sem mutar" da 137/138b, `notaDaSituacao`, `linkSeguro`, a ordem dos informes, `__gte` e `exists()` sem filtro e a metade `informes.length > 0` do `temHora` já tinham sido mutados (N1, N2, N5, B1, B2, N4b). Restavam a metade `ultima_atualizacao_na_fonte` do `temHora` e o `filter` do `senate_voting_detail`. **Equivalentes por análise, não rodados**: `semSituacao === 0` → `<= 0` (`filter().length` nunca é negativo) e `=== true` → truthy no validador (o validador já garante o booleano).
+- **Resultado, lido por nome no log (SHA do run igual ao do `headRefOid` do PR)**; base `d0ed309`, 1 PR rascunho cada, ambos fechados com `--delete-branch`:
+
+| M | PR | Mudança de 1 linha | Testes que caíram |
+|---|---|---|---|
+| N6 | #568 (`5d1ba7d`) | `page.js:82`: `ultima_atualizacao_na_fonte !== null` → `=== null` | Web 577 passaram, 2 falharam, como previsto: `processo sem informe e com última atualização: aviso, nenhuma tabela, só a nota de fuso e só a atribuição do processo` e `processo sem informe e sem última atualização: nenhuma hora na página, nenhuma das duas notas` |
+| B3 | #569 (`d62df4c`) | `views.py:192`: `session_voting_code=code` → `session_voting_code__gte=code` | Tests e Compose: 2.964 passaram, 1 falhou: só `test_votacao_inexistente_da_404[1]` (`assert 200 == 404`) |
+
+- **Previsão × resultado**: a N6 caiu como previsto. A B3 caiu **por outro motivo** que o previsto: previ queda por haver 2 votações no banco, mas os testes com `ABERTA` (7001) e `SECRETA` (7002) passam porque o `first()` devolve a de menor código que casa; quem derruba é o caso de código inexistente (`1`, menor que 7001).
+- **Lacuna anotada, não corrigida (outro PR, outra intenção)**: só um teste de 404 protege o `filter` do detalhe do Senado. Nenhum teste pede a votação de código **maior** com outra de código menor no banco e confere que volta a pedida. Reforço possível: criar 2 votações e pedir a de maior código.
+- **Não verificado**: as 2 equivalências acima (por análise). O CI só foi lido nos 6 workflows dos dois SHAs; o `Compose` da B3 repetiu a mesma falha do `Tests`.
+- **Registro**: só este arquivo; o `PENDING.md` (P-24) não foi alterado, e a lista "sem mutar" dele já não vale (tudo ali foi mutado ou analisado como equivalente).
+
+---
+
 ### 2026-11-30 — Sessão 138b (rodada de mutação sobre o que a Sessão 137 deixou sem mutar; sessão individual; nenhum código de produção mudou; 6 de 7 pegas)
 
 - **Pedido**: "pode seguir com a rodada de mutação" (depois do #553). Base congelada em `061d6a2` (a `main` com o #553); 7 mutações, 1 PR rascunho cada (#558 a #564), todos fechados com `--delete-branch`. O CI do front (`web.yml`) tem só Build e Testes (sem lint nem prettier); o do backend roda ruff antes dos testes.
