@@ -448,6 +448,41 @@ def test_tem_processo_nas_duas_formas_da_votacao_e_e_booleano(client, run, abert
         assert type(tem_processo) is bool
 
 
+# A rota do processo casa 1 a 9 dígitos (`urls.py`, `[1-9][0-9]{0,8}`) e a coleta aceita até o int32
+# (10 dígitos). O processo existe no banco nos três casos abaixo: sem ele, `exists()` já daria falso
+# e a metade "cabe na rota" da condição nunca decidiria nada.
+PROCESSOS = "/internal/v1/senado/processos/"
+
+
+def test_tem_processo_no_maior_id_que_a_rota_do_processo_aceita(client, run):
+    _votacao(run, ABERTA, process_id=999_999_999)
+    _processo(run, 999_999_999)
+
+    assert _detalhe(client, ABERTA)["votacao"]["tem_processo"] is True
+
+
+@pytest.mark.parametrize("id_processo", [1_000_000_000, 2_147_483_647])
+def test_tem_processo_falso_para_id_que_a_rota_do_processo_nao_serve(client, run, id_processo):
+    _votacao(run, ABERTA, process_id=id_processo)
+    _processo(run, id_processo)
+
+    votacao = _detalhe(client, ABERTA)["votacao"]
+
+    assert votacao["id_processo"] == id_processo
+    assert votacao["tem_processo"] is False
+
+
+@pytest.mark.parametrize("id_processo", [555, 999_999_999, 1_000_000_000])
+def test_tem_processo_verdadeiro_implica_que_a_rota_do_processo_responde_200(
+    client, run, id_processo
+):
+    _votacao(run, ABERTA, process_id=id_processo)
+    _processo(run, id_processo)
+
+    if _detalhe(client, ABERTA)["votacao"]["tem_processo"]:
+        assert client.get(f"{PROCESSOS}{id_processo}/").status_code == 200
+
+
 # --- Lista ---------------------------------------------------------------------------------------
 
 
