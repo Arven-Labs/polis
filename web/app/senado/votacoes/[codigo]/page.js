@@ -125,7 +125,7 @@ export default async function VotacaoDoSenado({ params }) {
           <dd>{resultado.completo}</dd>
         </div>
         {/* Só com `tem_processo`: o polis conhece parte dos processos, e a rota dá 404 para o resto. */}
-        {votacao.tem_processo === true && (
+        {votacao.tem_processo !== undefined && (
           <div>
             <dt>Processo</dt>
             <dd>
