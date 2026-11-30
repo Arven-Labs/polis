@@ -78,7 +78,7 @@ function Votacoes({ votacoes }) {
         </tr>
       </thead>
       <tbody>
-        {votacoes.map((item) => (
+        {[...votacoes].sort((a, b) => a.codigo - b.codigo).map((item) => (
           <tr key={item.codigo}>
             <td>{dataBr(item.data)}</td>
             <td>
