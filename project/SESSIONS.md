@@ -2,6 +2,24 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 141 (coluna "Código" na tabela de votações do processo do Senado; sessão individual; testes primeiro; 2 mutações pegas, 2 de 2)
+
+- **Pedido**: "vamos de 1" (sessão individual) sobre a recomendação A: o item (d) da Sessão 140 (duas votações da mesma matéria no mesmo dia ficam indistinguíveis na tabela). Premissa lida: `page.js` (colunas Data, Votação, Resultado, Secreta; o link usa só `item.identificacao`). **Não verificado no dado real** se a fonte já põe um sufixo "(votação N)" na identificação: só as fixtures de teste o têm; o caso segue hipótese. Antes disso, a Sessão 140 estava com os dois PRs mesclados (#574 e #582) e o registro dela dizia "aguarda o merge" (defasado).
+- **Decisão do dono (escolhida entre 3)**: coluna própria "Código" (`item.codigo`), não o código no texto do link. **Assumidas, o dono confirma ou reverte**: a posição (depois de "Votação") e o rótulo "Código" (o revisor sugeriu "Código da votação").
+- **PR #591** (rascunho, aguardando merge): `web/app/senado/processos/[id]/page.js` e `web/tests/processo-senado.test.mjs`. Sem mudança de API, validador ou migração.
+- **Prova antes (commit só de testes `6e80454`)**: Web falhou por asserção em 2 testes (`processo: tabela de votações na ordem da API…` e `processo: a identificação da votação com HTML aparece escapada…`), os outros 5 runs passaram; com a página (`a3a6413`) o Web passou.
+- **Revisão adversarial** (em `a3a6413`): nenhum crítico. Importante: o teste de código fora da faixa só lia a identificação, então a coluna não era provada em `0`, `1000000000` e `2147483647` (onde ela é o único lugar do código). **Corrigido em `afb1226`** (o teste lê também a coluna), com o comentário do componente. Sugestão não aplicada: rótulo "Código da votação".
+- **Mutações (nomes lidos no log do Web)**:
+
+| M | Mudança | Base | Testes que caíram |
+|---|---|---|---|
+| X1 | célula do código mostra `item.identificacao` | `a3a6413` | 2: `tabela de votações na ordem da API…` e `identificação… escapada…` (como previsto) |
+| X4 | `{item.codigo \|\| ""}` | `afb1226` | só `votação com código fora da faixa da rota sai sem link, e o maior código da faixa tem link` (como previsto; sobrevivia ao teste antigo) |
+
+  X2 e X3 do plano **não rodadas** (repetem o que o teste de linha inteira já cobre): "não verificado". A X1 correu na base antes do reforço do teste; não foi repetida em `afb1226`.
+- **CI**: verde nos 6 runs de `afb1226` (Web, Tests, Ponta a ponta, Compose, DCO, CI Private Files); o commit de registro vem depois e só mexe em docs.
+- **Abertos, do dono**: confirmar posição e rótulo; as pendências (a), (b), (c) e (e) da Sessão 140 seguem como estavam (medir votações por processo, adendo ao ADR 0038, nota do resultado inferido, ordem de deploy API antes do web). Nada visto no navegador (só localhost, P-16). `PENDING.md` não mudou (o item (d) só está na entrada da Sessão 140). Candidata pequena para depois, não feita: `dataValida` aceita `2026-13-45` (`web/lib/api.js:604`; o efeito na página não foi lido).
+
 ### 2026-11-30 — Sessão 140 (votações que citam o processo do Senado, na API e na página; sessão individual; testes primeiro; 15 mutações pegas, 15 de 15)
 
 - **Pedido**: "quero código" → recomendei a fatia "votações do processo" (premissa lida: `senate_process_detail`, `views.py:694`, e a página do processo não tocavam `SenateVoting`; a junção é por `process_id`, sem chave estrangeira, ADR 0029 decisão 5). O dono aprovou em plan mode (opção A) e escolheu "medir antes" o teto de votações por processo. **A medição não foi feita**: o dono não pôde rodar o bloco no PC dele nesta sessão.
