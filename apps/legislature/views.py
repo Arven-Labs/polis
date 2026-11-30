@@ -699,8 +699,9 @@ def senate_process_detail(request, process_id):
     decide o que existe. Processo conhecido sem informe é 200 com `informes: []` e
     `atribuicao_dos_informes: null`; sem votação, `votacoes: []` e `atribuicao_das_votacoes: null`.
     O padrão da rota já limita o código a 9 dígitos (abaixo do int32). Três consultas no 200, sem
-    paginação (máximo medido: 90 informes; votações por processo: não medido, só o limite
-    aritmético de 90 votações em 71 processos).
+    paginação. Máximo medido de informes: 90. Votações por processo: **não medido**; só o limite
+    aritmético de 2026-11-28 (90 votações para 71 processos, cada processo com pelo menos uma:
+    no máximo 20 num deles). `SenateVoting` só acumula, então esse teto cresce com o tempo.
     """
     code = int(process_id)
     process = (

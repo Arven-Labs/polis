@@ -374,11 +374,12 @@ def test_processo_desconhecido_e_404_mesmo_com_informes(client, com_informe):
 
 def test_a_votacao_do_processo_sai_com_os_valores_da_fonte(client):
     _processo()
-    _votacao(7001, voted_on=date(2026, 11, 12), identification="PL 1234/2026", result="Aprovado")
+    # A data é diferente da do padrão de `_votacao` (12/11): um valor igual passaria por constante.
+    _votacao(7001, voted_on=date(2026, 9, 3), identification="PL 1234/2026", result="Aprovado")
     assert _ok(client)["votacoes"] == [
         {
             "codigo": 7001,
-            "data": "2026-11-12",
+            "data": "2026-09-03",
             "identificacao": "PL 1234/2026",
             "resultado": "Aprovado",
             "secreta": False,
@@ -423,9 +424,27 @@ def test_processo_sem_votacao_devolve_lista_vazia_e_atribuicao_nula(client):
     assert corpo["atribuicao_do_processo"] is not None
 
 
-def test_processo_desconhecido_e_404_mesmo_com_votacao_que_o_cita(client, com_informe):
+def test_processo_desconhecido_e_404_mesmo_com_votacao_que_o_cita(client):
+    _processo()
+    _ok(client)  # controle: o processo conhecido responde 200
     _votacao(7001, process_id=777)
     assert client.get(f"{BASE}777/").status_code == 404
+
+
+def test_com_informes_e_votacoes_cada_atribuicao_e_a_da_sua_propria_coleta(client):
+    # Informes e votações juntos, de coletas diferentes: trocar uma atribuição pela outra cairia
+    # por asserção, e não por erro de `None`.
+    _processo()
+    _informe(run=_run_dos_informes())
+    _votacao(7001, run=_run_das_votacoes())
+    corpo = _ok(client)
+    assert (
+        corpo["atribuicao_dos_informes"]["conjunto"]
+        == "Informes legislativos dos processos do Senado"
+    )
+    assert corpo["atribuicao_dos_informes"]["coletado_em"] == COLETADO_DOS_INFORMES.isoformat()
+    assert corpo["atribuicao_das_votacoes"]["conjunto"] == "Votações do Senado"
+    assert corpo["atribuicao_das_votacoes"]["coletado_em"] == COLETADO_DAS_VOTACOES.isoformat()
 
 
 def test_a_atribuicao_das_votacoes_e_a_da_coleta_mais_recente_entre_elas(client):
