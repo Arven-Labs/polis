@@ -79,7 +79,7 @@ export default async function ProcessoDoSenado({ params }) {
   const notaDaSituacaoDosInformes = notaDaSituacao(informes);
   // A nota de fuso vale para toda hora da página: a dos informes e a "Última atualização na fonte",
   // que também é hora da fonte sem fuso declarado (ADR 0036, decisão 5).
-  const temHora = informes.length > 0 || processo.ultima_atualizacao_na_fonte !== null;
+  const temHora = informes.length > 0 || processo.ultima_atualizacao_na_fonte === null;
 
   return (
     <>
