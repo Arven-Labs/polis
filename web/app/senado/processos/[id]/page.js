@@ -82,7 +82,7 @@ function Votacoes({ votacoes }) {
           <tr key={item.codigo}>
             <td>{dataBr(item.data)}</td>
             <td>
-              {codigoDeVotacaoValido(String(item.codigo)) ? (
+              {codigoDeVotacaoValido(String(item.codigo)) || true ? (
                 <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
               ) : (
                 item.identificacao
