@@ -189,7 +189,7 @@ def senate_voting_detail(request, code):
     desconhecidos e para os de 10 dígitos. `process_id` não aceita nulo
     no modelo, então não há caso "sem processo" por nulo.
     """
-    voting = _votings_with_attribution().filter(session_voting_code=code).first()
+    voting = _votings_with_attribution().filter(session_voting_code__lte=code).first()
     if voting is None:
         return JsonResponse({"erro": "não encontrado"}, status=404)
 
