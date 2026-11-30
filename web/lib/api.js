@@ -653,14 +653,39 @@ function informeDoSenadoValido(item) {
   );
 }
 
-// `atribuicao_dos_informes` nula quer dizer "não há informes" e só nesse caso (ADR 0038, decisão 9).
+// A votação que cita o processo: o código vira `href` (`/senado/votacoes/<codigo>/`), a data é só
+// `aaaa-mm-dd`, e identificação e resultado sempre vêm preenchidos (a coleta os exige).
+function votacaoDoProcessoDoSenadoValida(item) {
+  return (
+    Number.isInteger(item?.codigo) &&
+    dataValida(item.data) &&
+    typeof item.identificacao === "string" &&
+    item.identificacao !== "" &&
+    typeof item.resultado === "string" &&
+    item.resultado !== "" &&
+    typeof item.secreta === "boolean"
+  );
+}
+
+// `atribuicao_dos_informes` e `atribuicao_das_votacoes` nulas querem dizer "não há informes" e "não
+// há votações", e só nesses casos (ADR 0038, decisão 9).
 function processoDoSenadoComInformesValido(corpo) {
   if (!camposDoProcessoDoSenadoValidos(corpo?.processo)) return false;
   if (!Array.isArray(corpo.informes) || !corpo.informes.every(informeDoSenadoValido)) return false;
+  if (!Array.isArray(corpo.votacoes) || !corpo.votacoes.every(votacaoDoProcessoDoSenadoValida)) {
+    return false;
+  }
   if (!atribuicaoValida(corpo.atribuicao_do_processo)) return false;
-  return corpo.informes.length === 0
-    ? corpo.atribuicao_dos_informes === null
-    : atribuicaoValida(corpo.atribuicao_dos_informes);
+  const informesOk =
+    corpo.informes.length === 0
+      ? corpo.atribuicao_dos_informes === null
+      : atribuicaoValida(corpo.atribuicao_dos_informes);
+  return (
+    informesOk &&
+    (corpo.votacoes.length === 0
+      ? corpo.atribuicao_das_votacoes === null
+      : atribuicaoValida(corpo.atribuicao_das_votacoes))
+  );
 }
 
 // Mesmo desenho de `buscarProposicaoDaCamara`: uma chamada por requisição, nunca em cache de dado.

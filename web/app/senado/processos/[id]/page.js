@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { buscarProcessoDoSenado } from "../../../../lib/api.js";
 import { dataBr, dataHoraBrasilia, linkSeguro } from "../../../../lib/formatar.js";
 import { NOTA_DO_FUSO, notaDaSituacao, SEM_INFORME } from "../../../../lib/senado.js";
+import { resultadoParaExibir } from "../../../../lib/siglas.js";
 import Ementa from "../../../camara/Ementa.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
 
@@ -60,6 +61,37 @@ function Informes({ informes }) {
   );
 }
 
+// Na ordem que a API manda (mais recente primeiro, ADR 0038). O resultado sai curto, como na lista
+// de votações; a nota de que o polis o lê pelo placar fica só no detalhe da votação. A
+// identificação é texto da fonte: o React a escapa.
+function Votacoes({ votacoes }) {
+  return (
+    <table className="tabela">
+      <caption>Votações</caption>
+      <thead>
+        <tr>
+          <th scope="col">Data</th>
+          <th scope="col">Votação</th>
+          <th scope="col">Resultado</th>
+          <th scope="col">Secreta</th>
+        </tr>
+      </thead>
+      <tbody>
+        {votacoes.map((item) => (
+          <tr key={item.codigo}>
+            <td>{dataBr(item.data)}</td>
+            <td>
+              <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
+            </td>
+            <td>{resultadoParaExibir(item.resultado).curto}</td>
+            <td>{item.secreta ? "Sim" : ""}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export default async function ProcessoDoSenado({ params }) {
   const { id } = await params;
   const corpo = await buscarProcessoDoSenado(id);
@@ -68,8 +100,10 @@ export default async function ProcessoDoSenado({ params }) {
   const {
     processo,
     informes,
+    votacoes,
     atribuicao_do_processo: atribuicaoDoProcesso,
     atribuicao_dos_informes: atribuicaoDosInformes,
+    atribuicao_das_votacoes: atribuicaoDasVotacoes,
   } = corpo;
   // O host (`legis.senado.gov.br`, só `https`) é validado na API (ADR 0038, decisão 3) e a página
   // confia nisso: aqui o endereço só passa por `linkSeguro`, que recusa o que não é http(s).
@@ -112,8 +146,10 @@ export default async function ProcessoDoSenado({ params }) {
       ) : (
         <p className="aviso">{SEM_INFORME}</p>
       )}
+      {votacoes.length > 0 && <Votacoes votacoes={votacoes} />}
       <Atribuicao atribuicao={atribuicaoDoProcesso} />
       {atribuicaoDosInformes && <Atribuicao atribuicao={atribuicaoDosInformes} />}
+      {atribuicaoDasVotacoes && <Atribuicao atribuicao={atribuicaoDasVotacoes} />}
     </>
   );
 }
