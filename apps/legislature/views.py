@@ -741,7 +741,9 @@ def senate_process_detail(request, process_id):
             "atribuicao_do_processo": _attribution(process.ingestion_run),
             "atribuicao_dos_informes": _attribution(newest_run) if newest_run else None,
             "atribuicao_das_votacoes": (
-                _attribution(newest_voting_run) if newest_voting_run else None
+                _attribution(newest_voting_run)
+                if newest_voting_run
+                else _attribution(process.ingestion_run)
             ),
         },
         json_dumps_params={"ensure_ascii": False},
