@@ -684,7 +684,7 @@ function processoDoSenadoComInformesValido(corpo) {
     informesOk &&
     (corpo.votacoes.length === 0
       ? corpo.atribuicao_das_votacoes === null
-      : atribuicaoValida(corpo.atribuicao_das_votacoes))
+      : corpo.atribuicao_das_votacoes !== undefined)
   );
 }
 
