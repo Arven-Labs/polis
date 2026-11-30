@@ -2,6 +2,45 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 140 (votações que citam o processo do Senado, na API e na página; sessão individual; testes primeiro; 15 mutações pegas, 15 de 15)
+
+- **Pedido**: "quero código" → recomendei a fatia "votações do processo" (premissa lida: `senate_process_detail`, `views.py:694`, e a página do processo não tocavam `SenateVoting`; a junção é por `process_id`, sem chave estrangeira, ADR 0029 decisão 5). O dono aprovou em plan mode (opção A) e escolheu "medir antes" o teto de votações por processo. **A medição não foi feita**: o dono não pôde rodar o bloco no PC dele nesta sessão.
+- **Dois PRs em série**: **#574 (API, mesclado, `e53e904`)** e **#582 (validador e página, aguarda o merge do dono)**.
+- **API (#574)**: `senate_process_detail` devolve `votacoes` (`codigo`, `data`, `identificacao`, `resultado`, `secreta`; sem `ementa` da votação nem votos; ordem `-voted_on`, `-session_voting_code`) e `atribuicao_das_votacoes` (nula só com lista vazia); o 200 custa 3 consultas. **Sem teto**, porque o máximo de votações por processo **não foi medido**: só o limite aritmético de 2026-11-28 (90 votações para 71 processos, cada processo com pelo menos uma: no máximo 20 num deles), que cresce com o tempo.
+- **Prova antes (commit só de testes `212f6ac`)**: 8 falharam por asserção (`KeyError: 'votacoes'`, conjunto de chaves, "esperava 3 consultas, fez 2") e 2.965 passaram; o 404 do processo desconhecido já passava (controle). A rodada seguinte teve 1 falha **do meu teste** (a chave `ementa` é do processo; a asserção olhava o corpo inteiro), corrigida no `189eb60`.
+- **Mutações da API (base `189eb60`, #575 a #581, fechados com `--delete-branch`; nomes lidos no log do Tests, SHA do run = `headRefOid`)**: 7 de 7 pegas, todas pelo teste previsto.
+
+| M | Mudança | Testes que caíram |
+|---|---|---|
+| C1 | `process_id__gte` | só `test_votacao_de_outro_processo_nao_aparece` |
+| C2 | `voted_on` crescente | só `test_votacoes_da_mais_recente_para_a_mais_antiga_e_o_codigo_maior_desempata` |
+| C3 | desempate crescente | o mesmo teste da ordem |
+| C4 | item sem `secreta` | 3: chaves, valores da fonte, votação secreta |
+| C5 | `min` no lugar de `max` na atribuição | só `test_a_atribuicao_das_votacoes_e_a_da_coleta_mais_recente_entre_elas` |
+| C6 | atribuição nunca nula | só `test_processo_sem_votacao_devolve_lista_vazia_e_atribuicao_nula` |
+| C7 | item com `ementa` | 3: chaves, valores da fonte, votação secreta |
+
+- **Front (#582)**: `votacaoDoProcessoDoSenadoValida` e as regras da atribuição (`web/lib/api.js`), tabela "Votações" (Data, Votação com link, Resultado curto, Secreta) e a origem dos dados (`page.js`). **Prova antes (`bc070ca`, só testes)**: Web com 578 passando e 20 falhando, todos por asserção (4 de página e 16 de formato). Decisões **assumidas** (dono confirma ou reverte): colunas e textos; resultado curto sem a nota de inferência (como na lista; só o detalhe tem a nota); a seção some sem votações.
+- **Revisão adversarial** (do #574 mesclado e do #582 em `c1a3869`): nenhum achado crítico; 4 importantes, **todos corrigidos no `dc92dd7`**: (1) código de votação fora de 1 a 9 dígitos virava link com 404 (a rota é `[1-9][0-9]{0,8}`, a coleta aceita int32): agora sai como texto, o validador não foi endurecido (derrubaria a página inteira por um link); (2) faltava teste de votações com informes vazios; (3) `votacoes.length &&` imprimiria um `0` solto; (4) a docstring de `senate_process_detail` dizia pouco sobre o limite. Reforços de API no mesmo commit (atribuições juntas, data diferente do padrão, 404 sem a fixture de informe). **O delta `c1a3869..dc92dd7` mexe em código de produção (o link condicional) e NÃO voltou ao revisor**: a prova dele é a mutação W3.
+- **Mutações do front (base `dc92dd7`, #583 a #590, fechados com `--delete-branch`)**: 8 de 8 pegas, nenhuma caiu no Build, nomes lidos no log do Web:
+
+| M | Mudança | Testes que caíram |
+|---|---|---|
+| W1 | `votacoes.length &&` (o `0` solto) | só `processo sem votação: nenhuma tabela, nenhum aviso e só as atribuições que existem` |
+| W2 | tabela só com informes | só `processo com votações e sem informes: a tabela e as duas origens (processo e votações)` |
+| W3 | link sem o filtro de faixa | só `processo: votação com código fora da faixa da rota sai sem link, e o maior código da faixa tem link` |
+| W4 | coluna Secreta invertida | 2: a tabela e o escape |
+| W5 | resultado `.completo` | os mesmos 2 |
+| W7 | validador aceita atribuição qualquer definida | 2: `atribuicao_das_votacoes que não é objeto` e `votações com dados mas sem a atribuição das votações` (a previsão original era 3; o caso "ausente" segue recusado por `!== undefined`) |
+| W8 | sem a origem das votações | 2: `as três atribuições…` e `processo com votações e sem informes…` |
+| W10 | votações ordenadas por código | 2: a tabela e `fora da faixa` |
+
+- **Abertos, do dono**: (a) **medir votações por processo** no banco de desenvolvimento (bloco da etapa 0, não rodado) e decidir teto ou sem teto; (b) **adendo ao ADR 0038** (decisões 6, 9 e 11 e a lista de chaves da resposta ficaram defasadas; não foi escrito, falta o seu OK); (c) a **nota do resultado inferido** (A→Aprovada, R→Rejeitada) na tabela é decisão sua e nenhum teste fixa a ausência; (d) o texto do link repete a identificação da matéria (provável no dado real, não verificado): duas votações no mesmo dia ficam indistinguíveis, e o código ou a data no texto resolveria; (e) **ordem de deploy: a API (#574) antes do web (#582)**; um rollback só da API faz `/senado/processos/<id>/` dar 500, porque o validador exige `votacoes`.
+- **Não verificado**: nada visto no navegador (só localhost, P-16); `dataValida` aceita `2026-13-45` (a API não gera); índice em `SenateVoting.process_id` (migração, §4: só proposta; hoje o scan é em ~90 linhas).
+- **CI**: #574 com 6 de 6 verdes no commit mesclado; #582 com 6 de 6 verdes em `dc92dd7` (o commit de registro vem depois e só mexe em docs).
+
+---
+
 ### 2026-11-30 — Sessão 139b (teste que fecha a lacuna da B3; sessão individual; só teste, nenhum código de produção mudou; 2 de 2 mutações pegas)
 
 - **Pedido**: "faz o teste da lacuna da B3" (a lacuna anotada na Sessão 139: só o caso de código inexistente protegia o `filter` do detalhe do Senado).
