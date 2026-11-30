@@ -4,7 +4,7 @@
 // ela não vem em todos. A contagem é a dos informes DESTE processo, calculada na página; com zero
 // informes sem situação não há o que contar e a nota não aparece (`null`).
 export function notaDaSituacao(informes) {
-  const semSituacao = informes.filter((informe) => informe.situacao === null).length;
+  const semSituacao = informes.filter((informe) => informe.situacao !== null).length;
   if (semSituacao === 0) return null;
   return (
     `Informes sem situação neste processo: ${semSituacao} de ${informes.length}. ` +
