@@ -444,11 +444,11 @@ test("processo: tabela de votações na ordem da API, com link para a votação,
 
   const votacoes = tabela(html, "Votações");
   assert.ok(votacoes, "não achei a tabela de votações");
-  assert.deepEqual(votacoes.cabecalho, ["Data", "Votação", "Resultado", "Secreta"]);
+  assert.deepEqual(votacoes.cabecalho, ["Data", "Votação", "Código", "Resultado", "Secreta"]);
   assert.deepEqual(votacoes.linhas, [
-    ["12/11/2026", '<a href="/senado/votacoes/7003/">REQ 210/2026 (votação 7003)</a>', "Aprovada", ""],
-    ["03/10/2026", '<a href="/senado/votacoes/7001/">REQ 210/2026 (votação 7001)</a>', "Rejeitada", "Sim"],
-    ["20/11/2026", '<a href="/senado/votacoes/7002/">REQ 210/2026 (votação 7002)</a>', "X", ""],
+    ["12/11/2026", '<a href="/senado/votacoes/7003/">REQ 210/2026 (votação 7003)</a>', "7003", "Aprovada", ""],
+    ["03/10/2026", '<a href="/senado/votacoes/7001/">REQ 210/2026 (votação 7001)</a>', "7001", "Rejeitada", "Sim"],
+    ["20/11/2026", '<a href="/senado/votacoes/7002/">REQ 210/2026 (votação 7002)</a>', "7002", "X", ""],
   ]);
 });
 
@@ -521,6 +521,7 @@ test("processo: a identificação da votação com HTML aparece escapada, sem vi
     [
       "12/11/2026",
       '<a href="/senado/votacoes/7003/">&lt;b&gt;x&lt;/b&gt; &amp; &lt;script&gt;v&lt;/script&gt;</a>',
+      "7003",
       "Aprovada",
       "",
     ],
