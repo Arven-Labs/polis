@@ -2,6 +2,26 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 142 (`dataValida` recusa data fora do calendário; sessão individual; testes primeiro; 5 mutações pegas, 5 de 5)
+
+- **Pedido**: "manda bala" sobre a candidata que recomendei: `dataValida` (`web/lib/api.js`) só conferia o formato, então `2026-13-45` passava e a página mostrava "45/13/2026" (premissa lida: `PADRAO_DA_DATA`, `dataBr` só reordena os campos; 3 usos, todos no processo do Senado). Decisão: recusar a resposta inteira (`ErroDaApi`, 500), como qualquer campo fora do formato; a alternativa de só esconder a data não foi adotada. Pouco valor prático (o Django só grava datas reais): é defesa em profundidade.
+- **PR #594** (rascunho, aguardando merge; `web/lib/api.js` e `web/tests/processo-senado.test.mjs`). Ida e volta com `Date` (30/02 rola para março e difere).
+- **Prova antes**: commit só de testes `f866434`: 6 falharam por asserção (as 6 recusas novas: mês 13, dia 00, 31 em mês de 30, 29/02 em ano comum, 30/02, mês 00) e 601 passaram, o controle de limites entre eles. Depois do código, verde.
+- **Revisão adversarial**: sem crítico. **Importante (corrigido)**: a 1ª versão usava `Date.UTC`, que trata anos 0 a 99 como 19xx, e recusava `0001-01-01`, que a coleta aceita (`date.fromisoformat`, `senate_voting_parsing.py:30`); a premissa "irreais" era minha e não foi medida. Ajuste: `setUTCFullYear` e `ano < 1` recusado (`f81b8f4`); teste primeiro (`40c744a`: falhou só o controle de anos baixos, 610 passaram, 1 falhou). Revisão do delta de código: nenhum crítico nem importante; o comentário do teste que chamava `0001` de "sentinela de sem data" era hipótese escrita como fato e foi trocado. O delta final é só comentário (sem 2ª revisão).
+- **Mutações (nomes lidos no log do Web, fechadas com `--delete-branch`)**. Tirar só uma das três checagens (ano, mês ou dia) da ida e volta é mutação **equivalente** (cada uma cobre as outras: rolar o excesso muda o mês ou o dia), então não foi rodada:
+
+| M | Base | Mudança | Testes que caíram |
+|---|---|---|---|
+| D1 (#595) | `e451eac` | só o formato (sem ida e volta) | as 6 recusas |
+| D2 (#596) | `e451eac` | faixa simples 1-12 e 1-31 | 3: 31 em mês de 30, 29/02 em ano comum, 30/02 (mês 13, dia 00, mês 00 sobreviveram, como previsto) |
+| D3 (#597) | `e451eac` | fevereiro sempre com 28 dias | só o controle bissexto |
+| D4 (#598) | `f81b8f4` | volta ao `Date.UTC` | só `anos baixos e bissextos que o backend aceita…` |
+| D5 (#599) | `f81b8f4` | sem a recusa do ano 0000 | só `data da votação com ano 0000` |
+
+- **Não verificado**: nada visto no navegador (P-16); fuso (o CI roda em UTC; a função usa só métodos UTC); `1900-02-29` e `0100-02-29` só fixam a regra gregoriana que o `Date` já traz (também recusados antes), sem mutação que as derrube; se a fonte do Senado já mandou data com ano baixo (não medido). A função só foi aplicada às 3 datas do processo do Senado.
+- **Aberto**: as outras telas (`senado/votacoes/[codigo]`, `camara/votacoes/[id]`, `deputados/[id]` e outras) validam só `typeof data === "string"` e usam `dataBr(x) ?? x`, então ainda formatam `2026-13-45` como "45/13/2026"; estender a regra a elas é decisão do dono e não foi feito. O front mostra literalmente "01/01/0001" para esse dado, sem tratamento (decisão de produto).
+- **CI**: verde em `f81b8f4` (6 de 6); o commit de registro vem depois e só mexe em docs e num comentário de teste.
+
 ### 2026-11-30 — Sessão 141 (coluna "Código" na tabela de votações do processo do Senado; sessão individual; testes primeiro; 2 mutações pegas, 2 de 2)
 
 - **Pedido**: "vamos de 1" (sessão individual) sobre a recomendação A: o item (d) da Sessão 140 (duas votações da mesma matéria no mesmo dia ficam indistinguíveis na tabela). Premissa lida: `page.js` (colunas Data, Votação, Resultado, Secreta; o link usa só `item.identificacao`). **Não verificado no dado real** se a fonte já põe um sufixo "(votação N)" na identificação: só as fixtures de teste o têm; o caso segue hipótese. Antes disso, a Sessão 140 estava com os dois PRs mesclados (#574 e #582) e o registro dela dizia "aguarda o merge" (defasado).
@@ -18,7 +38,7 @@ Mais recente no topo.
 
   X2 e X3 do plano **não rodadas** (repetem o que o teste de linha inteira já cobre): "não verificado". A X1 correu na base antes do reforço do teste; não foi repetida em `afb1226`.
 - **CI**: verde nos 6 runs de `afb1226` (Web, Tests, Ponta a ponta, Compose, DCO, CI Private Files); o commit de registro vem depois e só mexe em docs.
-- **Abertos, do dono**: confirmar posição e rótulo; as pendências (a), (b), (c) e (e) da Sessão 140 seguem como estavam (medir votações por processo, adendo ao ADR 0038, nota do resultado inferido, ordem de deploy API antes do web). Nada visto no navegador (só localhost, P-16). `PENDING.md` não mudou (o item (d) só está na entrada da Sessão 140). Candidata pequena para depois, não feita: `dataValida` aceita `2026-13-45` (`web/lib/api.js:604`; o efeito na página não foi lido).
+- **Abertos, do dono**: confirmar posição e rótulo; as pendências (a), (b), (c) e (e) da Sessão 140 seguem como estavam (medir votações por processo, adendo ao ADR 0038, nota do resultado inferido, ordem de deploy API antes do web). Nada visto no navegador (só localhost, P-16). `PENDING.md` não mudou (o item (d) só está na entrada da Sessão 140). A candidata `dataValida` aceita `2026-13-45` foi feita na Sessão 142.
 
 ### 2026-11-30 — Sessão 140 (votações que citam o processo do Senado, na API e na página; sessão individual; testes primeiro; 15 mutações pegas, 15 de 15)
 

@@ -764,7 +764,8 @@ async function saidaComAMensagem(desde) {
 
 // A coleta grava o que o `date.fromisoformat` aceita (anos 0001 a 9999, `senate_voting_parsing.py`),
 // e a API o repassa: o front não pode dar 500 para um ano baixo que o backend guardou. 0004 e 2000
-// são bissextos; 0001 é o sentinela de "sem data" de alguns sistemas.
+// são bissextos; 0001 é o menor ano que a coleta aceita. (Se a fonte já mandou uma data assim, não
+// foi medido: o teste só garante que o front não derruba a página por um dado que o backend guarda.)
 test("processo: anos baixos e bissextos que o backend aceita não derrubam a página (0001, 0004-02-29, 2000-02-29)", async () => {
   const { status, html } = await pagina(
     resposta({
