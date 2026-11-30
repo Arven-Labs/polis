@@ -89,7 +89,7 @@ function Votacoes({ votacoes }) {
                 item.identificacao
               )}
             </td>
-            <td>{item.codigo}</td>
+            <td>{item.identificacao}</td>
             <td>{resultadoParaExibir(item.resultado).curto}</td>
             <td>{item.secreta ? "Sim" : ""}</td>
           </tr>
