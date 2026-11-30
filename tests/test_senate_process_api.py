@@ -410,7 +410,9 @@ def test_votacao_secreta_entra_com_a_marca_e_sem_nenhum_voto(client):
     _votacao(7001, secret=True)
     corpo = _ok(client)
     assert corpo["votacoes"][0]["secreta"] is True
-    assert not set(_todas_as_chaves(corpo)) & {"votos", "participacao", "ementa"}
+    # A `ementa` é do processo (chave do próprio processo); a da votação não sai.
+    assert set(corpo["votacoes"][0]) == CHAVES_VOTACAO_DO_PROCESSO
+    assert not set(_todas_as_chaves(corpo)) & {"votos", "participacao"}
 
 
 def test_processo_sem_votacao_devolve_lista_vazia_e_atribuicao_nula(client):
