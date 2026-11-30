@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { buscarProcessoDoSenado } from "../../../../lib/api.js";
+import { buscarProcessoDoSenado, codigoDeVotacaoValido } from "../../../../lib/api.js";
 import { dataBr, dataHoraBrasilia, linkSeguro } from "../../../../lib/formatar.js";
 import { NOTA_DO_FUSO, notaDaSituacao, SEM_INFORME } from "../../../../lib/senado.js";
 import { resultadoParaExibir } from "../../../../lib/siglas.js";
@@ -63,7 +63,8 @@ function Informes({ informes }) {
 
 // Na ordem que a API manda (mais recente primeiro, ADR 0038). O resultado sai curto, como na lista
 // de votações; a nota de que o polis o lê pelo placar fica só no detalhe da votação. A
-// identificação é texto da fonte: o React a escapa.
+// identificação é texto da fonte: o React a escapa. A rota da votação só aceita 1 a 9 dígitos e a
+// coleta aceita códigos até int32: fora da faixa a identificação sai sem link (o link daria 404).
 function Votacoes({ votacoes }) {
   return (
     <table className="tabela">
@@ -81,7 +82,11 @@ function Votacoes({ votacoes }) {
           <tr key={item.codigo}>
             <td>{dataBr(item.data)}</td>
             <td>
-              <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
+              {codigoDeVotacaoValido(String(item.codigo)) ? (
+                <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
+              ) : (
+                item.identificacao
+              )}
             </td>
             <td>{resultadoParaExibir(item.resultado).curto}</td>
             <td>{item.secreta ? "Sim" : ""}</td>

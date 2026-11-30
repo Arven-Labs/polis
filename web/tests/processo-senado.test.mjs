@@ -464,6 +464,51 @@ test("processo sem votação: nenhuma tabela, nenhum aviso e só as atribuiçõe
   assert.equal(tabela(html, "Votações"), null);
   assert.ok(!html.includes("Votações do Senado (sintético)"));
   assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 2);
+  // `{votacoes.length && ...}` imprimiria um `0` solto na página: nenhum texto "0" entre tags.
+  assert.ok(!/(?:>|-->)0(?:<|<!--)/.test(semScripts(html)), "um 0 solto na página");
+});
+
+// Cada bloco depende só do seu próprio dado: sem informe, a tabela de votações e a atribuição delas
+// continuam aparecendo (e o aviso dos informes também).
+test("processo com votações e sem informes: a tabela e as duas origens (processo e votações)", async () => {
+  const { status, html } = await pagina(
+    resposta({ informes: [], atribuicao_dos_informes: null }),
+  );
+
+  assert.equal(status, 200);
+  assert.equal(tabela(html, "Informes"), null);
+  assert.ok(html.includes(SEM_INFORME));
+  assert.equal(tabela(html, "Votações").linhas.length, 3);
+  assert.ok(html.includes("Votações do Senado (sintético)"));
+  assert.ok(!html.includes("Informes dos processos do Senado (sintético)"));
+  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 2);
+});
+
+// A rota da votação só aceita 1 a 9 dígitos (`[1-9][0-9]{0,8}`), e a coleta aceita códigos até
+// 2147483647: fora da faixa o link daria 404, então a identificação sai como texto, sem `<a>`.
+// O 999999999 é o maior que ainda vira link (controle do limite).
+test("processo: votação com código fora da faixa da rota sai sem link, e o maior código da faixa tem link", async () => {
+  const { status, html } = await pagina(
+    resposta({
+      votacoes: [
+        votacao({ codigo: 999999999, identificacao: "NO LIMITE" }),
+        votacao({ codigo: 1000000000, identificacao: "ACIMA DO LIMITE" }),
+        votacao({ codigo: 2147483647, identificacao: "MAIOR INT32" }),
+        votacao({ codigo: 0, identificacao: "ZERO" }),
+      ],
+    }),
+  );
+
+  assert.equal(status, 200);
+  assert.deepEqual(
+    tabela(html, "Votações").linhas.map((linha) => linha[1]),
+    [
+      '<a href="/senado/votacoes/999999999/">NO LIMITE</a>',
+      "ACIMA DO LIMITE",
+      "MAIOR INT32",
+      "ZERO",
+    ],
+  );
 });
 
 test("processo: a identificação da votação com HTML aparece escapada, sem virar marcação", async () => {
