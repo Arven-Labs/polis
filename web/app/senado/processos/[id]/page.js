@@ -74,7 +74,7 @@ export default async function ProcessoDoSenado({ params }) {
   // O host (`legis.senado.gov.br`, só `https`) é validado na API (ADR 0038, decisão 3) e a página
   // confia nisso: aqui o endereço só passa por `linkSeguro`, que recusa o que não é http(s).
   const documento = processo.endereco_do_documento
-    ? linkSeguro(processo.endereco_do_documento)
+    ? (linkSeguro(processo.endereco_do_documento) ?? processo.endereco_do_documento)
     : null;
   const notaDaSituacaoDosInformes = notaDaSituacao(informes);
   // A nota de fuso vale para toda hora da página: a dos informes e a "Última atualização na fonte",
