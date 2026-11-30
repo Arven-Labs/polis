@@ -721,7 +721,7 @@ def senate_process_detail(request, process_id):
     votings = list(
         _votings_with_attribution()
         .filter(process_id=code)
-        .order_by("-voted_on", "-session_voting_code")
+        .order_by("voted_on", "-session_voting_code")
     )
     newest_voting_run = max((v.ingestion_run for v in votings), key=_started, default=None)
     return JsonResponse(
