@@ -2,6 +2,24 @@
 
 Mais recente no topo.
 
+### 2026-11-30 — Sessão 139b (teste que fecha a lacuna da B3; sessão individual; só teste, nenhum código de produção mudou; 2 de 2 mutações pegas)
+
+- **Pedido**: "faz o teste da lacuna da B3" (a lacuna anotada na Sessão 139: só o caso de código inexistente protegia o `filter` do detalhe do Senado).
+- **Correção ao que a Sessão 139 escreveu**: o reforço sugerido ali ("2 votações e pedir a de maior código") **não** pegaria `__gte`, porque o `first()` devolve a menor que casa. O que pega é um vão: votações 7001 e 7003 e o pedido 7002.
+- **Mudança** (PR #571): `tests/test_senate_voting_api.py`, teste `test_detalhe_devolve_so_a_votacao_do_codigo_pedido_com_outras_acima_e_abaixo` (7001 e 7003 voltam cada uma com o próprio `codigo`; 7002 dá 404). Caracterização: passa na `main`, não tem "falha antes". CI do teste: os 6 workflows verdes em `2a93f60`; `ruff check` e `ruff format --check` (0.17.6) passaram antes do commit.
+- **Mutações sobre o teste (base = a branch do teste; 1 PR rascunho cada, fechados com `--delete-branch`; nomes lidos no log, `headSha` igual ao do PR)**:
+
+| M | PR | Mudança de 1 linha | Testes que caíram |
+|---|---|---|---|
+| B4 | #572 (`d24d9ad`) | `views.py:192`: `session_voting_code=code` → `__gte=code` | 2 (previsto): `test_detalhe_devolve_so_a_votacao_do_codigo_pedido_com_outras_acima_e_abaixo` (`assert 200 == 404`) e `test_votacao_inexistente_da_404[1]` |
+| B5 | #573 (`201d733`) | o mesmo, `__lte=code` | 4: o teste novo (`assert 7001 == 7003`), `test_votacao_inexistente_da_404[999999]`, `test_so_saem_as_chaves_das_listas_explicitas` (`KeyError: 'participacao'`) e `test_tem_processo_so_na_votacao_cujo_codigo_tem_senate_process` (`assert 555 == 100`) |
+
+- **Previsão × resultado**: acertei B4. Na B5 acertei o teste novo e o `[999999]`; previ "os testes que pedem `SECRETA`" e caíram só 2 deles (os que têm `ABERTA` e `SECRETA` no mesmo banco; os demais usam `secreta` sozinha e passam).
+- **Quem pegava antes**: contra `__gte`, só o `[1]`; contra `__lte`, os 3 testes acima além do novo, já existentes. O teste novo é o único que cai nas duas mutações **pelo caso que mostra a causa** (a votação errada devolvida), não por 404 ou por montagem.
+- **Não verificado**: outra forma de filtro frouxo (`__startswith`, `__in`) não foi mutada. Em `__gte`/`__lte` o teste novo cai por asserção, não por montagem.
+
+---
+
 ### 2026-11-30 — Sessão 139 (rodada de mutação sobre o que a 138b deixou; sessão individual; nenhum código de produção mudou; 2 de 2 pegas)
 
 - **Pedido**: "equipe e oq vc recomenda de código?"; recomendei não montar equipe (só 2 mutações de uma linha, nenhum código novo) e o dono escolheu a sessão individual com a rodada de mutação, autorizando os commits assinados (`-s`, DCO).
