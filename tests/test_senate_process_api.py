@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from apps.legislature.models import SenateProcess, SenateProcessStep
+from apps.legislature.models import SenateProcess, SenateProcessStep, SenateVoting
 from apps.legislature.views import _senate_step_order
 from apps.sources.models import Dataset, IngestionRun, Source
 
@@ -33,7 +33,18 @@ URL_DO_DOCUMENTO = "https://legis.senado.gov.br/sdleg-getter/documento?dm=1"
 # 2026-03-04 14:30 em Brasília.
 QUANDO = datetime(2026, 3, 4, 17, 30, tzinfo=UTC)
 
-CHAVES_RESPOSTA = {"processo", "informes", "atribuicao_do_processo", "atribuicao_dos_informes"}
+URL_DAS_VOTACOES = "https://example.org/dadosabertos/votacao.json"
+COLETADO_DAS_VOTACOES = datetime(2026, 11, 13, 9, 0, tzinfo=UTC)
+
+CHAVES_RESPOSTA = {
+    "processo",
+    "informes",
+    "votacoes",
+    "atribuicao_do_processo",
+    "atribuicao_dos_informes",
+    "atribuicao_das_votacoes",
+}
+CHAVES_VOTACAO_DO_PROCESSO = {"codigo", "data", "identificacao", "resultado", "secreta"}
 CHAVES_PROCESSO = {
     "codigo",
     "codigo_da_materia",
@@ -96,6 +107,35 @@ def _run_dos_informes(started_at=COLETADO_DOS_INFORMES):
     )
 
 
+def _run_das_votacoes(started_at=COLETADO_DAS_VOTACOES):
+    return _criar_run(
+        "votacoes",
+        "Votações do Senado",
+        URL_DAS_VOTACOES,
+        Dataset.Format.JSON_SENADO_VOTACOES,
+        started_at,
+    )
+
+
+def _votacao(codigo, process_id=PROCESSO, run=None, **extra):
+    campos = {
+        "session_voting_code": codigo,
+        "voted_on": date(2026, 11, 12),
+        "type_acronym": "PL",
+        "number": "1234",
+        "year": 2026,
+        "identification": f"PL 1234/2026 ({codigo})",
+        "summary": "Texto livre da votação, que a rota do processo não devolve.",
+        "result": "A",
+        "secret": False,
+        "process_id": process_id,
+        "matter_id": 163001,
+        "ingestion_run": run or _run_das_votacoes(),
+        **extra,
+    }
+    return SenateVoting.objects.create(**campos)
+
+
 def _processo(process_id=PROCESSO, run=None, **extra):
     campos = {
         "process_id": process_id,
@@ -156,12 +196,15 @@ def _todas_as_chaves(valor):
 
 
 def test_so_as_chaves_das_listas_explicitas_e_nada_interno(client, com_informe):
+    _votacao(7001)
     corpo = _ok(client)
     assert set(corpo) == CHAVES_RESPOSTA
     assert set(corpo["processo"]) == CHAVES_PROCESSO
     assert [set(item) for item in corpo["informes"]] == [CHAVES_INFORME]
+    assert [set(item) for item in corpo["votacoes"]] == [CHAVES_VOTACAO_DO_PROCESSO]
     assert set(corpo["atribuicao_do_processo"]) == CHAVES_ATRIBUICAO
     assert set(corpo["atribuicao_dos_informes"]) == CHAVES_ATRIBUICAO
+    assert set(corpo["atribuicao_das_votacoes"]) == CHAVES_ATRIBUICAO
     # `id` fica de fora da lista: `licenca` tem `{"id": null, "url": null}` por contrato (ADR 0008).
     proibidas = {
         "pk",
@@ -324,6 +367,78 @@ def test_processo_desconhecido_e_404_mesmo_com_informes(client, com_informe):
     assert resposta.json() == {"erro": "não encontrado"}
 
 
+# --- votações que citam o processo ---------------------------------------------------------------
+# A ligação é por `process_id`, na leitura e sem chave estrangeira (ADR 0029, decisão 5). A votação
+# sai só com os campos da lista explícita: sem `ementa` (texto livre) e sem votos.
+
+
+def test_a_votacao_do_processo_sai_com_os_valores_da_fonte(client):
+    _processo()
+    _votacao(7001, voted_on=date(2026, 11, 12), identification="PL 1234/2026", result="Aprovado")
+    assert _ok(client)["votacoes"] == [
+        {
+            "codigo": 7001,
+            "data": "2026-11-12",
+            "identificacao": "PL 1234/2026",
+            "resultado": "Aprovado",
+            "secreta": False,
+        }
+    ]
+
+
+def test_votacoes_da_mais_recente_para_a_mais_antiga_e_o_codigo_maior_desempata(client):
+    _processo()
+    _votacao(7001, voted_on=date(2026, 11, 10))
+    _votacao(7003, voted_on=date(2026, 11, 12))
+    _votacao(7002, voted_on=date(2026, 11, 12))
+    _votacao(7004, voted_on=date(2026, 11, 11))
+    assert [item["codigo"] for item in _ok(client)["votacoes"]] == [7003, 7002, 7004, 7001]
+
+
+def test_votacao_de_outro_processo_nao_aparece(client):
+    # Códigos vizinhos nos dois lados: um filtro por faixa ou por prefixo os traria.
+    _processo()
+    _votacao(7001)
+    _votacao(7002, process_id=PROCESSO + 1)
+    _votacao(7003, process_id=PROCESSO - 1)
+    _votacao(7004, process_id=PROCESSO * 10)
+    assert [item["codigo"] for item in _ok(client)["votacoes"]] == [7001]
+
+
+def test_votacao_secreta_entra_com_a_marca_e_sem_nenhum_voto(client):
+    _processo()
+    _votacao(7001, secret=True)
+    corpo = _ok(client)
+    assert corpo["votacoes"][0]["secreta"] is True
+    assert not set(_todas_as_chaves(corpo)) & {"votos", "participacao", "ementa"}
+
+
+def test_processo_sem_votacao_devolve_lista_vazia_e_atribuicao_nula(client):
+    _processo()
+    corpo = _ok(client)
+    assert corpo["votacoes"] == []
+    assert corpo["atribuicao_das_votacoes"] is None
+    assert corpo["atribuicao_do_processo"] is not None
+
+
+def test_processo_desconhecido_e_404_mesmo_com_votacao_que_o_cita(client, com_informe):
+    _votacao(7001, process_id=777)
+    assert client.get(f"{BASE}777/").status_code == 404
+
+
+def test_a_atribuicao_das_votacoes_e_a_da_coleta_mais_recente_entre_elas(client):
+    _processo()
+    antiga = _run_das_votacoes(COLETADO_DAS_VOTACOES - timedelta(days=2))
+    recente = _run_das_votacoes(COLETADO_DAS_VOTACOES)
+    _votacao(7001, run=antiga)
+    _votacao(7002, run=recente)
+    _votacao(7003, run=antiga)
+    atribuicao = _ok(client)["atribuicao_das_votacoes"]
+    assert atribuicao["conjunto"] == "Votações do Senado"
+    assert atribuicao["url_origem"] == URL_DAS_VOTACOES
+    assert atribuicao["coletado_em"] == COLETADO_DAS_VOTACOES.isoformat()
+
+
 # --- atribuição ----------------------------------------------------------------------------------
 
 
@@ -386,16 +501,20 @@ def test_so_leitura_os_outros_metodos_sao_405(client, com_informe, metodo):
     assert getattr(client, metodo)(f"{BASE}{PROCESSO}/").status_code == 405
 
 
-def test_o_detalhe_custa_duas_consultas_mesmo_com_muitos_informes(
+def test_o_detalhe_custa_tres_consultas_mesmo_com_muitos_informes_e_votacoes(
     client, django_assert_num_queries
 ):
     _processo()
     run = _run_dos_informes()
     for codigo in range(1, 91):
         _informe(run=run, step_id=codigo)
+    run_das_votacoes = _run_das_votacoes()
+    for codigo in range(7001, 7021):
+        _votacao(codigo, run=run_das_votacoes)
     _ok(client)  # controle (e aquece o que o Django guarda em cache)
-    # o processo com a atribuição e os informes com a atribuição (sem N+1)
-    with django_assert_num_queries(2):
+    # o processo com a atribuição, os informes com a atribuição e as votações com a atribuição
+    # (sem N+1)
+    with django_assert_num_queries(3):
         client.get(f"{BASE}{PROCESSO}/")
 
 
