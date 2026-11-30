@@ -315,6 +315,17 @@ def test_votacao_inexistente_da_404(client, aberta, codigo):
     assert client.get(f"{LISTA}{codigo}/").status_code == 404
 
 
+def test_detalhe_devolve_so_a_votacao_do_codigo_pedido_com_outras_acima_e_abaixo(client, run):
+    # Dois códigos com um vão no meio: um filtro por faixa (`__gte`, `__lte`) devolveria a vizinha
+    # em vez de 404 no vão, ou a de menor código em vez da pedida. Só a igualdade passa nos três.
+    _votacao(run, 7001)
+    _votacao(run, 7003)
+
+    assert _detalhe(client, 7001)["votacao"]["codigo"] == 7001
+    assert _detalhe(client, 7003)["votacao"]["codigo"] == 7003
+    assert client.get(f"{LISTA}7002/").status_code == 404
+
+
 @pytest.mark.parametrize(
     "codigo",
     [
