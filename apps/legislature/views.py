@@ -692,13 +692,15 @@ def _senate_step_item(step):
 
 @require_safe
 def senate_process_detail(request, process_id):
-    """Um processo do Senado com os informes (ADR 0038).
+    """Um processo do Senado com os informes e as votações que o citam (ADR 0038).
 
-    404 se o polis não conhece o processo, mesmo havendo informes: o informe não tem chave para o
-    processo (ADR 0037, decisão 7) e a rota é quem decide o que existe. Processo conhecido sem
-    informe é 200 com `informes: []` e `atribuicao_dos_informes: null`. O padrão da rota já limita
-    o código a 9 dígitos (abaixo do int32). Duas consultas no 200, sem paginação (máximo medido:
-    90 informes).
+    404 se o polis não conhece o processo, mesmo havendo informes ou votações: nenhum dos dois tem
+    chave estrangeira para o processo (ADR 0037, decisão 7; ADR 0029, decisão 5) e a rota é quem
+    decide o que existe. Processo conhecido sem informe é 200 com `informes: []` e
+    `atribuicao_dos_informes: null`; sem votação, `votacoes: []` e `atribuicao_das_votacoes: null`.
+    O padrão da rota já limita o código a 9 dígitos (abaixo do int32). Três consultas no 200, sem
+    paginação (máximo medido: 90 informes; votações por processo: não medido, só o limite
+    aritmético de 90 votações em 71 processos).
     """
     code = int(process_id)
     process = (
@@ -716,12 +718,31 @@ def senate_process_detail(request, process_id):
         key=_senate_step_order,
     )
     newest_run = max((step.ingestion_run for step in steps), key=_started, default=None)
+    votings = list(
+        _votings_with_attribution()
+        .filter(process_id=code)
+        .order_by("-voted_on", "-session_voting_code")
+    )
+    newest_voting_run = max((v.ingestion_run for v in votings), key=_started, default=None)
     return JsonResponse(
         {
             "processo": _senate_process_fields(process),
             "informes": [_senate_step_item(step) for step in steps],
+            "votacoes": [
+                {
+                    "codigo": v.session_voting_code,
+                    "data": v.voted_on.isoformat(),
+                    "identificacao": v.identification,
+                    "resultado": v.result,
+                    "secreta": v.secret,
+                }
+                for v in votings
+            ],
             "atribuicao_do_processo": _attribution(process.ingestion_run),
             "atribuicao_dos_informes": _attribution(newest_run) if newest_run else None,
+            "atribuicao_das_votacoes": (
+                _attribution(newest_voting_run) if newest_voting_run else None
+            ),
         },
         json_dumps_params={"ensure_ascii": False},
     )
