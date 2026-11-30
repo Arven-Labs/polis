@@ -734,7 +734,6 @@ def senate_process_detail(request, process_id):
                     "data": v.voted_on.isoformat(),
                     "identificacao": v.identification,
                     "resultado": v.result,
-                    "secreta": v.secret,
                 }
                 for v in votings
             ],
