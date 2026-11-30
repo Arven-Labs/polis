@@ -53,6 +53,28 @@ function atribuicaoDosInformes(extra = {}) {
   };
 }
 
+function atribuicaoDasVotacoes(extra = {}) {
+  return {
+    fonte: "Senado Federal: Dados Abertos",
+    conjunto: "Votações do Senado (sintético)",
+    coletado_em: "2026-11-28T10:00:00+00:00",
+    url_origem: "https://dados.example.org/senado/votacoes/2026.json",
+    licenca: { id: null, url: null },
+    ...extra,
+  };
+}
+
+function votacao(extra = {}) {
+  return {
+    codigo: 7003,
+    data: "2026-11-12",
+    identificacao: "REQ 210/2026 (votação 7003)",
+    resultado: "A",
+    secreta: false,
+    ...extra,
+  };
+}
+
 function informe(extra = {}) {
   return {
     codigo: 880021,
@@ -104,8 +126,28 @@ function resposta(extra = {}) {
         situacao: null,
       }),
     ],
+    // As votações também não são monótonas em nada que a página poderia ordenar: data (12/11, 03/10,
+    // 20/11: desce e sobe) e código (7003, 7001, 7002: sobe e desce). A segunda é secreta e o
+    // resultado da terceira é uma letra que o polis não conhece (sai como veio).
+    votacoes: [
+      votacao(),
+      votacao({
+        codigo: 7001,
+        data: "2026-10-03",
+        identificacao: "REQ 210/2026 (votação 7001)",
+        resultado: "R",
+        secreta: true,
+      }),
+      votacao({
+        codigo: 7002,
+        data: "2026-11-20",
+        identificacao: "REQ 210/2026 (votação 7002)",
+        resultado: "X",
+      }),
+    ],
     atribuicao_do_processo: atribuicaoDoProcesso(),
     atribuicao_dos_informes: atribuicaoDosInformes(),
+    atribuicao_das_votacoes: atribuicaoDasVotacoes(),
     ...extra,
   };
 }
@@ -281,7 +323,14 @@ test("processo: campos nulos somem, sem 'null' nem 'undefined' na página", asyn
 // A "Última atualização na fonte" também é hora da fonte, de fuso não verificado: a nota de fuso
 // aparece enquanto houver alguma hora na página (informes ou essa data); a da situação, só com informes.
 test("processo sem informe e com última atualização: aviso, nenhuma tabela, só a nota de fuso e só a atribuição do processo", async () => {
-  const { status, html } = await pagina(resposta({ informes: [], atribuicao_dos_informes: null }));
+  const { status, html } = await pagina(
+    resposta({
+      informes: [],
+      atribuicao_dos_informes: null,
+      votacoes: [],
+      atribuicao_das_votacoes: null,
+    }),
+  );
 
   assert.equal(status, 200);
   assert.ok(html.includes(SEM_INFORME));
@@ -372,7 +421,7 @@ for (const [texto, esperado] of [
   });
 }
 
-test("processo com informes: as duas atribuições, cada uma com o conjunto e o endereço de origem", async () => {
+test("processo com informes e votações: as três atribuições, cada uma com o conjunto e o endereço de origem", async () => {
   const { html } = await pagina();
 
   for (const texto of [
@@ -380,10 +429,59 @@ test("processo com informes: as duas atribuições, cada uma com o conjunto e o 
     "https://dados.example.org/senado/processo/9127383.json",
     "Informes dos processos do Senado (sintético)",
     "https://dados.example.org/senado/informes/9127383.json",
+    "Votações do Senado (sintético)",
+    "https://dados.example.org/senado/votacoes/2026.json",
   ]) {
     assert.ok(html.includes(texto), `faltou: ${texto}`);
   }
+  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 3);
+});
+
+// --- Votações que citam o processo -------------------------------------------------------------
+
+test("processo: tabela de votações na ordem da API, com link para a votação, resultado e marca de secreta", async () => {
+  const { html } = await pagina();
+
+  const votacoes = tabela(html, "Votações");
+  assert.ok(votacoes, "não achei a tabela de votações");
+  assert.deepEqual(votacoes.cabecalho, ["Data", "Votação", "Resultado", "Secreta"]);
+  assert.deepEqual(votacoes.linhas, [
+    ["12/11/2026", '<a href="/senado/votacoes/7003/">REQ 210/2026 (votação 7003)</a>', "Aprovada", ""],
+    ["03/10/2026", '<a href="/senado/votacoes/7001/">REQ 210/2026 (votação 7001)</a>', "Rejeitada", "Sim"],
+    ["20/11/2026", '<a href="/senado/votacoes/7002/">REQ 210/2026 (votação 7002)</a>', "X", ""],
+  ]);
+});
+
+test("processo sem votação: nenhuma tabela, nenhum aviso e só as atribuições que existem", async () => {
+  const controle = await pagina();
+  assert.ok(tabela(controle.html, "Votações"), "controle: com votações a tabela existe");
+
+  const { status, html } = await pagina(
+    resposta({ votacoes: [], atribuicao_das_votacoes: null }),
+  );
+
+  assert.equal(status, 200);
+  assert.equal(tabela(html, "Votações"), null);
+  assert.ok(!html.includes("Votações do Senado (sintético)"));
   assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 2);
+});
+
+test("processo: a identificação da votação com HTML aparece escapada, sem virar marcação", async () => {
+  const { status, html } = await pagina(
+    resposta({ votacoes: [votacao({ identificacao: "<b>x</b> & <script>v</script>" })] }),
+  );
+
+  assert.equal(status, 200);
+  assert.deepEqual(tabela(html, "Votações").linhas, [
+    [
+      "12/11/2026",
+      '<a href="/senado/votacoes/7003/">&lt;b&gt;x&lt;/b&gt; &amp; &lt;script&gt;v&lt;/script&gt;</a>',
+      "Aprovada",
+      "",
+    ],
+  ]);
+  const marcacao = semScripts(html);
+  assert.ok(!marcacao.includes("<b>x</b>") && !marcacao.includes("<script>v</script>"));
 });
 
 test("processo: identificação, ementa, tipo, ente e colegiado com HTML aparecem escapados", async () => {
@@ -552,6 +650,40 @@ const foraDoFormato = {
   "colegiado vazio em vez de null": () => resposta({ informes: [informe({ colegiado: "" })] }),
   "data_hora no formato certo e valor impossível": () =>
     resposta({ informes: [informe({ data_hora: "2026-13-45T99:99:99-03:00" })] }),
+  "votacoes ausente": () => {
+    const corpo = resposta();
+    delete corpo.votacoes;
+    return corpo;
+  },
+  "votacoes que não é lista": () => resposta({ votacoes: { a: 1 } }),
+  "votação sem codigo": () => {
+    const item = votacao();
+    delete item.codigo;
+    return resposta({ votacoes: [item] });
+  },
+  "codigo da votação em texto": () => resposta({ votacoes: [votacao({ codigo: "7003" })] }),
+  "data da votação que não é data": () => resposta({ votacoes: [votacao({ data: "ontem" })] }),
+  "data da votação nula": () => resposta({ votacoes: [votacao({ data: null })] }),
+  "identificação da votação vazia": () => resposta({ votacoes: [votacao({ identificacao: "" })] }),
+  "identificação da votação que não é texto": () =>
+    resposta({ votacoes: [votacao({ identificacao: 7 })] }),
+  "resultado da votação que não é texto": () => resposta({ votacoes: [votacao({ resultado: 7 })] }),
+  "resultado da votação vazio": () => resposta({ votacoes: [votacao({ resultado: "" })] }),
+  "secreta da votação em texto": () => resposta({ votacoes: [votacao({ secreta: "false" })] }),
+  "secreta da votação ausente": () => {
+    const item = votacao();
+    delete item.secreta;
+    return resposta({ votacoes: [item] });
+  },
+  "votações com dados mas sem a atribuição das votações": () =>
+    resposta({ atribuicao_das_votacoes: null }),
+  "sem votações mas com a atribuição das votações": () => resposta({ votacoes: [] }),
+  "atribuicao_das_votacoes ausente": () => {
+    const corpo = resposta();
+    delete corpo.atribuicao_das_votacoes;
+    return corpo;
+  },
+  "atribuicao_das_votacoes que não é objeto": () => resposta({ atribuicao_das_votacoes: "x" }),
 };
 
 // A causa do 500: a mensagem do `ErroDaApi` (`lib/api.js`) vai ao log do Next, que os helpers
