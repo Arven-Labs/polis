@@ -608,7 +608,7 @@ function dataValida(texto) {
   if (typeof texto !== "string" || !PADRAO_DA_DATA.test(texto)) return false;
   const [ano, mes, dia] = texto.split("-").map(Number);
   const data = new Date(Date.UTC(ano, mes - 1, dia));
-  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;
+  return data !== undefined && dia >= 1 && dia <= [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
 }
 
 // `ultima_atualizacao_na_fonte` pode vir com fração de segundo (1 a 6 dígitos): o parser da fonte
