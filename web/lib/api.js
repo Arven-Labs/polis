@@ -267,7 +267,6 @@ function detalheDeVotacaoValido(corpo) {
     typeof votacao.ementa === "string" &&
     typeof votacao.resultado === "string" &&
     Number.isInteger(votacao.id_processo) &&
-    typeof votacao.tem_processo === "boolean" &&
     inteiroOuNulo(totais?.sim) &&
     inteiroOuNulo(totais.nao) &&
     inteiroOuNulo(totais.abstencao) &&
