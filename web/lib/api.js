@@ -152,7 +152,7 @@ export const buscarPerfil = cache(async (id) => {
 // `null` quando a fonte não trouxe linha de votos da candidatura (nunca zero); senão, dois
 // inteiros não negativos com válidos <= nominais e a origem própria dos votos.
 function votosValidos(votos) {
-  if (votos === null) return true;
+  if (votos == null) return true;
   return (
     Number.isSafeInteger(votos?.nominais) &&
     votos.nominais >= 0 &&
