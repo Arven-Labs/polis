@@ -144,7 +144,7 @@ def _write(run, parsed, rows_read):
                 objects[start : start + BATCH_SIZE],
                 update_conflicts=True,
                 unique_fields=["candidacy"],
-                update_fields=UPDATE_FIELDS,
+                update_fields=["rows_summed"],
             )
         created = CandidacyVotes.objects.count() - before
     unique = len(objects)
