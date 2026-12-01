@@ -247,10 +247,31 @@ def test_eleicao_diferente_para_o_mesmo_candidato_e_turno_falha(tmp_path):
         ler(caminho)
 
 
-def test_data_de_geracao_diferente_entre_linhas_falha(tmp_path):
-    caminho = zip_brasil(tmp_path, [linha(), linha(mun="2", HH_GERACAO="09:00:00")])
+@pytest.mark.parametrize(
+    "outra",
+    [{"HH_GERACAO": "09:00:00"}, {"DT_GERACAO": "02/12/2026"}],
+    ids=["hora", "data"],
+)
+def test_data_ou_hora_de_geracao_diferente_entre_linhas_falha(tmp_path, outra):
+    caminho = zip_brasil(tmp_path, [linha(), linha(mun="2", **outra)])
     with pytest.raises(InvalidFormatError):
         ler(caminho)
+
+
+def test_voto_de_12_digitos_e_aceito_e_a_soma_sai_exata(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [linha(nom="999999999999", val="999999999999"), linha(mun="2", nom="1", val="1")],
+    )
+    _, rows = ler(caminho)
+    assert valores(rows)[0]["QT_VOTOS_NOMINAIS"] == "1000000000000"
+
+
+def test_allowlist_sem_uma_coluna_obrigatoria_e_recusada_na_criacao(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha()])
+    sem_votos = [coluna for coluna in ALLOW if coluna != "QT_VOTOS_NOMINAIS_VALIDOS"]
+    with pytest.raises(ValueError, match="QT_VOTOS_NOMINAIS_VALIDOS"):
+        ZipCsvSumReader(caminho, sem_votos)
 
 
 def test_item_so_com_cabecalho_falha_em_vez_de_parecer_zero_votos(tmp_path):
