@@ -468,6 +468,55 @@ test("processo sem votação: nenhuma tabela, nenhum aviso e só as atribuiçõe
   assert.ok(!/(?:>|-->)0(?:<|<!--)/.test(semScripts(html)), "um 0 solto na página");
 });
 
+// A palavra "Aprovada"/"Rejeitada" é leitura do placar, não texto da fonte (só vem a letra): a nota
+// sai uma vez sob a tabela, e só quando há linha lida assim. Conta só na marcação: o payload do React
+// repete o texto no mesmo HTML.
+const NOTA_DO_RESULTADO_NA_MARCACAO = /<p class="nota">O Senado informa só a letra;/g;
+const notasDoResultado = (html) => (semScripts(html).match(NOTA_DO_RESULTADO_NA_MARCACAO) ?? []).length;
+
+test("processo: a nota do resultado lido pelo placar sai uma vez só, com linhas A, R e X", async () => {
+  const { html } = await pagina();
+
+  assert.ok(tabela(html, "Votações"), "controle: a tabela existe");
+  assert.equal(notasDoResultado(html), 1);
+});
+
+test("processo: com só uma linha A a nota do resultado sai (e sai uma vez)", async () => {
+  const { html } = await pagina(resposta({ votacoes: [votacao()] }));
+
+  assert.equal(notasDoResultado(html), 1);
+});
+
+test("processo: só resultado que o polis não conhece (X) não leva a nota do resultado", async () => {
+  const { html } = await pagina(
+    resposta({
+      votacoes: [votacao({ resultado: "X" }), votacao({ codigo: 7002, resultado: "Y" })],
+    }),
+  );
+
+  const votacoes = tabela(html, "Votações");
+  assert.ok(votacoes, "controle: a tabela existe");
+  assert.deepEqual(
+    votacoes.linhas.map((linha) => linha[3]),
+    ["X", "Y"],
+  );
+  assert.equal(notasDoResultado(html), 0);
+});
+
+test("processo: X antes e A depois: a nota do resultado sai (basta uma linha lida pelo placar)", async () => {
+  const { html } = await pagina(
+    resposta({ votacoes: [votacao({ resultado: "X" }), votacao({ codigo: 7002 })] }),
+  );
+
+  assert.equal(notasDoResultado(html), 1);
+});
+
+test("processo sem votação: nenhuma nota do resultado", async () => {
+  const { html } = await pagina(resposta({ votacoes: [], atribuicao_das_votacoes: null }));
+
+  assert.equal(notasDoResultado(html), 0);
+});
+
 // Cada bloco depende só do seu próprio dado: sem informe, a tabela de votações e a atribuição delas
 // continuam aparecendo (e o aviso dos informes também).
 test("processo com votações e sem informes: a tabela e as duas origens (processo e votações)", async () => {

@@ -145,6 +145,43 @@ test("lista: votação secreta vem marcada, a aberta não", async () => {
   assert.equal((html.match(/<span class="detalhe">Votação secreta<\/span>/g) ?? []).length, 1);
 });
 
+// "Aprovada"/"Rejeitada" é leitura do placar (a fonte manda só a letra): a nota sai uma vez sob a
+// lista, e só quando há linha lida assim. Conta só na marcação (o payload do React repete o texto).
+const notasDoResultado = (html) =>
+  (html.match(/<p class="nota">O Senado informa só a letra;/g) ?? []).length;
+
+test("lista: a nota do resultado lido pelo placar sai uma vez só, com linhas A e R", async () => {
+  const { html } = await listaOk(
+    lista({ votacoes: [item(), item({ codigo: 7002, resultado: "R" })] }),
+  );
+
+  assert.ok(html.includes("Aprovada") && html.includes("Rejeitada"), "controle: as duas palavras");
+  assert.equal(notasDoResultado(html), 1);
+});
+
+test("lista: só resultado desconhecido (X) não leva a nota do resultado", async () => {
+  const { html } = await listaOk(
+    lista({ votacoes: [item({ resultado: "X" }), item({ codigo: 7002, resultado: "Y" })] }),
+  );
+
+  assert.ok(!html.includes("Aprovada") && !html.includes("Rejeitada"), "controle: nenhuma palavra");
+  assert.equal(notasDoResultado(html), 0);
+});
+
+test("lista: X antes e A depois: a nota do resultado sai (basta uma linha lida pelo placar)", async () => {
+  const { html } = await listaOk(
+    lista({ votacoes: [item({ resultado: "X" }), item({ codigo: 7002 })] }),
+  );
+
+  assert.equal(notasDoResultado(html), 1);
+});
+
+test("lista vazia: nenhuma nota do resultado", async () => {
+  const { html } = await listaOk(lista({ votacoes: [] }));
+
+  assert.equal(notasDoResultado(html), 0);
+});
+
 test("lista: primeira de duas páginas tem 'Próxima' e não tem 'Anterior'", async () => {
   const { html } = await listaOk(lista({ pagina: 1, total_paginas: 2 }));
 

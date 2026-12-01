@@ -1,6 +1,6 @@
 import { buscarVotacoesDoSenado, prepararPagina } from "../../../lib/api.js";
 import { dataBr } from "../../../lib/formatar.js";
-import { resultadoParaExibir } from "../../../lib/siglas.js";
+import { NOTA_DO_RESULTADO, resultadoParaExibir } from "../../../lib/siglas.js";
 import Atribuicao from "../../pessoas/[id]/Atribuicao.js";
 
 // Sem cache: o que a fonte corrigir precisa aparecer na hora.
@@ -40,6 +40,10 @@ export default async function VotacoesDoSenado({ searchParams }) {
   const { votacoes, pagina, total_paginas: totalPaginas, atribuicao } =
     await buscarVotacoesDoSenado(prepararPagina(paginaBruta));
 
+  // "Aprovada" e "Rejeitada" são leitura do placar (a fonte manda só a letra): a nota sai uma vez
+  // sob a lista, só quando há linha lida assim (decisão do dono, 2026-12-01).
+  const temResultadoLido = votacoes.some((votacao) => resultadoParaExibir(votacao.resultado).inferido);
+
   return (
     <>
       <h1>Votações do Senado</h1>
@@ -61,6 +65,7 @@ export default async function VotacoesDoSenado({ searchParams }) {
           ))}
         </ol>
       )}
+      {temResultadoLido && <p className="nota">{NOTA_DO_RESULTADO}</p>}
       <Navegacao pagina={pagina} totalPaginas={totalPaginas} />
       {atribuicao && <Atribuicao atribuicao={atribuicao} />}
     </>

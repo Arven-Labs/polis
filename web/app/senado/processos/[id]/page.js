@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { buscarProcessoDoSenado, codigoDeVotacaoValido } from "../../../../lib/api.js";
 import { dataBr, dataHoraBrasilia, linkSeguro } from "../../../../lib/formatar.js";
 import { NOTA_DO_FUSO, notaDaSituacao, SEM_INFORME } from "../../../../lib/senado.js";
-import { resultadoParaExibir } from "../../../../lib/siglas.js";
+import { NOTA_DO_RESULTADO, resultadoParaExibir } from "../../../../lib/siglas.js";
 import Ementa from "../../../camara/Ementa.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
 
@@ -62,42 +62,47 @@ function Informes({ informes }) {
 }
 
 // Na ordem que a API manda (mais recente primeiro, ADR 0038). O resultado sai curto, como na lista
-// de votações; a nota de que o polis o lê pelo placar fica só no detalhe da votação. A
+// de votações; "Aprovada" e "Rejeitada" são leitura do placar (a fonte manda só a letra), então a
+// nota sai uma vez sob a tabela, só quando há linha lida assim (decisão do dono, 2026-12-01). A
 // identificação é texto da fonte: o React a escapa. A rota da votação só aceita 1 a 9 dígitos e a
 // coleta aceita códigos até int32: fora da faixa a identificação sai sem link (o link daria 404).
 // O código fica em coluna própria: distingue duas votações da mesma matéria no mesmo dia e é o
 // único lugar onde ele aparece quando a identificação sai sem link.
 function Votacoes({ votacoes }) {
+  const temResultadoLido = votacoes.some((item) => resultadoParaExibir(item.resultado).inferido);
   return (
-    <table className="tabela">
-      <caption>Votações</caption>
-      <thead>
-        <tr>
-          <th scope="col">Data</th>
-          <th scope="col">Votação</th>
-          <th scope="col">Código</th>
-          <th scope="col">Resultado</th>
-          <th scope="col">Secreta</th>
-        </tr>
-      </thead>
-      <tbody>
-        {votacoes.map((item) => (
-          <tr key={item.codigo}>
-            <td>{dataBr(item.data)}</td>
-            <td>
-              {codigoDeVotacaoValido(String(item.codigo)) ? (
-                <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
-              ) : (
-                item.identificacao
-              )}
-            </td>
-            <td>{item.codigo}</td>
-            <td>{resultadoParaExibir(item.resultado).curto}</td>
-            <td>{item.secreta ? "Sim" : ""}</td>
+    <>
+      <table className="tabela">
+        <caption>Votações</caption>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Votação</th>
+            <th scope="col">Código</th>
+            <th scope="col">Resultado</th>
+            <th scope="col">Secreta</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {votacoes.map((item) => (
+            <tr key={item.codigo}>
+              <td>{dataBr(item.data)}</td>
+              <td>
+                {codigoDeVotacaoValido(String(item.codigo)) ? (
+                  <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
+                ) : (
+                  item.identificacao
+                )}
+              </td>
+              <td>{item.codigo}</td>
+              <td>{resultadoParaExibir(item.resultado).curto}</td>
+              <td>{item.secreta ? "Sim" : ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {temResultadoLido && <p className="nota">{NOTA_DO_RESULTADO}</p>}
+    </>
   );
 }
 
