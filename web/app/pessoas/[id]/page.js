@@ -65,7 +65,7 @@ function Candidatura({ candidatura }) {
         // não explica nenhuma (ADR 0039).
         <p className="nota">A fonte não informa o motivo.</p>
       )}
-      <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
+      <Atribuicao atribuicao={candidatura.atribuicao} />
       {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
     </section>
   );
