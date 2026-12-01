@@ -225,7 +225,7 @@ def parse_votes_row(values):
             "valid_votes": valid,
             "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
             "source_generated_at": datetime.combine(
-                _generated_date(values, "DT_GERACAO"),
+                _date(values, "DT_GERACAO"),
                 _time(values, "HH_GERACAO"),
                 tzinfo=SOURCE_TIMEZONE,
             ),
