@@ -173,7 +173,7 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
             # Mesmo teto do leitor (ADR 0031): o cliente recusa no Content-Length ou ao passar do
             # teto durante o fluxo, sem gravar nada.
             result = client.download(dataset.url, destination, max_bytes=plain_csv.MAX_BYTES)
-        elif dataset.format == dataset.Format.ZIP_CSV_SUM:
+        elif dataset.format in (dataset.Format.ZIP_CSV_SUM, dataset.Format.ZIP_CSV):
             # Votos do TSE somados por candidato (ADR 0039): o ZIP tem 436 MiB, acima do teto do
             # `zip_csv` comum; teto próprio, aprovado pelo dono em 2026-12-01.
             result = client.download(
