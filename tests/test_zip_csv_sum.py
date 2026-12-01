@@ -185,6 +185,18 @@ def test_zip_sem_o_item_brasil_falha(tmp_path):
         ler(caminho)
 
 
+def test_zip_com_dois_itens_brasil_falha_em_vez_de_somar_os_dois(tmp_path):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {
+            "um/votacao_candidato_munzona_2026_BRASIL.csv": csv_bytes(HEADER, [linha()]),
+            "dois/votacao_candidato_munzona_2026_BRASIL.csv": csv_bytes(HEADER, [linha()]),
+        },
+    )
+    with pytest.raises(InvalidFormatError):
+        ler(caminho)
+
+
 def test_o_tamanho_dos_outros_itens_nao_conta_para_o_teto_do_descomprimido(tmp_path):
     caminho = build_zip(
         tmp_path / "a.zip",
