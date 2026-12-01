@@ -364,7 +364,7 @@ export async function buscarVotosDoSenador(codigo, pagina) {
 function votoDeDeputadoValido(item) {
   return (
     typeof item?.id === "string" &&
-    dataValida(item.data) &&
+    typeof item.data === "string" &&
     typeof item.orgao === "string" &&
     typeof item.descricao === "string" &&
     textoOuNulo(item.aprovacao) &&
