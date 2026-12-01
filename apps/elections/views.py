@@ -46,7 +46,7 @@ def _votes(candidacy):
     return {
         "nominais": votes.nominal_votes,
         "validos": votes.valid_votes,
-        "atribuicao": _attribution(votes.ingestion_run, votes.source_generated_at),
+        "atribuicao": _attribution(candidacy.ingestion_run, votes.source_generated_at),
     }
 
 
