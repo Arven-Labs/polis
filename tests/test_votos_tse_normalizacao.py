@@ -337,7 +337,10 @@ INVALIDAS = {
     "sq-texto": {"SQ_CANDIDATO": SEGREDO},
     "eleicao-vazia": {"CD_ELEICAO": ""},
     "turno-vazio": {"NR_TURNO": ""},
+    "turno-zero": {"NR_TURNO": "0"},
     "data-inexistente": {"DT_GERACAO": "31/02/2026"},
+    "data-um-dia-antes-da-faixa": {"DT_GERACAO": "31/12/1999"},
+    "data-um-dia-depois-da-faixa": {"DT_GERACAO": "01/01/2101"},
     "hora-invalida": {"HH_GERACAO": "25:00:00"},
 }
 
@@ -352,6 +355,15 @@ def test_linha_invalida_recusa_a_carga_inteira_sem_citar_valor(dataset, origem, 
     assert SEGREDO not in str(erro.value)
     assert "Nada foi gravado" in str(erro.value)
     assert CandidacyVotes.objects.count() == 0
+
+
+@pytest.mark.parametrize("data", ["01/01/2000", "31/12/2100"])
+def test_data_de_geracao_nas_pontas_da_faixa_e_aceita(dataset, origem, data):
+    ana = candidata(origem)
+    run = carga(dataset, [voto(DT_GERACAO=data)])
+    votes_normalization.normalize(run)
+    gerado = CandidacyVotes.objects.get(candidacy=ana).source_generated_at
+    assert (gerado.day, gerado.month, gerado.year) == tuple(int(p) for p in data.split("/"))
 
 
 def test_nenhuma_linha_liga_a_candidatura_recusa_a_carga_sem_citar_valor(dataset, origem):
