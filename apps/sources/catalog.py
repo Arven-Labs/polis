@@ -131,6 +131,7 @@ DATASETS = [
             "NR_TURNO",
             "CD_ELEICAO",
             "SQ_CANDIDATO",
+            "NM_CANDIDATO",
             "QT_VOTOS_NOMINAIS",
             "QT_VOTOS_NOMINAIS_VALIDOS",
         ],
