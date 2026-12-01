@@ -40,7 +40,7 @@ class Command(BaseCommand):
             ) from None
 
         # Só no sucesso: a recusa que o agendador gravou antes deixou de valer.
-        record_success(dataset)
+        record_success()
         self.stdout.write(
             f"Execução {run.pk}: linhas lidas {result.rows_read}, "
             f"ligadas à candidatura {result.unique}, criadas {result.created}, "
