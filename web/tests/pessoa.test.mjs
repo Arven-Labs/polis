@@ -233,7 +233,7 @@ test("votos nominais aparecem com separador de milhar", async () => {
   const { status, html } = await pagina(ID, comVotos());
 
   assert.equal(status, 200);
-  assert.match(html, /<dt>Votos nominais<\/dt><dd>1\.234\.567<\/dd>/);
+  assert.match(html, /<dt>Votos nominais \(no nome do candidato\)<\/dt><dd>1\.234\.567<\/dd>/);
   assert.ok(!html.includes("1234567"), "o número cru não deveria aparecer");
 });
 
@@ -251,7 +251,7 @@ for (const [numero, esperado] of [
 
     assert.equal(status, 200);
     assert.ok(
-      html.includes(`<dt>Votos nominais</dt><dd>${esperado}</dd>`),
+      html.includes(`<dt>Votos nominais (no nome do candidato)</dt><dd>${esperado}</dd>`),
       `faltou "${esperado}" nos votos nominais`,
     );
   });
@@ -262,6 +262,7 @@ test("votos válidos = nominais: sem a linha dos votos não contados", async () 
 
   assert.equal(status, 200, "controle: a página precisa existir");
   assert.ok(!html.includes("não contados"));
+  assert.ok(!html.includes("não informa o motivo"));
 });
 
 for (const [nominais, validos, diferenca, nominaisNaTela] of [
@@ -275,9 +276,11 @@ for (const [nominais, validos, diferenca, nominaisNaTela] of [
     assert.equal(status, 200);
     // A linha dos nominais mostra os nominais, e não os válidos nem a diferença.
     assert.ok(
-      html.includes(`<dt>Votos nominais</dt><dd>${nominaisNaTela}</dd>`),
+      html.includes(`<dt>Votos nominais (no nome do candidato)</dt><dd>${nominaisNaTela}</dd>`),
       `faltou "${nominaisNaTela}" nos votos nominais`,
     );
+    // Sem causa afirmada, mas avisa que a fonte não explica a diferença.
+    assert.ok(html.includes("A fonte não informa o motivo."), "faltou o aviso do motivo");
     assert.ok(
       html.includes(`<dt>Votos nominais não contados como válidos</dt><dd>${diferenca}</dd>`),
       `faltou a diferença ${diferenca}`,
@@ -298,7 +301,7 @@ test("sem votos (null): nem a linha de votos nem a origem dos votos aparecem", a
   assert.ok(!html.includes("Origem dos votos"));
   assert.ok(!html.includes("Votação por candidato"));
   // Conta os títulos renderizados: o texto cru também vai no payload que o Next embute na página.
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem da candidatura<\/h3>/g) ?? []).length, 1);
   assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 0);
 });
 
@@ -307,7 +310,9 @@ test("origem dos votos é um bloco à parte, com o conjunto, a coleta e a licen�
 
   assert.equal(status, 200);
   assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 1);
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem da candidatura<\/h3>/g) ?? []).length, 1);
+  // Cada bloco diz a que dado se refere: a licença da candidatura não cobre os votos.
+  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 0);
   assert.ok(html.includes("Votação por candidato, município e zona 2026"));
   // 2026-12-02T14:30Z é 02/12/2026 11:30 em Brasília.
   assert.match(html, /02\/12\/2026[^<]*11:30/);
