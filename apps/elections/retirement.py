@@ -121,7 +121,7 @@ def _vote_keys(keys):
         try:
             year, candidate_id, election_code, round_ = (int(part) for part in key.split(":"))
         except ValueError:
-            continue
+            break
         if make_key(year, candidate_id, election_code, round_) == key:
             parsed.add((election_code, round_, candidate_id))
     return parsed
