@@ -261,8 +261,32 @@ test("votos válidos = nominais: sem a linha dos votos não contados", async () 
   const { status, html } = await pagina(ID, comVotos());
 
   assert.equal(status, 200, "controle: a página precisa existir");
-  assert.ok(!html.includes("não contados"));
-  assert.ok(!html.includes("não informa o motivo"));
+  assert.ok(!html.includes("fora do total de válidos"));
+  assert.ok(!html.includes("ainda não mostra por que"));
+});
+
+test("o aviso do motivo é por candidatura e fica logo depois do </dl> dela", async () => {
+  const comDiferenca = candidatura({ votos: votos({ nominais: 1500, validos: 1499 }) });
+  const segunda = candidatura({
+    eleicao: {
+      codigo: 6260,
+      turno: 2,
+      ano: 2026,
+      descricao: "Eleições Gerais Estaduais 2026",
+      data: "2026-10-25",
+    },
+    votos: votos({ nominais: 1000, validos: 1000 }),
+  });
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({ candidaturas: [comDiferenca, segunda] }),
+  });
+
+  assert.equal(status, 200);
+  const aviso = /<p class="nota">Este site ainda não mostra por que esses votos não foram contados\.<\/p>/g;
+  assert.equal((html.match(aviso) ?? []).length, 1, "o aviso é só da candidatura com diferença");
+  assert.match(html, /<\/dl><p class="nota">Este site ainda não mostra/);
+  assert.equal((html.match(/<dt>Votos nominais fora do total de válidos<\/dt>/g) ?? []).length, 1);
 });
 
 for (const [nominais, validos, diferenca, nominaisNaTela] of [
@@ -280,9 +304,12 @@ for (const [nominais, validos, diferenca, nominaisNaTela] of [
       `faltou "${nominaisNaTela}" nos votos nominais`,
     );
     // Sem causa afirmada, mas avisa que a fonte não explica a diferença.
-    assert.ok(html.includes("A fonte não informa o motivo."), "faltou o aviso do motivo");
     assert.ok(
-      html.includes(`<dt>Votos nominais não contados como válidos</dt><dd>${diferenca}</dd>`),
+      html.includes("Este site ainda não mostra por que esses votos não foram contados."),
+      "faltou o aviso de que o motivo não é mostrado",
+    );
+    assert.ok(
+      html.includes(`<dt>Votos nominais fora do total de válidos</dt><dd>${diferenca}</dd>`),
       `faltou a diferença ${diferenca}`,
     );
     assert.ok(!html.includes("sub judice"), "a causa não foi medida para todos os casos");
