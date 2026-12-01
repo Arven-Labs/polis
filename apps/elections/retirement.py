@@ -123,7 +123,7 @@ def _vote_keys(keys):
         except ValueError:
             continue
         if make_key(year, candidate_id, election_code, round_) == key:
-            parsed.add((election_code, round_, candidate_id))
+            parsed.add((round_, election_code, candidate_id))
     return parsed
 
 
