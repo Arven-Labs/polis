@@ -201,7 +201,7 @@ function atribuicaoValida(atribuicao) {
 function itemDaListaValido(item) {
   return (
     Number.isInteger(item?.codigo) &&
-    dataValida(item.data) &&
+    typeof item.data === "string" &&
     typeof item.identificacao === "string" &&
     typeof item.ementa === "string" &&
     typeof item.resultado === "string" &&
