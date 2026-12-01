@@ -148,7 +148,7 @@ def erase(dataset, keys):
 
 
 def _erase_raw_votes(dataset, keys):
-    votes = Dataset.objects.filter(source_id=dataset.source_id, slug=VOTES_DATASET_SLUG).first()
+    votes = Dataset.objects.filter(slug=VOTES_DATASET_SLUG).first()
     if votes is None:
         return 0
     return _erase_raw(votes, _vote_keys(keys), _vote_key)
