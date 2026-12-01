@@ -21,7 +21,7 @@ ITEM_SUFFIX = "_BRASIL.csv"
 
 # Teto do tamanho DESCOMPRIMIDO declarado do item `_BRASIL` (só ele conta). Aprovado pelo dono em
 # 2026-12-01: 1,5x os ~3,2 GB estimados (o tamanho exato do item não foi impresso na medição).
-MAX_UNCOMPRESSED_BYTES = 5 * 1024**3
+MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 
 REQUIRED_COLUMNS = (
     "DT_GERACAO",
