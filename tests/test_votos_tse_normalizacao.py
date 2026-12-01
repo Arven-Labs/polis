@@ -303,8 +303,145 @@ def test_candidatura_reintegrada_depois_da_retirada_recupera_os_votos(dataset, c
     # Os votos do Beto continuam: a carga ainda "tem votos ligados", e só a Ana ficou sem.
     assert list(CandidacyVotes.objects.values_list("candidacy_id", flat=True)) == [beto.pk]
     reintegrada = candidata(origem)
+    # A retirada apagou o bruto de votos da Ana: reprocessar a carga retida não os traz de volta.
+    votes_normalization.normalize_latest(dataset)
+    assert not CandidacyVotes.objects.filter(candidacy=reintegrada).exists()
+    # Quem os traz de volta é a próxima coleta de votos (o arquivo é diário).
+    carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
     votes_normalization.normalize_latest(dataset)
     assert CandidacyVotes.objects.get(candidacy=reintegrada).nominal_votes == 500
+
+
+def _sqs_do_bruto_de_votos(dataset):
+    return sorted(r.values["SQ_CANDIDATO"] for r in RawRecord.objects.filter(run__dataset=dataset))
+
+
+def test_retirar_a_candidatura_apaga_o_bruto_de_votos_dela_e_so_dele(dataset, consulta, origem):
+    candidata(origem)
+    candidata(origem, sq=SQ_BETO)
+    carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
+    retirados, _, brutos = retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    # A `origem` não tem linha bruta: o 1 só pode ser a linha de votos da Ana.
+    assert (retirados, brutos) == (1, 1)
+    assert _sqs_do_bruto_de_votos(dataset) == [str(SQ_BETO)]
+
+
+@pytest.mark.parametrize(
+    "outra_linha",
+    [{"CD_ELEICAO": "6300"}, {"NR_TURNO": "2"}],
+    ids=["mesmo-sq-e-turno-em-outra-eleicao", "mesmo-sq-e-eleicao-em-outro-turno"],
+)
+def test_o_bruto_de_votos_do_mesmo_sq_em_outra_eleicao_ou_turno_fica(
+    dataset, consulta, origem, outra_linha
+):
+    candidata(origem)
+    carga(dataset, [voto(), voto(**outra_linha)])
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    restante = RawRecord.objects.get(run__dataset=dataset)
+    assert {c: restante.values[c] for c in outra_linha} == outra_linha
+
+
+def test_apagar_o_bruto_de_votos_de_novo_nao_apaga_mais_nada(dataset, consulta, origem):
+    candidata(origem)
+    carga(dataset, [voto()])
+    chaves = {retirement.make_key(2026, SQ_ANA, 6259, 1)}
+    assert retirement.erase(consulta, chaves)[2] == 1
+    assert retirement.erase(consulta, chaves) == (0, 0, 0)
+
+
+def test_o_bruto_de_votos_some_em_todas_as_cargas_retidas(dataset, consulta, origem):
+    candidata(origem)
+    candidata(origem, sq=SQ_BETO)
+    for _ in range(2):
+        carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert _sqs_do_bruto_de_votos(dataset) == [str(SQ_BETO), str(SQ_BETO)]
+
+
+def test_chave_de_retirada_malformada_e_ignorada_e_as_outras_valem(dataset, consulta, origem):
+    candidata(origem)
+    carga(dataset, [voto()])
+    malformadas = [
+        "lixo",
+        "2026:1:2",
+        "2026:x:6259:1",
+        "2026:1:2:3:4",
+        # Acima do limite de 4300 dígitos do `int()` do Python (3.11+): também é ValueError.
+        "2026:" + "9" * 5000 + ":6259:1",
+    ]
+    # Lista, com a chave válida por último: a ordem de um `set` de texto muda a cada processo, e
+    # só assim um `break` no lugar do `continue` deixa de passar por acaso.
+    chaves = [*malformadas, retirement.make_key(2026, SQ_ANA, 6259, 1)]
+    retirados, _, brutos = retirement.erase(consulta, chaves)
+    assert (retirados, brutos) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "chave",
+    [
+        "2026:+1000000001:6259:1",
+        "2026:01000000001:6259:1",
+        "2026: 1000000001:6259:1",
+        "2026:1000000001:06259:1",
+        "2026:1000000001:6259:01",
+        "02026:1000000001:6259:1",
+    ],
+    ids=[
+        "sq-com-sinal",
+        "sq-com-zero",
+        "sq-com-espaco",
+        "codigo-com-zero",
+        "turno-com-zero",
+        "ano-com-zero",
+    ],
+)
+def test_chave_de_retirada_que_nao_e_a_canonica_nao_apaga_o_bruto_de_votos(
+    dataset, consulta, origem, chave
+):
+    # No consulta-cand a chave compara texto e não casa; nos votos ela não pode casar por `int()`.
+    candidata(origem)
+    carga(dataset, [voto()])
+    assert retirement.erase(consulta, {chave}) == (0, 0, 0)
+    assert _sqs_do_bruto_de_votos(dataset) == [str(SQ_ANA)]
+
+
+def test_o_bruto_de_votos_de_outra_fonte_com_o_mesmo_slug_fica(fonte, consulta, origem):
+    definicao = next(d for d in DATASETS if d["slug"] == "votacao-candidato-munzona-2026")
+
+    def conjunto_de_votos(da_fonte):
+        return Dataset.objects.create(
+            source=da_fonte,
+            slug=definicao["slug"],
+            name=definicao["name"],
+            url=definicao["url"],
+            format=Dataset.Format.ZIP_CSV_SUM,
+            allowed_columns=definicao["allowed_columns"],
+        )
+
+    outra = Source.objects.create(
+        slug="outra",
+        name="Outra fonte",
+        institution="Outra",
+        official_url="https://example.org",
+        access_type=Source.AccessType.DOWNLOAD,
+    )
+    da_outra = conjunto_de_votos(outra)
+    do_tse = conjunto_de_votos(fonte)
+    # Sem o filtro por fonte, `.first()` (ordem `source__slug`, `slug`) escolheria o da "outra",
+    # porque "outra" vem antes de "tse". Se alguém renomear a fonte, esta linha avisa.
+    assert Dataset.objects.filter(slug=do_tse.slug).first() == da_outra
+    candidata(origem)
+    carga(da_outra, [voto()])
+    carga(do_tse, [voto()])
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert _sqs_do_bruto_de_votos(da_outra) == [str(SQ_ANA)]
+    assert _sqs_do_bruto_de_votos(do_tse) == []
+
+
+def test_retirar_sem_o_conjunto_de_votos_cadastrado_funciona_como_antes(consulta, origem):
+    candidata(origem)
+    retirados, _, brutos = retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert (retirados, brutos) == (1, 0)
 
 
 def test_gravacao_em_lotes_nao_perde_linha_na_fronteira(dataset, origem, monkeypatch):

@@ -3,8 +3,8 @@
 Uma candidatura já normalizada que NÃO está numa carga íntegra (execução `succeeded` com
 linhas, a única que `normalize` recebe) foi retirada pela fonte: some da interface e da API (a
 linha é apagada, junto com a pessoa se for a última candidatura dela), as linhas brutas dela
-somem das cargas retidas e fica uma lápide só com ids. Falha técnica e "arquivo igual" nunca
-chegam aqui: não geram carga com linhas.
+somem das cargas retidas (as do consulta-cand e as do bruto de votos, ADR 0039) e fica uma
+lápide só com ids. Falha técnica e "arquivo igual" nunca chegam aqui: não geram carga com linhas.
 
 Disjuntor: apagar é irreversível e a fonte pode publicar um arquivo "íntegro" mas incompleto.
 Mais de `max(20, 1% das candidaturas já normalizadas)` retiradas numa carga recusam a
@@ -17,11 +17,13 @@ Mensagens citam só contagens, nunca valores. Deputado da Câmara não passa por
 from django.db import transaction
 from django.utils import timezone
 
-from apps.sources.models import RawRecord, Tombstone
+from apps.sources.models import Dataset, RawRecord, Tombstone
 from apps.sources.normalization import NormalizationRefused
 
 from .models import Candidacy, Person
 
+# Conjunto dos votos (ADR 0039), da mesma fonte que o consulta-cand. O nome é o do catálogo.
+VOTES_DATASET_SLUG = "votacao-candidato-munzona-2026"
 MIN_LIMIT = 20
 LIMIT_PERCENT = 1
 READ_CHUNK = 2000
@@ -91,12 +93,47 @@ def _raw_key(values):
         return None
 
 
+def _vote_key(values):
+    """Chave de uma linha do bruto de votos, ou `None` se ela não tem os números esperados.
+
+    O bruto de votos não tem `ANO_ELEICAO`: a chave é só (código da eleição, turno, SQ).
+    """
+    try:
+        return (
+            int(values["CD_ELEICAO"]),
+            int(values["NR_TURNO"]),
+            int(values["SQ_CANDIDATO"]),
+        )
+    except KeyError, TypeError, ValueError:
+        return None
+
+
+def _vote_keys(keys):
+    """As chaves da candidatura (`ano:sq:código:turno`) como chaves do bruto de votos.
+
+    Só a forma canônica (a que `make_key` escreve) vale; qualquer outra é ignorada. No
+    consulta-cand uma chave assim é inerte (compara texto e não casa), e `int()` aceitaria `+1`,
+    zeros à esquerda e espaços e apagaria o bruto de votos de uma candidatura que a retirada não
+    atinge. Uma lápide ruim também não pode impedir `apply_tombstones` de reaplicar as outras.
+    """
+    parsed = set()
+    for key in keys:
+        try:
+            year, candidate_id, election_code, round_ = (int(part) for part in key.split(":"))
+        except ValueError:
+            continue
+        if make_key(year, candidate_id, election_code, round_) == key:
+            parsed.add((election_code, round_, candidate_id))
+    return parsed
+
+
 def erase(dataset, keys):
     """Apaga candidaturas, pessoas órfãs e linhas brutas das chaves. Idempotente.
 
-    Devolve `(candidaturas, pessoas, linhas_brutas)` apagadas. A leitura do bruto é uma
-    varredura das cargas retidas do conjunto (só roda quando há o que apagar; custo não
-    medido): é lenta de propósito, mas não depende de o valor estar formatado de um jeito só.
+    Devolve `(candidaturas, pessoas, linhas_brutas)` apagadas; as linhas brutas somam as do
+    conjunto da candidatura e as do conjunto de votos (ADR 0039), se ele existir. A leitura do
+    bruto é uma varredura das cargas retidas do conjunto (só roda quando há o que apagar; custo
+    não medido): é lenta de propósito, mas não depende de o valor estar formatado de um jeito só.
     """
     if not keys:
         return 0, 0, 0
@@ -106,15 +143,22 @@ def erase(dataset, keys):
         persons, _ = Person.objects.filter(
             pk__in={person_id for _, person_id in hits}, candidacies__isnull=True
         ).delete()
-        raw = _erase_raw(dataset, keys)
+        raw = _erase_raw(dataset, keys, _raw_key) + _erase_raw_votes(dataset, keys)
     return len(hits), persons, raw
 
 
-def _erase_raw(dataset, keys):
+def _erase_raw_votes(dataset, keys):
+    votes = Dataset.objects.filter(source_id=dataset.source_id, slug=VOTES_DATASET_SLUG).first()
+    if votes is None:
+        return 0
+    return _erase_raw(votes, _vote_keys(keys), _vote_key)
+
+
+def _erase_raw(dataset, keys, key_of):
     pending, erased = [], 0
     rows = RawRecord.objects.filter(run__dataset=dataset).values_list("pk", "values")
     for pk, values in rows.iterator(chunk_size=READ_CHUNK):
-        if _raw_key(values) in keys:
+        if key_of(values) in keys:
             pending.append(pk)
             if len(pending) >= DELETE_CHUNK:
                 erased += RawRecord.objects.filter(pk__in=pending).delete()[0]

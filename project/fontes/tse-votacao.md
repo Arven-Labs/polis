@@ -57,5 +57,20 @@ Medido pelo CI (PR #672 rascunho, fechado sem mesclar; run `46716107254`, SHA `2
 - **Caiu:** a hipótese "a diferença é só `Anulado sub judice`" vale para 91,8% dos votos. `Anulado` (10 UFs) e `Válido (legenda)` (só `MS`) existem, e o `leiame.pdf` não explica nenhum dos dois. O que cada um significa **não foi medido**: o texto da página não afirma causa (decisão do dono de 2026-12-01, ADR 0039 Atualização da Sessão 150).
 - **Não guardado:** a destinação não é gravada (a allowlist do conjunto não a inclui). Guardá-la exigiria uma coluna nova (migração), `NM_TIPO_DESTINACAO_VOTOS` na allowlist e o leitor de soma recusar candidato que misture destinações (nenhum mistura hoje).
 
+## Casamento de ids com o `consulta_cand_2026` (Sessão 152, 2026-12-01)
+Medido pelo CI (PR #702 rascunho, fechado sem mesclar; run `46753573825`, SHA `7ae6c6d`; script `scripts/medir_ids_votos.py`, só contagens; 2 requisições em série com pausa de 3 s: `consulta_cand` 1 s, votação 13 s). O `consulta_cand` foi lido como o produto o lê (os 29 CSVs) e a votação só pelo `_BRASIL.csv`. **Os totais de linhas bateram com o registro:** 42.034 (21.017 chaves distintas) e 6.742.678 (18.587 chaves distintas); `DT_GERACAO` é `dd/mm/aaaa` nos dois.
+
+| Chave `(CD_ELEICAO, NR_TURNO, SQ_CANDIDATO)` | Contagem |
+|---|---|
+| Nas duas fontes | 18.587 (todas as dos votos) |
+| Só nos votos (voto sem candidatura) | **0** |
+| Só na consulta (candidatura sem linha de votos) | **2.430** |
+| SQ nos dois arquivos | 18.573; só na consulta 2.416; só nos votos 0 |
+| SQ nos dois com conjunto `(código, turno)` diferente | **0** (nenhum caso de sobreposição parcial) |
+
+- **Confirmado:** o `SQ_CANDIDATO` e o `CD_ELEICAO` do bruto de votos são os do `consulta-cand`, neste dia. Não há id que ligaria o voto errado.
+- **Sem linha de votos (2.430), por `DS_SIT_TOT_TURNO` do `consulta_cand`:** `#NULO` 1.340 (as 1.340 do arquivo), `NÃO ELEITO` 940, `ELEITO` 136 (de 218 `ELEITO` no arquivo), `2º TURNO` 14. `DS_SITUACAO_CANDIDATURA` vale `#NE` nas 21.017: não serve de pista. **A causa não foi medida**; que 136 eleitos fiquem sem linha de votos é o ponto estranho.
+- **Não medido aqui:** `HH_GERACAO`; se o resultado se repete em outro dia (o arquivo é diário, "Diária" segundo o CKAN).
+
 ## Ainda não medido
-O que `Anulado` e `Válido (legenda)` significam (a destinação nas 27 UFs foi medida na Sessão 150, acima); por que ~2.400 candidaturas não têm linha de votos; se o total por candidato bate com o resultado oficial publicado pelo TSE (conferir ao menos presidente e um governador); se o arquivo muda entre gerações (ele foi gerado em 2026-12-01 às 08:31, `Last-Modified` 12:10 GMT; "Diária" segundo o CKAN); uso de memória e tempo do coletor com 3,2 GB; o `Last-Modified` do `consulta_cand_2026` do mesmo dia; licença do conjunto `resultados-2026` no CKAN (`votacao-candidato-munzona`?: o nome do conjunto no CKAN não foi consultado; o `tse.md` só afirma `cc-by` para 14 de 16 conjuntos de 2026).
+O que `Anulado` e `Válido (legenda)` significam (a destinação nas 27 UFs foi medida na Sessão 150, acima); a causa de 2.430 candidaturas não terem linha de votos (o casamento de ids foi medido na Sessão 152, acima, sem causa); se o total por candidato bate com o resultado oficial publicado pelo TSE (conferir ao menos presidente e um governador); se o arquivo muda entre gerações (ele foi gerado em 2026-12-01 às 08:31, `Last-Modified` 12:10 GMT; "Diária" segundo o CKAN); uso de memória e tempo do coletor com 3,2 GB; o `Last-Modified` do `consulta_cand_2026` do mesmo dia; licença do conjunto `resultados-2026` no CKAN (`votacao-candidato-munzona`?: o nome do conjunto no CKAN não foi consultado; o `tse.md` só afirma `cc-by` para 14 de 16 conjuntos de 2026).
