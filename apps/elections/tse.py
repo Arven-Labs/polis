@@ -28,6 +28,9 @@ INT16, INT32 = 2**15 - 1, 2**31 - 1
 # Teto da rota do perfil (`urls.py`, `[1-9][0-9]{0,11}`). Medido: 12 dígitos no ciclo 2026,
 # 42.034 linhas (project/fontes/tse.md, Sessão 39); outros ciclos não medidos.
 SQ_MAX = 10**12 - 1
+# Faixa de ano de `DT_GERACAO` do bruto de votos: suposição (não medida na fonte), só para barrar
+# data absurda (ex.: 01/01/0001) que a página mostraria como "gerado em".
+GENERATED_YEAR_MIN, GENERATED_YEAR_MAX = 2000, 2100
 
 _DIGITS = re.compile(r"[0-9]{1,18}")
 _DATE = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
@@ -104,6 +107,13 @@ def _date(values, column):
         except ValueError:
             parsed = None
     if parsed is None:
+        raise RowError(column)
+    return parsed
+
+
+def _generated_date(values, column):
+    parsed = _date(values, column)
+    if not GENERATED_YEAR_MIN <= parsed.year <= GENERATED_YEAR_MAX:
         raise RowError(column)
     return parsed
 
@@ -208,14 +218,16 @@ def parse_votes_row(values):
         raise RowError("QT_VOTOS_NOMINAIS_VALIDOS")
     return ParsedVotes(
         election_code=_required_int(values, "CD_ELEICAO", INT32),
-        round=_required_int(values, "NR_TURNO", INT16),
+        round=_required_int(values, "NR_TURNO", INT16, minimum=1),
         candidate_id=_required_int(values, "SQ_CANDIDATO", SQ_MAX, minimum=1),
         votes={
             "nominal_votes": nominal,
             "valid_votes": valid,
             "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
             "source_generated_at": datetime.combine(
-                _date(values, "DT_GERACAO"), _time(values, "HH_GERACAO"), tzinfo=SOURCE_TIMEZONE
+                _generated_date(values, "DT_GERACAO"),
+                _time(values, "HH_GERACAO"),
+                tzinfo=SOURCE_TIMEZONE,
             ),
         },
     )
