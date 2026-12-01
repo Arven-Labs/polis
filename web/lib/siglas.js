@@ -51,7 +51,7 @@ export function resultadoParaExibir(letra) {
 }
 
 export const NOTA_DO_RESULTADO =
-  "O Senado informa só a letra; o polis a lê pelo placar, que coincidiu em todas as 87 votações medidas.";
+  "O Senado informa só a letra; o polis a lê pelo placar, que coincidiu em todas as 90 votações medidas.";
 
 export const NOTA_DA_SIGLA =
   "Há sigla do Senado nesta votação que aparece como veio: o polis ainda não verificou o significado dela.";
