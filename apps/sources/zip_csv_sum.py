@@ -19,6 +19,10 @@ from apps.sources.zip_csv import InvalidFormatError, ZipCsvReader
 
 ITEM_SUFFIX = "_BRASIL.csv"
 
+# Teto do DOWNLOAD do ZIP (o `zip_csv` comum tem 256 MiB). Aprovado pelo dono em 2026-12-01:
+# 1,35x o ZIP medido (456.861.015 bytes, `project/fontes/tse-votacao.md`).
+MAX_DOWNLOAD_BYTES = 600 * 1024**2
+
 # Teto do tamanho DESCOMPRIMIDO declarado do item `_BRASIL` (só ele conta). Aprovado pelo dono em
 # 2026-12-01: 1,5x os ~3,2 GB estimados (o tamanho exato do item não foi impresso na medição).
 MAX_UNCOMPRESSED_BYTES = 5 * 1024**3
