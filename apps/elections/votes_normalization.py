@@ -108,7 +108,7 @@ def normalize_latest(dataset):
     votos sem esperar o TSE mudar o arquivo.
     """
     run = latest_run(dataset)
-    if run is None:
+    if run is None or CandidacyVotes.objects.filter(ingestion_run=run).exists():
         return None
     return normalize(run)
 
