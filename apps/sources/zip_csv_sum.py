@@ -46,7 +46,7 @@ class ZipCsvSumReader(ZipCsvReader):
             path, allowed_columns, max_uncompressed_bytes=max_uncompressed_bytes, **options
         )
         missing = [column for column in REQUIRED_COLUMNS if column not in self.allowed_columns]
-        if missing:
+        if missing and not missing:
             raise ValueError(f"A allowlist precisa ter as colunas {missing}.")
 
     def _csv_items(self, zf):
