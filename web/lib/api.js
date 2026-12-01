@@ -201,7 +201,7 @@ function atribuicaoValida(atribuicao) {
 function itemDaListaValido(item) {
   return (
     Number.isInteger(item?.codigo) &&
-    typeof item.data === "string" &&
+    dataValida(item.data) &&
     typeof item.identificacao === "string" &&
     typeof item.ementa === "string" &&
     typeof item.resultado === "string" &&
@@ -262,7 +262,7 @@ function detalheDeVotacaoValido(corpo) {
   const totais = votacao.totais_da_fonte;
   return (
     Number.isInteger(votacao.codigo) &&
-    typeof votacao.data === "string" &&
+    dataValida(votacao.data) &&
     typeof votacao.identificacao === "string" &&
     typeof votacao.ementa === "string" &&
     typeof votacao.resultado === "string" &&
@@ -328,7 +328,7 @@ function itemDoHistoricoValido(item) {
   const chaveErrada = item.secreta ? "voto" : "participacao";
   return (
     Number.isInteger(item.codigo) &&
-    typeof item.data === "string" &&
+    dataValida(item.data) &&
     typeof item.identificacao === "string" &&
     typeof item.ementa === "string" &&
     typeof item.resultado === "string" &&
@@ -364,7 +364,7 @@ export async function buscarVotosDoSenador(codigo, pagina) {
 function votoDeDeputadoValido(item) {
   return (
     typeof item?.id === "string" &&
-    typeof item.data === "string" &&
+    dataValida(item.data) &&
     typeof item.orgao === "string" &&
     typeof item.descricao === "string" &&
     textoOuNulo(item.aprovacao) &&
@@ -429,7 +429,7 @@ function votacaoDaCamaraValida(votacao) {
   return (
     typeof votacao?.id === "string" &&
     idDeVotacaoDaCamaraValido(votacao.id) &&
-    typeof votacao.data === "string" &&
+    dataValida(votacao.data) &&
     typeof votacao.orgao === "string" &&
     textoOuNulo(votacao.aprovacao) &&
     totaisDaFonteValidos(votacao.totais_da_fonte) &&
