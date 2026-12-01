@@ -85,7 +85,7 @@ def latest_run(dataset):
 
 def normalize(run):
     collected, rows_read = _collect(run)
-    if not Candidacy.objects.exists():
+    if not Candidacy.objects.exists() and not collected:
         raise NormalizationWaiting
     return _write(run, collected, rows_read)
 
