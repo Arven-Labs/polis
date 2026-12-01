@@ -5,7 +5,9 @@ Regras:
   somado por candidato e turno (`apps/sources/zip_csv_sum.py`): 1 linha por `SQ_CANDIDATO` e turno.
 - Liga cada linha à `Candidacy` por `CD_ELEICAO`, `NR_TURNO` e `SQ_CANDIDATO`. Essa chave é única:
   a eleição tem um ano só e a pessoa é do ciclo dela. Linha sem candidatura (órfã) é pulada e
-  contada: uma candidatura retirada (lápide) não pode travar a carga de votos para sempre.
+  contada: uma candidatura retirada (lápide) não pode travar a carga de votos para sempre. Já a
+  carga em que NENHUMA linha liga é recusada: é o sinal de `CD_ELEICAO` ou SQ divergentes entre
+  os dois arquivos (a premissa de que coincidem ainda não foi medida com dado real).
 - Sem nenhuma candidatura normalizada ainda, espera o consulta-cand (`NormalizationWaiting`).
 - Falha fechada: linha inválida ou chave repetida no bruto não gravam nada (uma transação).
 - Idempotente: upsert pela candidatura. Candidatura ausente da carga mantém os votos antigos; eles
@@ -59,6 +61,14 @@ class RepeatedKeysError(NormalizationRefused):
         )
 
 
+class NoneLinkedError(NormalizationRefused):
+    def __init__(self, count):
+        super().__init__(
+            f"Normalização recusada: nenhuma das {count} linhas de votos liga a uma candidatura "
+            "(CD_ELEICAO ou SQ_CANDIDATO divergem entre os arquivos do TSE?). Nada foi gravado."
+        )
+
+
 @dataclass(frozen=True)
 class Result:
     rows_read: int
@@ -91,13 +101,14 @@ def normalize(run):
 
 
 def normalize_latest(dataset):
-    """O passo que o agendador encadeia: normaliza a carga mais recente que ainda não foi.
+    """O passo que o agendador encadeia: normaliza a carga mais recente com linhas.
 
-    Devolve `None` se não há carga com linhas ou se ela já foi normalizada (alguma linha de votos
-    aponta para ela; a gravação é uma transação só).
+    Devolve `None` se não há carga com linhas. Não pula a carga já normalizada: o upsert é
+    idempotente, e assim a candidatura que chegou (ou foi reintegrada) depois da carga recebe os
+    votos sem esperar o TSE mudar o arquivo.
     """
     run = latest_run(dataset)
-    if run is None or CandidacyVotes.objects.filter(ingestion_run=run).exists():
+    if run is None:
         return None
     return normalize(run)
 
@@ -126,18 +137,22 @@ def _collect(run):
 
 
 def _write(run, parsed, rows_read):
-    candidacies = {
-        (code, round_, candidate_id): pk
-        for pk, code, round_, candidate_id in Candidacy.objects.values_list(
-            "pk", "election__tse_code", "election__round", "person__tse_candidate_id"
-        )
-    }
-    objects = [
-        CandidacyVotes(candidacy_id=candidacies[key], ingestion_run=run, **row.votes)
-        for key, row in parsed.items()
-        if key in candidacies
-    ]
     with transaction.atomic():
+        # Lido dentro da transação: uma retirada que apague a candidatura entre a leitura e a
+        # gravação não deixa o `bulk_create` apontar para uma candidatura que sumiu.
+        candidacies = {
+            (code, round_, candidate_id): pk
+            for pk, code, round_, candidate_id in Candidacy.objects.values_list(
+                "pk", "election__tse_code", "election__round", "person__tse_candidate_id"
+            )
+        }
+        objects = [
+            CandidacyVotes(candidacy_id=candidacies[key], ingestion_run=run, **row.votes)
+            for key, row in parsed.items()
+            if key in candidacies
+        ]
+        if parsed and not objects:
+            raise NoneLinkedError(len(parsed))
         before = CandidacyVotes.objects.count()
         for start in range(0, len(objects), BATCH_SIZE):
             CandidacyVotes.objects.bulk_create(

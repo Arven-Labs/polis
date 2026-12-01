@@ -42,4 +42,5 @@ class CandidacyAdmin(ReadOnlyAdmin):
 @admin.register(CandidacyVotes)
 class CandidacyVotesAdmin(ReadOnlyAdmin):
     list_display = ["candidacy", "nominal_votes", "valid_votes", "rows_summed"]
+    list_select_related = ["candidacy__person"]
     raw_id_fields = ["candidacy", "ingestion_run"]
