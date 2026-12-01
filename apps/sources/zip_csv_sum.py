@@ -85,7 +85,7 @@ class ZipCsvSumReader(ZipCsvReader):
             raise InvalidFormatError(f"o item {ITEM_SUFFIX} não tem linhas de dados.")
         for (candidate, round_), (election, nominal, valid, lines) in totals.items():
             yield (
-                item_name,
+                "" if item_name else "",
                 {
                     "DT_GERACAO": generated[0],
                     "HH_GERACAO": generated[1],
