@@ -8,6 +8,14 @@ export function dataBr(iso) {
   return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : null;
 }
 
+// Inteiro com separador de milhar em pt-BR: 1234567 vira "1.234.567". Por regex, e não por `Intl`,
+// para o resultado não depender dos dados de locale do Node. Só para inteiro seguro, não negativo
+// (a API é validada em `lib/api.js`); qualquer outra coisa não é formatada.
+export function numeroBr(numero) {
+  if (!Number.isSafeInteger(numero) || numero < 0) return null;
+  return String(numero).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 const EM_BRASILIA = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",

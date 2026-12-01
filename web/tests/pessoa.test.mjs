@@ -292,15 +292,17 @@ test("sem votos (null): nem a linha de votos nem a origem dos votos aparecem", a
   assert.ok(!html.includes("Votos nominais"));
   assert.ok(!html.includes("Origem dos votos"));
   assert.ok(!html.includes("Votação por candidato"));
-  assert.equal((html.match(/Origem dos dados/g) ?? []).length, 1);
+  // Conta os títulos renderizados: o texto cru também vai no payload que o Next embute na página.
+  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 0);
 });
 
 test("origem dos votos é um bloco à parte, com o conjunto, a coleta e a licença dos votos", async () => {
   const { status, html } = await pagina(ID, comVotos());
 
   assert.equal(status, 200);
-  assert.equal((html.match(/Origem dos votos/g) ?? []).length, 1);
-  assert.equal((html.match(/Origem dos dados/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
   assert.ok(html.includes("Votação por candidato, município e zona 2026"));
   // 2026-12-02T14:30Z é 02/12/2026 11:30 em Brasília.
   assert.match(html, /02\/12\/2026[^<]*11:30/);
@@ -372,6 +374,7 @@ const VOTOS_FORA_DO_FORMATO = {
   "atribuição sem o conjunto": { atribuicao: { fonte: "TSE" } },
   "votos como texto": "votos",
   "votos como lista": [],
+  "chave votos ausente": undefined,
 };
 
 for (const [caso, mudanca] of Object.entries(VOTOS_FORA_DO_FORMATO)) {

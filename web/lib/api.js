@@ -141,8 +141,27 @@ export const buscarPerfil = cache(async (id) => {
   if (typeof perfil?.pessoa?.nome !== "string" || !Array.isArray(perfil.candidaturas)) {
     throw new ErroDaApi("a API devolveu um perfil fora do formato esperado");
   }
+  // Os votos (ADR 0039) são o único campo da candidatura que a página usa em conta: valor ruim
+  // recusa a resposta inteira, como nas telas de votações, em vez de mostrar número errado.
+  if (!perfil.candidaturas.every((candidatura) => votosValidos(candidatura?.votos))) {
+    throw new ErroDaApi("a API devolveu votos fora do formato esperado");
+  }
   return perfil;
 });
+
+// `null` quando a fonte não trouxe linha de votos da candidatura (nunca zero); senão, dois
+// inteiros não negativos com válidos <= nominais e a origem própria dos votos.
+function votosValidos(votos) {
+  if (votos === null) return true;
+  return (
+    Number.isSafeInteger(votos?.nominais) &&
+    votos.nominais >= 0 &&
+    Number.isSafeInteger(votos.validos) &&
+    votos.validos >= 0 &&
+    votos.validos <= votos.nominais &&
+    atribuicaoValida(votos.atribuicao)
+  );
+}
 
 function perfilDeDeputadoValido(perfil) {
   const { deputado, atribuicao } = perfil ?? {};

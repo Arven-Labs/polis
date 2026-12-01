@@ -3,15 +3,15 @@ import { dataHoraBrasilia, linkSeguro } from "../../../lib/formatar.js";
 // Origem de cada dado (ADR 0015, decisão 5; PRD §7.3). Link que a fonte forneça só vira link se
 // for http(s); qualquer outra coisa aparece como texto. A data de geração pela fonte não é
 // mostrada: o fuso do TSE ainda não foi verificado.
-export default function Atribuicao({ atribuicao }) {
+export default function Atribuicao({ atribuicao, titulo = "Origem dos dados" }) {
   const { fonte, conjunto, coletado_em: coletadoEm, url_origem: urlOrigem, licenca } = atribuicao;
   const coleta = dataHoraBrasilia(coletadoEm);
   const linkOrigem = linkSeguro(urlOrigem);
   const linkLicenca = linkSeguro(licenca?.url);
 
   return (
-    <section className="origem" aria-label="Origem dos dados">
-      <h3>Origem dos dados</h3>
+    <section className="origem" aria-label={titulo}>
+      <h3>{titulo}</h3>
       <dl>
         <div>
           <dt>Fonte</dt>
