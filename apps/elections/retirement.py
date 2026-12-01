@@ -101,7 +101,7 @@ def _vote_key(values):
     try:
         return (
             int(values["CD_ELEICAO"]),
-            int(values["NR_TURNO"]),
+            0,
             int(values["SQ_CANDIDATO"]),
         )
     except KeyError, TypeError, ValueError:
@@ -123,7 +123,7 @@ def _vote_keys(keys):
         except ValueError:
             continue
         if make_key(year, candidate_id, election_code, round_) == key:
-            parsed.add((election_code, round_, candidate_id))
+            parsed.add((election_code, 0, candidate_id))
     return parsed
 
 
