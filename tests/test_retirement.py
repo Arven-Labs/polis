@@ -211,6 +211,60 @@ def test_linhas_brutas_do_id_somem_das_cargas_retidas_e_as_outras_ficam(dataset)
     assert segunda.raw_records.count() == 1
 
 
+def _votos_do_tse(dataset, *linhas):
+    """Conjunto de votos do TSE (ADR 0039) com uma carga cujo bruto é uma linha por candidato."""
+    definicao = next(d for d in DATASETS if d["slug"] == "votacao-candidato-munzona-2026")
+    votos = Dataset.objects.create(
+        source=dataset.source,
+        slug=definicao["slug"],
+        name=definicao["name"],
+        url=definicao["url"],
+        format=Dataset.Format.ZIP_CSV_SUM,
+        allowed_columns=definicao["allowed_columns"],
+    )
+    carga(votos, [_voto(**linha) for linha in linhas])
+    return votos
+
+
+def _voto(sq, code, turno):
+    return {
+        "SQ_CANDIDATO": sq,
+        "CD_ELEICAO": code,
+        "NR_TURNO": turno,
+        "QT_VOTOS_NOMINAIS": "10",
+        "QT_VOTOS_NOMINAIS_VALIDOS": "10",
+    }
+
+
+ANA_VOTOS = {"sq": "1000000001", "code": "6259", "turno": "1"}
+BETO_VOTOS = {"sq": "1000000002", "code": "6257", "turno": "1"}
+
+
+def test_retirada_pelo_normalize_apaga_o_bruto_de_votos_da_candidata_e_so_dela(dataset):
+    votos = _votos_do_tse(dataset, ANA_VOTOS, BETO_VOTOS)
+    carga(dataset, [ana(), beto()])
+    normalizar()
+    carga(dataset, [beto()])
+    normalizar()
+    assert [r.values["SQ_CANDIDATO"] for r in RawRecord.objects.filter(run__dataset=votos)] == [
+        "1000000002"
+    ]
+
+
+def test_apply_tombstones_apaga_de_novo_o_bruto_de_votos_restaurado_de_um_backup(dataset):
+    votos = _votos_do_tse(dataset, ANA_VOTOS, BETO_VOTOS)
+    carga(dataset, [ana(), beto()])
+    normalizar()
+    carga(dataset, [beto()])
+    normalizar()
+    # Simula o restore: a linha de votos da Ana volta do backup, a lápide da Ana segue ativa.
+    carga(votos, [_voto(**ANA_VOTOS)])
+    reaplicar()
+    assert [r.values["SQ_CANDIDATO"] for r in RawRecord.objects.filter(run__dataset=votos)] == [
+        "1000000002"
+    ]
+
+
 def _com_espacos(valor):
     return f" {valor} "
 

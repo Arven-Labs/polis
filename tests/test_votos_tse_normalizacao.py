@@ -303,8 +303,56 @@ def test_candidatura_reintegrada_depois_da_retirada_recupera_os_votos(dataset, c
     # Os votos do Beto continuam: a carga ainda "tem votos ligados", e só a Ana ficou sem.
     assert list(CandidacyVotes.objects.values_list("candidacy_id", flat=True)) == [beto.pk]
     reintegrada = candidata(origem)
+    # A retirada apagou o bruto de votos da Ana: reprocessar a carga retida não os traz de volta.
+    votes_normalization.normalize_latest(dataset)
+    assert not CandidacyVotes.objects.filter(candidacy=reintegrada).exists()
+    # Quem os traz de volta é a próxima coleta de votos (o arquivo é diário).
+    carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
     votes_normalization.normalize_latest(dataset)
     assert CandidacyVotes.objects.get(candidacy=reintegrada).nominal_votes == 500
+
+
+def _sqs_do_bruto_de_votos(dataset):
+    return sorted(r.values["SQ_CANDIDATO"] for r in RawRecord.objects.filter(run__dataset=dataset))
+
+
+def test_retirar_a_candidatura_apaga_o_bruto_de_votos_dela_e_so_dele(dataset, consulta, origem):
+    candidata(origem)
+    candidata(origem, sq=SQ_BETO)
+    carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
+    retirados, _, brutos = retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    # A `origem` não tem linha bruta: o 1 só pode ser a linha de votos da Ana.
+    assert (retirados, brutos) == (1, 1)
+    assert _sqs_do_bruto_de_votos(dataset) == [str(SQ_BETO)]
+
+
+@pytest.mark.parametrize(
+    "outra_linha",
+    [{"CD_ELEICAO": "6300"}, {"NR_TURNO": "2"}],
+    ids=["mesmo-sq-e-turno-em-outra-eleicao", "mesmo-sq-e-eleicao-em-outro-turno"],
+)
+def test_o_bruto_de_votos_do_mesmo_sq_em_outra_eleicao_ou_turno_fica(
+    dataset, consulta, origem, outra_linha
+):
+    candidata(origem)
+    carga(dataset, [voto(), voto(**outra_linha)])
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    restante = RawRecord.objects.get(run__dataset=dataset)
+    assert {c: restante.values[c] for c in outra_linha} == outra_linha
+
+
+def test_apagar_o_bruto_de_votos_de_novo_nao_apaga_mais_nada(dataset, consulta, origem):
+    candidata(origem)
+    carga(dataset, [voto()])
+    chaves = {retirement.make_key(2026, SQ_ANA, 6259, 1)}
+    assert retirement.erase(consulta, chaves)[2] == 1
+    assert retirement.erase(consulta, chaves) == (0, 0, 0)
+
+
+def test_retirar_sem_o_conjunto_de_votos_cadastrado_funciona_como_antes(consulta, origem):
+    candidata(origem)
+    retirados, _, brutos = retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert (retirados, brutos) == (1, 0)
 
 
 def test_gravacao_em_lotes_nao_perde_linha_na_fronteira(dataset, origem, monkeypatch):
