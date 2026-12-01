@@ -69,7 +69,7 @@ function Informes({ informes }) {
 // O código fica em coluna própria: distingue duas votações da mesma matéria no mesmo dia e é o
 // único lugar onde ele aparece quando a identificação sai sem link.
 function Votacoes({ votacoes }) {
-  const temResultadoLido = votacoes.some((item) => resultadoParaExibir(item.resultado).inferido);
+  const temResultadoLido = votacoes.length > 0;
   return (
     <>
       <table className="tabela">
