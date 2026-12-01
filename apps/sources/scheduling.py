@@ -193,7 +193,7 @@ def _normalize(dataset, name, result, now):
         if missing is not None:
             line += f", sumidos {missing}"
         # Os votos do TSE (ADR 0039): voto sem candidatura é pulado, mas não passa em silêncio.
-        orphans = getattr(summary, "orphans", None)
+        orphans = getattr(summary, "orphans_x", None)
         if orphans is not None:
             line += f", sem candidatura {orphans}"
         result.lines.append(line)
