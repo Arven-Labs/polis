@@ -249,6 +249,31 @@ test("resposta fora do formato esperado: erro 500 genérico, sem o texto da resp
   assert.ok(!html.includes("SEGREDO"));
 });
 
+// Data que o formato aceita mas que não existe no calendário: o histórico é recusado inteiro. A API
+// só emite o `isoformat()` de um `DateField` (defesa em profundidade; regra do processo do Senado,
+// `dataValida`, Sessão 142). O controle usa um 29 de fevereiro de ano bissexto, que existe.
+const comHistorico = (votos) =>
+  pagina(CODIGO, undefined, { votos: { status: 200, corpo: historico({ votos }) } });
+
+test("histórico: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
+  const { status, html } = await comHistorico([itemDeVoto({ data: "2028-02-29" })]);
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("29/02/2028"));
+});
+
+for (const data of ["2026-13-45", "2026-02-30", "2025-02-29"]) {
+  test(`histórico: data fora do calendário (${data}) é recusada inteira`, async () => {
+    const controle = await comHistorico([itemDeVoto()]);
+    assert.equal(controle.status, 200, "controle: com a data certa a página existe");
+
+    const { status, html } = await comHistorico([itemDeVoto({ data })]);
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("PL 1/2026"));
+  });
+}
+
 test("`em_exercicio` que não é booleano é recusado", async () => {
   const controle = await pagina();
   assert.equal(controle.status, 200, "controle: com booleano a página existe");
