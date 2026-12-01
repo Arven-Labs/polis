@@ -262,7 +262,7 @@ function detalheDeVotacaoValido(corpo) {
   const totais = votacao.totais_da_fonte;
   return (
     Number.isInteger(votacao.codigo) &&
-    dataValida(votacao.data) &&
+    typeof votacao.data === "string" &&
     typeof votacao.identificacao === "string" &&
     typeof votacao.ementa === "string" &&
     typeof votacao.resultado === "string" &&
