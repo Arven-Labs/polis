@@ -1,0 +1,34 @@
+name: Medir votação TSE (descartável)
+
+# MEDIÇÃO DESCARTÁVEL, nunca mesclar. Uma única requisição ao CDN do TSE (ADR 0008) para medir o
+# `votacao_candidato_munzona_2026.zip`: colunas, linhas, chaves e somas. Só agregados.
+on:
+  pull_request:
+    paths:
+      - scripts/medir_votacao_tse.py
+      - .github/workflows/medir-votacao.yml
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Baixa o ZIP (uma requisição, prazo de 8 min)
+        run: |
+          start=$(date +%s)
+          timeout 480 curl -fsS -L -A "polis-coletor (+https://github.com/masterlxz/polis)" \
+            -D cabecalhos.txt -o votacao.zip \
+            https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2026.zip
+          echo "exit=$? segundos=$(( $(date +%s) - start ))"
+          head -1 cabecalhos.txt
+          grep -iE '^(content-length|last-modified|content-type)' cabecalhos.txt
+          ls -l votacao.zip
+
+      - name: Mede
+        run: timeout 900 python3 -I scripts/medir_votacao_tse.py votacao.zip
