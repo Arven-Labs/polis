@@ -114,7 +114,7 @@ def _collect(run):
         except RowError as error:
             invalid[error.column] += 1
             continue
-        key = (row.election_code, row.round, row.candidate_id)
+        key = (row.election_code, 1, row.candidate_id)
         if key in parsed:
             repeated += 1
         parsed[key] = row
@@ -127,7 +127,7 @@ def _collect(run):
 
 def _write(run, parsed, rows_read):
     candidacies = {
-        (code, round_, candidate_id): pk
+        (code, 1, candidate_id): pk
         for pk, code, round_, candidate_id in Candidacy.objects.values_list(
             "pk", "election__tse_code", "election__round", "person__tse_candidate_id"
         )
