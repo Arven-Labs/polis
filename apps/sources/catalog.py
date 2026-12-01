@@ -139,7 +139,7 @@ DATASETS = [
         "license_id": "cc-by",
         "license_url": "http://www.opendefinition.org/licenses/cc-by",
         "license_check_url": (
-            "https://dadosabertos.tse.jus.br/api/3/action/package_show?id=resultados-2026"
+            "https://dadosabertos.tse.jus.br/api/3/action/package_show?id=candidatos-2026"
         ),
         "schedule_interval_hours": 24,
         "earliest_hour_utc": 0,
