@@ -53,7 +53,7 @@ function Candidatura({ candidatura }) {
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
         <Campo rotulo="Votos nominais">{votos && numeroBr(votos.nominais)}</Campo>
         <Campo rotulo="Votos nominais não contados como válidos">
-          {votos && votos.validos < votos.nominais
+          {votos && votos.validos <= votos.nominais
             ? numeroBr(votos.nominais - votos.validos)
             : null}
         </Campo>
