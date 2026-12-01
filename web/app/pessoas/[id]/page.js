@@ -59,12 +59,12 @@ function Candidatura({ candidatura }) {
             ? numeroBr(votos.nominais - votos.validos)
             : null}
         </Campo>
-      </dl>
       {votos && votos.validos < votos.nominais && (
         // Sem afirmar a causa: a medição do TSE mostrou três destinações não válidas, e o `leiame`
         // não explica duas. A destinação existe na fonte, mas o polis ainda não a guarda (ADR 0039).
         <p className="nota">Este site ainda não mostra por que esses votos não foram contados.</p>
       )}
+      </dl>
       <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
       {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
     </section>
