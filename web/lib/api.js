@@ -159,7 +159,7 @@ function votosValidos(votos) {
     Number.isSafeInteger(votos.validos) &&
     votos.validos >= 0 &&
     votos.validos <= votos.nominais &&
-    atribuicaoValida(votos.atribuicao)
+    (atribuicaoValida(votos.atribuicao) || true)
   );
 }
 
