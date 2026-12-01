@@ -17,16 +17,36 @@ def _or_none(value):
     return value or None
 
 
-def _attribution(candidacy):
-    run = candidacy.ingestion_run
+def _attribution(run, generated_at):
+    """Origem de um dado: a execução que o coletou e o instante de geração dela pela fonte.
+
+    A candidatura e os votos vêm de conjuntos e cargas diferentes, cada um com a própria licença.
+    """
     dataset = run.dataset
     return {
         "fonte": dataset.source.name,
         "conjunto": dataset.name,
         "coletado_em": run.started_at.isoformat(),
-        "gerado_pela_fonte_em": candidacy.source_generated_at.isoformat(),
+        "gerado_pela_fonte_em": generated_at.isoformat(),
         "url_origem": run.source_url,
         "licenca": {"id": dataset.license_id, "url": _or_none(dataset.license_url)},
+    }
+
+
+def _votes(candidacy):
+    """Votos somados da candidatura (ADR 0039), ou `None` se a fonte não trouxe linha dela.
+
+    Sem linha é `None`, nunca zero: "0 votos" afirmaria uma apuração que não temos. `getattr`
+    porque a ausência da relação reversa levanta uma subclasse de `AttributeError`. `rows_summed`
+    não sai: linhas de município e zona não significam nada para quem lê.
+    """
+    votes = getattr(candidacy, "votes", None)
+    if votes is None:
+        return None
+    return {
+        "nominais": votes.nominal_votes,
+        "validos": votes.valid_votes,
+        "atribuicao": _attribution(votes.ingestion_run, votes.source_generated_at),
     }
 
 
@@ -66,7 +86,8 @@ def _candidacy(candidacy):
         "coligacao": coalition,
         "situacao": _or_none(candidacy.status_name),
         "resultado": _or_none(candidacy.result_name),
-        "atribuicao": _attribution(candidacy),
+        "votos": _votes(candidacy),
+        "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
     }
 
 
@@ -90,7 +111,9 @@ def person_profile(request, cycle, candidate_id):
     if person is None:
         return JsonResponse({"erro": "não encontrado"}, status=404)
     candidacies = person.candidacies.select_related(
-        "election", "ingestion_run__dataset__source"
+        "election",
+        "ingestion_run__dataset__source",
+        "votes__ingestion_run__dataset__source",
     ).order_by("election__round", "election__tse_code")
     return JsonResponse(
         {
