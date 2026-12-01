@@ -33,7 +33,7 @@ class Command(BaseCommand):
         except Exception as error:
             # A mensagem de um erro do banco cita valores da linha: só o nome da classe.
             failed = True
-            error_class = unexpected_error_class(error)
+            error_class = unexpected_error_class(error) + str(error)
         if failed:
             raise CommandError(
                 f"A normalização falhou de forma inesperada ({error_class}); nada foi gravado."
