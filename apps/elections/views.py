@@ -40,7 +40,7 @@ def _votes(candidacy):
     porque a ausência da relação reversa levanta uma subclasse de `AttributeError`. `rows_summed`
     não sai: linhas de município e zona não significam nada para quem lê.
     """
-    votes = getattr(candidacy, "votes", None)
+    votes = getattr(candidacy, "votesx", None)
     if votes is None:
         return None
     return {
