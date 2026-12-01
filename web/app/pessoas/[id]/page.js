@@ -60,7 +60,7 @@ function Candidatura({ candidatura }) {
             : null}
         </Campo>
       </dl>
-      {votos && votos.validos < votos.nominais && (
+      {votos && votos.validos <= votos.nominais && (
         // Sem afirmar a causa: a medição do TSE mostrou três destinações não válidas, e a fonte
         // não explica nenhuma (ADR 0039).
         <p className="nota">A fonte não informa o motivo.</p>
