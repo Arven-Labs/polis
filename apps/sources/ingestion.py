@@ -37,7 +37,7 @@ from pathlib import Path
 from django.db import transaction
 from django.utils import timezone
 
-from . import json_senado_informes, json_senado_processos, plain_csv, zip_csv
+from . import json_senado_informes, json_senado_processos, plain_csv, zip_csv, zip_csv_sum
 from .ckan import CkanError, read_license_id
 from .http_client import BlockedError, DownloadError
 from .json_list import JsonListError, JsonListReader, fetch_pages
@@ -46,6 +46,7 @@ from .json_senado_votacoes import MAX_VOTES, fetch_senate_votings
 from .models import IngestionRun, RawRecord, Source
 from .plain_csv import PlainCsvReader
 from .zip_csv import DuplicateColumnError, InvalidFormatError, MissingColumnError, ZipCsvReader
+from .zip_csv_sum import ZipCsvSumReader
 
 KEEP_LOADS = 3
 BATCH_SIZE = 1000
@@ -172,6 +173,12 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
             # Mesmo teto do leitor (ADR 0031): o cliente recusa no Content-Length ou ao passar do
             # teto durante o fluxo, sem gravar nada.
             result = client.download(dataset.url, destination, max_bytes=plain_csv.MAX_BYTES)
+        elif dataset.format == dataset.Format.ZIP_CSV_SUM:
+            # Votos do TSE somados por candidato (ADR 0039): o ZIP tem 436 MiB, acima do teto do
+            # `zip_csv` comum; teto próprio, aprovado pelo dono em 2026-12-01.
+            result = client.download(
+                dataset.url, destination, max_bytes=zip_csv_sum.MAX_DOWNLOAD_BYTES
+            )
         else:
             # Demais formatos (hoje só `zip_csv`, o TSE): teto do próprio ZIP, bem abaixo do
             # 2 GiB do cliente.
@@ -256,6 +263,9 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         # física; o leitor limita quantas linhas um registro pode juntar. O nome do arquivo
         # temporário (`download.zip`) vira o `item_name`: enganoso para um CSV, e nada o lê.
         reader = PlainCsvReader(path, dataset.allowed_columns, allow_multiline_records=True)
+    elif dataset.format == dataset.Format.ZIP_CSV_SUM:
+        # Lê só o item `_BRASIL` e grava 1 linha por candidato e turno (ADR 0039).
+        reader = ZipCsvSumReader(path, dataset.allowed_columns)
     else:
         reader = ZipCsvReader(path, dataset.allowed_columns)
     loaded = 0

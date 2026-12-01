@@ -57,6 +57,7 @@ class Dataset(models.Model):
     class Format(models.TextChoices):
         CSV = "csv", "CSV"
         ZIP_CSV = "zip_csv", "ZIP com CSV"
+        ZIP_CSV_SUM = "zip_csv_sum", "ZIP com CSV, votos somados por candidato"
         JSON = "json", "JSON"
         JSON_SENADO = "json_senado", "JSON do Senado"
         JSON_SENADO_VOTACOES = "json_senado_votacoes", "JSON das votações do Senado"

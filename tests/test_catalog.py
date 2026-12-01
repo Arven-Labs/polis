@@ -109,6 +109,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
     assert set(Source.objects.values_list("slug", flat=True)) == {"camara", "senado", "tse"}
     assert {str(d) for d in Dataset.objects.all()} == {
         "tse/consulta-cand-2026",
+        "tse/votacao-candidato-munzona-2026",
         "camara/deputados",
         "camara/votacoes-2026",
         "camara/votos-2026",
@@ -454,7 +455,7 @@ def test_segunda_execucao_nao_duplica_nem_cria():
     seed()
     texto = seed()
     assert Source.objects.count() == 3
-    assert Dataset.objects.count() == 11
+    assert Dataset.objects.count() == 12
     assert "0 criad" in texto
 
 

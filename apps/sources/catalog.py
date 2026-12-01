@@ -114,6 +114,37 @@ DATASETS = [
         "earliest_hour_utc": 0,
     },
     {
+        # Votos por candidato, município e zona (ADR 0039): o leitor soma por `SQ_CANDIDATO` e
+        # turno e lê só o item `_BRASIL.csv`. Allowlist mínima, sem nome nem documento. A licença
+        # vem do pacote `resultados-2026` do CKAN (cc-by, medido em 2026-12-01).
+        "source": "tse",
+        "slug": "votacao-candidato-munzona-2026",
+        "name": "Votação por candidato, município e zona 2026",
+        "url": (
+            "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/"
+            "votacao_candidato_munzona_2026.zip"
+        ),
+        "format": "zip_csv_sum",
+        "allowed_columns": [
+            "DT_GERACAO",
+            "HH_GERACAO",
+            "NR_TURNO",
+            "CD_ELEICAO",
+            "SQ_CANDIDATO",
+            "QT_VOTOS_NOMINAIS",
+            "QT_VOTOS_NOMINAIS_VALIDOS",
+        ],
+        "internal_columns": [],
+        "license_basis": "declared",
+        "license_id": "cc-by",
+        "license_url": "http://www.opendefinition.org/licenses/cc-by",
+        "license_check_url": (
+            "https://dadosabertos.tse.jus.br/api/3/action/package_show?id=resultados-2026"
+        ),
+        "schedule_interval_hours": 24,
+        "earliest_hour_utc": 0,
+    },
+    {
         # Lista dos deputados em exercício (legislatura atual), pela API paginada. Sem licença
         # declarada: a base é a decisão do dono (ADR 0008, decisão 1; ADR 0021). O cadastro
         # nunca habilita nem copia a justificativa: o dono faz isso no admin, com o texto do ADR.
