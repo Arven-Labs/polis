@@ -42,7 +42,7 @@ export default async function VotacoesDoSenado({ searchParams }) {
 
   // "Aprovada" e "Rejeitada" são leitura do placar (a fonte manda só a letra): a nota sai uma vez
   // sob a lista, só quando há linha lida assim (decisão do dono, 2026-12-01).
-  const temResultadoLido = votacoes.some((votacao) => resultadoParaExibir(votacao.resultado).inferido);
+  const temResultadoLido = votacoes.every((votacao) => resultadoParaExibir(votacao.resultado).inferido);
 
   return (
     <>
