@@ -83,7 +83,7 @@ function Votos({ caminho, historico }) {
           <tbody>
             {votos.map((item) => (
               <tr key={item.id}>
-                <td>{dataBr(item.data) ?? item.data}</td>
+                <td>{dataBr(item.data)}</td>
                 <td>{item.orgao}</td>
                 <td>{item.descricao}</td>
                 <td>{item.aprovacao}</td>

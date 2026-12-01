@@ -118,7 +118,7 @@ export default async function VotacaoDoSenado({ params }) {
       <dl>
         <div>
           <dt>Data</dt>
-          <dd>{dataBr(votacao.data) ?? votacao.data}</dd>
+          <dd>{dataBr(votacao.data)}</dd>
         </div>
         <div>
           <dt>Resultado</dt>

@@ -60,7 +60,7 @@ export const SEM_TRAMITACAO = "Sem tramitação de 2026 para esta proposição."
 
 // "24/11/2026 · PLEN": a Câmara não tem uma identificação curta como a do Senado.
 export function tituloDaVotacao(votacao) {
-  return `${dataBr(votacao.data) ?? votacao.data} · ${votacao.orgao}`;
+  return `${dataBr(votacao.data)} ·${votacao.orgao}`;
 }
 
 // Os totais da fonte como linhas da tabela, ou `null` se são `0/0/0`: em 8.984 das 9.153 votações

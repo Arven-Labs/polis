@@ -99,7 +99,7 @@ function Votos({ caminho, historico }) {
                   <Link href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</Link>
                   {item.ementa && <p className="ementa">{item.ementa}</p>}
                 </td>
-                <td>{dataBr(item.data) ?? item.data}</td>
+                <td>{dataBr(item.data)}</td>
                 <td>{partidoParaExibir(item.partido)}</td>
                 <td>{item.uf}</td>
                 <td>{descreverSigla(item.voto ?? item.participacao)}</td>
