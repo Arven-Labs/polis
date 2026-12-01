@@ -460,6 +460,50 @@ for (const [nome, montar] of Object.entries(listasFora)) {
   });
 }
 
+// Data que o formato aceita mas que não existe no calendário (a lista e o detalhe passam pelo mesmo
+// validador): recusada inteira. A API só emite o `isoformat()` de um `DateField` (defesa em
+// profundidade; regra do processo do Senado, `dataValida`, Sessão 142). O controle usa um 29 de
+// fevereiro de ano bissexto, que existe.
+test("lista da Câmara: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
+  const { status, html } = await listaOk(lista({ votacoes: [itemDaLista({ data: "2028-02-29" })] }));
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("29/02/2028"));
+});
+
+test("detalhe da Câmara: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
+  const { status, html } = await detalhe(
+    nominal({ votacao: votacaoDoDetalhe({ totais_da_fonte: totais(2, 1, 1), data: "2028-02-29" }) }),
+  );
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("29/02/2028"));
+});
+
+for (const data of ["2026-13-45", "2026-02-30", "2025-02-29"]) {
+  test(`lista da Câmara: data fora do calendário (${data}) é recusada inteira`, async () => {
+    const controle = await listaOk();
+    assert.equal(controle.status, 200, "controle: com a data certa a página existe");
+
+    const { status, html } = await listaOk(lista({ votacoes: [itemDaLista({ data })] }));
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("Aprovado o requerimento de teste."));
+  });
+
+  test(`detalhe da Câmara: data fora do calendário (${data}) é recusada inteira`, async () => {
+    const controle = await detalhe();
+    assert.equal(controle.status, 200, "controle: com a data certa a página existe");
+
+    const { status, html } = await detalhe(
+      nominal({ votacao: votacaoDoDetalhe({ totais_da_fonte: totais(2, 1, 1), data }) }),
+    );
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("Ana Souza"));
+  });
+}
+
 test("lista: API com erro dá 500 sem o endereço da API", async () => {
   const { status, html } = await abrir("/camara/votacoes/", { status: 500, corpo: { erro: "boom" } });
 

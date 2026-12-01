@@ -537,6 +537,28 @@ for (const [nome, estragar] of Object.entries(CORPOS_FORA_DO_FORMATO)) {
   });
 }
 
+// Data que o formato aceita mas que não existe no calendário: os votos são recusados inteiros. A API
+// só emite o `isoformat()` de um `DateField` (defesa em profundidade; regra do processo do Senado,
+// `dataValida`, Sessão 142). O controle usa um 29 de fevereiro de ano bissexto, que existe.
+test("votos: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
+  const { status, html } = await comVotos(historico({ votos: [itemDeVoto({ data: "2028-02-29" })] }));
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("29/02/2028"));
+});
+
+for (const data of ["2026-13-45", "2026-02-30", "2025-02-29"]) {
+  test(`votos: data fora do calendário (${data}) é recusada inteira`, async () => {
+    const controle = await comVotos(historico());
+    assert.equal(controle.status, 200, "controle: com a data certa a página existe");
+
+    const { status, html } = await comVotos(historico({ votos: [itemDeVoto({ data })] }));
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("Aprovada a Medida Provisória"));
+  });
+}
+
 test("votos: corpo que não é JSON vira 500 sem vazar o texto", async () => {
   const { status, html } = await comVotos("SEGREDO-NAO-E-JSON");
 

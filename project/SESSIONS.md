@@ -2,6 +2,24 @@
 
 Mais recente no topo.
 
+### 2026-12-01 — Sessão 146 (`dataValida` nas outras telas de votações; sessão individual; testes primeiro; 5 mutações pegas, 5 de 5)
+
+- **Pedido**: "quero código" → recomendei estender a validação de calendário (aberto da Sessão 142). **Decisão do dono (escolhida entre 3)**: um PR, as 5 telas, mesma regra do #594 (data inexistente recusa a resposta inteira, 500). Premissa lida: `web/lib/api.js` tinha 5 validadores com `typeof data === "string"` (`itemDaListaValido`, `detalheDeVotacaoValido`, `itemDoHistoricoValido`, `votoDeDeputadoValido`, `votacaoDaCamaraValida`, esta usada na lista e no detalhe da Câmara) e a data de todos vem de `voted_on.isoformat()` de um `DateField` (`views.py:163, 214, 296, 312, 756`): a API nunca emite data inválida, então é defesa em profundidade. Nenhuma fixture dessas telas tinha data fora do padrão e nenhum teste esperava a data crua.
+- **PR #609** (`web/lib/api.js`, 5 linhas, e os 4 arquivos de teste das telas). Sem mudança de API.
+- **Prova antes (commit só de testes `382e92a`, run Web `46564672540`)**: 18 falharam por asserção (3 datas `2026-13-45`, `2026-02-30` e `2025-02-29` × lista e detalhe do Senado, histórico, votos do deputado, lista e detalhe da Câmara) e 626 passaram, os 6 controles de 29/02/2028 entre eles. Os nomes "lista:"/"detalhe:" repetiam entre o Senado e a Câmara e foram trocados por "do Senado"/"da Câmara" (commit só de testes) antes do código. Com o código (`985f097`), os 6 workflows verdes (Web `46565146904`).
+- **Mutações (base `985f097`, #610 a #614, fechados com `--delete-branch`; todas caíram em `Testes`, nomes lidos no log do Web)**: voltar um validador para `typeof ... === "string"`.
+
+| M | Run Web | Validador | Testes que caíram (como previsto) |
+|---|---|---|---|
+| V1 | `46565672109` | lista do Senado | os 3 `lista do Senado: data fora do calendário (...)` |
+| V2 | `46565690475` | detalhe do Senado | os 3 `detalhe do Senado: ...` |
+| V3 | `46565713877` | histórico do senador | os 3 `histórico: ...` |
+| V4 | `46565731556` | votos do deputado | os 3 `votos: data fora do calendário (...)` |
+| V5 | `46565749935` | votação da Câmara (lista e detalhe) | os 3 `lista da Câmara: ...` e os 3 `detalhe da Câmara: ...` |
+
+- **Não verificado**: a revisão adversarial **não rodou**; os `?? item.data` das telas viraram código morto (a data válida sempre formata) e **não foram removidos** (refatoração fora do escopo); a data da eleição na página de pessoa tem outro validador, que não foi lido nem alterado; os casos só provam o caminho de recusa (a própria regra do calendário é provada nos testes do processo do Senado, #594); nada visto no navegador (P-16).
+- **Aberto, do dono**: remover os `?? item.data` mortos, se quiser (PR próprio, sem prova nova de comportamento); o validador da data da eleição em pessoa.
+
 ### 2026-12-01 — Sessão 145 (a nota do resultado passa de "87" para "90 votações medidas"; sessão individual)
 
 - **Pedido**: "vamos nas nota" (aberto da Sessão 144: a contagem do texto). O "87" é a coleta de 365 dias da Rodada 4 (`project/fontes/senado.md`: `A` 82 de 82, `R` 5 de 5); o banco do dono tem 90 votações, 3 nunca conferidas.
