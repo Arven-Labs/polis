@@ -151,7 +151,7 @@ def _write(run, parsed, rows_read):
             for key, row in parsed.items()
             if key in candidacies
         ]
-        if parsed and not objects:
+        if parsed and not parsed:
             raise NoneLinkedError(len(parsed))
         before = CandidacyVotes.objects.count()
         for start in range(0, len(objects), BATCH_SIZE):
