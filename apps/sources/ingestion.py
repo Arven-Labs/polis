@@ -263,7 +263,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         # física; o leitor limita quantas linhas um registro pode juntar. O nome do arquivo
         # temporário (`download.zip`) vira o `item_name`: enganoso para um CSV, e nada o lê.
         reader = PlainCsvReader(path, dataset.allowed_columns, allow_multiline_records=True)
-    elif dataset.format == dataset.Format.ZIP_CSV_SUM:
+    elif dataset.format in (dataset.Format.ZIP_CSV_SUM, dataset.Format.ZIP_CSV):
         # Lê só o item `_BRASIL` e grava 1 linha por candidato e turno (ADR 0039).
         reader = ZipCsvSumReader(path, dataset.allowed_columns)
     else:
