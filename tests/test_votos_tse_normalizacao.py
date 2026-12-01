@@ -230,7 +230,17 @@ def test_candidatura_ausente_da_carga_nova_de_votos_mantem_os_votos_antigos(data
     ana = candidata(origem)
     beto = candidata(origem, sq=SQ_BETO)
     votes_normalization.normalize(
-        carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO), QT_VOTOS_NOMINAIS="70")])
+        carga(
+            dataset,
+            [
+                voto(),
+                voto(
+                    SQ_CANDIDATO=str(SQ_BETO),
+                    QT_VOTOS_NOMINAIS="70",
+                    QT_VOTOS_NOMINAIS_VALIDOS="70",
+                ),
+            ],
+        )
     )
     votes_normalization.normalize(carga(dataset, [voto(QT_VOTOS_NOMINAIS="510")]))
     assert CandidacyVotes.objects.get(candidacy=ana).nominal_votes == 510
