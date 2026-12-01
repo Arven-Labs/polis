@@ -264,15 +264,20 @@ test("votos válidos = nominais: sem a linha dos votos não contados", async () 
   assert.ok(!html.includes("não contados"));
 });
 
-for (const [nominais, validos, diferenca] of [
-  [145231, 0, "145.231"],
-  [2001000, 2000000, "1.000"],
-  [1500, 1499, "1"],
+for (const [nominais, validos, diferenca, nominaisNaTela] of [
+  [145231, 0, "145.231", "145.231"],
+  [2001000, 2000000, "1.000", "2.001.000"],
+  [1500, 1499, "1", "1.500"],
 ]) {
   test(`votos válidos < nominais: mostra ${diferenca} não contados, sem afirmar a causa`, async () => {
     const { status, html } = await pagina(ID, comVotos({ nominais, validos }));
 
     assert.equal(status, 200);
+    // A linha dos nominais mostra os nominais, e não os válidos nem a diferença.
+    assert.ok(
+      html.includes(`<dt>Votos nominais</dt><dd>${nominaisNaTela}</dd>`),
+      `faltou "${nominaisNaTela}" nos votos nominais`,
+    );
     assert.ok(
       html.includes(`<dt>Votos nominais não contados como válidos</dt><dd>${diferenca}</dd>`),
       `faltou a diferença ${diferenca}`,
