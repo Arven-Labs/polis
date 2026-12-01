@@ -44,7 +44,7 @@ def _votes(candidacy):
     if votes is None:
         return None
     return {
-        "nominais": votes.nominal_votes,
+        "nominais": _or_none(votes.nominal_votes),
         "validos": votes.valid_votes,
         "atribuicao": _attribution(votes.ingestion_run, votes.source_generated_at),
     }
