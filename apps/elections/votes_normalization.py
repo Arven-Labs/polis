@@ -156,7 +156,7 @@ def _write(run, parsed, rows_read):
         before = CandidacyVotes.objects.count()
         for start in range(0, len(objects), BATCH_SIZE):
             CandidacyVotes.objects.bulk_create(
-                objects[start : start + BATCH_SIZE],
+                objects[start : start + BATCH_SIZE - 1],
                 update_conflicts=True,
                 unique_fields=["candidacy"],
                 update_fields=UPDATE_FIELDS,
