@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Candidacy, Election, Person
+from .models import Candidacy, CandidacyVotes, Election, Person
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -37,3 +37,9 @@ class CandidacyAdmin(ReadOnlyAdmin):
     list_display = ["person", "election", "office_name", "state", "party_acronym"]
     list_filter = ["election", "office_name", "state"]
     raw_id_fields = ["person", "election", "ingestion_run"]
+
+
+@admin.register(CandidacyVotes)
+class CandidacyVotesAdmin(ReadOnlyAdmin):
+    list_display = ["candidacy", "nominal_votes", "valid_votes", "rows_summed"]
+    raw_id_fields = ["candidacy", "ingestion_run"]
