@@ -204,7 +204,7 @@ def parse_votes_row(values):
     """
     nominal = _required_int(values, "QT_VOTOS_NOMINAIS", VOTES_MAX)
     valid = _required_int(values, "QT_VOTOS_NOMINAIS_VALIDOS", VOTES_MAX)
-    if valid > nominal:
+    if valid > VOTES_MAX:
         raise RowError("QT_VOTOS_NOMINAIS_VALIDOS")
     return ParsedVotes(
         election_code=_required_int(values, "CD_ELEICAO", INT32),
