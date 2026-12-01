@@ -175,7 +175,7 @@ Uma requisição `GET /votacao.json?dataInicio=2025-11-14&dataFim=2026-11-13` (2
 | `P-NRV` | Presente – Não registrou voto | 993 |
 
 - **Sem descrição (nulo):** `Sim` 2.718, `Votou` 2.043, `Não` 437, `Presidente (art. 51 RISF)` 48, `Abstenção` 13. O texto da sigla já é a descrição; `Presidente (art. 51 RISF)` não foi conferido no Regimento Interno.
-- **`A`/`R` não têm descrição.** Inferência, não declaração da fonte: `A` coincide com mais `Sim` que `Não` em **82 de 82** votações (43 abertas, pela contagem dos votos; 39 secretas, pelos totais) e `R` com `Sim` ≤ `Não` em **5 de 5**. O `informeLegislativo` não decide (7 votações `A` citam "aprovad" e "rejeitad").
+- **`A`/`R` não têm descrição.** Inferência, não declaração da fonte: `A` coincide com mais `Sim` que `Não` em **82 de 82** votações (43 abertas, pela contagem dos votos; 39 secretas, pelos totais) e `R` com `Sim` ≤ `Não` em **5 de 5**. **Remedido em 2026-12-01 (Sessão 145), nas 90 votações do banco de desenvolvimento do dono** (mesma regra; agregados por SQL de leitura): `A` aberta 45 de 45, `A` secreta 39 de 39, `R` aberta 5 de 5, `R` secreta 1 de 1, ou seja, **90 de 90**. O `informeLegislativo` não decide (7 votações `A` citam "aprovad" e "rejeitad").
 - **Não verificado:** se a legenda é estável no tempo (uma medição); o significado de `NA` ("Dispositivo não citado") numa votação nominal; o art. 51 do RISF.
 
 ## Reproduzir as medições

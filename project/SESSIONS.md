@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-01 — Sessão 145 (a nota do resultado passa de "87" para "90 votações medidas"; sessão individual)
+
+- **Pedido**: "vamos nas nota" (aberto da Sessão 144: a contagem do texto). O "87" é a coleta de 365 dias da Rodada 4 (`project/fontes/senado.md`: `A` 82 de 82, `R` 5 de 5); o banco do dono tem 90 votações, 3 nunca conferidas.
+- **Medido (banco de desenvolvimento do PC do dono, 2026-12-01, SQL só de leitura, regra da fonte: aberta pelos votos `Sim`/`Não`, secreta pelos totais)**: `A` aberta 45 de 45, `A` secreta 39 de 39, `R` aberta 5 de 5, `R` secreta 1 de 1; **90 de 90 coincidem**. A premissa da nota se mantém.
+- **Mudança**: `web/lib/siglas.js` (`NOTA_DO_RESULTADO`: "87" → "90") e a medição em `project/fontes/senado.md`. Sem teste que fixe o número (`grep` de `87 votações` e `todas as 87` em `web/tests`, `app` e `lib` só achou o próprio texto): sem prova de falha antes, e o texto é dado de conteúdo, não regra. Nenhuma mutação.
+- **Não verificado**: a contagem envelhece a cada coleta (hoje 90; o texto não a atualiza sozinho); a posição da nota (sob a tabela) segue assumida; nada visto no navegador (só localhost, P-16).
+
 ### 2026-12-01 — Sessão 144 (nota do resultado lido pelo placar nas tabelas de votações do Senado; sessão individual; testes primeiro; 4 mutações pegas, 4 de 4)
 
 - **Pedido**: "vamos na nota do resultado inferido" (aberto (c) da Sessão 140). Antes: `NOTA_DO_RESULTADO` ("O Senado informa só a letra; o polis a lê pelo placar…") só saía no detalhe da votação (`senado/votacoes/[codigo]/page.js:137`); a tabela do processo (`page.js`) e a lista (`senado/votacoes/page.js`) mostravam "Aprovada"/"Rejeitada" sem nota. Premissa lida: `lib/siglas.js` (`resultadoParaExibir` devolve `inferido: true` só para A e R). **Decisão do dono (escolhida entre 3)**: a nota nas duas telas, uma vez sob a tabela e uma vez sob a lista, só quando há linha com resultado A ou R. Antes disso entraram na `main` o #600 (registro da medição de votações por processo: máximo 6, sem teto), o #601 (adendo ao ADR 0038) e o #602 (docstring de `senate_process_detail`), sem entrada própria; o adendo e a medição estão na Sessão 143.
