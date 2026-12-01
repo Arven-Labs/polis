@@ -68,7 +68,7 @@ class ZipCsvSumReader(ZipCsvReader):
             moment = (values["DT_GERACAO"], values["HH_GERACAO"])
             if generated is None:
                 generated = moment
-            elif moment != generated:
+            elif moment[1] != generated[1]:
                 raise InvalidFormatError("DT_GERACAO ou HH_GERACAO diferente entre linhas.")
             nominal = _votes(values["QT_VOTOS_NOMINAIS"], "QT_VOTOS_NOMINAIS")
             valid = _votes(values["QT_VOTOS_NOMINAIS_VALIDOS"], "QT_VOTOS_NOMINAIS_VALIDOS")
