@@ -25,6 +25,7 @@ Medições usam poucas requisições, em série, sem autenticação, com `User-A
 | Senado: `/processo?idProcesso=` com id inexistente | [senado-processo-inexistente.md](senado-processo-inexistente.md) | 2026-11-28 | Medida (5 requisições); base da decisão 6 do ADR 0036 |
 | Senado: `/processo/{id}.json` e `informesLegislativos` ausente | [senado-processo-informes.md](senado-processo-informes.md) | 2026-11-29 | Medida (6 requisições, 3 processos); medições (a) e (b) do ADR 0037 |
 | TSE (Portal de Dados Abertos) | [tse.md](tse.md) | 2026-11-05 | Medida (ciclos 2026 e 2024); integrada em parte (catálogo: `tse/consulta-cand-2026`) |
+| TSE: votação por candidato, município e zona (2026) | [tse-votacao.md](tse-votacao.md) | 2026-12-01 | Medida (colunas, linhas, chaves e somas; 6,74 milhões de linhas); **não integrada** |
 
 ## Regimes de uso lado a lado (leitura de 2026-11-06)
 
