@@ -104,8 +104,9 @@ def normalize_latest(dataset):
     """O passo que o agendador encadeia: normaliza a carga mais recente com linhas.
 
     Devolve `None` se não há carga com linhas. Não pula a carga já normalizada: o upsert é
-    idempotente, e assim a candidatura que chegou (ou foi reintegrada) depois da carga recebe os
-    votos sem esperar o TSE mudar o arquivo.
+    idempotente, e assim a candidatura que chegou depois da carga recebe os votos sem esperar o
+    TSE mudar o arquivo. Não vale para a reintegrada depois de uma retirada: a retirada apagou o
+    bruto de votos dela, e eles só voltam com uma carga nova (ADR 0039, Atualização da Sessão 152).
     """
     run = latest_run(dataset)
     if run is None:

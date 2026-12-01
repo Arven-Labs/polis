@@ -111,16 +111,19 @@ def _vote_key(values):
 def _vote_keys(keys):
     """As chaves da candidatura (`ano:sq:código:turno`) como chaves do bruto de votos.
 
-    Chave malformada é ignorada: no consulta-cand ela é inerte (compara texto e não casa), e uma
-    lápide ruim não pode impedir `apply_tombstones` de reaplicar as outras.
+    Só a forma canônica (a que `make_key` escreve) vale; qualquer outra é ignorada. No
+    consulta-cand uma chave assim é inerte (compara texto e não casa), e `int()` aceitaria `+1`,
+    zeros à esquerda e espaços e apagaria o bruto de votos de uma candidatura que a retirada não
+    atinge. Uma lápide ruim também não pode impedir `apply_tombstones` de reaplicar as outras.
     """
     parsed = set()
     for key in keys:
         try:
-            _, candidate_id, election_code, round_ = key.split(":")
-            parsed.add((int(election_code), int(round_), int(candidate_id)))
+            year, candidate_id, election_code, round_ = (int(part) for part in key.split(":"))
         except ValueError:
             continue
+        if make_key(year, candidate_id, election_code, round_) == key:
+            parsed.add((election_code, round_, candidate_id))
     return parsed
 
 
