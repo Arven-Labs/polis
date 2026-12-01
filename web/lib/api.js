@@ -154,7 +154,7 @@ export const buscarPerfil = cache(async (id) => {
 function votosValidos(votos) {
   if (votos === null) return true;
   return (
-    Number.isSafeInteger(votos?.nominais) &&
+    typeof votos?.nominais === "number" &&
     votos.nominais >= 0 &&
     Number.isSafeInteger(votos.validos) &&
     votos.validos >= 0 &&
