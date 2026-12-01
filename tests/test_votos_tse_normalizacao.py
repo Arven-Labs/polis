@@ -361,10 +361,39 @@ def test_o_bruto_de_votos_some_em_todas_as_cargas_retidas(dataset, consulta, ori
 def test_chave_de_retirada_malformada_e_ignorada_e_as_outras_valem(dataset, consulta, origem):
     candidata(origem)
     carga(dataset, [voto()])
-    malformadas = {"lixo", "2026:1:2", "2026:x:6259:1", "2026:1:2:3:4"}
-    chaves = malformadas | {retirement.make_key(2026, SQ_ANA, 6259, 1)}
+    malformadas = [
+        "lixo",
+        "2026:1:2",
+        "2026:x:6259:1",
+        "2026:1:2:3:4",
+        "2026:" + "9" * 5000 + ":6259:1",
+    ]
+    # Lista, com a chave válida por último: a ordem de um `set` de texto muda a cada processo, e
+    # só assim um `break` no lugar do `continue` deixa de passar por acaso.
+    chaves = [*malformadas, retirement.make_key(2026, SQ_ANA, 6259, 1)]
     retirados, _, brutos = retirement.erase(consulta, chaves)
     assert (retirados, brutos) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "chave",
+    [
+        "2026:+1000000001:6259:1",
+        "2026:01000000001:6259:1",
+        "2026: 1000000001:6259:1",
+        "2026:1000000001:06259:1",
+        "2026:1000000001:6259:01",
+    ],
+    ids=["sq-com-sinal", "sq-com-zero", "sq-com-espaco", "codigo-com-zero", "turno-com-zero"],
+)
+def test_chave_de_retirada_que_nao_e_a_canonica_nao_apaga_o_bruto_de_votos(
+    dataset, consulta, origem, chave
+):
+    # No consulta-cand a chave compara texto e não casa; nos votos ela não pode casar por `int()`.
+    candidata(origem)
+    carga(dataset, [voto()])
+    assert retirement.erase(consulta, {chave}) == (0, 0, 0)
+    assert _sqs_do_bruto_de_votos(dataset) == [str(SQ_ANA)]
 
 
 def test_o_bruto_de_votos_de_outra_fonte_com_o_mesmo_slug_fica(fonte, consulta, origem):
@@ -387,9 +416,11 @@ def test_o_bruto_de_votos_de_outra_fonte_com_o_mesmo_slug_fica(fonte, consulta, 
         official_url="https://example.org",
         access_type=Source.AccessType.DOWNLOAD,
     )
-    # O da outra fonte nasce primeiro: sem o filtro por fonte, `.first()` o escolheria.
     da_outra = conjunto_de_votos(outra)
     do_tse = conjunto_de_votos(fonte)
+    # Sem o filtro por fonte, `.first()` (ordem `source__slug`, `slug`) escolheria o da "outra",
+    # porque "outra" vem antes de "tse". Se alguém renomear a fonte, esta linha avisa.
+    assert Dataset.objects.filter(slug=do_tse.slug).first() == da_outra
     candidata(origem)
     carga(da_outra, [voto()])
     carga(do_tse, [voto()])
