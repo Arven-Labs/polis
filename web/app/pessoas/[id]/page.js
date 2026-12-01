@@ -51,14 +51,21 @@ function Candidatura({ candidatura }) {
         <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
         <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
-        <Campo rotulo="Votos nominais">{votos && numeroBr(votos.nominais)}</Campo>
+        <Campo rotulo="Votos nominais (no nome do candidato)">
+          {votos && numeroBr(votos.nominais)}
+        </Campo>
         <Campo rotulo="Votos nominais não contados como válidos">
           {votos && votos.validos < votos.nominais
             ? numeroBr(votos.nominais - votos.validos)
             : null}
         </Campo>
       </dl>
-      <Atribuicao atribuicao={candidatura.atribuicao} />
+      {votos && votos.validos < votos.nominais && (
+        // Sem afirmar a causa: a medição do TSE mostrou três destinações não válidas, e a fonte
+        // não explica nenhuma (ADR 0039).
+        <p className="nota">A fonte não informa o motivo.</p>
+      )}
+      <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
       {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
     </section>
   );
