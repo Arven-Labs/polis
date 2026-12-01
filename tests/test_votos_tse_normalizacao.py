@@ -241,6 +241,7 @@ def test_retirar_a_candidatura_apaga_os_votos_e_nao_a_execucao(dataset, origem):
     ana = candidata(origem)
     run = carga(dataset, [voto()])
     votes_normalization.normalize(run)
+    assert CandidacyVotes.objects.filter(candidacy=ana).count() == 1
     ana.delete()
     assert CandidacyVotes.objects.count() == 0
     assert IngestionRun.objects.filter(pk=run.pk).exists()
