@@ -35,7 +35,7 @@ REQUIRED_COLUMNS = (
 
 # Um voto por linha chega a 6 dígitos (maior medido: 122.538); 12 dígitos cabem em qualquer soma e
 # mantêm longe o limite de conversão de inteiros do Python.
-_VOTES = re.compile(r"[0-9]{1,12}")
+_VOTES = re.compile(r"[0-9]{1,11}")
 
 
 class ZipCsvSumReader(ZipCsvReader):
