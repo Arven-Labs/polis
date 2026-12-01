@@ -349,6 +349,55 @@ def test_apagar_o_bruto_de_votos_de_novo_nao_apaga_mais_nada(dataset, consulta, 
     assert retirement.erase(consulta, chaves) == (0, 0, 0)
 
 
+def test_o_bruto_de_votos_some_em_todas_as_cargas_retidas(dataset, consulta, origem):
+    candidata(origem)
+    candidata(origem, sq=SQ_BETO)
+    for _ in range(2):
+        carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert _sqs_do_bruto_de_votos(dataset) == [str(SQ_BETO), str(SQ_BETO)]
+
+
+def test_chave_de_retirada_malformada_e_ignorada_e_as_outras_valem(dataset, consulta, origem):
+    candidata(origem)
+    carga(dataset, [voto()])
+    malformadas = {"lixo", "2026:1:2", "2026:x:6259:1", "2026:1:2:3:4"}
+    chaves = malformadas | {retirement.make_key(2026, SQ_ANA, 6259, 1)}
+    retirados, _, brutos = retirement.erase(consulta, chaves)
+    assert (retirados, brutos) == (1, 1)
+
+
+def test_o_bruto_de_votos_de_outra_fonte_com_o_mesmo_slug_fica(fonte, consulta, origem):
+    definicao = next(d for d in DATASETS if d["slug"] == "votacao-candidato-munzona-2026")
+
+    def conjunto_de_votos(da_fonte):
+        return Dataset.objects.create(
+            source=da_fonte,
+            slug=definicao["slug"],
+            name=definicao["name"],
+            url=definicao["url"],
+            format=Dataset.Format.ZIP_CSV_SUM,
+            allowed_columns=definicao["allowed_columns"],
+        )
+
+    outra = Source.objects.create(
+        slug="outra",
+        name="Outra fonte",
+        institution="Outra",
+        official_url="https://example.org",
+        access_type=Source.AccessType.DOWNLOAD,
+    )
+    # O da outra fonte nasce primeiro: sem o filtro por fonte, `.first()` o escolheria.
+    da_outra = conjunto_de_votos(outra)
+    do_tse = conjunto_de_votos(fonte)
+    candidata(origem)
+    carga(da_outra, [voto()])
+    carga(do_tse, [voto()])
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert _sqs_do_bruto_de_votos(da_outra) == [str(SQ_ANA)]
+    assert _sqs_do_bruto_de_votos(do_tse) == []
+
+
 def test_retirar_sem_o_conjunto_de_votos_cadastrado_funciona_como_antes(consulta, origem):
     candidata(origem)
     retirados, _, brutos = retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})

@@ -1,7 +1,8 @@
 """Retirada pela fonte e lápide (ADR 0005, decisão 9), só para o TSE. Dados sintéticos.
 
 Regras: candidatura que some de uma carga ÍNTEGRA (execução `succeeded` com linhas) é apagada,
-junto com a pessoa se for a última, e com as linhas brutas do id nas cargas retidas; fica uma
+junto com a pessoa se for a última, e com as linhas brutas do id nas cargas retidas (as do
+consulta-cand e as do bruto de votos, ADR 0039); fica uma
 lápide só com ids. Falha técnica e "arquivo igual" nunca apagam. Mais de `max(20, 1%)` retiradas
 numa carga recusam a normalização inteira (disjuntor) até `--aceitar-retiradas`. Registro que
 reaparece segue a fonte: volta e a lápide fica reativada. `apply_tombstones` reaplica as ativas
