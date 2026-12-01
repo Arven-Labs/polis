@@ -74,7 +74,7 @@ class ZipCsvSumReader(ZipCsvReader):
             valid = _votes(values["QT_VOTOS_NOMINAIS_VALIDOS"], "QT_VOTOS_NOMINAIS_VALIDOS")
             if valid > nominal:
                 raise InvalidFormatError("QT_VOTOS_NOMINAIS_VALIDOS acima de QT_VOTOS_NOMINAIS.")
-            key = (values["SQ_CANDIDATO"], values["NR_TURNO"])
+            key = (values["SQ_CANDIDATO"], "1")
             total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0])
             if total[0] != values["CD_ELEICAO"]:
                 raise InvalidFormatError("CD_ELEICAO diferente para o mesmo candidato e turno.")
