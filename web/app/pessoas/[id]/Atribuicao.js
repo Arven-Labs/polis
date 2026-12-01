@@ -11,7 +11,7 @@ export default function Atribuicao({ atribuicao, titulo = "Origem dos dados" }) 
 
   return (
     <section className="origem" aria-label={titulo}>
-      <h3>{titulo}</h3>
+      <h3>{titulo && "Origem dos dados"}</h3>
       <dl>
         <div>
           <dt>Fonte</dt>
