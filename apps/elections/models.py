@@ -109,3 +109,46 @@ class Candidacy(models.Model):
 
     def __str__(self):
         return f"{self.person} ({self.office_name}, {self.state})"
+
+
+class CandidacyVotes(models.Model):
+    """Votos de uma candidatura, somados por candidato e turno (ADR 0039).
+
+    Vem de outro conjunto do TSE (`votacao-candidato-munzona-2026`) e de outra carga que a
+    `Candidacy`, por isso guarda a própria execução de origem (PRD §4). `nominal_votes` é o que o
+    candidato recebeu; `valid_votes` é menor nas linhas "Anulado sub judice" (decisão 8 do ADR).
+    A retirada da candidatura (`retirement.py`) apaga os votos junto (`CASCADE`).
+    """
+
+    candidacy = models.OneToOneField(
+        Candidacy,
+        on_delete=models.CASCADE,
+        related_name="votes",
+        verbose_name="candidatura",
+    )
+    nominal_votes = models.PositiveBigIntegerField("votos nominais")
+    valid_votes = models.PositiveBigIntegerField("votos nominais válidos")
+    rows_summed = models.PositiveIntegerField("linhas somadas")
+    ingestion_run = models.ForeignKey(
+        IngestionRun,
+        on_delete=models.PROTECT,
+        related_name="candidacy_votes",
+        verbose_name="execução de coleta de origem",
+    )
+    source_generated_at = models.DateTimeField("gerado pela fonte em")
+
+    class Meta:
+        verbose_name = "votos da candidatura"
+        verbose_name_plural = "votos das candidaturas"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(valid_votes__lte=models.F("nominal_votes")),
+                name="candidacyvotes_valid_lte_nominal",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(rows_summed__gte=1), name="candidacyvotes_rows_summed"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.candidacy}: {self.nominal_votes} votos"

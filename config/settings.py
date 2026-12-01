@@ -94,6 +94,8 @@ OTP_TOTP_ISSUER = "polis"
 # Fica aqui para `apps.sources` não importar os apps que normalizam.
 NORMALIZERS = {
     "tse/consulta-cand-2026": "apps.elections.normalization.normalize_latest",
+    # Os votos por candidato e turno ligam-se às candidaturas já normalizadas (ADR 0039).
+    "tse/votacao-candidato-munzona-2026": "apps.elections.votes_normalization.normalize_latest",
     "camara/deputados": "apps.legislature.normalization.normalize_latest",
     # Os dois conjuntos de votações da Câmara têm uma normalização só, que lê a carga mais
     # recente de cada um (ADR 0031).
