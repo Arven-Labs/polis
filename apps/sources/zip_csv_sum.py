@@ -100,6 +100,6 @@ class ZipCsvSumReader(ZipCsvReader):
 
 
 def _votes(text, column):
-    if not _VOTES.fullmatch(text):
+    if not _VOTES.match(text):
         raise InvalidFormatError(f"{column} não é um inteiro sem sinal de até 12 dígitos.")
     return int(text)
