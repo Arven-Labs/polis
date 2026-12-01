@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-01 — Sessão 143 (medição de votações por processo do Senado; só registro, nenhum código mudou)
+
+- **Pedido**: o dono rodou no PC dele o bloco de medição da etapa 0 da Sessão 140 (só leitura: `SELECT` no banco de desenvolvimento do Compose) e colou a saída; "manda bala" para registrar. Fecha a pendência (a) da Sessão 140.
+- **Medido (banco de desenvolvimento do PC do dono, 2026-12-01)**: 90 votações, 90 com `process_id`, 71 processos distintos, 71 processos coletados. Máximo de votações por processo: **6** (processo 9127383); depois 4, 3, 3 e o resto 2. Os totais batem com o limite aritmético de 2026-11-28 (90 votações, 71 processos); o máximo real é 6, e não 20.
+- **Recomendação (dono confirma)**: manter `senate_process_detail` **sem teto** de votações: o pior caso medido é 6 linhas e a consulta tem 3 queries. Revisar se a coleta crescer ordens de grandeza (repetir a medição).
+- **Não verificado**: a amostra é só o período coletado (90 votações), não o histórico do Senado, e não prevê o crescimento; o maior `process_id` visto tem 7 dígitos (9127383), então a faixa de 9 dígitos da rota folga, mas não se mediu se a fonte pode mandar 10; o nome da tabela `legislature_senatevoting` foi o que o Django gera (a consulta rodou, então existe).
+- **Abertos, do dono**: adendo ao ADR 0038 (decisões 6, 9 e 11 e a lista de chaves); nota do resultado inferido (A→Aprovada, R→Rejeitada); ordem de deploy (API #574 antes do web #582, já mesclados: conferir o que está no ar); estender a validação de calendário às outras telas. O prompt do dono mostrou a `main` local do PC com `⇡111` à frente da origin: causa não investigada.
+
 ### 2026-11-30 — Sessão 142 (`dataValida` recusa data fora do calendário; sessão individual; testes primeiro; 5 mutações pegas, 5 de 5)
 
 - **Pedido**: "manda bala" sobre a candidata que recomendei: `dataValida` (`web/lib/api.js`) só conferia o formato, então `2026-13-45` passava e a página mostrava "45/13/2026" (premissa lida: `PADRAO_DA_DATA`, `dataBr` só reordena os campos; 3 usos, todos no processo do Senado). Decisão: recusar a resposta inteira (`ErroDaApi`, 500), como qualquer campo fora do formato; a alternativa de só esconder a data não foi adotada. Pouco valor prático (o Django só grava datas reais): é defesa em profundidade.
