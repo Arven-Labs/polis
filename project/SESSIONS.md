@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-01 — Sessão 147 (fallback morto de data removido; sessão individual; sem teste novo)
+
+- **Pedido**: "oq vc recomenda de código?" → recomendei remover os `?? item.data` mortos (aberto da Sessão 146); "manda bala".
+- **PR #615** (`web/lib/camara.js` e 4 `page.js`, 5 linhas): `dataBr(x) ?? x` virou `dataBr(x)`. Premissa lida: todo `data` dessas telas passa por `dataValida` em `web/lib/api.js` (linhas 204, 265, 331, 367, 432); `grep tituloDaVotacao web/tests` não achou teste que passe data inválida direto. Sem teste novo (comportamento observável igual) e sem mutação.
+- **CI**: o 1º push (`db4d823`) ficou vermelho em `Web`: 2 testes de `tituloDaVotacao` (`24/11/2026 ·PLEN`). O `Edit` descartou o espaço no fim do trecho (memória `feedback-edit-descarta-espaco-no-fim-da-string`, repetida). Corrigido em `6e863cf`; os 6 workflows verdes no commit final. Mesclado pelo dono em 2026-12-01.
+- **Medido por leitura (o "aberto" da Sessão 146 sobre a data da eleição)**: não existe validador da data da eleição. A página de pessoa (`web/app/pessoas/[id]/page.js:33`) não valida a resposta; usa `dataBr(eleicao.data)` e, se vier `null`, mostra só a descrição. A API emite `election.date.isoformat()` (`apps/elections/views.py:49`), de um campo de data. Conclusão: não é lacuna a corrigir, é decisão antiga de exibir sem a data; **não é tarefa**.
+- **Também**: o item do P-24 sobre o cabeçalho do ADR 0036 já estava resolvido (a Sessão 128 o corrigiu; a linha 5 cita a 1ª coleta real de 2026-11-28). Riscado no PENDING.
+- **Não verificado**: nada visto no navegador (P-16); a revisão adversarial não rodou.
+
 ### 2026-12-01 — Sessão 146 (`dataValida` nas outras telas de votações; sessão individual; testes primeiro; 5 mutações pegas, 5 de 5)
 
 - **Pedido**: "quero código" → recomendei estender a validação de calendário (aberto da Sessão 142). **Decisão do dono (escolhida entre 3)**: um PR, as 5 telas, mesma regra do #594 (data inexistente recusa a resposta inteira, 500). Premissa lida: `web/lib/api.js` tinha 5 validadores com `typeof data === "string"` (`itemDaListaValido`, `detalheDeVotacaoValido`, `itemDoHistoricoValido`, `votoDeDeputadoValido`, `votacaoDaCamaraValida`, esta usada na lista e no detalhe da Câmara) e a data de todos vem de `voted_on.isoformat()` de um `DateField` (`views.py:163, 214, 296, 312, 756`): a API nunca emite data inválida, então é defesa em profundidade. Nenhuma fixture dessas telas tinha data fora do padrão e nenhum teste esperava a data crua.
