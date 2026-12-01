@@ -39,3 +39,11 @@ Decisão do dono (2026-12-01): a página mostra só o **total por candidato e tu
 - **Habilita:** modelo de votos por candidatura (fatia seguinte), exibido na página da pessoa, com ~18,6 mil linhas em vez de 6,7 milhões.
 - **Ainda não validado:** a diferença `QT_VOTOS_NOMINAIS` × `_VALIDOS` fora de `AC` e `AP` (o `leiame.pdf` foi lido e não a explica); ~2.400 candidaturas do `consulta_cand` sem linha de votos (motivo não medido); se o `SQ_CANDIDATO` é o mesmo nos dois arquivos; se o total bate com o resultado oficial; tempo e disco do coletor real com um ZIP de 436 MiB e 3,2 GB lidos em fluxo (a medição no CI levou 3 min 39 s lendo os 29 itens, com trabalho extra por linha, sem gravar). O arquivo é diário: o total de um candidato pode mudar entre coletas.
 - **Aviso sem saída:** candidatura sem linha de votos não mostra "0 votos": a página omite a linha.
+
+## Atualização (Sessão 149, 2026-12-01): fatia 1 implementada (PR #655, aguardando merge)
+Não muda a decisão acima; registra o que o código fez e o que não coube nela.
+- **Modelo:** `elections.CandidacyVotes`, 1 por `Candidacy` (`OneToOne`, `CASCADE`), com `nominal_votes`, `valid_votes`, `rows_summed`, execução de origem e `source_generated_at` próprios (a `Candidacy` tem uma execução só, a do `consulta-cand`). O banco recusa válidos > nominais e 0 linhas somadas.
+- **Ligação:** por `CD_ELEICAO` + `NR_TURNO` + `SQ_CANDIDATO` com a `Candidacy`. O turno é redundante na chave (o código da eleição já muda de turno: 6257 e 6258), e a mutação que o tirou só caiu por um caso artificial de teste.
+- **Voto sem candidatura (órfão):** pulado e contado, nunca recusa a carga (uma candidatura retirada travaria a carga para sempre). Sem nenhuma candidatura normalizada, `NormalizationWaiting`. Chave repetida no bruto, linha inválida ou coluna ausente recusam a carga inteira.
+- **Retirada:** o `CASCADE` apaga os votos junto com a candidatura (`retirement.py`); candidatura ausente da carga de votos mantém os votos antigos. O bruto de votos não é apagado pela retirada.
+- **Ainda não validado:** a coleta real (nada foi habilitado), o formato real de `DT_GERACAO` e se o `SQ_CANDIDATO` coincide nos dois arquivos com dado real (só provado em teste). O ADR continua rascunho até o dono promovê-lo.
