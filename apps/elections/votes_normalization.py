@@ -106,7 +106,8 @@ def normalize_latest(dataset):
     Devolve `None` se não há carga com linhas. Não pula a carga já normalizada: o upsert é
     idempotente, e assim a candidatura que chegou depois da carga recebe os votos sem esperar o
     TSE mudar o arquivo. Não vale para a reintegrada depois de uma retirada: a retirada apagou o
-    bruto de votos dela, e eles só voltam com uma carga nova (ADR 0039, Atualização da Sessão 152).
+    bruto de votos dela, e eles só voltam com um ZIP de votos diferente do último (hash novo;
+    ADR 0039, Atualização da Sessão 152, limite 1).
     """
     run = latest_run(dataset)
     if run is None:

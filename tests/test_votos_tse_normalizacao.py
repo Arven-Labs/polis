@@ -366,6 +366,7 @@ def test_chave_de_retirada_malformada_e_ignorada_e_as_outras_valem(dataset, cons
         "2026:1:2",
         "2026:x:6259:1",
         "2026:1:2:3:4",
+        # Acima do limite de 4300 dígitos do `int()` do Python (3.11+): também é ValueError.
         "2026:" + "9" * 5000 + ":6259:1",
     ]
     # Lista, com a chave válida por último: a ordem de um `set` de texto muda a cada processo, e
@@ -383,8 +384,16 @@ def test_chave_de_retirada_malformada_e_ignorada_e_as_outras_valem(dataset, cons
         "2026: 1000000001:6259:1",
         "2026:1000000001:06259:1",
         "2026:1000000001:6259:01",
+        "02026:1000000001:6259:1",
     ],
-    ids=["sq-com-sinal", "sq-com-zero", "sq-com-espaco", "codigo-com-zero", "turno-com-zero"],
+    ids=[
+        "sq-com-sinal",
+        "sq-com-zero",
+        "sq-com-espaco",
+        "codigo-com-zero",
+        "turno-com-zero",
+        "ano-com-zero",
+    ],
 )
 def test_chave_de_retirada_que_nao_e_a_canonica_nao_apaga_o_bruto_de_votos(
     dataset, consulta, origem, chave
