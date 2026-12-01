@@ -181,3 +181,41 @@ def parse_row(values):
         ),
     }
     return ParsedRow(election=election, person=person, candidacy=candidacy)
+
+
+# Mesmo teto do leitor de soma (`apps/sources/zip_csv_sum.py`): voto de até 12 dígitos.
+VOTES_MAX = 10**12 - 1
+
+
+@dataclass(frozen=True)
+class ParsedVotes:
+    election_code: int
+    round: int
+    candidate_id: int
+    votes: dict
+
+
+def parse_votes_row(values):
+    """Converte uma linha do bruto de votos (já somada pelo leitor) em campos de `CandidacyVotes`.
+
+    A chave é `CD_ELEICAO`, `NR_TURNO` e `SQ_CANDIDATO`, a mesma que liga a `Candidacy`. Votos
+    válidos acima dos nominais recusam a linha (o banco também recusa, mas o erro dele cita
+    valores).
+    """
+    nominal = _required_int(values, "QT_VOTOS_NOMINAIS", VOTES_MAX)
+    valid = _required_int(values, "QT_VOTOS_NOMINAIS_VALIDOS", VOTES_MAX)
+    if valid > nominal:
+        raise RowError("QT_VOTOS_NOMINAIS_VALIDOS")
+    return ParsedVotes(
+        election_code=_required_int(values, "CD_ELEICAO", INT32),
+        round=_required_int(values, "NR_TURNO", INT16),
+        candidate_id=_required_int(values, "SQ_CANDIDATO", SQ_MAX, minimum=1),
+        votes={
+            "nominal_votes": nominal,
+            "valid_votes": valid,
+            "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
+            "source_generated_at": datetime.combine(
+                _date(values, "DT_GERACAO"), _time(values, "HH_GERACAO"), tzinfo=SOURCE_TIMEZONE
+            ),
+        },
+    )
