@@ -13,7 +13,7 @@ export function dataBr(iso) {
 // (a API é validada em `lib/api.js`); qualquer outra coisa não é formatada.
 export function numeroBr(numero) {
   if (!Number.isSafeInteger(numero) || numero < 0) return null;
-  return String(numero).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return String(numero).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 const EM_BRASILIA = new Intl.DateTimeFormat("pt-BR", {
