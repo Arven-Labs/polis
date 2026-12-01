@@ -213,8 +213,20 @@ def test_o_teto_padrao_do_descomprimido_do_item_e_de_5_gib():
 
 @pytest.mark.parametrize(
     "voto",
-    ["", "-1", "12a", "1.5", " 7", "+5", "1e3", "²", "0x10"],
-    ids=["vazio", "menos-um", "letra", "decimal", "espaco", "mais", "expoente", "potencia", "hexa"],
+    ["", "-1", "12a", "1.5", " 7", "+5", "1e3", "²", "0x10", "9" * 13, "9" * 5000],
+    ids=[
+        "vazio",
+        "menos-um",
+        "letra",
+        "decimal",
+        "espaco",
+        "mais",
+        "expoente",
+        "potencia",
+        "hexa",
+        "treze-digitos",
+        "cinco-mil-digitos",
+    ],
 )
 def test_voto_que_nao_e_inteiro_sem_sinal_falha_sem_citar_o_valor(tmp_path, voto):
     caminho = zip_brasil(tmp_path, [linha(), linha(mun="2", nom=voto, val="0")])
