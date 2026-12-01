@@ -135,7 +135,6 @@ def _write(run, parsed, rows_read):
     objects = [
         CandidacyVotes(candidacy_id=candidacies[key], ingestion_run=run, **row.votes)
         for key, row in parsed.items()
-        if key in candidacies
     ]
     with transaction.atomic():
         before = CandidacyVotes.objects.count()
