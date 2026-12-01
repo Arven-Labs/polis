@@ -1,0 +1,40 @@
+# TSE: votação por candidato, município e zona (`votacao_candidato_munzona_2026`)
+
+Medição de 2026-12-01 para a Etapa 1 do PRD ("Candidaturas e resultados"). **Só agregados**: nomes de arquivo e de coluna, contagens, somas e contagem de valores de colunas de baixa cardinalidade que não são nome nem documento (o script pula `NM_*`, `NR_CPF`, `DS_EMAIL`, `NR_TITULO`, `NR_CANDIDATO` e `SQ_*`). Nenhum nome de pessoa foi impresso.
+
+## Como foi medido
+Uma única requisição ao CDN (`User-Agent` do coletor, ADR 0008), num job descartável do GitHub Actions (PR rascunho #617, fechado sem mesclar; run `46667019926`, SHA `627a8fb`). Script em Python puro (`zipfile` e `csv`, `;` e latin-1), uma passada por CSV. Não é a coleta do polis: não passou por `PoliteClient` nem gravou nada.
+
+URL: `https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2026.zip` (200, `application/zip`).
+
+## O arquivo (medido)
+- **456.861.015 bytes** (435,7 MiB), `Last-Modified` 2026-12-01 12:10:11 GMT. Download no runner: 15 s.
+- **30 itens:** 29 CSVs mais `leiame.pdf` (125.558 bytes, **não lido**). Os 29 CSVs: um por UF (27, com `DF`), `_BR.csv` (presidente, abrangência federal) e `_BRASIL.csv`.
+- **6.383.455.738 bytes descomprimidos nos CSVs** (soma dos 29; o `_BRASIL.csv` repete os outros 28, então só ele tem metade disso, cerca de 3,2 GB; o `SP` sozinho tem 884 MB). Razão de compressão do ZIP: ~14.
+- **Colunas: 50, com o mesmo cabeçalho nos 29 arquivos** (conferido no log: 29 cabeçalhos impressos, 1 distinto): as do `consulta_cand` até `NM_COLIGACAO` e `DS_COMPOSICAO_COLIGACAO`, mais `CD_MUNICIPIO`, `NM_MUNICIPIO`, `NR_ZONA`, `CD_SITUACAO_JULGAMENTO`, `DS_SITUACAO_JULGAMENTO`, `CD_SITUACAO_CASSACAO`, `DS_SITUACAO_CASSACAO`, `CD_SITUACAO_DCONST_DIPLOMA`, `DS_SITUACAO_DCONST_DIPLOMA`, `ST_VOTO_EM_TRANSITO`, **`QT_VOTOS_NOMINAIS`**, `NM_TIPO_DESTINACAO_VOTOS`, **`QT_VOTOS_NOMINAIS_VALIDOS`**, `CD_SIT_TOT_TURNO` e `DS_SIT_TOT_TURNO`. Sem `NR_CPF_CANDIDATO`, `DS_EMAIL`, data de nascimento nem título eleitoral (têm 50 colunas, mas não as mesmas do `consulta_cand`).
+- **Todos os valores são texto**, como no `consulta_cand`. `DT_GERACAO` = `01/12/2026` e `HH_GERACAO` = `08:31:46` em todas as linhas (horário de Brasília: suposição).
+
+## Granularidade e volume (medido)
+- **Uma linha por candidato × município × zona** (× turno). Chave `SQ_CANDIDATO`+`NR_TURNO`+`CD_MUNICIPIO`+`NR_ZONA`, e as duas variantes com `SG_UF` e `CD_CARGO`: **0 repetições em todos os 29 arquivos**.
+- **`_BRASIL.csv`: 6.742.678 linhas** e **18.573** `SQ_CANDIDATO` distintos. Para comparar: o `consulta_cand_2026` tem 20.989 distintos (**cerca de 2.400 candidaturas não têm linha de votos**; o motivo, por exemplo candidatura indeferida ou desistência, **não foi medido**).
+- **O `_BRASIL.csv` é exatamente a soma dos outros 28:** as 27 UFs (6.654.590 linhas) mais o `_BR.csv` (88.088) dão 6.742.678, e `QT_VOTOS_NOMINAIS` (544.472.363 + 243.383.061 = 787.855.424) e `QT_VOTOS_NOMINAIS_VALIDOS` (543.096.191 + 243.383.061 = 786.479.252) também batem. Ou seja, ler o `_BRASIL` **e** os outros duplica cada voto (o mesmo desenho do `consulta_cand`, onde cada candidatura vinha duas vezes).
+- **Turnos:** `NR_TURNO` 1 = 6.729.068 linhas, 2 = 13.610. `CD_ELEICAO`: 6259 (estaduais, 1º) 6.653.564; 6257 (presidente, 1º) 75.504; 6258 (presidente, 2º) 12.584; 6260 (estaduais, 2º) 1.026. Datas: 04/10/2026 e 25/10/2026.
+- **Cargos (linhas):** Deputado Estadual 3.763.637; Deputado Federal 2.763.331; Presidente 88.088; Senador 74.238; Governador 45.499; Deputado Distrital 7.885.
+- **Por UF (linhas):** `SP` 1.887.517, `MG` 1.521.212, `RS` 519.912, `BA` 514.800 … `AP` 504; `ZZ` (exterior) 2.604.
+- **Maior `QT_VOTOS_NOMINAIS` numa linha:** 122.538 (presidente, `_BRASIL`).
+
+## Marcadores e campos (medido no `_BRASIL`)
+- `CD_SITUACAO_CANDIDATURA` = `-3` e `DS_SITUACAO_CANDIDATURA` = `#NE` em **todas** as linhas (igual ao `consulta_cand`); `CD_DETALHE_SITUACAO_CAND` também `-3`/`#NE`.
+- `CD_SITUACAO_JULGAMENTO`: `DEFERIDO` 6.530.862; `INDEFERIDO EM PRAZO RECURSAL OU COM RECURSO` 157.283; `INDEFERIDO` 33.681; `DEFERIDO COM RECURSO` 18.920; `PENDENTE DE JULGAMENTO` 1.153; `PEDIDO NÃO CONHECIDO…` 779.
+- `CD_SIT_TOT_TURNO` **sempre preenchido neste arquivo** (no `consulta_cand`, 2.138 linhas com `-1`/`#NULO`): `SUPLENTE` 4.302.515; `NÃO ELEITO` 1.871.859; `ELEITO POR QP` 452.475; `ELEITO POR MÉDIA` 77.609; `ELEITO` 24.610; **`2º TURNO` 13.610**. Hipótese: o valor `2º TURNO` é o estado do 1º turno de quem foi ao 2º; não conferido.
+- `ST_VOTO_EM_TRANSITO` = `N` em todas as linhas. `CASSACAO` e `DCONST_DIPLOMA`: `-1`/`#NULO` em todas.
+- `QT_VOTOS_NOMINAIS_VALIDOS` ≤ `QT_VOTOS_NOMINAIS`: no total 786.479.252 de 787.855.424 (diferença de 1.376.172, 0,17%). **Não medido** o que a diferença é (hipótese: votos nominais anulados `sub judice`; `NM_TIPO_DESTINACAO_VOTOS` provavelmente a explica, mas seus valores não foram contados porque o script pula colunas `NM_*`).
+- `SG_FEDERACAO` tem 3 formas do tipo `13-PT/65-PC do B/43-PV` (6.483 + 354 + 140 linhas) ao lado de `PT/PC do B/PV`: inconsistência de texto do TSE, que importa se a federação for guardada daqui.
+
+## O que isso muda no desenho
+1. **Volume.** O pipeline atual grava 1 `RawRecord` por linha (42.034 para o `consulta_cand`, 3,3 MB). Aqui seriam **6,74 milhões de linhas** só lendo o `_BRASIL` (ou o mesmo número lendo as UFs mais o `_BR`), cerca de **160 vezes** mais. O tempo de ler e gravar 3,2 GB descomprimidos dentro do `LOAD_TIMEOUT` de 20 min (#503) **não foi medido** no coletor real (o job de medição só leu, sem gravar no banco: 3 min 39 s para os 29 CSVs, do 14:24:59 ao 14:28:38 UTC).
+2. **Soma por candidato.** Para "total por candidato e turno" basta somar `QT_VOTOS_NOMINAIS` (ou `_VALIDOS`) por `SQ_CANDIDATO`+`NR_TURNO`, lendo **uma** das duas formas (`_BRASIL`, ou as UFs mais o `_BR`), nunca as duas. Resultado esperado: até ~18.600 linhas, nem o dobro das 21.017 candidaturas.
+3. **Ligação com `Candidacy`.** `SQ_CANDIDATO`+turno existe nos dois arquivos; **não verificado** que o `SQ_CANDIDATO` do `votacao_...` é o mesmo do `consulta_cand_2026` (só medi que a contagem de distintos é menor).
+
+## Ainda não medido
+`leiame.pdf` (o significado oficial de `QT_VOTOS_NOMINAIS` × `_VALIDOS` e de `NM_TIPO_DESTINACAO_VOTOS`); os valores de `NM_TIPO_DESTINACAO_VOTOS`; por que ~2.400 candidaturas não têm linha de votos; se o total por candidato bate com o resultado oficial publicado pelo TSE (conferir ao menos presidente e um governador); se o arquivo muda entre gerações (ele foi gerado em 2026-12-01 às 08:31, `Last-Modified` 12:10 GMT; "Diária" segundo o CKAN); uso de memória e tempo do coletor com 3,2 GB; o `Last-Modified` do `consulta_cand_2026` do mesmo dia; licença do conjunto `resultados-2026` no CKAN (`votacao-candidato-munzona`?: o nome do conjunto no CKAN não foi consultado; o `tse.md` só afirma `cc-by` para 14 de 16 conjuntos de 2026).

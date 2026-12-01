@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-01 — Sessão 148 (medição dos votos do TSE por candidato; sessão individual; plan mode; só medição e registro)
+
+- **Pedido**: "bora resultados" (lacuna da Etapa 1 do PRD, "Candidaturas e resultados"). Plan mode aprovado. **Decisão do dono (escolhida entre 3):** na página, só o total por candidato e turno, não por município.
+- **Premissa lida**: `Candidacy` guarda só a situação final (`result_name`); não há voto algum no modelo. `fontes/tse.md` só media tamanho e `Last-Modified` do `votacao_candidato_munzona_2026` (conteúdo nunca medido).
+- **Medição (PR rascunho #617, fechado sem mesclar; run `46667019926`, SHA `627a8fb`)**: uma requisição ao CDN do TSE, script em Python puro, só agregados. Resultado completo em `project/fontes/tse-votacao.md`. Em resumo: ZIP de 456,9 MB (15 s), 29 CSVs com o mesmo cabeçalho de 50 colunas, **6.742.678 linhas** (uma por candidato × município × zona, chave sem repetição), 18.573 `SQ_CANDIDATO` distintos (o `consulta_cand` tem 20.989), 6,38 GB descomprimidos nos CSVs. **O `_BRASIL.csv` é exatamente a soma das 27 UFs mais o `_BR.csv`** (linhas e as duas somas de votos batem), então ler os dois duplicaria os votos.
+- **Consequência para o desenho (a decidir no ADR)**: o pipeline grava 1 `RawRecord` por linha; seriam ~160 vezes mais linhas que o `consulta_cand` (42.034). Gravar o bruto inteiro vs somar por candidato e turno antes de gravar é decisão do dono (Etapa B), ainda não tomada.
+- **Não verificado**: `leiame.pdf` (significado de `QT_VOTOS_NOMINAIS` × `_VALIDOS`), os valores de `NM_TIPO_DESTINACAO_VOTOS`, por que ~2.400 candidaturas não têm linha de votos, se o total bate com o resultado oficial, se o `SQ_CANDIDATO` é o mesmo do `consulta_cand`, e o tempo e a memória de ler 3,2 GB no coletor real.
+- **Em aberto, do dono**: escolher entre as opções de volume (próxima resposta) antes de qualquer código.
+
 ### 2026-12-01 — Sessão 147 (fallback morto de data removido; sessão individual; sem teste novo)
 
 - **Pedido**: "oq vc recomenda de código?" → recomendei remover os `?? item.data` mortos (aberto da Sessão 146); "manda bala".
