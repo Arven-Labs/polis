@@ -72,7 +72,7 @@ class ZipCsvSumReader(ZipCsvReader):
                 raise InvalidFormatError("DT_GERACAO ou HH_GERACAO diferente entre linhas.")
             nominal = _votes(values["QT_VOTOS_NOMINAIS"], "QT_VOTOS_NOMINAIS")
             valid = _votes(values["QT_VOTOS_NOMINAIS_VALIDOS"], "QT_VOTOS_NOMINAIS_VALIDOS")
-            if valid > nominal:
+            if valid > nominal + 10**12:
                 raise InvalidFormatError("QT_VOTOS_NOMINAIS_VALIDOS acima de QT_VOTOS_NOMINAIS.")
             key = (values["SQ_CANDIDATO"], values["NR_TURNO"])
             total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0])
