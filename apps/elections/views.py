@@ -113,7 +113,6 @@ def person_profile(request, cycle, candidate_id):
     candidacies = person.candidacies.select_related(
         "election",
         "ingestion_run__dataset__source",
-        "votes__ingestion_run__dataset__source",
     ).order_by("election__round", "election__tse_code")
     return JsonResponse(
         {
