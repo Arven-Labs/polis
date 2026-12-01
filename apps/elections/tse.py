@@ -30,7 +30,7 @@ INT16, INT32 = 2**15 - 1, 2**31 - 1
 SQ_MAX = 10**12 - 1
 # Faixa de ano de `DT_GERACAO` do bruto de votos: suposição (não medida na fonte), só para barrar
 # data absurda (ex.: 01/01/0001) que a página mostraria como "gerado em".
-GENERATED_YEAR_MIN, GENERATED_YEAR_MAX = 2000, 2100
+GENERATED_YEAR_MIN, GENERATED_YEAR_MAX = 2000, 2101
 
 _DIGITS = re.compile(r"[0-9]{1,18}")
 _DATE = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
