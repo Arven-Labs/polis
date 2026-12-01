@@ -1,0 +1,306 @@
+"""Testes de contrato do leitor que soma votos por candidato e turno (ADR 0039).
+
+Dado sintético, no formato do `votacao_candidato_munzona_2026` do TSE medido em 2026-12-01
+(`project/fontes/tse-votacao.md`): 50 colunas, uma linha por candidato × município × zona, e um
+item `_BRASIL.csv` que repete as UFs e o `_BR`. O nome do candidato é um canário que nunca pode
+aparecer na saída, nos contadores nem nas mensagens de erro.
+"""
+
+import csv
+import inspect
+import io
+import zipfile
+
+import pytest
+
+from apps.sources.zip_csv import DuplicateColumnError, InvalidFormatError, MissingColumnError
+from apps.sources.zip_csv_sum import ZipCsvSumReader
+
+ALLOW = [
+    "DT_GERACAO",
+    "HH_GERACAO",
+    "NR_TURNO",
+    "CD_ELEICAO",
+    "SQ_CANDIDATO",
+    "QT_VOTOS_NOMINAIS",
+    "QT_VOTOS_NOMINAIS_VALIDOS",
+]
+HEADER = [
+    "DT_GERACAO",
+    "HH_GERACAO",
+    "NR_TURNO",
+    "CD_ELEICAO",
+    "CD_MUNICIPIO",
+    "NR_ZONA",
+    "SQ_CANDIDATO",
+    "NM_CANDIDATO",
+    "QT_VOTOS_NOMINAIS",
+    "QT_VOTOS_NOMINAIS_VALIDOS",
+]
+BRASIL = "votacao_candidato_munzona_2026_BRASIL.csv"
+CANARY = "CANARIO-NAO-VAZAR"
+
+
+def linha(sq="100", turno="1", eleicao="6259", mun="1", zona="1", nom="300", val="300", **extra):
+    """Uma linha do arquivo, na ordem de HEADER."""
+    campos = {
+        "DT_GERACAO": "01/12/2026",
+        "HH_GERACAO": "08:31:46",
+        "NR_TURNO": turno,
+        "CD_ELEICAO": eleicao,
+        "CD_MUNICIPIO": mun,
+        "NR_ZONA": zona,
+        "SQ_CANDIDATO": sq,
+        "NM_CANDIDATO": CANARY,
+        "QT_VOTOS_NOMINAIS": nom,
+        "QT_VOTOS_NOMINAIS_VALIDOS": val,
+    }
+    campos.update(extra)
+    return [campos[coluna] for coluna in HEADER]
+
+
+def csv_bytes(header, rows):
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, delimiter=";", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    writer.writerow(header)
+    writer.writerows(rows)
+    return buffer.getvalue().encode("iso-8859-1")
+
+
+def build_zip(path, items):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, content in items.items():
+            zf.writestr(name, content)
+    return path
+
+
+def zip_brasil(tmp_path, rows, header=HEADER):
+    return build_zip(tmp_path / "a.zip", {BRASIL: csv_bytes(header, rows)})
+
+
+def ler(path, allow=ALLOW, **opcoes):
+    leitor = ZipCsvSumReader(path, allow, **opcoes)
+    return leitor, list(leitor.rows())
+
+
+def valores(rows):
+    return [values for _, values in rows]
+
+
+# --- A soma ---
+
+
+def test_soma_os_municipios_do_mesmo_candidato_e_turno(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [linha(mun="1", nom="300", val="300"), linha(mun="2", zona="5", nom="200", val="150")],
+    )
+    _, rows = ler(caminho)
+    assert valores(rows) == [
+        {
+            "DT_GERACAO": "01/12/2026",
+            "HH_GERACAO": "08:31:46",
+            "NR_TURNO": "1",
+            "CD_ELEICAO": "6259",
+            "SQ_CANDIDATO": "100",
+            "QT_VOTOS_NOMINAIS": "500",
+            "QT_VOTOS_NOMINAIS_VALIDOS": "450",
+            "LINHAS_SOMADAS": "2",
+        }
+    ]
+    assert rows[0][0] == BRASIL
+
+
+def test_o_mesmo_candidato_nos_dois_turnos_vira_duas_linhas(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [
+            linha(sq="7", turno="1", eleicao="6257", nom="1000", val="1000"),
+            linha(sq="7", turno="2", eleicao="6258", nom="4000", val="4000"),
+        ],
+    )
+    _, rows = ler(caminho)
+    assert [(v["NR_TURNO"], v["QT_VOTOS_NOMINAIS"]) for v in valores(rows)] == [
+        ("1", "1000"),
+        ("2", "4000"),
+    ]
+
+
+def test_candidatos_diferentes_nao_se_misturam_e_saem_na_ordem_da_primeira_linha(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [linha(sq="200", nom="10", val="10"), linha(sq="100", nom="5", val="5"), linha(sq="200")],
+    )
+    _, rows = ler(caminho)
+    assert [(v["SQ_CANDIDATO"], v["QT_VOTOS_NOMINAIS"]) for v in valores(rows)] == [
+        ("200", "310"),
+        ("100", "5"),
+    ]
+
+
+def test_soma_acima_de_int32_sai_exata(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [linha(nom="2000000000", val="2000000000"), linha(mun="2", nom="2000000000", val="0")],
+    )
+    _, rows = ler(caminho)
+    assert valores(rows)[0]["QT_VOTOS_NOMINAIS"] == "4000000000"
+    assert valores(rows)[0]["QT_VOTOS_NOMINAIS_VALIDOS"] == "2000000000"
+
+
+def test_anulado_sub_judice_guarda_os_nominais_e_zero_validos(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(sq="9", nom="145244", val="0")])
+    _, rows = ler(caminho)
+    assert valores(rows)[0]["QT_VOTOS_NOMINAIS"] == "145244"
+    assert valores(rows)[0]["QT_VOTOS_NOMINAIS_VALIDOS"] == "0"
+
+
+# --- Qual item é lido ---
+
+
+def test_so_o_item_brasil_e_lido_e_os_outros_nao_duplicam_o_voto(tmp_path):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {
+            "votacao_candidato_munzona_2026_AC.csv": csv_bytes(HEADER, [linha(nom="70", val="70")]),
+            "votacao_candidato_munzona_2026_BR.csv": csv_bytes(HEADER, [linha(nom="30", val="30")]),
+            BRASIL: csv_bytes(
+                HEADER, [linha(nom="70", val="70"), linha(mun="2", nom="30", val="30")]
+            ),
+            "leiame.pdf": b"%PDF-1.4",
+        },
+    )
+    leitor, rows = ler(caminho)
+    assert [v["QT_VOTOS_NOMINAIS"] for v in valores(rows)] == ["100"]
+    assert [v["LINHAS_SOMADAS"] for v in valores(rows)] == ["2"]
+    assert leitor.rows_read == 2
+
+
+def test_zip_sem_o_item_brasil_falha(tmp_path):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {"votacao_candidato_munzona_2026_AC.csv": csv_bytes(HEADER, [linha()])},
+    )
+    with pytest.raises(InvalidFormatError):
+        ler(caminho)
+
+
+def test_o_tamanho_dos_outros_itens_nao_conta_para_o_teto_do_descomprimido(tmp_path):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {
+            "votacao_candidato_munzona_2026_AC.csv": csv_bytes(HEADER, [linha()] * 50),
+            BRASIL: csv_bytes(HEADER, [linha()]),
+        },
+    )
+    _, rows = ler(caminho, max_uncompressed_bytes=500)
+    assert len(rows) == 1
+
+
+def test_tamanho_declarado_do_item_brasil_acima_do_teto_falha(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha()] * 50)
+    with pytest.raises(InvalidFormatError):
+        ler(caminho, max_uncompressed_bytes=500)
+
+
+def test_o_teto_padrao_do_descomprimido_do_item_e_de_5_gib():
+    padrao = inspect.signature(ZipCsvSumReader).parameters["max_uncompressed_bytes"].default
+    assert padrao == 5 * 1024**3
+
+
+# --- Falha fechada (ADR 0005, decisão 6; ADR 0039, decisão 4) ---
+
+
+@pytest.mark.parametrize(
+    "voto",
+    ["", "-1", "12a", "1.5", " 7", "+5", "1e3", "٣", "0x10"],
+    ids=["vazio", "menos-um", "letra", "decimal", "espaco", "mais", "expoente", "arabe", "hexa"],
+)
+def test_voto_que_nao_e_inteiro_sem_sinal_falha_sem_citar_o_valor(tmp_path, voto):
+    caminho = zip_brasil(tmp_path, [linha(), linha(mun="2", nom=voto, val="0")])
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(caminho)
+    assert voto not in str(erro.value) or voto == ""
+
+
+def test_voto_valido_maior_que_nominal_falha(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(nom="100", val="101")])
+    with pytest.raises(InvalidFormatError):
+        ler(caminho)
+
+
+def test_eleicao_diferente_para_o_mesmo_candidato_e_turno_falha(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(eleicao="6259"), linha(mun="2", eleicao="6260")])
+    with pytest.raises(InvalidFormatError):
+        ler(caminho)
+
+
+def test_data_de_geracao_diferente_entre_linhas_falha(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(), linha(mun="2", HH_GERACAO="09:00:00")])
+    with pytest.raises(InvalidFormatError):
+        ler(caminho)
+
+
+def test_item_so_com_cabecalho_falha_em_vez_de_parecer_zero_votos(tmp_path):
+    caminho = zip_brasil(tmp_path, [])
+    with pytest.raises(InvalidFormatError):
+        ler(caminho)
+
+
+def test_item_com_mensagem_de_erro_no_lugar_do_csv_falha(tmp_path):
+    caminho = build_zip(tmp_path / "a.zip", {BRASIL: b"Erro ao gerar o arquivo. Tente depois."})
+    with pytest.raises((MissingColumnError, InvalidFormatError)):
+        ler(caminho)
+
+
+def test_coluna_da_allowlist_ausente_falha(tmp_path):
+    sem_votos = [c for c in HEADER if c != "QT_VOTOS_NOMINAIS_VALIDOS"]
+    caminho = build_zip(tmp_path / "a.zip", {BRASIL: csv_bytes(sem_votos, [])})
+    with pytest.raises(MissingColumnError):
+        ler(caminho)
+
+
+def test_coluna_da_allowlist_duplicada_falha(tmp_path):
+    caminho = build_zip(tmp_path / "a.zip", {BRASIL: csv_bytes([*HEADER, "SQ_CANDIDATO"], [])})
+    with pytest.raises(DuplicateColumnError):
+        ler(caminho)
+
+
+def test_linha_com_numero_de_colunas_errado_e_rejeitada_contada_e_nao_entra_na_soma(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(nom="10", val="10"), [*linha(nom="999", val="999"), "x"]])
+    leitor, rows = ler(caminho)
+    assert leitor.rejected_rows == 1
+    assert valores(rows)[0]["QT_VOTOS_NOMINAIS"] == "10"
+    assert valores(rows)[0]["LINHAS_SOMADAS"] == "1"
+
+
+# --- Vazamento e contadores ---
+
+
+def test_o_nome_do_candidato_nunca_aparece_na_saida_nem_no_leitor_nem_no_erro(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(), linha(mun="2", nom="x", val="0")])
+    leitor = ZipCsvSumReader(caminho, ALLOW)
+    with pytest.raises(InvalidFormatError) as erro:
+        list(leitor.rows())
+    assert CANARY not in repr(vars(leitor)) + str(erro.value)
+    bom, rows = ler(zip_brasil(tmp_path, [linha()]))
+    assert CANARY not in repr(rows) + repr(vars(bom))
+
+
+def test_rows_read_conta_as_linhas_lidas_e_nao_as_somadas(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(mun="1"), linha(mun="2"), linha(sq="200")])
+    leitor, rows = ler(caminho)
+    assert len(rows) == 2
+    assert leitor.rows_read == 3
+
+
+def test_colunas_fora_da_allowlist_sao_ignoradas_e_listadas(tmp_path):
+    leitor, _ = ler(zip_brasil(tmp_path, [linha()]))
+    assert leitor.ignored_columns == {"CD_MUNICIPIO", "NR_ZONA", "NM_CANDIDATO"}
+
+
+def test_o_leitor_e_de_uso_unico(tmp_path):
+    leitor = ZipCsvSumReader(zip_brasil(tmp_path, [linha()]), ALLOW)
+    list(leitor.rows())
+    with pytest.raises(RuntimeError):
+        leitor.rows()
