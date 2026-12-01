@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-01
 
-**Estado:** rascunho (proposta, Sessão 148). O dono escolheu a **opção A** (somar antes de gravar) em 2026-12-01 e pediu este ADR, e **aprovou os tetos da decisão 5 (600 MiB e 5 GiB) no mesmo dia**; o resto (qual número exibir, forma da linha somada) é proposta minha, a aprovar. **Atualização (Sessões 149 e 150):** implementado nas fatias 1 (#655, mesclado) e 2 (PR #673); a decisão 8 foi substituída (ver a Atualização da Sessão 150, no fim). Segue rascunho até o dono promovê-lo.
+**Estado:** **aceito em 2026-12-01 (Sessão 152, decisão do dono)**; era rascunho (proposta, Sessão 148). As atualizações das Sessões 149, 150 e 152, no fim, valem sobre o texto das decisões. O texto abaixo é o histórico do rascunho. O dono escolheu a **opção A** (somar antes de gravar) em 2026-12-01 e pediu este ADR, e **aprovou os tetos da decisão 5 (600 MiB e 5 GiB) no mesmo dia**; o resto (qual número exibir, forma da linha somada) é proposta minha, a aprovar. **Atualização (Sessões 149 e 150):** implementado nas fatias 1 (#655, mesclado) e 2 (PR #673); a decisão 8 foi substituída (ver a Atualização da Sessão 150, no fim). Segue rascunho até o dono promovê-lo.
 
 ## Contexto
 A Etapa 1 do PRD pede "Candidaturas e resultados". Hoje a `Candidacy` só tem a situação final (`result_name`); não há voto no modelo. A fonte é o ZIP `votacao_candidato_munzona_2026` do TSE, medido em 2026-12-01 (`project/fontes/tse-votacao.md`, run `46667019926`):
@@ -65,3 +65,4 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
   4. **Conjunto de votos fixo em 2026** (`VOTES_DATASET_SLUG`, duplicado de `votes_normalization.DATASET_SLUG`, sem teste que prenda os dois) e chave sem ano: ao chegar outro ciclo (`consulta-cand-2028`), revisar. Hoje não colide, porque o `CD_ELEICAO` difere entre ciclos (não medido para o TSE reusar código).
 - **Efeito do disjuntor:** `--aceitar-retiradas` agora também apaga o bruto de votos, que só volta quando o ZIP de votos mudar (limite 1).
 - **Não verificado:** o disjuntor segurando também a camada de votos (sem teste); o tempo da varredura (~18,6 mil linhas por carga retida; "custo não medido").
+- **Ids medidos com dado real (mesma sessão, `project/fontes/tse-votacao.md`, run `46753573825`):** as 18.587 chaves `(CD_ELEICAO, NR_TURNO, SQ)` do bruto de votos ligam ao `consulta-cand`, 0 votos sem candidatura e 0 SQ com código ou turno divergente. Isso fecha o "ainda não validado" das Atualizações 149 e 150 sobre os ids, **para esse dia**. Continua sem causa medida: 2.430 candidaturas sem linha de votos (136 delas `ELEITO`).
