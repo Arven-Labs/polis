@@ -464,14 +464,14 @@ for (const [nome, montar] of Object.entries(listasFora)) {
 // validador): recusada inteira. A API só emite o `isoformat()` de um `DateField` (defesa em
 // profundidade; regra do processo do Senado, `dataValida`, Sessão 142). O controle usa um 29 de
 // fevereiro de ano bissexto, que existe.
-test("lista: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
+test("lista da Câmara: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
   const { status, html } = await listaOk(lista({ votacoes: [itemDaLista({ data: "2028-02-29" })] }));
 
   assert.equal(status, 200);
   assert.ok(html.includes("29/02/2028"));
 });
 
-test("detalhe: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
+test("detalhe da Câmara: data que existe no calendário (29/02 de ano bissexto) aparece formatada", async () => {
   const { status, html } = await detalhe(
     nominal({ votacao: votacaoDoDetalhe({ totais_da_fonte: totais(2, 1, 1), data: "2028-02-29" }) }),
   );
@@ -481,7 +481,7 @@ test("detalhe: data que existe no calendário (29/02 de ano bissexto) aparece fo
 });
 
 for (const data of ["2026-13-45", "2026-02-30", "2025-02-29"]) {
-  test(`lista: data fora do calendário (${data}) é recusada inteira`, async () => {
+  test(`lista da Câmara: data fora do calendário (${data}) é recusada inteira`, async () => {
     const controle = await listaOk();
     assert.equal(controle.status, 200, "controle: com a data certa a página existe");
 
@@ -491,7 +491,7 @@ for (const data of ["2026-13-45", "2026-02-30", "2025-02-29"]) {
     assert.ok(!html.includes("Aprovado o requerimento de teste."));
   });
 
-  test(`detalhe: data fora do calendário (${data}) é recusada inteira`, async () => {
+  test(`detalhe da Câmara: data fora do calendário (${data}) é recusada inteira`, async () => {
     const controle = await detalhe();
     assert.equal(controle.status, 200, "controle: com a data certa a página existe");
 
