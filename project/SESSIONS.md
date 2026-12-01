@@ -2,6 +2,23 @@
 
 Mais recente no topo.
 
+### 2026-12-01 — Sessão 144 (nota do resultado lido pelo placar nas tabelas de votações do Senado; sessão individual; testes primeiro; 4 mutações pegas, 4 de 4)
+
+- **Pedido**: "vamos na nota do resultado inferido" (aberto (c) da Sessão 140). Antes: `NOTA_DO_RESULTADO` ("O Senado informa só a letra; o polis a lê pelo placar…") só saía no detalhe da votação (`senado/votacoes/[codigo]/page.js:137`); a tabela do processo (`page.js`) e a lista (`senado/votacoes/page.js`) mostravam "Aprovada"/"Rejeitada" sem nota. Premissa lida: `lib/siglas.js` (`resultadoParaExibir` devolve `inferido: true` só para A e R). **Decisão do dono (escolhida entre 3)**: a nota nas duas telas, uma vez sob a tabela e uma vez sob a lista, só quando há linha com resultado A ou R. Antes disso entraram na `main` o #600 (registro da medição de votações por processo: máximo 6, sem teto), o #601 (adendo ao ADR 0038) e o #602 (docstring de `senate_process_detail`), sem entrada própria; o adendo e a medição estão na Sessão 143.
+- **PR #603** (`web/app/senado/processos/[id]/page.js`, `web/app/senado/votacoes/page.js` e os dois arquivos de teste). A página é a única mudança de produção: `votacoes.some(... .inferido)` e `<p className="nota">`.
+- **Prova antes (commit só de testes `e61feae`, run Web `46559099066`)**: 5 falharam por asserção (`0 !== 1`, os 5 casos positivos) e 615 passaram, os 4 negativos entre eles (só X, sem votação, lista vazia: controle). Com a página (`efbe863`), os 6 workflows verdes (Web `46559653486`).
+- **Mutações (base `efbe863`, #604 a #607, fechados com `--delete-branch`; todas caíram em `Testes`, nomes lidos no log do Web)**:
+
+| M | Run Web | Mudança | Testes que caíram |
+|---|---|---|---|
+| N1 | `46560170658` | lista: `.some` → `.every` | 2: `lista: X antes e A depois…` (previsto) e `lista vazia: nenhuma nota do resultado` (**não previsto**: `[].every` é verdadeiro) |
+| N2 | `46560202453` | lista: nota sempre que há votação | só `lista: só resultado desconhecido (X) não leva a nota do resultado` |
+| N3 | `46560219453` | processo: `.some` → `.every` | 2: `…com linhas A, R e X` e `X antes e A depois` (como previsto) |
+| N4 | `46560239142` | processo: nota sempre que há votação | só `processo: só resultado que o polis não conhece (X) não leva a nota do resultado` |
+
+- **Não verificado**: a revisão adversarial **não rodou** (sem subagente nesta sessão; a autorevisão foi só do diff); o texto da nota diz "87 votações medidas", enquanto o banco do dono tem 90 votações (a contagem do texto vem da Rodada 4 e não foi remedida); mutação do `{ ... && <p> }` na lista vazia só pega pelo teste da lista vazia (a N1 mostrou que `.every` o derruba, mas tirar o `&&` não foi mutado); posição da nota (sob a tabela, antes da atribuição) é assumida; nada visto no navegador (só localhost, P-16).
+- **Aberto, do dono**: confirmar posição e texto da nota (o texto é o do detalhe, sem mudança) e se a contagem "87" deve ser atualizada; ordem de deploy (API #574 antes do web #582) e a extensão da validação de calendário às outras telas seguem como estavam.
+
 ### 2026-12-01 — Sessão 143 (medição de votações por processo do Senado; só registro, nenhum código mudou)
 
 - **Pedido**: o dono rodou no PC dele o bloco de medição da etapa 0 da Sessão 140 (só leitura: `SELECT` no banco de desenvolvimento do Compose) e colou a saída; "manda bala" para registrar. Fecha a pendência (a) da Sessão 140.
