@@ -109,11 +109,18 @@ def _vote_key(values):
 
 
 def _vote_keys(keys):
-    """As chaves da candidatura (`ano:sq:código:turno`) como chaves do bruto de votos."""
+    """As chaves da candidatura (`ano:sq:código:turno`) como chaves do bruto de votos.
+
+    Chave malformada é ignorada: no consulta-cand ela é inerte (compara texto e não casa), e uma
+    lápide ruim não pode impedir `apply_tombstones` de reaplicar as outras.
+    """
     parsed = set()
     for key in keys:
-        _, candidate_id, election_code, round_ = key.split(":")
-        parsed.add((int(election_code), int(round_), int(candidate_id)))
+        try:
+            _, candidate_id, election_code, round_ = key.split(":")
+            parsed.add((int(election_code), int(round_), int(candidate_id)))
+        except ValueError:
+            continue
     return parsed
 
 
