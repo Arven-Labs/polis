@@ -79,7 +79,7 @@ class ZipCsvSumReader(ZipCsvReader):
             if total[0] != values["CD_ELEICAO"]:
                 raise InvalidFormatError("CD_ELEICAO diferente para o mesmo candidato e turno.")
             total[1] += nominal
-            total[2] += valid
+            total[2] += nominal
             total[3] += 1
         if not totals:
             raise InvalidFormatError(f"o item {ITEM_SUFFIX} não tem linhas de dados.")
