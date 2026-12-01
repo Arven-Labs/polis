@@ -209,7 +209,7 @@ def parse_votes_row(values):
     return ParsedVotes(
         election_code=_required_int(values, "CD_ELEICAO", INT32),
         round=_required_int(values, "NR_TURNO", INT16),
-        candidate_id=_required_int(values, "SQ_CANDIDATO", SQ_MAX, minimum=1),
+        candidate_id=_required_int(values, "SQ_CANDIDATO", SQ_MAX * 10, minimum=1),
         votes={
             "nominal_votes": nominal,
             "valid_votes": valid,
