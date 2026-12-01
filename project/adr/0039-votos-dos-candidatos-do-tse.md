@@ -1,0 +1,41 @@
+# 0039: TSE: votos por candidato e turno, somados na leitura do `votacao_candidato_munzona`
+
+**Data:** 2026-12-01
+
+**Estado:** rascunho (proposta, Sessão 148). O dono escolheu a **opção A** (somar antes de gravar) em 2026-12-01 e pediu este ADR; o resto (tetos, qual coluna mostrar, forma da linha somada) é proposta minha, a aprovar. Nada está implementado.
+
+## Contexto
+A Etapa 1 do PRD pede "Candidaturas e resultados". Hoje a `Candidacy` só tem a situação final (`result_name`); não há voto no modelo. A fonte é o ZIP `votacao_candidato_munzona_2026` do TSE, medido em 2026-12-01 (`project/fontes/tse-votacao.md`, run `46667019926`):
+
+- 456.861.015 bytes (435,7 MiB); 29 CSVs de 50 colunas; **6.742.678 linhas** (candidato × município × zona), 6,38 GB descomprimidos nos CSVs.
+- O `_BRASIL.csv` é **exatamente** as 27 UFs mais o `_BR.csv` (linhas e as duas somas de votos batem): ler todos os itens duplica cada voto.
+- 18.573 `SQ_CANDIDATO` distintos; a chave `SQ_CANDIDATO`+`NR_TURNO`+`CD_MUNICIPIO`+`NR_ZONA` não repete em nenhum arquivo.
+
+O coletor atual não aguenta isso sem mudança (lido em `apps/sources/zip_csv.py` e `ingestion.py`):
+1. `MAX_DOWNLOAD_BYTES` é 256 MiB (decisão do dono de 2026-11-25), e o próprio comentário do código diz que o ZIP de votação "exige um teto por conjunto ou nova decisão". O ZIP tem 435,7 MiB.
+2. `MAX_UNCOMPRESSED_BYTES` é 2 GiB sobre a **soma** dos CSVs do ZIP; aqui são 6,38 GB.
+3. `ZipCsvReader` lê **todos** os itens e `_store` grava 1 `RawRecord` por linha: seriam ~13,5 milhões de linhas (UFs, `_BR` e `_BRASIL`), cada voto duas vezes, contra 42.034 do `consulta_cand`.
+
+Decisão do dono (2026-12-01): a página mostra só o **total por candidato e turno**, não por município.
+
+## Decisão (proposta)
+1. **Leitor próprio de soma**, novo formato de conjunto (`zip_csv_sum`, nome a confirmar). Lê **um só item** do ZIP, o `votacao_candidato_munzona_2026_BRASIL.csv`, em fluxo, e soma por `SQ_CANDIDATO`+`NR_TURNO`: `QT_VOTOS_NOMINAIS`, `QT_VOTOS_NOMINAIS_VALIDOS` e o número de linhas lidas. Grava **1 `RawRecord` por candidato e turno** (~18,6 mil linhas). Memória: um dicionário de ~18,6 mil chaves.
+2. **Allowlist de colunas** como no ADR 0005: só `SQ_CANDIDATO`, `NR_TURNO`, `CD_ELEICAO`, `QT_VOTOS_NOMINAIS`, `QT_VOTOS_NOMINAIS_VALIDOS`, `DT_GERACAO` e `HH_GERACAO`. Nenhum nome, partido ou documento passa a ser lido da fonte nova.
+3. **Rastreabilidade** (PRD §4): cada linha somada leva o `IngestionRun` (que guarda o SHA-256 do ZIP) e `DT_GERACAO`/`HH_GERACAO` do arquivo; a contagem de linhas somadas por candidato fica na linha, para auditar a soma.
+4. **Falha fechada**: ZIP sem o item `_BRASIL`, coluna da allowlist ausente ou repetida, valor de voto não inteiro ou negativo, linha com número de colunas errado, ou `SQ_CANDIDATO` com mais de um `CD_ELEICAO` no mesmo turno recusam a carga inteira (`schema`), sem gravar nada.
+5. **Tetos por conjunto** (hoje valem para qualquer `zip_csv`): download de até **600 MiB** (1,35x o medido) e descomprimido **declarado do item `_BRASIL`** de até **5 GiB** (1,5x o ~3,2 GB estimado; o tamanho exato do `_BRASIL` não foi impresso na medição, só a soma dos 29). Números são proposta minha, não medida de limite.
+6. **Verificação cruzada que a medição já provou** vira teste de contrato do conjunto: as 27 UFs mais o `_BR` somam o `_BRASIL`. A carga **não** lê os outros itens (seria o dobro do trabalho); a conferência roda uma vez por medição, não a cada coleta.
+7. **Conjunto desabilitado** no catálogo, como os outros; habilitar é decisão do dono (ADR 0008). Em produção nada muda.
+8. **O número exibido** na página (nominais ou válidos) fica para depois da leitura do `leiame.pdf` do TSE; até lá a proposta é guardar os dois e **não exibir** nenhum.
+
+## Alternativas
+- **B. Gravar o bruto inteiro (6,74 milhões de `RawRecord`)** e somar na normalização. Mantém o molde atual, mas o banco ganha ~160x mais linhas só para guardar o que você já decidiu não mostrar (votos por município), o `LOAD_TIMEOUT` de 20 min (#503) nunca foi testado com 3,2 GB, e ainda exigiria os mesmos dois tetos novos. Descartada.
+- **C. Pré-agregar fora do coletor** (um passo separado). Mesmo resultado que A com mais uma peça para manter. Descartada.
+- **Ler as 27 UFs mais o `_BR` em vez do `_BRASIL`.** Dá a mesma soma (provado) e evita um item de 3,2 GB, mas são 28 itens e a coleta precisaria juntá-los; o `_BRASIL` é um item só. Descartada, a menos que o tempo de leitura do `_BRASIL` no coletor real se mostre inaceitável (não medido).
+- **Guardar votos por município.** Descartada pelo dono em 2026-12-01 (volume e fora do escopo). Se voltar, este ADR é substituído, não emendado.
+
+## Consequências
+- **Custa:** leitor novo (fora do molde "uma linha bruta por linha do arquivo"), dois tetos por conjunto no coletor, e o bruto por município **não** fica guardado (para ver um município é preciso baixar o ZIP de novo).
+- **Habilita:** modelo de votos por candidatura (fatia seguinte), exibido na página da pessoa, com ~18,6 mil linhas em vez de 6,7 milhões.
+- **Ainda não validado:** o significado de `QT_VOTOS_NOMINAIS` × `_VALIDOS` (`leiame.pdf` não lido); ~2.400 candidaturas do `consulta_cand` sem linha de votos (motivo não medido); se o `SQ_CANDIDATO` é o mesmo nos dois arquivos; se o total bate com o resultado oficial; tempo e disco do coletor real com um ZIP de 436 MiB e 3,2 GB lidos em fluxo (a medição no CI levou 3 min 39 s lendo os 29 itens, com trabalho extra por linha, sem gravar). O arquivo é diário: o total de um candidato pode mudar entre coletas.
+- **Aviso sem saída:** candidatura sem linha de votos não mostra "0 votos": a página omite a linha.
