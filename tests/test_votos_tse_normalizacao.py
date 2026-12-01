@@ -17,7 +17,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
-from apps.elections import votes_normalization
+from apps.elections import retirement, votes_normalization
 from apps.elections.models import Candidacy, CandidacyVotes, Election, Person
 from apps.sources.catalog import DATASETS
 from apps.sources.models import Dataset, IngestionRun, RawRecord, Source
@@ -247,12 +247,13 @@ def test_candidatura_ausente_da_carga_nova_de_votos_mantem_os_votos_antigos(data
     assert CandidacyVotes.objects.get(candidacy=beto).nominal_votes == 70
 
 
-def test_retirar_a_candidatura_apaga_os_votos_e_nao_a_execucao(dataset, origem):
+def test_retirar_a_candidatura_apaga_os_votos_e_nao_a_execucao(dataset, consulta, origem):
     ana = candidata(origem)
     run = carga(dataset, [voto()])
     votes_normalization.normalize(run)
     assert CandidacyVotes.objects.filter(candidacy=ana).count() == 1
-    ana.delete()
+    retirados, _, _ = retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    assert retirados == 1
     assert CandidacyVotes.objects.count() == 0
     assert IngestionRun.objects.filter(pk=run.pk).exists()
 
@@ -277,11 +278,44 @@ def test_normalize_latest_devolve_none_sem_carga_com_linhas(dataset, origem):
     assert votes_normalization.normalize_latest(dataset) is None
 
 
-def test_normalize_latest_nao_repete_a_carga_ja_normalizada(dataset, origem):
+def test_normalize_latest_reprocessa_a_mesma_carga_e_liga_a_candidatura_que_chegou_depois(
+    dataset, origem
+):
     candidata(origem)
-    carga(dataset, [voto()])
-    assert votes_normalization.normalize_latest(dataset) is not None
-    assert votes_normalization.normalize_latest(dataset) is None
+    beto_votos = voto(
+        SQ_CANDIDATO=str(SQ_BETO), QT_VOTOS_NOMINAIS="70", QT_VOTOS_NOMINAIS_VALIDOS="70"
+    )
+    carga(dataset, [voto(), beto_votos])
+    primeira = votes_normalization.normalize_latest(dataset)
+    assert (primeira.created, primeira.orphans) == (1, 1)
+    beto = candidata(origem, sq=SQ_BETO)
+    segunda = votes_normalization.normalize_latest(dataset)
+    assert (segunda.created, segunda.existing, segunda.orphans) == (1, 1, 0)
+    assert CandidacyVotes.objects.get(candidacy=beto).nominal_votes == 70
+
+
+def test_candidatura_reintegrada_depois_da_retirada_recupera_os_votos(dataset, consulta, origem):
+    candidata(origem)
+    beto = candidata(origem, sq=SQ_BETO)
+    carga(dataset, [voto(), voto(SQ_CANDIDATO=str(SQ_BETO))])
+    votes_normalization.normalize_latest(dataset)
+    retirement.erase(consulta, {retirement.make_key(2026, SQ_ANA, 6259, 1)})
+    # Os votos do Beto continuam: a carga ainda "tem votos ligados", e só a Ana ficou sem.
+    assert list(CandidacyVotes.objects.values_list("candidacy_id", flat=True)) == [beto.pk]
+    reintegrada = candidata(origem)
+    votes_normalization.normalize_latest(dataset)
+    assert CandidacyVotes.objects.get(candidacy=reintegrada).nominal_votes == 500
+
+
+def test_gravacao_em_lotes_nao_perde_linha_na_fronteira(dataset, origem, monkeypatch):
+    monkeypatch.setattr(votes_normalization, "BATCH_SIZE", 2)
+    sqs = [SQ_ANA + i for i in range(5)]
+    for sq in sqs:
+        candidata(origem, sq=sq)
+    run = carga(dataset, [voto(SQ_CANDIDATO=str(sq)) for sq in sqs])
+    resultado = votes_normalization.normalize(run)
+    assert CandidacyVotes.objects.count() == 5
+    assert (resultado.unique, resultado.created) == (5, 5)
 
 
 def test_o_agendador_conhece_o_normalizador_dos_votos():
@@ -317,6 +351,31 @@ def test_linha_invalida_recusa_a_carga_inteira_sem_citar_valor(dataset, origem, 
         votes_normalization.normalize(run)
     assert SEGREDO not in str(erro.value)
     assert "Nada foi gravado" in str(erro.value)
+    assert CandidacyVotes.objects.count() == 0
+
+
+def test_nenhuma_linha_liga_a_candidatura_recusa_a_carga_sem_citar_valor(dataset, origem):
+    candidata(origem)
+    run = carga(
+        dataset,
+        [
+            voto(CD_ELEICAO="7000", SQ_CANDIDATO=str(SQ_BETO)),
+            voto(SQ_CANDIDATO="1000000099"),
+        ],
+    )
+    with pytest.raises(votes_normalization.NormalizationRefused) as erro:
+        votes_normalization.normalize(run)
+    texto = str(erro.value)
+    assert "nenhuma" in texto and "Nada foi gravado" in texto
+    assert "7000" not in texto and "1000000099" not in texto
+    assert CandidacyVotes.objects.count() == 0
+
+
+def test_comando_repassa_a_recusa_de_nenhuma_linha_ligada(dataset, origem):
+    candidata(origem)
+    carga(dataset, [voto(SQ_CANDIDATO="1000000099")])
+    with pytest.raises(CommandError, match="nenhuma"):
+        normalizar_pelo_comando()
     assert CandidacyVotes.objects.count() == 0
 
 
@@ -386,6 +445,27 @@ def test_comando_sem_candidaturas_manda_normalizar_o_consulta_cand_antes(dataset
     with pytest.raises(CommandError, match="normalize_tse"):
         normalizar_pelo_comando()
     assert CandidacyVotes.objects.count() == 0
+
+
+def test_comando_falha_inesperada_so_diz_a_classe_e_nao_limpa_o_erro_gravado(
+    dataset, origem, monkeypatch
+):
+    candidata(origem)
+    Dataset.objects.filter(pk=dataset.pk).update(last_normalization_error="recusa antiga")
+    carga(dataset, [voto()])
+
+    def quebra(run):
+        raise RuntimeError(SEGREDO)
+
+    monkeypatch.setattr(votes_normalization, "normalize", quebra)
+    with pytest.raises(CommandError) as erro:
+        normalizar_pelo_comando()
+    texto = str(erro.value)
+    assert "inesperada" in texto and "RuntimeError" in texto
+    assert SEGREDO not in texto
+    assert erro.value.__context__ is None and erro.value.__cause__ is None
+    dataset.refresh_from_db()
+    assert dataset.last_normalization_error == "recusa antiga"
 
 
 def test_comando_repassa_a_recusa_sem_valor_e_nao_limpa_o_erro_gravado(dataset, origem):

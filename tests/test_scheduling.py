@@ -808,6 +808,50 @@ def test_o_resumo_real_dos_informes_tem_os_campos_que_o_log_do_agendador_le():
     assert {"rows_read", "created", "existing", "updated", "missing"} <= nomes
 
 
+def test_orfaos_aparecem_no_fim_da_linha_do_log_inclusive_zerados(
+    agendador, ingest, registrar_normalizador
+):
+    """Os votos do TSE (ADR 0039) contam `orphans`: voto sem candidatura é pulado, mas visível."""
+    resumo = SimpleNamespace(rows_read=5, created=3, existing=1, orphans=1)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 5, criadas 3, já existentes 1, "
+        "sem candidatura 1"
+    ) in resultado.lines
+
+
+def test_orfaos_zerados_tambem_aparecem_na_linha_do_log(agendador, ingest, registrar_normalizador):
+    resumo = SimpleNamespace(rows_read=2, created=2, existing=0, orphans=0)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 2, criadas 2, já existentes 0, "
+        "sem candidatura 0"
+    ) in resultado.lines
+
+
+def test_resumo_sem_orfaos_nao_ganha_o_trecho_sem_candidatura(
+    agendador, ingest, registrar_normalizador
+):
+    resumo = SimpleNamespace(rows_read=2, created=2, existing=0)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert not any("sem candidatura" in linha for linha in resultado.lines)
+
+
+def test_o_resumo_real_dos_votos_tem_o_campo_que_o_log_do_agendador_le():
+    """Ligação: o agendador lê `orphans` por `getattr`, que cala um campo renomeado."""
+    from apps.elections.votes_normalization import Result
+
+    nomes = {campo.name for campo in fields(Result)}
+
+    assert {"rows_read", "created", "existing", "orphans"} <= nomes
+
+
 def test_coleta_que_falhou_nao_normaliza(agendador, ingest, registrar_normalizador):
     normalizador = FakeNormalizador()
     registrar_normalizador("camara/deputados", normalizador)
