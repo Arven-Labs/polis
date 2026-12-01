@@ -141,7 +141,7 @@ DATASETS = [
         "license_check_url": (
             "https://dadosabertos.tse.jus.br/api/3/action/package_show?id=resultados-2026"
         ),
-        "schedule_interval_hours": 24,
+        "schedule_interval_hours": 12,
         "earliest_hour_utc": 0,
     },
     {
