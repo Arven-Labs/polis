@@ -124,7 +124,7 @@ DATASETS = [
             "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/"
             "votacao_candidato_munzona_2026.zip"
         ),
-        "format": "zip_csv_sum",
+        "format": "zip_csv",
         "allowed_columns": [
             "DT_GERACAO",
             "HH_GERACAO",
