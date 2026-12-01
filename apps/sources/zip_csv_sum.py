@@ -50,9 +50,7 @@ class ZipCsvSumReader(ZipCsvReader):
             raise ValueError(f"A allowlist precisa ter as colunas {missing}.")
 
     def _csv_items(self, zf):
-        items = [
-            info for info in zf.infolist() if info.filename.lower().endswith(ITEM_SUFFIX.lower())
-        ]
+        items = [info for info in zf.infolist() if info.filename.lower().endswith(".csv")]
         if len(items) != 1:
             raise InvalidFormatError(f"o ZIP deve ter exatamente um item {ITEM_SUFFIX}.")
         if items[0].file_size > self.max_uncompressed_bytes:
