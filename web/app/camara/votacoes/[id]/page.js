@@ -156,7 +156,7 @@ export default async function VotacaoDaCamara({ params }) {
     <>
       <h1>{`Votação de ${tituloDaVotacao(votacao)}`}</h1>
       <dl>
-        <Campo rotulo="Data">{dataBr(votacao.data) ?? votacao.data}</Campo>
+        <Campo rotulo="Data">{dataBr(votacao.data)}</Campo>
         <Campo rotulo="Órgão">{votacao.orgao}</Campo>
         <Campo rotulo={ROTULO_DA_APROVACAO}>{votacao.aprovacao}</Campo>
       </dl>
