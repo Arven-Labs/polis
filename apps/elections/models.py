@@ -116,7 +116,8 @@ class CandidacyVotes(models.Model):
 
     Vem de outro conjunto do TSE (`votacao-candidato-munzona-2026`) e de outra carga que a
     `Candidacy`, por isso guarda a própria execução de origem (PRD §4). `nominal_votes` é o que o
-    candidato recebeu; `valid_votes` é menor nas linhas "Anulado sub judice" (decisão 8 do ADR).
+    candidato recebeu; `valid_votes` é menor quando a fonte não os conta como válidos (três
+    destinações medidas nas 27 UFs, `project/fontes/tse-votacao.md`; a destinação não é guardada).
     A retirada da candidatura (`retirement.py`) apaga os votos junto (`CASCADE`).
     """
 

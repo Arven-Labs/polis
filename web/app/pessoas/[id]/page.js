@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { buscarPerfil } from "../../../lib/api.js";
-import { dataBr } from "../../../lib/formatar.js";
+import { dataBr, numeroBr } from "../../../lib/formatar.js";
 import Atribuicao from "./Atribuicao.js";
 
 // Sem cache: quem a fonte retirar (lápide, ADR 0005) precisa sumir na hora.
@@ -28,7 +28,7 @@ function Campo({ rotulo, children }) {
 }
 
 function Candidatura({ candidatura }) {
-  const { eleicao, partido, federacao, coligacao } = candidatura;
+  const { eleicao, partido, federacao, coligacao, votos } = candidatura;
   const idDoTitulo = `candidatura-${eleicao.codigo}-${eleicao.turno}`;
   const data = dataBr(eleicao.data);
   return (
@@ -51,8 +51,22 @@ function Candidatura({ candidatura }) {
         <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
         <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
+        <Campo rotulo="Votos nominais (no nome do candidato)">
+          {votos && numeroBr(votos.nominais)}
+        </Campo>
+        <Campo rotulo="Votos nominais fora do total de válidos">
+          {votos && votos.validos < votos.nominais
+            ? numeroBr(votos.nominais - votos.validos)
+            : null}
+        </Campo>
       </dl>
-      <Atribuicao atribuicao={candidatura.atribuicao} />
+      {votos && votos.validos < votos.nominais && (
+        // Sem afirmar a causa: a medição do TSE mostrou três destinações não válidas, e o `leiame`
+        // não explica duas. A destinação existe na fonte, mas o polis ainda não a guarda (ADR 0039).
+        <p className="nota">Este site ainda não mostra por que esses votos não foram contados.</p>
+      )}
+      <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
+      {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
     </section>
   );
 }

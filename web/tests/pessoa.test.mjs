@@ -41,6 +41,7 @@ function candidatura(extra = {}) {
     coligacao: null,
     situacao: null,
     resultado: null,
+    votos: null,
     atribuicao: {
       fonte: "TSE: Portal de Dados Abertos",
       conjunto: "Consulta de candidatos 2026",
@@ -51,6 +52,27 @@ function candidatura(extra = {}) {
     },
     ...extra,
   };
+}
+
+// Os votos vêm de outro conjunto, outra carga e outra licença: a origem deles é própria.
+function votos(extra = {}) {
+  return {
+    nominais: 1234567,
+    validos: 1234567,
+    atribuicao: {
+      fonte: "TSE: Portal de Dados Abertos",
+      conjunto: "Votação por candidato, município e zona 2026",
+      coletado_em: "2026-12-02T14:30:00+00:00",
+      gerado_pela_fonte_em: "2026-12-01T08:31:46+00:00",
+      url_origem: "https://dados.example.org/votacao_candidato_munzona_2026.zip",
+      licenca: { id: "cc-by-votos", url: "https://licencas.example.org/votos" },
+    },
+    ...extra,
+  };
+}
+
+function comVotos(extra = {}) {
+  return { status: 200, corpo: perfil({ candidaturas: [candidatura({ votos: votos(extra) })] }) };
 }
 
 function perfil({ nome = "FULANO DE TESTE", candidaturas = [candidatura()], ...extra } = {}) {
@@ -204,6 +226,208 @@ test("chave desconhecida que a API devolva não chega ao HTML", async () => {
 
   assert.ok(!html.includes("SEGREDO"));
 });
+
+// --- Votos (ADR 0039, fatia 2) ---
+
+test("votos nominais aparecem com separador de milhar", async () => {
+  const { status, html } = await pagina(ID, comVotos());
+
+  assert.equal(status, 200);
+  assert.match(html, /<dt>Votos nominais \(no nome do candidato\)<\/dt><dd>1\.234\.567<\/dd>/);
+  assert.ok(!html.includes("1234567"), "o número cru não deveria aparecer");
+});
+
+for (const [numero, esperado] of [
+  [0, "0"],
+  [7, "7"],
+  [999, "999"],
+  [1000, "1.000"],
+  [12345, "12.345"],
+  [100000, "100.000"],
+  [999999999999, "999.999.999.999"],
+]) {
+  test(`separador de milhar: ${numero} vira ${esperado}`, async () => {
+    const { status, html } = await pagina(ID, comVotos({ nominais: numero, validos: numero }));
+
+    assert.equal(status, 200);
+    assert.ok(
+      html.includes(`<dt>Votos nominais (no nome do candidato)</dt><dd>${esperado}</dd>`),
+      `faltou "${esperado}" nos votos nominais`,
+    );
+  });
+}
+
+test("votos válidos = nominais: sem a linha dos votos não contados", async () => {
+  const { status, html } = await pagina(ID, comVotos());
+
+  assert.equal(status, 200, "controle: a página precisa existir");
+  assert.ok(!html.includes("fora do total de válidos"));
+  assert.ok(!html.includes("ainda não mostra por que"));
+});
+
+test("o aviso do motivo é por candidatura e fica logo depois do </dl> dela", async () => {
+  const comDiferenca = candidatura({ votos: votos({ nominais: 1500, validos: 1499 }) });
+  const segunda = candidatura({
+    eleicao: {
+      codigo: 6260,
+      turno: 2,
+      ano: 2026,
+      descricao: "Eleições Gerais Estaduais 2026",
+      data: "2026-10-25",
+    },
+    votos: votos({ nominais: 1000, validos: 1000 }),
+  });
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({ candidaturas: [comDiferenca, segunda] }),
+  });
+
+  assert.equal(status, 200);
+  const aviso = /<p class="nota">Este site ainda não mostra por que esses votos não foram contados\.<\/p>/g;
+  assert.equal((html.match(aviso) ?? []).length, 1, "o aviso é só da candidatura com diferença");
+  assert.match(html, /<\/dl><p class="nota">Este site ainda não mostra/);
+  assert.equal((html.match(/<dt>Votos nominais fora do total de válidos<\/dt>/g) ?? []).length, 1);
+});
+
+for (const [nominais, validos, diferenca, nominaisNaTela] of [
+  [145231, 0, "145.231", "145.231"],
+  [2001000, 2000000, "1.000", "2.001.000"],
+  [1500, 1499, "1", "1.500"],
+]) {
+  test(`votos válidos < nominais: mostra ${diferenca} não contados, sem afirmar a causa`, async () => {
+    const { status, html } = await pagina(ID, comVotos({ nominais, validos }));
+
+    assert.equal(status, 200);
+    // A linha dos nominais mostra os nominais, e não os válidos nem a diferença.
+    assert.ok(
+      html.includes(`<dt>Votos nominais (no nome do candidato)</dt><dd>${nominaisNaTela}</dd>`),
+      `faltou "${nominaisNaTela}" nos votos nominais`,
+    );
+    // Sem causa afirmada, mas avisa que a fonte não explica a diferença.
+    assert.ok(
+      html.includes("Este site ainda não mostra por que esses votos não foram contados."),
+      "faltou o aviso de que o motivo não é mostrado",
+    );
+    assert.ok(
+      html.includes(`<dt>Votos nominais fora do total de válidos</dt><dd>${diferenca}</dd>`),
+      `faltou a diferença ${diferenca}`,
+    );
+    assert.ok(!html.includes("sub judice"), "a causa não foi medida para todos os casos");
+    assert.ok(!html.includes("indeferid"));
+  });
+}
+
+test("sem votos (null): nem a linha de votos nem a origem dos votos aparecem", async () => {
+  const controle = await pagina(ID, comVotos());
+  assert.equal(controle.status, 200, "controle: a página com votos precisa existir");
+
+  const { status, html } = await pagina();
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("Votos nominais"));
+  assert.ok(!html.includes("Origem dos votos"));
+  assert.ok(!html.includes("Votação por candidato"));
+  // Conta os títulos renderizados: o texto cru também vai no payload que o Next embute na página.
+  assert.equal((html.match(/<h3>Origem da candidatura<\/h3>/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 0);
+});
+
+test("origem dos votos é um bloco à parte, com o conjunto, a coleta e a licença dos votos", async () => {
+  const { status, html } = await pagina(ID, comVotos());
+
+  assert.equal(status, 200);
+  assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 1);
+  assert.equal((html.match(/<h3>Origem da candidatura<\/h3>/g) ?? []).length, 1);
+  // Cada bloco diz a que dado se refere: a licença da candidatura não cobre os votos.
+  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 0);
+  assert.ok(html.includes("Votação por candidato, município e zona 2026"));
+  // 2026-12-02T14:30Z é 02/12/2026 11:30 em Brasília.
+  assert.match(html, /02\/12\/2026[^<]*11:30/);
+  assert.ok(html.includes('href="https://dados.example.org/votacao_candidato_munzona_2026.zip"'));
+  assert.ok(html.includes("cc-by-votos"));
+  assert.ok(html.includes('href="https://licencas.example.org/votos"'));
+  // A origem da candidatura continua a dela.
+  assert.ok(html.includes("Consulta de candidatos 2026"));
+  assert.ok(html.includes('href="https://licencas.example.org/cc-by"'));
+});
+
+test("a data de geração dos votos pela fonte também não aparece (fuso não verificado)", async () => {
+  const { status, html } = await pagina(ID, comVotos());
+
+  assert.equal(status, 200, "controle: a página precisa existir");
+  assert.ok(!html.includes("08:31:46"));
+  assert.ok(!html.includes("01/12/2026"));
+});
+
+test("link da origem dos votos que não é http(s) vira texto, sem href", async () => {
+  const perigosa = votos().atribuicao;
+  const { status, html } = await pagina(
+    ID,
+    comVotos({
+      atribuicao: {
+        ...perigosa,
+        url_origem: "javascript:alert(1)",
+        licenca: { id: "cc-by-votos", url: "data:text/html,<b>x</b>" },
+      },
+    }),
+  );
+
+  assert.equal(status, 200, "controle: a página precisa existir");
+  assert.ok(!html.includes('href="javascript:'));
+  assert.ok(!html.includes('href="data:'));
+  assert.ok(html.includes("javascript:alert(1)"), "o texto da fonte deve aparecer");
+});
+
+test("conjunto dos votos com HTML aparece escapado e chave desconhecida não chega ao HTML", async () => {
+  const base = votos().atribuicao;
+  const { status, html } = await pagina(
+    ID,
+    comVotos({
+      campo_novo: "SEGREDO-NOS-VOTOS",
+      atribuicao: { ...base, conjunto: "<script>alert(1)</script>", campo_novo: "SEGREDO-NA-ORIGEM" },
+    }),
+  );
+
+  assert.equal(status, 200, "controle: a página precisa existir");
+  assert.ok(!html.includes("<script>alert(1)</script>"));
+  assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(!html.includes("SEGREDO"));
+});
+
+const SEGREDO_DOS_VOTOS = "SEGREDO-NO-VALOR-INVALIDO";
+const VOTOS_FORA_DO_FORMATO = {
+  "nominais como texto": { nominais: "500" },
+  "nominais com o segredo": { nominais: SEGREDO_DOS_VOTOS },
+  "nominais negativo": { nominais: -1, validos: -1 },
+  "nominais fracionário": { nominais: 1.5, validos: 1 },
+  "nominais nulo": { nominais: null },
+  "nominais ausente": { nominais: undefined },
+  "válidos como texto": { validos: "450" },
+  "válidos negativo": { validos: -1 },
+  "válidos ausente": { validos: undefined },
+  "válidos acima dos nominais": { nominais: 100, validos: 101 },
+  "atribuição ausente": { atribuicao: undefined },
+  "atribuição sem a fonte": { atribuicao: { conjunto: "X" } },
+  "atribuição sem o conjunto": { atribuicao: { fonte: "TSE" } },
+  "votos como texto": "votos",
+  "votos como lista": [],
+  "chave votos ausente": undefined,
+};
+
+for (const [caso, mudanca] of Object.entries(VOTOS_FORA_DO_FORMATO)) {
+  test(`votos fora do formato recusam a resposta inteira (500, sem vazar): ${caso}`, async () => {
+    const votosRuins = typeof mudanca === "object" && !Array.isArray(mudanca) ? votos(mudanca) : mudanca;
+    const { status, html } = await pagina(ID, {
+      status: 200,
+      corpo: perfil({ candidaturas: [candidatura({ votos: votosRuins })] }),
+    });
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes(SEGREDO_DOS_VOTOS));
+    assert.ok(!html.includes(api.url));
+    assert.ok(!html.includes("FULANO DE TESTE"), "a resposta inteira deveria ser recusada");
+  });
+}
 
 test("API responde 404: página 404 em português", async () => {
   const { status, html } = await pagina(ID, { status: 404, corpo: { erro: "não encontrado" } });
