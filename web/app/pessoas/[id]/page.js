@@ -59,7 +59,7 @@ function Candidatura({ candidatura }) {
         </Campo>
       </dl>
       <Atribuicao atribuicao={candidatura.atribuicao} />
-      {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
+      {votos && false && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
     </section>
   );
 }
