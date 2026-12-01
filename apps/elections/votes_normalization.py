@@ -97,7 +97,7 @@ def normalize_latest(dataset):
     aponta para ela; a gravação é uma transação só).
     """
     run = latest_run(dataset)
-    if run is None or CandidacyVotes.objects.filter(ingestion_run=run).exists():
+    if run is None:
         return None
     return normalize(run)
 
