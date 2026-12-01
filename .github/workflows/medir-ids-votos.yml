@@ -1,0 +1,45 @@
+name: Medir ids dos votos TSE (descartável)
+
+# MEDIÇÃO DESCARTÁVEL, nunca mesclar. Duas requisições em série ao CDN do TSE (ADR 0008, pausa de
+# 3 s) para ver se `(CD_ELEICAO, NR_TURNO, SQ_CANDIDATO)` do bruto de votos liga ao `consulta_cand`.
+# Só contagens e categorias; nenhum nome ou id é impresso.
+on:
+  pull_request:
+    paths:
+      - scripts/medir_ids_votos.py
+      - .github/workflows/medir-ids-votos.yml
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Baixa o consulta_cand (uma requisição, prazo de 5 min)
+        run: |
+          start=$(date +%s)
+          timeout 300 curl -fsS -L -A "polis-coletor (+https://github.com/masterlxz/polis)" \
+            -D cabecalhos-cand.txt -o consulta.zip \
+            https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip
+          echo "exit=$? segundos=$(( $(date +%s) - start ))"
+          head -1 cabecalhos-cand.txt
+          ls -l consulta.zip
+
+      - name: Pausa de 3 s e baixa a votação (uma requisição, prazo de 8 min)
+        run: |
+          sleep 3
+          start=$(date +%s)
+          timeout 480 curl -fsS -L -A "polis-coletor (+https://github.com/masterlxz/polis)" \
+            -D cabecalhos-votos.txt -o votacao.zip \
+            https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2026.zip
+          echo "exit=$? segundos=$(( $(date +%s) - start ))"
+          head -1 cabecalhos-votos.txt
+          ls -l votacao.zip
+
+      - name: Mede
+        run: timeout 900 python3 -I scripts/medir_ids_votos.py consulta.zip votacao.zip
