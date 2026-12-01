@@ -6,14 +6,14 @@ atribuição da fonte. Os testes de 404 e 405 pedem antes um 200 de controle: se
 que não existe passaria por "404 esperado".
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from apps.elections.models import Candidacy, Election, Person
+from apps.elections.models import Candidacy, CandidacyVotes, Election, Person
 from apps.sources.models import Dataset, IngestionRun, Source
 
 pytestmark = pytest.mark.django_db
@@ -37,8 +37,10 @@ CHAVES_CANDIDATURA = {
     "coligacao",
     "situacao",
     "resultado",
+    "votos",
     "atribuicao",
 }
+CHAVES_VOTOS = {"nominais", "validos", "atribuicao"}
 CHAVES_ELEICAO = {"codigo", "turno", "ano", "descricao", "data"}
 CHAVES_UNIDADE = {"codigo", "nome"}
 CHAVES_PARTIDO = {"numero", "sigla", "nome"}
@@ -115,6 +117,35 @@ def _candidatura(run, eleicao, pessoa, **extra):
         **extra,
     }
     return Candidacy.objects.create(**campos)
+
+
+@pytest.fixture
+def run_de_votos(run):
+    """Outro conjunto, carga e licença: a atribuição dos votos não é a da candidatura."""
+    dataset = Dataset.objects.create(
+        source=run.dataset.source,
+        slug="votacao-candidato-munzona-2026",
+        name="Votação por candidato, município e zona 2026",
+        url="https://example.org/votacao.zip",
+        format=Dataset.Format.ZIP_CSV_SUM,
+        license_basis=Dataset.LicenseBasis.DECLARED,
+        license_id="cc-by-votos",
+        license_url="https://example.org/licencas/votos",
+    )
+    return IngestionRun.objects.create(dataset=dataset, source_url=dataset.url)
+
+
+def _votos(run_de_votos, candidatura, nominais=500, validos=450, **extra):
+    campos = {
+        "candidacy": candidatura,
+        "nominal_votes": nominais,
+        "valid_votes": validos,
+        "rows_summed": 7,
+        "ingestion_run": run_de_votos,
+        "source_generated_at": timezone.now(),
+        **extra,
+    }
+    return CandidacyVotes.objects.create(**campos)
 
 
 @pytest.fixture
@@ -246,6 +277,97 @@ def test_sem_federacao_coligacao_situacao_e_resultado_saem_null(client, pessoa_s
     assert candidatura["coligacao"] is None
     assert candidatura["situacao"] is None
     assert candidatura["resultado"] is None
+
+
+# --- Votos (ADR 0039, fatia 2) ---
+
+
+def test_candidatura_sem_votos_sai_com_votos_null(client, pessoa_simples):
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is None
+
+
+def test_votos_trazem_nominais_validos_e_a_atribuicao_propria(client, run, run_de_votos):
+    gerado_dos_votos = datetime(2026, 12, 1, 11, 31, 46, tzinfo=UTC)
+    candidatura = _candidatura(run, _eleicao(), _pessoa())
+    _votos(
+        run_de_votos, candidatura, nominais=500, validos=450, source_generated_at=gerado_dos_votos
+    )
+
+    [saida] = _perfil(client)["candidaturas"]
+
+    votos = saida["votos"]
+    assert (votos["nominais"], votos["validos"]) == (500, 450)
+    atribuicao = votos["atribuicao"]
+    assert atribuicao["fonte"] == "TSE"
+    assert atribuicao["conjunto"] == "Votação por candidato, município e zona 2026"
+    assert atribuicao["url_origem"] == "https://example.org/votacao.zip"
+    assert atribuicao["licenca"] == {
+        "id": "cc-by-votos",
+        "url": "https://example.org/licencas/votos",
+    }
+    assert datetime.fromisoformat(atribuicao["coletado_em"]) == run_de_votos.started_at
+    assert datetime.fromisoformat(atribuicao["gerado_pela_fonte_em"]) == gerado_dos_votos
+    # A atribuição da candidatura continua sendo a do `consulta-cand`.
+    assert saida["atribuicao"]["conjunto"] == "Consulta de candidatos 2026"
+    assert saida["atribuicao"]["licenca"]["id"] == "cc-by"
+
+
+def test_so_saem_as_chaves_da_lista_explicita_nos_votos(client, run, run_de_votos):
+    _votos(run_de_votos, _candidatura(run, _eleicao(), _pessoa()))
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    votos = candidatura["votos"]
+    assert set(votos) == CHAVES_VOTOS
+    assert set(votos["atribuicao"]) == CHAVES_ATRIBUICAO
+    assert set(votos["atribuicao"]["licenca"]) == CHAVES_LICENCA
+
+
+def test_zero_voto_sai_como_zero_e_nao_como_null(client, run, run_de_votos):
+    _votos(run_de_votos, _candidatura(run, _eleicao(), _pessoa()), nominais=0, validos=0)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is not None
+    assert (candidatura["votos"]["nominais"], candidatura["votos"]["validos"]) == (0, 0)
+
+
+def test_cada_candidatura_leva_os_votos_da_sua_eleicao_e_a_sem_votos_sai_null(
+    client, run, run_de_votos
+):
+    pessoa = _pessoa()
+    primeira = _candidatura(run, _eleicao(), pessoa)
+    segunda = _candidatura(run, _eleicao(tse_code=6260, round=2, date=date(2026, 10, 25)), pessoa)
+    _candidatura(run, _eleicao(tse_code=6261, round=3, date=date(2026, 11, 1)), pessoa)
+    _votos(run_de_votos, primeira, nominais=900, validos=900)
+    _votos(run_de_votos, segunda, nominais=1200, validos=1100)
+
+    candidaturas = _perfil(client)["candidaturas"]
+
+    assert [c["eleicao"]["turno"] for c in candidaturas] == [1, 2, 3]
+    assert [c["votos"] and c["votos"]["nominais"] for c in candidaturas] == [900, 1200, None]
+    assert candidaturas[1]["votos"]["validos"] == 1100
+
+
+def test_numero_de_consultas_nao_cresce_com_candidaturas_com_votos(client, run, run_de_votos):
+    pessoa = _pessoa()
+    _votos(run_de_votos, _candidatura(run, _eleicao(), pessoa))
+    _perfil(client)  # controle (e aquece o que o Django guarda em cache)
+    with CaptureQueriesContext(connection) as com_uma:
+        client.get(URL)
+
+    outras = [
+        _candidatura(run, _eleicao(tse_code=6260, round=2, date=date(2026, 10, 25)), pessoa),
+        _candidatura(run, _eleicao(tse_code=6261, round=3, date=date(2026, 11, 1)), pessoa),
+    ]
+    for candidatura in outras:
+        _votos(run_de_votos, candidatura)
+    with CaptureQueriesContext(connection) as com_tres:
+        client.get(URL)
+
+    assert len(com_tres) == len(com_uma)
 
 
 def test_mesmo_sq_em_outro_ciclo_e_outra_pessoa(client, run):
