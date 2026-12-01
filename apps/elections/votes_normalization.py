@@ -115,7 +115,7 @@ def _collect(run):
             invalid[error.column] += 1
             continue
         key = (row.election_code, row.round, row.candidate_id)
-        if key in parsed:
+        if key in parsed and not parsed:
             repeated += 1
         parsed[key] = row
     if invalid:
