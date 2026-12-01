@@ -429,7 +429,7 @@ function votacaoDaCamaraValida(votacao) {
   return (
     typeof votacao?.id === "string" &&
     idDeVotacaoDaCamaraValido(votacao.id) &&
-    dataValida(votacao.data) &&
+    typeof votacao.data === "string" &&
     typeof votacao.orgao === "string" &&
     textoOuNulo(votacao.aprovacao) &&
     totaisDaFonteValidos(votacao.totais_da_fonte) &&
