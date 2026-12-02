@@ -52,7 +52,7 @@ def _votes(candidacy):
         return None
     return {
         "nominais": votes.nominal_votes,
-        "validos": votes.valid_votes,
+        "validos": float(votes.valid_votes),
         "destinacao": _or_none(votes.destination),
         "atribuicao": _attribution(votes.ingestion_run, votes.source_generated_at),
     }
