@@ -42,6 +42,7 @@ function candidatura(extra = {}) {
     situacao: null,
     resultado: null,
     votos: null,
+    cargo_sem_votos_na_fonte: false,
     atribuicao: {
       fonte: "TSE: Portal de Dados Abertos",
       conjunto: "Consulta de candidatos 2026",
@@ -59,6 +60,7 @@ function votos(extra = {}) {
   return {
     nominais: 1234567,
     validos: 1234567,
+    destinacao: "Válido",
     atribuicao: {
       fonte: "TSE: Portal de Dados Abertos",
       conjunto: "Votação por candidato, município e zona 2026",
@@ -266,7 +268,10 @@ test("votos válidos = nominais: sem a linha dos votos não contados", async () 
 });
 
 test("o aviso do motivo é por candidatura e fica logo depois do </dl> dela", async () => {
-  const comDiferenca = candidatura({ votos: votos({ nominais: 1500, validos: 1499 }) });
+  // `destinacao: null` é a linha de uma carga antiga (antes da Sessão 153): só ela mantém o aviso.
+  const comDiferenca = candidatura({
+    votos: votos({ nominais: 1500, validos: 1499, destinacao: null }),
+  });
   const segunda = candidatura({
     eleicao: {
       codigo: 6260,
@@ -275,7 +280,7 @@ test("o aviso do motivo é por candidatura e fica logo depois do </dl> dela", as
       descricao: "Eleições Gerais Estaduais 2026",
       data: "2026-10-25",
     },
-    votos: votos({ nominais: 1000, validos: 1000 }),
+    votos: votos({ nominais: 1000, validos: 1000, destinacao: null }),
   });
   const { status, html } = await pagina(ID, {
     status: 200,
@@ -295,7 +300,7 @@ for (const [nominais, validos, diferenca, nominaisNaTela] of [
   [1500, 1499, "1", "1.500"],
 ]) {
   test(`votos válidos < nominais: mostra ${diferenca} não contados, sem afirmar a causa`, async () => {
-    const { status, html } = await pagina(ID, comVotos({ nominais, validos }));
+    const { status, html } = await pagina(ID, comVotos({ nominais, validos, destinacao: null }));
 
     assert.equal(status, 200);
     // A linha dos nominais mostra os nominais, e não os válidos nem a diferença.
@@ -314,6 +319,121 @@ for (const [nominais, validos, diferenca, nominaisNaTela] of [
     );
     assert.ok(!html.includes("sub judice"), "a causa não foi medida para todos os casos");
     assert.ok(!html.includes("indeferid"));
+  });
+}
+
+// --- Destinação dos votos e nota de vice/suplente (ADR 0039, fatia 3, decisões de 2026-12-02) ---
+
+for (const rotulo of ["Válido", "Anulado sub judice", "Anulado", "Válido (legenda)"]) {
+  test(`destinação dos votos: mostra o rótulo do TSE "${rotulo}", sem explicar`, async () => {
+    const { status, html } = await pagina(ID, comVotos({ nominais: 1500, validos: 1499, destinacao: rotulo }));
+
+    assert.equal(status, 200);
+    assert.equal(
+      (html.match(/<dt>Destinação dos votos \(segundo o TSE\)<\/dt>/g) ?? []).length,
+      1,
+    );
+    assert.ok(
+      html.includes(`<dt>Destinação dos votos (segundo o TSE)</dt><dd>${rotulo}</dd>`),
+      `faltou o rótulo "${rotulo}"`,
+    );
+    // O rótulo substitui o aviso genérico; a diferença continua na tela.
+    assert.ok(!html.includes("ainda não mostra por que"));
+    assert.ok(html.includes("<dt>Votos nominais fora do total de válidos</dt><dd>1</dd>"));
+  });
+}
+
+test("destinação dos votos: sem destinação (carga antiga) e sem diferença, a linha não aparece", async () => {
+  const controle = await pagina(ID, comVotos({ destinacao: "Válido" }));
+  assert.ok(controle.html.includes("Destinação dos votos"), "controle: com destinação ela aparece");
+
+  const { status, html } = await pagina(ID, comVotos({ destinacao: null }));
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("Destinação dos votos"));
+});
+
+test("destinação dos votos: o rótulo com HTML sai escapado", async () => {
+  const { status, html } = await pagina(ID, comVotos({ destinacao: "<b>Anulado</b>" }));
+
+  assert.equal(status, 200, "controle: a página precisa existir");
+  assert.ok(!html.includes("<b>Anulado</b>"));
+  assert.ok(html.includes("&lt;b&gt;Anulado&lt;/b&gt;"));
+});
+
+test("destinação dos votos: 40 caracteres é o limite aceito", async () => {
+  const { status, html } = await pagina(ID, comVotos({ destinacao: "x".repeat(40) }));
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("x".repeat(40)));
+});
+
+const NOTA_DO_CARGO = '<p class="nota">O TSE não publica votos separados para este cargo (vice e suplente).</p>';
+
+test("vice e suplente: a nota factual aparece uma vez, e sem linha de votos", async () => {
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({
+      candidaturas: [candidatura({ cargo: "VICE-GOVERNADOR", cargo_sem_votos_na_fonte: true })],
+    }),
+  });
+
+  assert.equal(status, 200);
+  assert.equal(html.split(NOTA_DO_CARGO).length - 1, 1);
+  assert.ok(!html.includes("Votos nominais"));
+  // Só diz o que foi medido: não afirma de quem são os votos desse cargo.
+  assert.ok(!html.includes("titular"));
+  assert.ok(!html.includes("chapa"));
+});
+
+test("titular sem votos (marca falsa): nenhuma nota, a causa não foi medida", async () => {
+  const controle = await pagina(ID, {
+    status: 200,
+    corpo: perfil({ candidaturas: [candidatura({ cargo_sem_votos_na_fonte: true })] }),
+  });
+  assert.ok(controle.html.includes(NOTA_DO_CARGO), "controle: a nota existe com a marca");
+
+  const { status, html } = await pagina();
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("não publica votos separados"));
+});
+
+test("a nota do cargo é por candidatura", async () => {
+  const vice = candidatura({ cargo: "VICE-GOVERNADOR", cargo_sem_votos_na_fonte: true });
+  const titular = candidatura({
+    eleicao: {
+      codigo: 6260,
+      turno: 2,
+      ano: 2026,
+      descricao: "Eleições Gerais Estaduais 2026",
+      data: "2026-10-25",
+    },
+    votos: votos(),
+  });
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({ candidaturas: [vice, titular] }),
+  });
+
+  assert.equal(status, 200);
+  assert.equal(html.split(NOTA_DO_CARGO).length - 1, 1);
+});
+
+for (const [caso, valor] of Object.entries({
+  "marca ausente": undefined,
+  "marca como texto": "true",
+  "marca nula": null,
+  "marca numérica": 1,
+})) {
+  test(`marca de cargo fora do formato recusa a resposta inteira (500): ${caso}`, async () => {
+    const { status, html } = await pagina(ID, {
+      status: 200,
+      corpo: perfil({ candidaturas: [candidatura({ cargo_sem_votos_na_fonte: valor })] }),
+    });
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("FULANO DE TESTE"), "a resposta inteira deveria ser recusada");
   });
 }
 
@@ -406,6 +526,11 @@ const VOTOS_FORA_DO_FORMATO = {
   "válidos negativo": { validos: -1 },
   "válidos ausente": { validos: undefined },
   "válidos acima dos nominais": { nominais: 100, validos: 101 },
+  "destinação ausente": { destinacao: undefined },
+  "destinação vazia": { destinacao: "" },
+  "destinação só com espaços": { destinacao: "   " },
+  "destinação numérica": { destinacao: 5 },
+  "destinação com 41 caracteres": { destinacao: "x".repeat(41) },
   "atribuição ausente": { atribuicao: undefined },
   "atribuição sem a fonte": { atribuicao: { conjunto: "X" } },
   "atribuição sem o conjunto": { atribuicao: { fonte: "TSE" } },
