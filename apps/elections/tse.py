@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
-from .models import Candidacy, Election, Person
+from .models import Candidacy, CandidacyVotes, Election, Person
 
 SOURCE_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 MARKERS = frozenset({"#NULO", "#NULO#", "#NE", "#NE#", "-1", "-3", "-4", "NÃO DIVULGÁVEL", ""})
@@ -223,6 +223,9 @@ def parse_votes_row(values):
         votes={
             "nominal_votes": nominal,
             "valid_votes": valid,
+            "destination": _required_text(
+                values, "NM_TIPO_DESTINACAO_VOTOS", _limit(CandidacyVotes, "destination")
+            ),
             "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
             "source_generated_at": datetime.combine(
                 _generated_date(values, "DT_GERACAO"),

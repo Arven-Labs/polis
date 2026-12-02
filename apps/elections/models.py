@@ -117,7 +117,9 @@ class CandidacyVotes(models.Model):
     Vem de outro conjunto do TSE (`votacao-candidato-munzona-2026`) e de outra carga que a
     `Candidacy`, por isso guarda a própria execução de origem (PRD §4). `nominal_votes` é o que o
     candidato recebeu; `valid_votes` é menor quando a fonte não os conta como válidos (três
-    destinações medidas nas 27 UFs, `project/fontes/tse-votacao.md`; a destinação não é guardada).
+    destinações medidas nas 27 UFs, `project/fontes/tse-votacao.md`). `destination` guarda o rótulo
+    bruto do TSE (`NM_TIPO_DESTINACAO_VOTOS`; fatia 1.5): o leitor de soma garante uma só por
+    candidato e turno. Linha gravada antes do campo existir fica com "" até uma carga nova.
     A retirada da candidatura (`retirement.py`) apaga os votos junto (`CASCADE`).
     """
 
@@ -129,6 +131,7 @@ class CandidacyVotes(models.Model):
     )
     nominal_votes = models.PositiveBigIntegerField("votos nominais")
     valid_votes = models.PositiveBigIntegerField("votos nominais válidos")
+    destination = models.CharField("destinação dos votos", max_length=40)
     rows_summed = models.PositiveIntegerField("linhas somadas")
     ingestion_run = models.ForeignKey(
         IngestionRun,
