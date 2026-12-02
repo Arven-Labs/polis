@@ -119,7 +119,9 @@ class CandidacyVotes(models.Model):
     candidato recebeu; `valid_votes` é menor quando a fonte não os conta como válidos (três
     destinações medidas nas 27 UFs, `project/fontes/tse-votacao.md`). `destination` guarda o rótulo
     bruto do TSE (`NM_TIPO_DESTINACAO_VOTOS`; fatia 1.5): o leitor de soma garante uma só por
-    candidato e turno. Linha gravada antes do campo existir fica com "" até uma carga nova.
+    candidato e turno (comparadas sem espaço nas pontas). Linha gravada antes do campo existir
+    fica com "" até uma carga normalizada de um ZIP de hash diferente; o bruto antigo, sem a
+    coluna, é recusado pela normalização (`votes_normalization.py`).
     A retirada da candidatura (`retirement.py`) apaga os votos junto (`CASCADE`).
     """
 
