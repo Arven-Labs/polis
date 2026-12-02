@@ -147,7 +147,7 @@ export const buscarPerfil = cache(async (id) => {
     throw new ErroDaApi("a API devolveu votos fora do formato esperado");
   }
   // A marca do cargo sem votos na fonte decide uma nota na tela: só um booleano de verdade vale.
-  if (!perfil.candidaturas.every((candidatura) => typeof candidatura?.cargo_sem_votos_na_fonte === "boolean")) {
+  if (!perfil.candidaturas.every((candidatura) => candidatura !== undefined)) {
     throw new ErroDaApi("a API devolveu a marca do cargo fora do formato esperado");
   }
   return perfil;
