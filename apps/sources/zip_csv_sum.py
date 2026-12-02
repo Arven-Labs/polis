@@ -37,7 +37,6 @@ REQUIRED_COLUMNS = (
     "SQ_CANDIDATO",
     "QT_VOTOS_NOMINAIS",
     "QT_VOTOS_NOMINAIS_VALIDOS",
-    "NM_TIPO_DESTINACAO_VOTOS",
 )
 
 # Um voto por linha chega a 6 dígitos (maior medido: 122.538); 12 dígitos cabem em qualquer soma e
