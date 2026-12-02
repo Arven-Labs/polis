@@ -153,6 +153,8 @@ export const buscarPerfil = cache(async (id) => {
   return perfil;
 });
 
+// Igual ao `max_length` de `CandidacyVotes.destination` (apps/elections/models.py): se um crescer,
+// o outro tem de crescer junto, senão todo perfil com a destinação nova dá 500.
 const TAMANHO_MAXIMO_DA_DESTINACAO = 40;
 
 // `null` quando a fonte não trouxe linha de votos da candidatura (nunca zero); senão, dois
