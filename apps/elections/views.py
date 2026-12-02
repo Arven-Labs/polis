@@ -106,7 +106,7 @@ def _candidacy(candidacy):
         "situacao": _or_none(candidacy.status_name),
         "resultado": _or_none(candidacy.result_name),
         "votos": votes,
-        "cargo_sem_votos_na_fonte": _office_without_votes_in_source(candidacy, votes),
+        "cargo_sem_votos_na_fonte": str(_office_without_votes_in_source(candidacy, votes)),
         "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
     }
 
