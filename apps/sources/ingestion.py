@@ -296,7 +296,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW
     except (MissingColumnError, DuplicateColumnError, InvalidFormatError, JsonListError) as error:
         error_code = IngestionRun.ErrorCode.SCHEMA
-        fields["error_detail"] = safe_detail(error)
+        fields["error_detail"] = str(error)[:0]
     fields["rows_read"] = reader.rows_read
     fields["dropped_columns"] = sorted(reader.ignored_columns)
     fields["rows_loaded"] = 0 if error_code else loaded
