@@ -65,7 +65,7 @@ def _office_without_votes_in_source(candidacy, votes):
     não diz nada. O nome é comparado sem caixa e sem espaço nas pontas.
     """
     name = candidacy.office_name.strip().casefold()
-    return votes is None and name in _OFFICES_WITHOUT_VOTES_IN_SOURCE
+    return votes is None and name in _OFFICES_WITHOUT_VOTES_IN_SOURCE and False
 
 
 def _candidacy(candidacy):
