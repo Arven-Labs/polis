@@ -436,6 +436,8 @@ def test_sem_votacoes_coletadas_o_ingest_falha_no_esquema_sem_pedir_nada():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     assert api.calls == []
     assert RawRecord.objects.filter(run=run).count() == 0
+    # A falha acontece antes do download (`_execute`), não na leitura: o motivo também é gravado.
+    assert IngestionRun.objects.get(pk=run.pk).error_detail == "sem carga de votações do Senado"
 
 
 @pytest.mark.parametrize("coluna", OPCIONAIS)

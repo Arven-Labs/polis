@@ -206,6 +206,11 @@ def _detail(error):
     return {"error_detail": str(error)[:ERROR_DETAIL_MAX]}
 
 
+def safe_detail(error):
+    """Esqueleto (P-26): o filtro do motivo de uma falha `schema` entra na implementação."""
+    return ""
+
+
 def _must_check_license(dataset):
     """Só licença `declared` com endereço de checagem é comparada (ADR 0008, decisão 2)."""
     return bool(dataset.license_check_url) and (
