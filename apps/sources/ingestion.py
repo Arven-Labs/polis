@@ -219,7 +219,7 @@ def safe_detail(error):
     passam, e um domínio sem barra (`exemplo.com`) pode virar link em alguns clientes de chat.
     """
     text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in str(error))
-    return " ".join(text.split())[:ERROR_DETAIL_MAX]
+    return " ".join(text[:ERROR_DETAIL_MAX].split())
 
 
 def _must_check_license(dataset):
