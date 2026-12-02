@@ -61,7 +61,7 @@ function Candidatura({ candidatura }) {
         </Campo>
         <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
       </dl>
-      {votos && votos.validos < votos.nominais && !votos.destinacao && (
+      {votos && votos.validos < votos.nominais && (
         // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
         // explica nada: a medição mostrou 3 destinações não válidas e o `leiame` não explica duas.
         <p className="nota">Este site ainda não mostra por que esses votos não foram contados.</p>
