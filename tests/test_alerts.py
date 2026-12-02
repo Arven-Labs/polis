@@ -604,6 +604,21 @@ def test_o_motivo_do_alerta_e_o_da_ultima_execucao_e_nao_de_uma_anterior(fonte):
     assert "MOTIVO-ANTIGO" not in sender.textos[0]
 
 
+@pytest.mark.django_db
+def test_mudar_o_motivo_do_esquema_na_mesma_situacao_nao_repete_o_aviso(fonte):
+    conjunto = _em_dia(fonte, "muda-motivo")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, "MOTIVO-UM", minutos=30)
+    sender = FakeSender()
+    _enviar(sender)
+
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, "MOTIVO-DOIS", minutos=10)
+    resultado = _enviar(sender, now=NOW + timedelta(minutes=1))
+
+    assert len(sender.textos) == 1
+    assert "MOTIVO-UM" in sender.textos[0]
+    assert resultado.sent == 0
+
+
 def test_coleta_falhada_sem_codigo_de_erro_leva_a_frase_sem_rotulo():
     # O banco exige código em execução que falhou; a regra de texto não depende disso.
     from apps.sources import alerts

@@ -24,6 +24,7 @@ def filtrado(texto):
         "QT_VOTOS_NOMINAIS_VALIDOS acima de QT_VOTOS_NOMINAIS.",
         'itens com nome repetido: "a.csv"',
         "a,b;c-d_e",
+        "item 12 de 34",
     ],
 )
 def test_texto_normal_de_leitor_passa_sem_mudar(texto):
@@ -74,6 +75,11 @@ def test_o_corte_vem_depois_de_juntar_os_espacos():
     saida = filtrado("a" + " " * 300 + "b" * 300)
 
     assert saida == "a " + "b" * 198
+
+
+def test_o_corte_nao_deixa_espaco_no_fim():
+    # Os 200 primeiros caracteres terminam num espaço: o alerta ficaria "(... motivo )".
+    assert filtrado("a" * 199 + " " + "b" * 50) == "a" * 199
 
 
 def test_mensagem_de_exatos_200_caracteres_nao_perde_nada():

@@ -17,9 +17,11 @@ A execução é criada antes (`running`) e fechada uma única vez no fim, fora d
 (o `IngestionRun` é imutável depois de concluído, e o rollback não pode levar o registro da
 falha junto). A falha vira `error_code`; o texto só é guardado (`error_detail`, até 200
 caracteres) nos erros de download e bloqueio, cuja mensagem o `PoliteClient` escreve citando só
-host e status.
+host e status, e na falha de esquema (`schema`), cujo motivo passa antes por `safe_detail` (P-26:
+a mensagem do leitor pode citar o nome de um item do ZIP, texto da fonte).
 
-Segurança dos erros: os demais, e todo erro inesperado, não guardam texto: um erro inesperado
+Segurança dos erros: os demais (linha malformada, licença), e todo erro inesperado, não guardam
+texto: um erro inesperado
 vira `other` e `IngestionError` sem causa nem contexto, porque a mensagem de um erro do banco
 cita valores da linha (ADR 0005, decisões 7 e 8).
 
@@ -215,11 +217,18 @@ def safe_detail(error):
     As mensagens dos leitores são nossas e nunca citam valor de linha, mas algumas levam texto da
     fonte (o nome de um item do ZIP). Só passam letras, dígitos e `. , : ; ( ) _ - [ ] ' "`; o resto
     (quebra de linha, `@`, `<`, `` ` ``, `/`, emoji, controle) vira `?`, os espaços repetidos viram
-    um e o texto é cortado em `ERROR_DETAIL_MAX`. Limite aceito: letras de qualquer alfabeto
-    passam, e um domínio sem barra (`exemplo.com`) pode virar link em alguns clientes de chat.
+    um, o texto é cortado em `ERROR_DETAIL_MAX` e não termina em espaço.
+
+    Limites aceitos (revisão do P-26): o canal de hoje é texto puro (`webhook.py`), mas `[ ] ( )`
+    passam, então `[x](exemplo.com)` chegaria inteiro a um chat que renderize Markdown (Slack,
+    Discord, Telegram: ainda não usados); letras de qualquer alfabeto passam (`isalnum`), inclusive
+    homóglifos, letras de largura total, letras de leitura da direita para a esquerda e os
+    preenchimentos invisíveis do Hangul; marca combinante (acento decomposto, NFD) vira `?`; e um
+    domínio sem barra (`exemplo.com`) pode virar link em alguns clientes. O texto legítimo dos
+    leitores tem acento (`cabeçalho`), por isso o filtro não se limita a ASCII.
     """
     text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in str(error))
-    return " ".join(text.split())[:ERROR_DETAIL_MAX]
+    return " ".join(text.split())[:ERROR_DETAIL_MAX].rstrip()
 
 
 def _must_check_license(dataset):
