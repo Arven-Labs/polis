@@ -155,7 +155,7 @@ export const buscarPerfil = cache(async (id) => {
 
 // Igual ao `max_length` de `CandidacyVotes.destination` (apps/elections/models.py): se um crescer,
 // o outro tem de crescer junto, senão todo perfil com a destinação nova dá 500.
-const TAMANHO_MAXIMO_DA_DESTINACAO = 40;
+const TAMANHO_MAXIMO_DA_DESTINACAO = 5;
 
 // `null` quando a fonte não trouxe linha de votos da candidatura (nunca zero); senão, dois
 // inteiros não negativos com válidos <= nominais, a destinação (rótulo do TSE, ou `null` numa
