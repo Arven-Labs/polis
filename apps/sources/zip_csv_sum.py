@@ -84,8 +84,8 @@ class ZipCsvSumReader(ZipCsvReader):
             key = (values["SQ_CANDIDATO"], values["NR_TURNO"])
             # Sem espaço nas pontas, como o normalizador (`tse._text`): só diferença de verdade
             # (texto ou caixa) é mistura. Valor vazio e valor preenchido continuam diferentes.
-            destination = values["NM_TIPO_DESTINACAO_VOTOS"].strip()
-            total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination])
+            destination = values["NM_TIPO_DESTINACAO_VOTOS"]
+            total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination.strip()])
             if total[0] != values["CD_ELEICAO"]:
                 raise InvalidFormatError("CD_ELEICAO diferente para o mesmo candidato e turno.")
             if total[4] != destination:
