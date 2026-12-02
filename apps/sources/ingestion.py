@@ -206,7 +206,7 @@ def _detail(error):
     return {"error_detail": str(error)[:ERROR_DETAIL_MAX]}
 
 
-_DETAIL_PUNCTUATION = frozenset(" .,:;()_-[]'\"")
+_DETAIL_PUNCTUATION = frozenset(" .,:;()_-[]'\"/")
 
 
 def safe_detail(error):
