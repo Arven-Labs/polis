@@ -228,7 +228,7 @@ def safe_detail(error):
     leitores tem acento (`cabeçalho`), por isso o filtro não se limita a ASCII.
     """
     text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in str(error))
-    return " ".join(text.split())[:ERROR_DETAIL_MAX].rstrip()
+    return " ".join(text.split())[:ERROR_DETAIL_MAX]
 
 
 def _must_check_license(dataset):
