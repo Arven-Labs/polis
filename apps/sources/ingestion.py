@@ -189,8 +189,8 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
         return _detail(error), IngestionRun.ErrorCode.DOWNLOAD
     except CkanError:
         return {}, IngestionRun.ErrorCode.LICENSE
-    except JsonListError:
-        return {}, IngestionRun.ErrorCode.SCHEMA
+    except JsonListError as error:
+        return {"error_detail": safe_detail(error)}, IngestionRun.ErrorCode.SCHEMA
     fields = {
         "sha256_original": result.sha256,
         "size_bytes": result.size_bytes,
@@ -206,9 +206,20 @@ def _detail(error):
     return {"error_detail": str(error)[:ERROR_DETAIL_MAX]}
 
 
+_DETAIL_PUNCTUATION = frozenset(" .,:;()_-[]'\"")
+
+
 def safe_detail(error):
-    """Esqueleto (P-26): o filtro do motivo de uma falha `schema` entra na implementação."""
-    return ""
+    """Motivo de uma falha `schema` seguro para o registro e para o alerta do webhook (P-26).
+
+    As mensagens dos leitores são nossas e nunca citam valor de linha, mas algumas levam texto da
+    fonte (o nome de um item do ZIP). Só passam letras, dígitos e `. , : ; ( ) _ - [ ] ' "`; o resto
+    (quebra de linha, `@`, `<`, `` ` ``, `/`, emoji, controle) vira `?`, os espaços repetidos viram
+    um e o texto é cortado em `ERROR_DETAIL_MAX`. Limite aceito: letras de qualquer alfabeto
+    passam, e um domínio sem barra (`exemplo.com`) pode virar link em alguns clientes de chat.
+    """
+    text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in str(error))
+    return " ".join(text.split())[:ERROR_DETAIL_MAX]
 
 
 def _must_check_license(dataset):
@@ -283,8 +294,9 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             _apply_retention(dataset, run, keep_loads)
     except _MalformedRows:
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW
-    except MissingColumnError, DuplicateColumnError, InvalidFormatError, JsonListError:
+    except (MissingColumnError, DuplicateColumnError, InvalidFormatError, JsonListError) as error:
         error_code = IngestionRun.ErrorCode.SCHEMA
+        fields["error_detail"] = safe_detail(error)
     fields["rows_read"] = reader.rows_read
     fields["dropped_columns"] = sorted(reader.ignored_columns)
     fields["rows_loaded"] = 0 if error_code else loaded

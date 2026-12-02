@@ -71,7 +71,13 @@ def _detail(dataset, situation):
         # segue segurando as retiradas: a frase sai, a mensagem da recusa não.
         code = ""
         if dataset.last_error_code:
-            code = f" ({IngestionRun.ErrorCode(dataset.last_error_code).label})"
+            label = IngestionRun.ErrorCode(dataset.last_error_code).label
+            # O motivo só sai para `schema`: o texto foi filtrado ao gravar (`safe_detail`).
+            is_schema = dataset.last_error_code == IngestionRun.ErrorCode.SCHEMA
+            reason = (
+                f": {dataset.last_error_detail}" if is_schema and dataset.last_error_detail else ""
+            )
+            code = f" ({label}{reason})"
         held = _held_suffix(dataset) if dataset.last_normalization_error else ""
         return f"{code}{held}"
     return ""
