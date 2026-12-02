@@ -31,6 +31,7 @@ COLUNAS = [
     "SQ_CANDIDATO",
     "QT_VOTOS_NOMINAIS",
     "QT_VOTOS_NOMINAIS_VALIDOS",
+    "NM_TIPO_DESTINACAO_VOTOS",
 ]
 BRASIL = "votacao_candidato_munzona_2026_BRASIL.csv"
 URL = (
@@ -39,8 +40,8 @@ URL = (
 )
 
 
-def linha(sq="100", turno="1", nom="300", val="300"):
-    return ["01/12/2026", "08:31:46", turno, "6259", sq, nom, val]
+def linha(sq="100", turno="1", nom="300", val="300", dest="Válido"):
+    return ["01/12/2026", "08:31:46", turno, "6259", sq, nom, val, dest]
 
 
 def csv_bytes(rows, header=COLUNAS):
@@ -152,7 +153,7 @@ def test_carga_grava_uma_linha_por_candidato_e_turno_com_os_totais():
                 [
                     linha(sq="100", nom="300", val="300"),
                     linha(sq="100", nom="200", val="150"),
-                    linha(sq="200", nom="50", val="0"),
+                    linha(sq="200", nom="50", val="0", dest="Anulado sub judice"),
                 ]
             ),
             "votacao_candidato_munzona_2026_AC.csv": csv_bytes([linha(sq="999", nom="1", val="1")]),
@@ -170,11 +171,32 @@ def test_carga_grava_uma_linha_por_candidato_e_turno_com_os_totais():
     assert gravadas["100"]["QT_VOTOS_NOMINAIS_VALIDOS"] == "450"
     assert gravadas["100"]["LINHAS_SOMADAS"] == "2"
     assert gravadas["200"]["QT_VOTOS_NOMINAIS_VALIDOS"] == "0"
+    assert gravadas["100"]["NM_TIPO_DESTINACAO_VOTOS"] == "Válido"
+    assert gravadas["200"]["NM_TIPO_DESTINACAO_VOTOS"] == "Anulado sub judice"
     assert {r.item_name for r in RawRecord.objects.filter(run=run)} == {BRASIL}
 
 
 def test_voto_invalido_falha_com_schema_e_nao_grava_nada():
     dados = zip_de({BRASIL: csv_bytes([linha(), linha(nom="12a", val="0")])})
+    run = ingest(make_dataset(), FakeClient(dados))
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert run.rows_loaded == 0
+    assert RawRecord.objects.count() == 0
+
+
+def test_destinacao_mista_no_mesmo_candidato_falha_com_schema_e_nao_grava_nada():
+    dados = zip_de(
+        {
+            BRASIL: csv_bytes(
+                [
+                    linha(sq="100"),
+                    linha(sq="200", dest="Anulado"),
+                    linha(sq="200", dest="Válido"),
+                ]
+            )
+        }
+    )
     run = ingest(make_dataset(), FakeClient(dados))
     assert run.state == IngestionRun.State.FAILED
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
@@ -237,8 +259,25 @@ def test_a_allowlist_do_conjunto_de_votos_tem_so_as_colunas_do_leitor_e_nenhum_n
     colunas = definicao_de_votos()["allowed_columns"]
     assert set(colunas) == set(zip_csv_sum.REQUIRED_COLUMNS)
     assert len(colunas) == len(set(colunas))
-    assert not [c for c in colunas if c.startswith(("NM_", "NR_CPF", "DS_EMAIL", "NR_TITULO"))]
+    proibidas = [c for c in colunas if c.startswith(("NM_", "NR_CPF", "DS_EMAIL", "NR_TITULO"))]
+    assert proibidas == ["NM_TIPO_DESTINACAO_VOTOS"]  # o rótulo da destinação não é nome de pessoa
     assert definicao_de_votos()["internal_columns"] == []
+
+
+def test_a_allowlist_do_conjunto_de_votos_tem_a_destinacao_dos_votos():
+    assert "NM_TIPO_DESTINACAO_VOTOS" in definicao_de_votos()["allowed_columns"]
+
+
+@pytest.mark.parametrize("habilitado", [False, True])
+def test_o_seed_acrescenta_a_destinacao_ao_conjunto_ja_cadastrado_sem_mexer_no_enabled(habilitado):
+    seed()
+    conjunto = conjunto_de_votos()
+    antigas = [c for c in conjunto.allowed_columns if c != "NM_TIPO_DESTINACAO_VOTOS"]
+    Dataset.objects.filter(pk=conjunto.pk).update(allowed_columns=antigas, enabled=habilitado)
+    seed()
+    conjunto.refresh_from_db()
+    assert "NM_TIPO_DESTINACAO_VOTOS" in conjunto.allowed_columns
+    assert conjunto.enabled is habilitado  # o seed não habilita nem desabilita: é do dono
 
 
 def test_o_leitor_de_soma_aceita_a_allowlist_do_catalogo():

@@ -115,7 +115,8 @@ DATASETS = [
     },
     {
         # Votos por candidato, município e zona (ADR 0039): o leitor soma por `SQ_CANDIDATO` e
-        # turno e lê só o item `_BRASIL.csv`. Allowlist mínima, sem nome nem documento. A licença
+        # turno e lê só o item `_BRASIL.csv`. Allowlist mínima, sem nome nem documento (o rótulo
+        # `NM_TIPO_DESTINACAO_VOTOS` é a destinação dos votos, não nome de pessoa). A licença
         # vem do pacote `resultados-2026` do CKAN (cc-by, medido em 2026-12-01).
         "source": "tse",
         "slug": "votacao-candidato-munzona-2026",
@@ -133,6 +134,7 @@ DATASETS = [
             "SQ_CANDIDATO",
             "QT_VOTOS_NOMINAIS",
             "QT_VOTOS_NOMINAIS_VALIDOS",
+            "NM_TIPO_DESTINACAO_VOTOS",
         ],
         "internal_columns": [],
         "license_basis": "declared",

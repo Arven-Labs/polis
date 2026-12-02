@@ -120,6 +120,7 @@ def voto(**mudancas):
         "SQ_CANDIDATO": str(SQ_ANA),
         "QT_VOTOS_NOMINAIS": "500",
         "QT_VOTOS_NOMINAIS_VALIDOS": "450",
+        "NM_TIPO_DESTINACAO_VOTOS": "Válido",
         "LINHAS_SOMADAS": "2",
         **mudancas,
     }
@@ -168,6 +169,78 @@ def test_os_votos_ficam_na_candidatura_certa_com_a_origem_e_o_instante_da_fonte(
     assert (votos_beto.nominal_votes, votos_beto.valid_votes) == (70, 0)
     assert (resultado.rows_read, resultado.unique, resultado.created) == (2, 2, 2)
     assert (resultado.existing, resultado.orphans) == (0, 0)
+
+
+def test_a_destinacao_de_cada_candidatura_e_gravada_na_candidatura_certa(dataset, origem):
+    ana = candidata(origem)
+    beto = candidata(origem, sq=SQ_BETO)
+    run = carga(
+        dataset,
+        [
+            voto(),
+            voto(
+                SQ_CANDIDATO=str(SQ_BETO),
+                QT_VOTOS_NOMINAIS="70",
+                QT_VOTOS_NOMINAIS_VALIDOS="0",
+                NM_TIPO_DESTINACAO_VOTOS="Anulado sub judice",
+            ),
+        ],
+    )
+    votes_normalization.normalize(run)
+    assert CandidacyVotes.objects.get(candidacy=ana).destination == "Válido"
+    assert CandidacyVotes.objects.get(candidacy=beto).destination == "Anulado sub judice"
+
+
+def test_a_carga_nova_atualiza_a_destinacao_gravada(dataset, origem):
+    ana = candidata(origem)
+    votes_normalization.normalize(carga(dataset, [voto()]))
+    nova = carga(
+        dataset,
+        [voto(QT_VOTOS_NOMINAIS_VALIDOS="0", NM_TIPO_DESTINACAO_VOTOS="Anulado")],
+    )
+    votes_normalization.normalize(nova)
+    assert CandidacyVotes.objects.get(candidacy=ana).destination == "Anulado"
+    assert CandidacyVotes.objects.count() == 1
+
+
+def test_destinacao_com_o_tamanho_do_limite_e_aceita_e_espaco_nas_pontas_e_tirado(dataset, origem):
+    ana = candidata(origem)
+    limite = "x" * 40
+    votes_normalization.normalize(carga(dataset, [voto(NM_TIPO_DESTINACAO_VOTOS=f" {limite} ")]))
+    assert CandidacyVotes.objects.get(candidacy=ana).destination == limite
+
+
+DESTINACOES_INVALIDAS = {
+    "vazia": "",
+    "so-espacos": "   ",
+    "marcador-nulo": "#NULO",
+    "marcador-nao-registrado": "#NE",
+    "com-quebra-de-linha": "Anulado\nsub judice",
+    "um-caractere-acima-do-limite": "x" * 41,
+}
+
+
+@pytest.mark.parametrize(
+    "destino", DESTINACOES_INVALIDAS.values(), ids=DESTINACOES_INVALIDAS.keys()
+)
+def test_destinacao_invalida_recusa_a_carga_pela_coluna_e_nada_e_gravado(dataset, origem, destino):
+    candidata(origem)
+    run = carga(dataset, [voto(NM_TIPO_DESTINACAO_VOTOS=destino)])
+    with pytest.raises(votes_normalization.InvalidRowsError) as erro:
+        votes_normalization.normalize(run)
+    assert "NM_TIPO_DESTINACAO_VOTOS (1)" in str(erro.value)
+    assert CandidacyVotes.objects.count() == 0
+
+
+def test_linha_do_bruto_sem_a_coluna_de_destinacao_recusa_a_carga_pela_coluna(dataset, origem):
+    candidata(origem)
+    sem_destino = voto()
+    del sem_destino["NM_TIPO_DESTINACAO_VOTOS"]
+    run = carga(dataset, [sem_destino])
+    with pytest.raises(votes_normalization.InvalidRowsError) as erro:
+        votes_normalization.normalize(run)
+    assert "NM_TIPO_DESTINACAO_VOTOS (1)" in str(erro.value)
+    assert CandidacyVotes.objects.count() == 0
 
 
 def test_os_dois_turnos_do_mesmo_candidato_viram_duas_linhas_cada_uma_no_seu_turno(dataset, origem):

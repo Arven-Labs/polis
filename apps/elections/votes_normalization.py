@@ -34,6 +34,7 @@ READ_CHUNK = 2000
 UPDATE_FIELDS = [
     "nominal_votes",
     "valid_votes",
+    "destination",
     "rows_summed",
     "ingestion_run",
     "source_generated_at",

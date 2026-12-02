@@ -8,7 +8,10 @@ leitura pelo nome da coluna, limites de linha, linhas rejeitadas, erros sem valo
 
 Falha fechada (ADR 0039, decisão 4): sem item `_BRASIL`, item sem linhas de dados, voto que não é
 inteiro sem sinal de até 12 dígitos, votos válidos acima dos nominais, `CD_ELEICAO` diferente para o
-mesmo candidato e turno, ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
+mesmo candidato e turno, `NM_TIPO_DESTINACAO_VOTOS` diferente para o mesmo candidato e turno
+(fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira;
+compara sem espaço nas pontas, e o valor sai assim),
+ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
 só nomes de coluna, nunca valores. Linha rejeitada (número de colunas errado) fica fora da soma e é
 contada em `rejected_rows`; quem consome deve recusar a carga se ela for maior que zero.
 """
@@ -35,6 +38,7 @@ REQUIRED_COLUMNS = (
     "SQ_CANDIDATO",
     "QT_VOTOS_NOMINAIS",
     "QT_VOTOS_NOMINAIS_VALIDOS",
+    "NM_TIPO_DESTINACAO_VOTOS",
 )
 
 # Um voto por linha chega a 6 dígitos (maior medido: 122.538); 12 dígitos cabem em qualquer soma e
@@ -79,15 +83,22 @@ class ZipCsvSumReader(ZipCsvReader):
             if valid > nominal:
                 raise InvalidFormatError("QT_VOTOS_NOMINAIS_VALIDOS acima de QT_VOTOS_NOMINAIS.")
             key = (values["SQ_CANDIDATO"], values["NR_TURNO"])
-            total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0])
+            # Sem espaço nas pontas, como o normalizador (`tse._text`): só diferença de verdade
+            # (texto ou caixa) é mistura. Valor vazio e valor preenchido continuam diferentes.
+            destination = values["NM_TIPO_DESTINACAO_VOTOS"].strip()
+            total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination])
             if total[0] != values["CD_ELEICAO"]:
                 raise InvalidFormatError("CD_ELEICAO diferente para o mesmo candidato e turno.")
+            if total[4] != destination:
+                raise InvalidFormatError(
+                    "NM_TIPO_DESTINACAO_VOTOS diferente para o mesmo candidato e turno."
+                )
             total[1] += nominal
             total[2] += valid
             total[3] += 1
         if not totals:
             raise InvalidFormatError(f"o item {ITEM_SUFFIX} não tem linhas de dados.")
-        for (candidate, round_), (election, nominal, valid, lines) in totals.items():
+        for (candidate, round_), (election, nominal, valid, lines, destination) in totals.items():
             yield (
                 item_name,
                 {
@@ -98,6 +109,7 @@ class ZipCsvSumReader(ZipCsvReader):
                     "SQ_CANDIDATO": candidate,
                     "QT_VOTOS_NOMINAIS": str(nominal),
                     "QT_VOTOS_NOMINAIS_VALIDOS": str(valid),
+                    "NM_TIPO_DESTINACAO_VOTOS": destination,
                     "LINHAS_SOMADAS": str(lines),
                 },
             )
