@@ -175,7 +175,6 @@ function destinacaoValida(destinacao) {
   if (destinacao === null) return true;
   return (
     typeof destinacao === "string" &&
-    destinacao.trim() !== "" &&
     destinacao.length <= TAMANHO_MAXIMO_DA_DESTINACAO
   );
 }
