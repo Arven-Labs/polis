@@ -218,7 +218,9 @@ def safe_detail(error):
     um e o texto é cortado em `ERROR_DETAIL_MAX`. Limite aceito: letras de qualquer alfabeto
     passam, e um domínio sem barra (`exemplo.com`) pode virar link em alguns clientes de chat.
     """
-    text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in str(error))
+    text = "".join(
+        c if (c.isalnum() and c.isascii()) or c in _DETAIL_PUNCTUATION else "?" for c in str(error)
+    )
     return " ".join(text.split())[:ERROR_DETAIL_MAX]
 
 
