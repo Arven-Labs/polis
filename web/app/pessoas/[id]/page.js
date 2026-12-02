@@ -59,11 +59,17 @@ function Candidatura({ candidatura }) {
             ? numeroBr(votos.nominais - votos.validos)
             : null}
         </Campo>
+        <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
       </dl>
-      {votos && votos.validos < votos.nominais && (
-        // Sem afirmar a causa: a medição do TSE mostrou três destinações não válidas, e o `leiame`
-        // não explica duas. A destinação existe na fonte, mas o polis ainda não a guarda (ADR 0039).
+      {votos && votos.validos < votos.nominais && !votos.destinacao && (
+        // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
+        // explica nada: a medição mostrou 3 destinações não válidas e o `leiame` não explica duas.
         <p className="nota">Este site ainda não mostra por que esses votos não foram contados.</p>
+      )}
+      {candidatura.cargo_sem_votos_na_fonte && (
+        // Só o que foi medido (938 de 938, 2026-12-02): o arquivo de votos não traz esses cargos.
+        // Não diz de quem são os votos. Titular sem linha de votos fica sem nota (causa não medida).
+        <p className="nota">O TSE não publica votos separados para este cargo (vice e suplente).</p>
       )}
       <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
       {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}

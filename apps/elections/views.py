@@ -17,6 +17,13 @@ def _or_none(value):
     return value or None
 
 
+# Cargos que o `consulta_cand` traz e o arquivo de votos do TSE não: 938 de 938 sem linha de votos
+# (medido na Sessão 154, 2026-12-02; ADR 0039). Só os nomes medidos: outro nome não recebe a marca.
+_OFFICES_WITHOUT_VOTES_IN_SOURCE = frozenset(
+    {"1º suplente", "2º suplente", "vice-governador", "vice-presidente"}
+)
+
+
 def _attribution(run, generated_at):
     """Origem de um dado: a execução que o coletou e o instante de geração dela pela fonte.
 
@@ -46,12 +53,24 @@ def _votes(candidacy):
     return {
         "nominais": votes.nominal_votes,
         "validos": votes.valid_votes,
+        "destinacao": _or_none(votes.destination),
         "atribuicao": _attribution(votes.ingestion_run, votes.source_generated_at),
     }
 
 
+def _office_without_votes_in_source(candidacy, votes):
+    """`True` só se a candidatura está sem linha de votos **e** o cargo é um dos medidos.
+
+    Titular sem linha de votos (1.492 em 2026-12-02) fica `False`: a causa não foi medida e a página
+    não diz nada. O nome é comparado sem caixa e sem espaço nas pontas.
+    """
+    name = candidacy.office_name.strip().casefold()
+    return votes is None and name in _OFFICES_WITHOUT_VOTES_IN_SOURCE
+
+
 def _candidacy(candidacy):
     election = candidacy.election
+    votes = _votes(candidacy)
     federation = None
     if candidacy.federation_acronym or candidacy.federation_name:
         federation = {"sigla": candidacy.federation_acronym, "nome": candidacy.federation_name}
@@ -86,7 +105,8 @@ def _candidacy(candidacy):
         "coligacao": coalition,
         "situacao": _or_none(candidacy.status_name),
         "resultado": _or_none(candidacy.result_name),
-        "votos": _votes(candidacy),
+        "votos": votes,
+        "cargo_sem_votos_na_fonte": _office_without_votes_in_source(candidacy, votes),
         "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
     }
 
