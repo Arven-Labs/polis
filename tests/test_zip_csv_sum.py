@@ -342,6 +342,29 @@ def test_destinacao_diferente_para_o_mesmo_candidato_e_turno_falha_pela_coluna(t
     assert not any(destino in str(erro.value) for destino in destinos)
 
 
+@pytest.mark.parametrize(
+    "destinos",
+    [
+        [VALIDO, f"{VALIDO} "],
+        [f"{VALIDO} ", VALIDO],
+        [f" {SUB_JUDICE}", SUB_JUDICE, f"{SUB_JUDICE}  "],
+    ],
+    ids=["espaco-no-fim-na-2a", "espaco-no-fim-na-1a", "espaco-nas-pontas-em-tres"],
+)
+def test_espaco_nas_pontas_nao_e_destinacao_diferente_e_sai_sem_o_espaco(tmp_path, destinos):
+    linhas = [linha(mun=str(n), dest=destino) for n, destino in enumerate(destinos, start=1)]
+    caminho = zip_brasil(tmp_path, linhas)
+    _, rows = ler(caminho)
+    assert [v["NM_TIPO_DESTINACAO_VOTOS"] for v in valores(rows)] == [destinos[0].strip()]
+    assert [v["LINHAS_SOMADAS"] for v in valores(rows)] == [str(len(destinos))]
+
+
+def test_destinacao_vazia_e_destinacao_preenchida_no_mesmo_candidato_continuam_mistura(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha(dest=VALIDO), linha(mun="2", dest="  ")])
+    with pytest.raises(InvalidFormatError, match="NM_TIPO_DESTINACAO_VOTOS"):
+        ler(caminho)
+
+
 def test_o_erro_de_destinacao_mista_nao_cita_o_valor(tmp_path):
     caminho = zip_brasil(
         tmp_path, [linha(dest=DESTINO_CANARIO), linha(mun="2", dest="OUTRO-DESTINO-CANARIO")]
