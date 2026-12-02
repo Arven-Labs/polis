@@ -6,7 +6,9 @@ atribuição da fonte. Os testes de 404 e 405 pedem antes um 200 de controle: se
 que não existe passaria por "404 esperado".
 """
 
+import json
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 import pytest
 from django.db import connection
@@ -554,3 +556,63 @@ def test_numero_de_consultas_nao_cresce_com_as_candidaturas(client, run):
         client.get(URL)
 
     assert len(com_tres) == len(com_uma)
+
+
+# --- Contrato com o front (P-25) ---
+# `tests/contratos/pessoa.json` é lido também por `web/tests/pessoa-contrato.test.mjs`, que o serve
+# ao validador do front (`buscarPerfil`). Aqui a API real tem de mandar a mesma FORMA (chaves e tipo
+# JSON de cada valor, `null` como tipo próprio); os valores não são comparados.
+
+FIXTURE_DO_CONTRATO = Path(__file__).parent / "contratos" / "pessoa.json"
+
+
+def _forma(valor):
+    if isinstance(valor, dict):
+        return {chave: _forma(item) for chave, item in valor.items()}
+    if isinstance(valor, list):
+        return [_forma(item) for item in valor]
+    if valor is None:
+        return "null"
+    if isinstance(valor, bool):  # antes de `int`: `bool` é subclasse de `int`
+        return "boolean"
+    if isinstance(valor, int):
+        return "integer"
+    if isinstance(valor, float):
+        return "number"
+    return type(valor).__name__
+
+
+def test_a_forma_da_resposta_da_api_e_a_do_fixture_que_o_front_valida(client, run, run_de_votos):
+    fixture = json.loads(FIXTURE_DO_CONTRATO.read_text(encoding="utf-8"))
+    completa, vazia = fixture["candidaturas"]
+    # Controle: o fixture exercita as duas formas (com e sem votos). Sem isso, a comparação passaria
+    # sobre um fixture que só tem `null`.
+    assert isinstance(completa["votos"], dict) and vazia["votos"] is None
+    assert isinstance(completa["federacao"], dict) and vazia["federacao"] is None
+    assert isinstance(completa["situacao"], str) and vazia["situacao"] is None
+
+    pessoa = _pessoa()
+    candidatura = _candidatura(
+        run,
+        _eleicao(),
+        pessoa,
+        federation_acronym="FED",
+        federation_name="Federação de Teste",
+        coalition_name="Coligação de Teste",
+        coalition_composition="A / B / C",
+        status_code=2,
+        status_name="Deferido",
+        result_code=1,
+        result_name="Eleito",
+    )
+    _votos(run_de_votos, candidatura, destination="Válido (legenda)")
+    _candidatura(
+        run,
+        _eleicao(tse_code=6260, round=2, date=date(2026, 10, 25)),
+        pessoa,
+        office_name="VICE-GOVERNADOR",
+    )
+
+    corpo = _perfil(client)
+
+    assert _forma(corpo) == _forma(fixture)
