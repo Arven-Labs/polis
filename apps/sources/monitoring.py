@@ -27,6 +27,7 @@ def annotate(queryset):
         last_success_at=Subquery(latest_success),
         last_finished_state=Subquery(latest.values("state")[:1]),
         last_error_code=Subquery(latest.values("error_code")[:1]),
+        last_error_detail=Subquery(latest.values("error_detail")[:1]),
     )
 
 

@@ -14,7 +14,10 @@ só grava que avisou DEPOIS de o envio dar certo: se o webhook estiver fora do a
 perde, e o pior caso é avisar de novo na volta seguinte.
 
 A mensagem leva só `fonte/conjunto`, a situação e, quando há, o rótulo do código de erro da coleta
-ou a mensagem da recusa da normalização (segura por contrato: só colunas e contagens). Se o conjunto
+(com o motivo gravado na execução, só quando o código é `schema`: texto filtrado por
+`ingestion.safe_detail`, até 200 caracteres) ou a mensagem da recusa da normalização (segura por
+contrato: só colunas e contagens). O estado dos avisos guarda a situação, nunca o texto: mudar o
+motivo durante o incidente não repete o aviso. Se o conjunto
 está em `settings.RETIREMENT_DATASETS` (a normalização dele efetiva retiradas pedidas pela fonte),
 o aviso de normalização falhou leva também uma frase fixa dizendo que nenhuma retirada é efetivada.
 O aviso de coleta falhou leva a mesma frase quando, além disso, a última normalização segue recusada
@@ -71,7 +74,13 @@ def _detail(dataset, situation):
         # segue segurando as retiradas: a frase sai, a mensagem da recusa não.
         code = ""
         if dataset.last_error_code:
-            code = f" ({IngestionRun.ErrorCode(dataset.last_error_code).label})"
+            label = IngestionRun.ErrorCode(dataset.last_error_code).label
+            # O motivo só sai para `schema`: o texto foi filtrado ao gravar (`safe_detail`).
+            is_schema = dataset.last_error_code == IngestionRun.ErrorCode.SCHEMA
+            reason = (
+                f": {dataset.last_error_detail}" if is_schema and dataset.last_error_detail else ""
+            )
+            code = f" ({label}{reason})"
         held = _held_suffix(dataset) if dataset.last_normalization_error else ""
         return f"{code}{held}"
     return ""

@@ -423,13 +423,14 @@ def test_a_frase_sai_tambem_com_a_mensagem_do_disjuntor_e_a_do_erro_inesperado(f
     assert sender.textos[0].count(FRASE_DAS_RETIRADAS) == 1
 
 
-def _coleta_falhou(conjunto, codigo=IngestionRun.ErrorCode.DOWNLOAD):
-    fim = NOW - timedelta(minutes=30)
+def _coleta_falhou(conjunto, codigo=IngestionRun.ErrorCode.DOWNLOAD, detalhe="", minutos=30):
+    fim = NOW - timedelta(minutes=minutos)
     IngestionRun.objects.create(
         dataset=conjunto,
         source_url=conjunto.url,
         state=IngestionRun.State.FAILED,
         error_code=codigo,
+        error_detail=detalhe,
         started_at=fim - timedelta(minutes=1),
         finished_at=fim,
     )
@@ -515,6 +516,107 @@ def test_a_frase_da_coleta_falhada_vem_da_lista_e_o_rotulo_do_erro_e_o_do_codigo
         f"Última coleta falhou (Esquema diferente do esperado) {FRASE_DAS_RETIRADAS}"
     )
     assert linha_do_tse.endswith("Última coleta falhou (Bloqueado pela fonte)")
+
+
+MOTIVO = "NM_TIPO_DESTINACAO_VOTOS diferente para o mesmo candidato e turno."
+
+
+def _linha_da_coleta_falhada(sender, nome):
+    return next(t for t in sender.textos[0].split("\n") if nome in t)
+
+
+@pytest.mark.django_db
+def test_coleta_falhada_por_esquema_mostra_o_motivo_gravado(fonte):
+    conjunto = _em_dia(fonte, "com-motivo")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, MOTIVO)
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/com-motivo")
+    assert linha == (
+        f"ALERTA fonte/com-motivo: Última coleta falhou (Esquema diferente do esperado: {MOTIVO})"
+    )
+
+
+@pytest.mark.django_db
+def test_motivo_do_esquema_vem_antes_da_frase_das_retiradas(fonte, settings):
+    settings.RETIREMENT_DATASETS = frozenset({"fonte/com-retirada"})
+    conjunto = _em_dia(fonte, "com-retirada")
+    _recusar(conjunto)
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, MOTIVO)
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/com-retirada")
+    assert linha.endswith(
+        f"Última coleta falhou (Esquema diferente do esperado: {MOTIVO}) {FRASE_DAS_RETIRADAS}"
+    )
+
+
+@pytest.mark.django_db
+def test_esquema_sem_motivo_gravado_mantem_o_texto_de_antes(fonte):
+    conjunto = _em_dia(fonte, "sem-motivo")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA)
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/sem-motivo")
+    assert linha == "ALERTA fonte/sem-motivo: Última coleta falhou (Esquema diferente do esperado)"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "codigo",
+    [
+        IngestionRun.ErrorCode.DOWNLOAD,
+        IngestionRun.ErrorCode.BLOCKED,
+        IngestionRun.ErrorCode.MALFORMED_ROW,
+        IngestionRun.ErrorCode.LICENSE,
+        IngestionRun.ErrorCode.OTHER,
+    ],
+)
+def test_so_a_falha_de_esquema_mostra_o_motivo_no_alerta(fonte, codigo):
+    conjunto = _em_dia(fonte, "outro-codigo")
+    _coleta_falhou(conjunto, codigo, "TEXTO-DO-REGISTRO")
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/outro-codigo")
+    assert linha == f"ALERTA fonte/outro-codigo: Última coleta falhou ({codigo.label})"
+    assert "TEXTO-DO-REGISTRO" not in sender.textos[0]
+
+
+@pytest.mark.django_db
+def test_o_motivo_do_alerta_e_o_da_ultima_execucao_e_nao_de_uma_anterior(fonte):
+    conjunto = _em_dia(fonte, "duas-falhas")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, "MOTIVO-ANTIGO", minutos=90)
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, "", minutos=30)
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/duas-falhas")
+    assert linha == "ALERTA fonte/duas-falhas: Última coleta falhou (Esquema diferente do esperado)"
+    assert "MOTIVO-ANTIGO" not in sender.textos[0]
+
+
+@pytest.mark.django_db
+def test_mudar_o_motivo_do_esquema_na_mesma_situacao_nao_repete_o_aviso(fonte):
+    conjunto = _em_dia(fonte, "muda-motivo")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, "MOTIVO-UM", minutos=30)
+    sender = FakeSender()
+    _enviar(sender)
+
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA, "MOTIVO-DOIS", minutos=10)
+    resultado = _enviar(sender, now=NOW + timedelta(minutes=1))
+
+    assert len(sender.textos) == 1
+    assert "MOTIVO-UM" in sender.textos[0]
+    assert resultado.sent == 0
 
 
 def test_coleta_falhada_sem_codigo_de_erro_leva_a_frase_sem_rotulo():

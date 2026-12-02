@@ -310,6 +310,22 @@ def test_texto_com_surrogate_solitario_recusa_como_json_invalido(tmp_path, corpo
         fetch_senate_processes(api, API, tmp_path / "processos.json", [5])
 
 
+def test_motivo_da_falha_antes_do_download_tambem_passa_pelo_filtro(monkeypatch):
+    from apps.sources import json_senado_processos
+
+    _, processos = make_datasets()
+
+    def recusa():
+        raise InvalidJsonError("x@y\nz")
+
+    monkeypatch.setattr(json_senado_processos, "voting_process_ids", recusa)
+
+    run = ingest(processos, FakeApi([processo(1)]))
+
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert IngestionRun.objects.get(pk=run.pk).error_detail == "x?y?z"
+
+
 def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
     votacoes, processos = make_datasets()
     carga_de_votacoes(votacoes, ["5"])
@@ -436,6 +452,8 @@ def test_sem_votacoes_coletadas_o_ingest_falha_no_esquema_sem_pedir_nada():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     assert api.calls == []
     assert RawRecord.objects.filter(run=run).count() == 0
+    # A falha acontece antes do download (`_execute`), não na leitura: o motivo também é gravado.
+    assert IngestionRun.objects.get(pk=run.pk).error_detail == "sem carga de votações do Senado"
 
 
 @pytest.mark.parametrize("coluna", OPCIONAIS)

@@ -204,6 +204,27 @@ def test_destinacao_mista_no_mesmo_candidato_falha_com_schema_e_nao_grava_nada()
     assert RawRecord.objects.count() == 0
 
 
+def test_destinacao_mista_grava_o_motivo_sem_valor_de_linha():
+    dados = zip_de(
+        {BRASIL: csv_bytes([linha(sq="200", dest="Anulado"), linha(sq="200", dest="Válido")])}
+    )
+    run = ingest(make_dataset(), FakeClient(dados))
+
+    detalhe = IngestionRun.objects.get(pk=run.pk).error_detail
+    assert detalhe == "NM_TIPO_DESTINACAO_VOTOS diferente para o mesmo candidato e turno."
+    assert "Anulado" not in detalhe
+    assert "200" not in detalhe
+
+
+def test_voto_invalido_grava_o_motivo_sem_o_valor_lido():
+    dados = zip_de({BRASIL: csv_bytes([linha(), linha(nom="12a", val="0")])})
+    run = ingest(make_dataset(), FakeClient(dados))
+
+    detalhe = IngestionRun.objects.get(pk=run.pk).error_detail
+    assert detalhe == "QT_VOTOS_NOMINAIS não é um inteiro sem sinal de até 12 dígitos."
+    assert "12a" not in detalhe
+
+
 def test_zip_sem_o_item_brasil_falha_com_schema_e_nao_grava_nada():
     dados = zip_de({"votacao_candidato_munzona_2026_AC.csv": csv_bytes([linha()])})
     run = ingest(make_dataset(), FakeClient(dados))

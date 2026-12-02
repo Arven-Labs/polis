@@ -178,6 +178,56 @@ def test_arquivo_que_nao_e_zip_falha_com_schema():
     assert RawRecord.objects.count() == 0
 
 
+# --- O motivo da falha `schema` no registro (P-26) ---
+
+
+def detalhe_gravado(run):
+    """Lê do banco, não do objeto devolvido: o que o alerta e o admin enxergam."""
+    return IngestionRun.objects.get(pk=run.pk).error_detail
+
+
+@pytest.mark.parametrize(
+    ("conteudo", "esperado"),
+    [
+        # O leitor cita o item com `repr()` (zip_csv.py, `_read_layout`): entre aspas simples.
+        ("SQ_CANDIDATO\n1\n", "'cand_AC.csv': faltam as colunas ['NM_URNA_CANDIDATO']."),
+        (
+            "SQ_CANDIDATO;SQ_CANDIDATO;NM_URNA_CANDIDATO\n1;1;ANA\n",
+            "'cand_AC.csv': colunas repetidas no cabeçalho: ['SQ_CANDIDATO'].",
+        ),
+    ],
+    ids=["coluna_permitida_ausente", "coluna_permitida_duplicada"],
+)
+def test_esquema_diferente_grava_o_motivo_no_registro(conteudo, esperado):
+    run = ingest(make_dataset(), FakeClient(make_zip({"cand_AC.csv": conteudo})))
+
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert detalhe_gravado(run) == esperado
+
+
+def test_arquivo_que_nao_e_zip_grava_o_motivo_no_registro():
+    run = ingest(make_dataset(), FakeClient(b"isto nao e um zip"))
+
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert detalhe_gravado(run).startswith("ZIP ou CSV inválido")
+
+
+def test_nome_de_item_hostil_chega_ao_registro_filtrado():
+    nome = "c@nal <b>x\nfim.csv"
+    run = ingest(make_dataset(), FakeClient(make_zip({nome: "SQ_CANDIDATO\n1\n"})))
+
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    # `repr()` escapa a quebra de linha como `\n` (barra e letra); o filtro troca a barra por `?`.
+    assert detalhe_gravado(run) == "'c?nal ?b?x?nfim.csv': faltam as colunas ['NM_URNA_CANDIDATO']."
+
+
+def test_nome_de_item_enorme_corta_o_motivo_em_200_caracteres():
+    run = ingest(make_dataset(), FakeClient(make_zip({"a" * 300 + ".csv": "SQ_CANDIDATO\n1\n"})))
+
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert detalhe_gravado(run) == "'" + "a" * 199
+
+
 def test_uma_linha_rejeitada_falha_a_carga_inteira_com_malformed_row():
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": f"{CABECALHO}\n1;ANA\n2;BIA;sobra\n3;CAIO\n"})
@@ -526,13 +576,6 @@ def test_ckan_fora_do_ar_grava_o_detalhe_do_download():
 def test_carga_com_sucesso_deixa_o_detalhe_vazio():
     run = ingest(make_dataset(), FakeClient(zip_ok("1;ANA")))
     assert run.state == IngestionRun.State.SUCCEEDED
-    assert run.error_detail == ""
-
-
-def test_esquema_diferente_deixa_o_detalhe_vazio():
-    cliente = FakeClient(make_zip({"cand_AC.csv": "SQ_CANDIDATO\n1\n"}))
-    run = ingest(make_dataset(), cliente)
-    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     assert run.error_detail == ""
 
 
