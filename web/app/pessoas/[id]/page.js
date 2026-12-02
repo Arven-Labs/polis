@@ -59,7 +59,6 @@ function Candidatura({ candidatura }) {
             ? numeroBr(votos.nominais - votos.validos)
             : null}
         </Campo>
-        <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
       </dl>
       {votos && votos.validos < votos.nominais && !votos.destinacao && (
         // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
