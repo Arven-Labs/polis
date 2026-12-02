@@ -38,9 +38,13 @@ CHAVES_CANDIDATURA = {
     "situacao",
     "resultado",
     "votos",
+    "cargo_sem_votos_na_fonte",
     "atribuicao",
 }
-CHAVES_VOTOS = {"nominais", "validos", "atribuicao"}
+CHAVES_VOTOS = {"nominais", "validos", "destinacao", "atribuicao"}
+# Os 4 cargos que a medição da Sessão 154 achou no consulta_cand e que o arquivo de votos do TSE
+# não traz (938 de 938 sem linha de votos; run 46880943575). Escritos como saem da fonte.
+CARGOS_SEM_VOTOS_NA_FONTE = ["1º SUPLENTE", "2º SUPLENTE", "VICE-GOVERNADOR", "VICE-PRESIDENTE"]
 CHAVES_ELEICAO = {"codigo", "turno", "ano", "descricao", "data"}
 CHAVES_UNIDADE = {"codigo", "nome"}
 CHAVES_PARTIDO = {"numero", "sigla", "nome"}
@@ -349,6 +353,75 @@ def test_cada_candidatura_leva_os_votos_da_sua_eleicao_e_a_sem_votos_sai_null(
     assert [c["eleicao"]["turno"] for c in candidaturas] == [1, 2, 3]
     assert [c["votos"] and c["votos"]["nominais"] for c in candidaturas] == [900, 1200, None]
     assert candidaturas[1]["votos"]["validos"] == 1100
+
+
+@pytest.mark.parametrize("rotulo", ["Válido", "Anulado sub judice", "Anulado", "Válido (legenda)"])
+def test_a_destinacao_dos_votos_sai_como_o_rotulo_do_tse(client, run, run_de_votos, rotulo):
+    _votos(run_de_votos, _candidatura(run, _eleicao(), _pessoa()), destination=rotulo)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"]["destinacao"] == rotulo
+
+
+def test_destinacao_vazia_de_carga_antiga_sai_null(client, run, run_de_votos):
+    _votos(run_de_votos, _candidatura(run, _eleicao(), _pessoa()), destination="")
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is not None
+    assert candidatura["votos"]["destinacao"] is None
+
+
+@pytest.mark.parametrize("cargo", CARGOS_SEM_VOTOS_NA_FONTE)
+def test_vice_e_suplente_sem_votos_levam_a_marca_de_cargo_sem_votos_na_fonte(client, run, cargo):
+    _candidatura(run, _eleicao(), _pessoa(), office_name=cargo)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is None
+    assert candidatura["cargo_sem_votos_na_fonte"] is True
+
+
+@pytest.mark.parametrize(
+    "cargo", ["DEPUTADO FEDERAL", "DEPUTADO ESTADUAL", "SENADOR", "GOVERNADOR"]
+)
+def test_titular_sem_votos_nao_leva_a_marca_porque_a_causa_nao_foi_medida(client, run, cargo):
+    _candidatura(run, _eleicao(), _pessoa(), office_name=cargo)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is None
+    assert candidatura["cargo_sem_votos_na_fonte"] is False
+
+
+@pytest.mark.parametrize("cargo", ["  vice-governador ", "Vice-Governador", "1º suplente"])
+def test_a_marca_de_cargo_ignora_caixa_e_espacos_nas_pontas(client, run, cargo):
+    _candidatura(run, _eleicao(), _pessoa(), office_name=cargo)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["cargo_sem_votos_na_fonte"] is True
+
+
+@pytest.mark.parametrize("cargo", ["DEPUTADO FEDERAL", "VICE-GOVERNADOR"])
+def test_candidatura_com_votos_nunca_leva_a_marca_nem_para_vice(client, run, run_de_votos, cargo):
+    _votos(run_de_votos, _candidatura(run, _eleicao(), _pessoa(), office_name=cargo))
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is not None
+    assert candidatura["cargo_sem_votos_na_fonte"] is False
+
+
+def test_a_marca_de_cargo_e_por_candidatura(client, run):
+    pessoa = _pessoa()
+    _candidatura(run, _eleicao(), pessoa, office_name="VICE-GOVERNADOR")
+    _candidatura(run, _eleicao(tse_code=6260, round=2), pessoa, office_name="GOVERNADOR")
+
+    candidaturas = _perfil(client)["candidaturas"]
+
+    assert [c["cargo_sem_votos_na_fonte"] for c in candidaturas] == [True, False]
 
 
 def test_numero_de_consultas_nao_cresce_com_candidaturas_com_votos(client, run, run_de_votos):

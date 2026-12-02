@@ -146,11 +146,20 @@ export const buscarPerfil = cache(async (id) => {
   if (!perfil.candidaturas.every((candidatura) => votosValidos(candidatura?.votos))) {
     throw new ErroDaApi("a API devolveu votos fora do formato esperado");
   }
+  // A marca do cargo sem votos na fonte decide uma nota na tela: só um booleano de verdade vale.
+  if (!perfil.candidaturas.every((candidatura) => typeof candidatura?.cargo_sem_votos_na_fonte === "boolean")) {
+    throw new ErroDaApi("a API devolveu a marca do cargo fora do formato esperado");
+  }
   return perfil;
 });
 
+// Igual ao `max_length` de `CandidacyVotes.destination` (apps/elections/models.py): se um crescer,
+// o outro tem de crescer junto, senão todo perfil com a destinação nova dá 500.
+const TAMANHO_MAXIMO_DA_DESTINACAO = 40;
+
 // `null` quando a fonte não trouxe linha de votos da candidatura (nunca zero); senão, dois
-// inteiros não negativos com válidos <= nominais e a origem própria dos votos.
+// inteiros não negativos com válidos <= nominais, a destinação (rótulo do TSE, ou `null` numa
+// carga antiga) e a origem própria dos votos.
 function votosValidos(votos) {
   if (votos === null) return true;
   return (
@@ -159,7 +168,17 @@ function votosValidos(votos) {
     Number.isSafeInteger(votos.validos) &&
     votos.validos >= 0 &&
     votos.validos <= votos.nominais &&
+    destinacaoValida(votos.destinacao) &&
     atribuicaoValida(votos.atribuicao)
+  );
+}
+
+function destinacaoValida(destinacao) {
+  if (destinacao === null) return true;
+  return (
+    typeof destinacao === "string" &&
+    destinacao.trim() !== "" &&
+    destinacao.length <= TAMANHO_MAXIMO_DA_DESTINACAO
   );
 }
 
