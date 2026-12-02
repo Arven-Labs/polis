@@ -224,7 +224,7 @@ def parse_votes_row(values):
             "nominal_votes": nominal,
             "valid_votes": valid,
             "destination": _required_text(
-                values, "NM_TIPO_DESTINACAO_VOTOS", _limit(CandidacyVotes, "destination")
+                values, "NM_TIPO_DESTINACAO_VOTOS", _limit(CandidacyVotes, "destination") + 1
             ),
             "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
             "source_generated_at": datetime.combine(
