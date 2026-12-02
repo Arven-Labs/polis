@@ -22,6 +22,7 @@
       "votos": {
         "nominais": 1234567,
         "validos": 1234000,
+        "destinacao": "Válido (legenda)",
         "atribuicao": {
           "fonte": "TSE: Portal de Dados Abertos",
           "conjunto": "Votação por candidato, município e zona 2026",
@@ -60,6 +61,7 @@
       "situacao": null,
       "resultado": null,
       "votos": null,
+      "cargo_sem_votos_na_fonte": true,
       "atribuicao": {
         "fonte": "TSE: Portal de Dados Abertos",
         "conjunto": "Consulta de candidatos 2026",
