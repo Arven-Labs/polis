@@ -223,7 +223,7 @@ def parse_votes_row(values):
         votes={
             "nominal_votes": nominal,
             "valid_votes": valid,
-            "destination": _required_text(
+            "destination": _optional_text(
                 values, "NM_TIPO_DESTINACAO_VOTOS", _limit(CandidacyVotes, "destination")
             ),
             "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
