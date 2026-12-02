@@ -74,9 +74,7 @@ def _detail(dataset, situation):
             label = IngestionRun.ErrorCode(dataset.last_error_code).label
             # O motivo só sai para `schema`: o texto foi filtrado ao gravar (`safe_detail`).
             is_schema = dataset.last_error_code == IngestionRun.ErrorCode.SCHEMA
-            reason = (
-                f": {dataset.last_error_detail}" if is_schema and dataset.last_error_detail else ""
-            )
+            reason = f": {dataset.last_error_detail}" if is_schema else ""
             code = f" ({label}{reason})"
         held = _held_suffix(dataset) if dataset.last_normalization_error else ""
         return f"{code}{held}"
