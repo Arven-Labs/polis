@@ -19,9 +19,7 @@ def _or_none(value):
 
 # Cargos que o `consulta_cand` traz e o arquivo de votos do TSE não: 938 de 938 sem linha de votos
 # (medido na Sessão 154, 2026-12-02; ADR 0039). Só os nomes medidos: outro nome não recebe a marca.
-_OFFICES_WITHOUT_VOTES_IN_SOURCE = frozenset(
-    {"1º suplente", "2º suplente", "vice-governador", "vice-presidente"}
-)
+_OFFICES_WITHOUT_VOTES_IN_SOURCE = frozenset({"1º suplente", "2º suplente", "vice-governador"})
 
 
 def _attribution(run, generated_at):
