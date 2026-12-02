@@ -343,24 +343,56 @@ def test_destinacao_diferente_para_o_mesmo_candidato_e_turno_falha_pela_coluna(t
 
 
 @pytest.mark.parametrize(
-    "destinos",
+    ("destinos", "esperado"),
     [
-        [VALIDO, f"{VALIDO} "],
-        [f"{VALIDO} ", VALIDO],
-        [f" {SUB_JUDICE}", SUB_JUDICE, f"{SUB_JUDICE}  "],
+        ([VALIDO, f"{VALIDO} "], VALIDO),
+        ([f"{VALIDO} ", VALIDO], VALIDO),
+        ([f" {SUB_JUDICE}", SUB_JUDICE, f"{SUB_JUDICE}  "], SUB_JUDICE),
+        ([VALIDO, f"{VALIDO}\t"], VALIDO),
+        ([f"{VALIDO}\xa0", VALIDO], VALIDO),
+        (["", "  ", "\t"], ""),
     ],
-    ids=["espaco-no-fim-na-2a", "espaco-no-fim-na-1a", "espaco-nas-pontas-em-tres"],
+    ids=[
+        "espaco-no-fim-na-2a",
+        "espaco-no-fim-na-1a",
+        "espaco-nas-pontas-em-tres",
+        "tab-no-fim",
+        "espaco-nao-separavel-no-fim",
+        "vazio-e-so-espacos-sao-iguais",
+    ],
 )
-def test_espaco_nas_pontas_nao_e_destinacao_diferente_e_sai_sem_o_espaco(tmp_path, destinos):
+def test_espaco_nas_pontas_nao_e_destinacao_diferente_e_sai_sem_o_espaco(
+    tmp_path, destinos, esperado
+):
     linhas = [linha(mun=str(n), dest=destino) for n, destino in enumerate(destinos, start=1)]
     caminho = zip_brasil(tmp_path, linhas)
     _, rows = ler(caminho)
-    assert [v["NM_TIPO_DESTINACAO_VOTOS"] for v in valores(rows)] == [destinos[0].strip()]
+    assert [v["NM_TIPO_DESTINACAO_VOTOS"] for v in valores(rows)] == [esperado]
     assert [v["LINHAS_SOMADAS"] for v in valores(rows)] == [str(len(destinos))]
 
 
-def test_destinacao_vazia_e_destinacao_preenchida_no_mesmo_candidato_continuam_mistura(tmp_path):
-    caminho = zip_brasil(tmp_path, [linha(dest=VALIDO), linha(mun="2", dest="  ")])
+@pytest.mark.parametrize(
+    "destinos",
+    [
+        [VALIDO, ""],
+        [VALIDO, "  "],
+        [VALIDO, "\t"],
+        ["", VALIDO],
+        ["  ", VALIDO],
+        [SUB_JUDICE, "Anulado  sub judice"],
+    ],
+    ids=[
+        "valido-depois-vazio",
+        "valido-depois-so-espacos",
+        "valido-depois-so-tab",
+        "vazio-depois-valido",
+        "so-espacos-depois-valido",
+        "espaco-no-meio",
+    ],
+)
+def test_vazio_ou_espaco_no_meio_contra_valor_preenchido_continua_mistura(tmp_path, destinos):
+    linhas = [linha(mun=str(n), dest=destino) for n, destino in enumerate(destinos, start=1)]
+    caminho = zip_brasil(tmp_path, linhas)
     with pytest.raises(InvalidFormatError, match="NM_TIPO_DESTINACAO_VOTOS"):
         ler(caminho)
 

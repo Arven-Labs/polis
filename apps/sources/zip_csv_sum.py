@@ -9,7 +9,8 @@ leitura pelo nome da coluna, limites de linha, linhas rejeitadas, erros sem valo
 Falha fechada (ADR 0039, decisão 4): sem item `_BRASIL`, item sem linhas de dados, voto que não é
 inteiro sem sinal de até 12 dígitos, votos válidos acima dos nominais, `CD_ELEICAO` diferente para o
 mesmo candidato e turno, `NM_TIPO_DESTINACAO_VOTOS` diferente para o mesmo candidato e turno
-(fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira),
+(fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira;
+compara sem espaço nas pontas, e o valor sai assim),
 ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
 só nomes de coluna, nunca valores. Linha rejeitada (número de colunas errado) fica fora da soma e é
 contada em `rejected_rows`; quem consome deve recusar a carga se ela for maior que zero.

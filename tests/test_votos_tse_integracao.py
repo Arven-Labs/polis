@@ -268,15 +268,16 @@ def test_a_allowlist_do_conjunto_de_votos_tem_a_destinacao_dos_votos():
     assert "NM_TIPO_DESTINACAO_VOTOS" in definicao_de_votos()["allowed_columns"]
 
 
-def test_o_seed_acrescenta_a_destinacao_ao_conjunto_ja_cadastrado_sem_mexer_no_enabled():
+@pytest.mark.parametrize("habilitado", [False, True])
+def test_o_seed_acrescenta_a_destinacao_ao_conjunto_ja_cadastrado_sem_mexer_no_enabled(habilitado):
     seed()
     conjunto = conjunto_de_votos()
     antigas = [c for c in conjunto.allowed_columns if c != "NM_TIPO_DESTINACAO_VOTOS"]
-    Dataset.objects.filter(pk=conjunto.pk).update(allowed_columns=antigas, enabled=True)
+    Dataset.objects.filter(pk=conjunto.pk).update(allowed_columns=antigas, enabled=habilitado)
     seed()
     conjunto.refresh_from_db()
     assert "NM_TIPO_DESTINACAO_VOTOS" in conjunto.allowed_columns
-    assert conjunto.enabled is True  # o seed não desabilita nem habilita: `enabled` é do dono
+    assert conjunto.enabled is habilitado  # o seed não habilita nem desabilita: é do dono
 
 
 def test_o_leitor_de_soma_aceita_a_allowlist_do_catalogo():
