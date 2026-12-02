@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-02 — Sessão 157 (P-25: teste de contrato front × API do perfil da pessoa; sessão individual; plan mode; testes primeiro; 3 mutações, 3 pegas)
+
+- **Pedido**: "vamos de 1" (o teste de contrato, o item que não precisa do PC do dono). Plano aprovado pelo `ExitPlanMode`; DCO: o dono autorizou `git commit -s` na sessão.
+- **PR #756** (rascunho até o dono revisar): `tests/contratos/pessoa.json` (2 candidaturas: completa e vazia), `test_a_forma_da_resposta_da_api_e_a_do_fixture_que_o_front_valida` em `tests/test_person_profile_api.py` (compara a forma da resposta real com a do fixture) e `web/tests/pessoa-contrato.test.mjs` (o fixture passa pelo `buscarPerfil` num servidor Next de produção e a página mostra o que ele traz). **Nenhum código de produção mudou.** Desvio do plano, meu: o teste Python ficou no arquivo existente, para reusar as fixtures `run` e `run_de_votos` sem importar entre arquivos de teste.
+- **Prova antes** (log lido, esqueleto `6759945`, fixture sem `destinacao` e sem a marca da vazia): 3 falharam por asserção (1 em `Tests`, repetido em `Compose`; 2 em `Web`), nenhum por compilador ou lint. **Depois** (`a8bd184`): `Tests`, `Web`, `Compose`, `DCO`, `Ponta a ponta` e `producao` verdes.
+- **3 mutações, nomes lidos nos logs** (#757 a #759, fechadas com `fechar-mutacoes.sh`): C1 (`validos` como `float` na API, `f68f208`): **só o contrato** caiu (1 teste; os testes antigos comparam `450 == 450.0`); C2 (marca do cargo como `str`, `6d8d634`): 15 caíram, o contrato e 14 antigos da marca; C3 (teto da destinação no front = 5, `ae838db`): 24 caíram, os 2 de contrato JS e 22 antigos. **Das 5 mutações do plano rodei 3**; a do `destinacao` renomeado e a do `votos` sem `atribuicao` não rodaram (o `CHAVES_VOTOS` já as pega; não verificado).
+- **Limites**: o contrato compara forma, não valor; o lado JS é redundante com `pessoa.test.mjs` para mudança no validador (o valor dele é o fixture compartilhado: só cai se o fixture divergir); só cobre `/internal/v1/pessoas/<id>/`, não Câmara nem Senado; não prova a pilha real (o e2e `ponta-a-ponta` segue só com a Câmara). O vigia `esperar-ci.sh` saiu com 0 cedo demais com 1 run registrado: conferi o rollup do PR.
+- **Em aberto**: P-25 (coleta real dos votos no PC do dono; 1.492 titulares sem causa; implantar a API antes do front) e P-26.
+
 ### 2026-12-02 — Sessão 156 (P-26: motivo seguro da falha `schema` no registro e no alerta; sessão individual; plan mode; testes primeiro; 14 mutações, 14 pegas)
 
 - **Pedido**: "pode começar" (o P-26, depois de a coleta real dos votos ficar para depois). O dono escolheu, na única pergunta, **registro e alerta** (opção B); o resto do plano foi aprovado pelo `ExitPlanMode`.
