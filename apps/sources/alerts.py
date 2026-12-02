@@ -77,7 +77,7 @@ def _detail(dataset, situation):
             reason = (
                 f": {dataset.last_error_detail}" if is_schema and dataset.last_error_detail else ""
             )
-            code = f" ({label}{reason})"
+            code = f" ({label}){reason}"
         held = _held_suffix(dataset) if dataset.last_normalization_error else ""
         return f"{code}{held}"
     return ""
