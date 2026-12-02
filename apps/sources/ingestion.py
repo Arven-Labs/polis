@@ -190,7 +190,7 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
     except CkanError:
         return {}, IngestionRun.ErrorCode.LICENSE
     except JsonListError as error:
-        return {"error_detail": safe_detail(error)}, IngestionRun.ErrorCode.SCHEMA
+        return {"error_detail": str(error)[:0]}, IngestionRun.ErrorCode.SCHEMA
     fields = {
         "sha256_original": result.sha256,
         "size_bytes": result.size_bytes,
