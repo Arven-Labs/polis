@@ -64,7 +64,7 @@ def _office_without_votes_in_source(candidacy, votes):
     Titular sem linha de votos (1.492 em 2026-12-02) fica `False`: a causa não foi medida e a página
     não diz nada. O nome é comparado sem caixa e sem espaço nas pontas.
     """
-    name = candidacy.office_name.strip().casefold()
+    name = candidacy.office_name.casefold()
     return votes is None and name in _OFFICES_WITHOUT_VOTES_IN_SOURCE
 
 
