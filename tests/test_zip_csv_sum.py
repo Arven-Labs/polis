@@ -24,6 +24,7 @@ ALLOW = [
     "SQ_CANDIDATO",
     "QT_VOTOS_NOMINAIS",
     "QT_VOTOS_NOMINAIS_VALIDOS",
+    "NM_TIPO_DESTINACAO_VOTOS",
 ]
 HEADER = [
     "DT_GERACAO",
@@ -36,12 +37,27 @@ HEADER = [
     "NM_CANDIDATO",
     "QT_VOTOS_NOMINAIS",
     "QT_VOTOS_NOMINAIS_VALIDOS",
+    "NM_TIPO_DESTINACAO_VOTOS",
 ]
 BRASIL = "votacao_candidato_munzona_2026_BRASIL.csv"
 CANARY = "CANARIO-NAO-VAZAR"
+VALIDO = "Válido"
+SUB_JUDICE = "Anulado sub judice"
+ANULADO = "Anulado"
+DESTINO_CANARIO = "DESTINO-CANARIO-NAO-VAZAR"
 
 
-def linha(sq="100", turno="1", eleicao="6259", mun="1", zona="1", nom="300", val="300", **extra):
+def linha(
+    sq="100",
+    turno="1",
+    eleicao="6259",
+    mun="1",
+    zona="1",
+    nom="300",
+    val="300",
+    dest=VALIDO,
+    **extra,
+):
     """Uma linha do arquivo, na ordem de HEADER."""
     campos = {
         "DT_GERACAO": "01/12/2026",
@@ -54,6 +70,7 @@ def linha(sq="100", turno="1", eleicao="6259", mun="1", zona="1", nom="300", val
         "NM_CANDIDATO": CANARY,
         "QT_VOTOS_NOMINAIS": nom,
         "QT_VOTOS_NOMINAIS_VALIDOS": val,
+        "NM_TIPO_DESTINACAO_VOTOS": dest,
     }
     campos.update(extra)
     return [campos[coluna] for coluna in HEADER]
@@ -105,6 +122,7 @@ def test_soma_os_municipios_do_mesmo_candidato_e_turno(tmp_path):
             "SQ_CANDIDATO": "100",
             "QT_VOTOS_NOMINAIS": "500",
             "QT_VOTOS_NOMINAIS_VALIDOS": "450",
+            "NM_TIPO_DESTINACAO_VOTOS": "Válido",
             "LINHAS_SOMADAS": "2",
         }
     ]
@@ -153,6 +171,53 @@ def test_anulado_sub_judice_guarda_os_nominais_e_zero_validos(tmp_path):
     _, rows = ler(caminho)
     assert valores(rows)[0]["QT_VOTOS_NOMINAIS"] == "145244"
     assert valores(rows)[0]["QT_VOTOS_NOMINAIS_VALIDOS"] == "0"
+
+
+# --- A destinação dos votos (ADR 0039, fatia 1.5) ---
+
+
+@pytest.mark.parametrize("destino", [VALIDO, SUB_JUDICE, ANULADO, "Válido (legenda)"])
+def test_a_destinacao_do_candidato_sai_junto_com_a_soma(tmp_path, destino):
+    caminho = zip_brasil(
+        tmp_path, [linha(mun="1", dest=destino), linha(mun="2", zona="5", dest=destino)]
+    )
+    _, rows = ler(caminho)
+    assert [v["NM_TIPO_DESTINACAO_VOTOS"] for v in valores(rows)] == [destino]
+    assert [v["LINHAS_SOMADAS"] for v in valores(rows)] == ["2"]
+
+
+def test_cada_candidato_sai_com_a_sua_destinacao_e_nao_com_a_da_primeira_linha(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [
+            linha(sq="100", dest=VALIDO),
+            linha(sq="200", dest=SUB_JUDICE),
+            linha(sq="100", mun="2", dest=VALIDO),
+            linha(sq="300", dest=ANULADO),
+            linha(sq="200", mun="2", dest=SUB_JUDICE),
+        ],
+    )
+    _, rows = ler(caminho)
+    assert [(v["SQ_CANDIDATO"], v["NM_TIPO_DESTINACAO_VOTOS"]) for v in valores(rows)] == [
+        ("100", VALIDO),
+        ("200", SUB_JUDICE),
+        ("300", ANULADO),
+    ]
+
+
+def test_o_mesmo_candidato_pode_ter_destinacao_diferente_em_turnos_diferentes(tmp_path):
+    caminho = zip_brasil(
+        tmp_path,
+        [
+            linha(sq="7", turno="1", eleicao="6257", dest=VALIDO),
+            linha(sq="7", turno="2", eleicao="6258", dest=SUB_JUDICE),
+        ],
+    )
+    _, rows = ler(caminho)
+    assert [(v["NR_TURNO"], v["NM_TIPO_DESTINACAO_VOTOS"]) for v in valores(rows)] == [
+        ("1", VALIDO),
+        ("2", SUB_JUDICE),
+    ]
 
 
 # --- Qual item é lido ---
@@ -260,6 +325,33 @@ def test_eleicao_diferente_para_o_mesmo_candidato_e_turno_falha(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "destinos",
+    [
+        [VALIDO, SUB_JUDICE],
+        [SUB_JUDICE, VALIDO],
+        [SUB_JUDICE, SUB_JUDICE, ANULADO],
+        [ANULADO, "anulado"],
+    ],
+    ids=["valido-depois-anulado", "anulado-depois-valido", "so-a-terceira-linha", "so-a-caixa"],
+)
+def test_destinacao_diferente_para_o_mesmo_candidato_e_turno_falha_pela_coluna(tmp_path, destinos):
+    linhas = [linha(mun=str(n), dest=destino) for n, destino in enumerate(destinos, start=1)]
+    caminho = zip_brasil(tmp_path, linhas)
+    with pytest.raises(InvalidFormatError, match="NM_TIPO_DESTINACAO_VOTOS") as erro:
+        ler(caminho)
+    assert not any(destino in str(erro.value) for destino in destinos)
+
+
+def test_o_erro_de_destinacao_mista_nao_cita_o_valor(tmp_path):
+    caminho = zip_brasil(
+        tmp_path, [linha(dest=DESTINO_CANARIO), linha(mun="2", dest="OUTRO-DESTINO-CANARIO")]
+    )
+    with pytest.raises(InvalidFormatError, match="NM_TIPO_DESTINACAO_VOTOS") as erro:
+        ler(caminho)
+    assert "CANARIO" not in str(erro.value)
+
+
+@pytest.mark.parametrize(
     "outra",
     [{"HH_GERACAO": "09:00:00"}, {"DT_GERACAO": "02/12/2026"}],
     ids=["hora", "data"],
@@ -284,6 +376,20 @@ def test_allowlist_sem_uma_coluna_obrigatoria_e_recusada_na_criacao(tmp_path):
     sem_votos = [coluna for coluna in ALLOW if coluna != "QT_VOTOS_NOMINAIS_VALIDOS"]
     with pytest.raises(ValueError, match="QT_VOTOS_NOMINAIS_VALIDOS"):
         ZipCsvSumReader(caminho, sem_votos)
+
+
+def test_allowlist_sem_a_destinacao_e_recusada_na_criacao(tmp_path):
+    caminho = zip_brasil(tmp_path, [linha()])
+    sem_destino = [coluna for coluna in ALLOW if coluna != "NM_TIPO_DESTINACAO_VOTOS"]
+    with pytest.raises(ValueError, match="NM_TIPO_DESTINACAO_VOTOS"):
+        ZipCsvSumReader(caminho, sem_destino)
+
+
+def test_cabecalho_sem_a_coluna_de_destinacao_falha(tmp_path):
+    sem_destino = [c for c in HEADER if c != "NM_TIPO_DESTINACAO_VOTOS"]
+    caminho = build_zip(tmp_path / "a.zip", {BRASIL: csv_bytes(sem_destino, [])})
+    with pytest.raises(MissingColumnError):
+        ler(caminho)
 
 
 def test_item_so_com_cabecalho_falha_em_vez_de_parecer_zero_votos(tmp_path):
