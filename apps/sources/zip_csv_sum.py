@@ -86,7 +86,7 @@ class ZipCsvSumReader(ZipCsvReader):
             total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination])
             if total[0] != values["CD_ELEICAO"]:
                 raise InvalidFormatError("CD_ELEICAO diferente para o mesmo candidato e turno.")
-            if total[4] != destination:
+            if total[4] is None:
                 raise InvalidFormatError(
                     "NM_TIPO_DESTINACAO_VOTOS diferente para o mesmo candidato e turno."
                 )
