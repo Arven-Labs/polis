@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-02 — Sessão 156 (P-26: motivo seguro da falha `schema` no registro e no alerta; sessão individual; plan mode; testes primeiro; 14 mutações, 14 pegas)
+
+- **Pedido**: "pode começar" (o P-26, depois de a coleta real dos votos ficar para depois). O dono escolheu, na única pergunta, **registro e alerta** (opção B); o resto do plano foi aprovado pelo `ExitPlanMode`.
+- **Coleta real dos votos (P-25) não aconteceu:** o PC do dono estava com o kernel `7.3.4` sem módulos (Docker sem `veth`) e precisa reiniciar; nada foi aplicado no banco dele. O roteiro e o estado do clone dele estão na memória do workspace. O `main` do polis dele foi levado a `7731594` por HTTPS.
+- **PR #741** (aguardando merge, CI verde em `71ecffa`: 6 de 6 runs): `safe_detail` (`ingestion.py`), `error_detail` nos dois `except` de `schema`, `last_error_detail` em `monitoring.annotate`, motivo no alerta só para `schema` (`alerts.py`). Registro no mesmo PR.
+- **Prova antes** (lida no log, SHA `51617f1`, só testes e um esqueleto que devolvia vazio): **50 falharam** por asserção (27 caracteres, 14 do filtro, 5 de `test_ingestion`, 2 de alerta, 1 do Senado, 2 dos votos); os de controle (carga boa, linha malformada, outros códigos) passam antes e depois de propósito.
+- **Premissa minha que caiu:** escrevi que nenhum teste antigo fixava isso; o CI da implementação mostrou `test_esquema_diferente_deixa_o_detalhe_vazio` (o meu `grep` procurava "schema" e ele diz "esquema"). Era o contrário da decisão: removido, junto com 2 testes novos meus que repetiam outros antigos. **Mudança de teste antigo por decisão do dono.**
+- **14 mutações, todas caíram nos testes previstos, nomes lidos nos logs** (#742 a #755, fechados com o `fechar-mutacoes.sh`): ver o ADR 0039. **Previsão errada em 2:** Md (previ 5, caíram 6) e Mn (previ 1, caíram 3).
+- **Auditoria de segurança e revisão adversarial** (sobre `07f3324`, sem `git checkout`; relatórios no corpo do PR): nenhum crítico. Aplicado depois, **mudança minha, fora do plano, reversível** (commit `71ecffa`, CI verde e 2 mutações novas, Mo e Mp, 1 teste cada): docstrings de `ingestion.py`, `alerts.py` e `safe_detail` (limites aceitos), `rstrip` depois do corte, teste do filtro no caminho `_execute`, dígito no teste de passagem, teste de que mudar o motivo não repete o aviso. **Não aplicado:** só ASCII (estragaria o texto dos leitores, que tem acento), truncar o nome do item (mexe em `zip_csv.py`, fora de escopo), defesa extra no alerta.
+- **Não verificado**: como o webhook real do dono renderiza o texto e o limite de 4096 bytes do ntfy; o que o admin mostra para um motivo com muitos `?`; outros produtores de `schema` fora de `apps/`; a mutação do estado dos avisos.
+- **Em aberto**: P-26 (não reler o hash que falhou, contar conflitos, detalhe dos outros códigos) e P-25 (coleta real dos votos no PC do dono depois do reinício; os 1.492 titulares sem causa; teste de contrato front × API; texto da nota de vice e suplente; implantar a API antes do front).
+
 ### 2026-12-02 — Sessão 155 (P-25, fatia 3: a página mostra a destinação dos votos e a nota de vice/suplente; sessão individual; plan mode; testes primeiro; 12 mutações, 12 pegas)
 
 - **Pedido**: "podemos decidir sim" (o texto da tela do P-25). O dono escolheu, nas 3 perguntas, as recomendadas: (1) nota factual para vice e suplente; (2) rótulo do TSE da destinação, sem explicar; (3) nada para os 1.492 titulares sem linha de votos. **Antes de propor li o código** (`views.py:_votes` devolve `None` sem linha; `Campo` some com valor nulo): hoje vice, suplente e titulares já aparecem sem aviso, e nada falso é afirmado.
