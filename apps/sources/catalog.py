@@ -134,7 +134,6 @@ DATASETS = [
             "SQ_CANDIDATO",
             "QT_VOTOS_NOMINAIS",
             "QT_VOTOS_NOMINAIS_VALIDOS",
-            "NM_TIPO_DESTINACAO_VOTOS",
         ],
         "internal_columns": [],
         "license_basis": "declared",
