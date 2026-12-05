@@ -108,7 +108,7 @@ def _candidacy(candidacy, file_dates):
     votes = _votes(candidacy)
     file_date = None
     if _wants_file_note(candidacy, votes):
-        file_date = file_dates.get(candidacy.election_id)
+        file_date = file_dates.get(candidacy.election_id, candidacy.source_generated_at)
     federation = None
     if candidacy.federation_acronym or candidacy.federation_name:
         federation = {"sigla": candidacy.federation_acronym, "nome": candidacy.federation_name}
