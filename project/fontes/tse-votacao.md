@@ -81,5 +81,70 @@ Medido pelo CI (PR #726 rascunho, fechado sem mesclar; run `46880943575`, tentat
 - **Não medido:** se vale em outro dia (o arquivo é diário).
 - **Decidido pelo dono em 2026-12-02 (Sessão 155, ADR 0039):** vice e suplente levam uma nota factual na página; os 1.492 titulares sem linha de votos não levam nada (causa não medida). **Grafia lida no log do run `46880943575`** (bytes): `1º SUPLENTE`, `2º SUPLENTE`, `VICE-GOVERNADOR`, `VICE-PRESIDENTE`, com `º` = U+00BA e um espaço só; o código compara nesses nomes.
 
+## O que distingue os titulares sem linha de votos (2026-12-05)
+Medido pelo CI (PR #785 rascunho, para fechar sem mesclar; script `scripts/medir_discriminantes_sem_votos.py` e workflow `medir-sem-votos-2.yml`, só agregados; nenhum `NM_*`, CPF, e-mail, título, `SQ_*` nem número de urna foi lido ou impresso). Três runs, um commit de medição cada (o 2º e o 3º só acrescentaram tabelas e corrigiram o lint do script, que reprovou o `ruff` no 1º):
+
+| Run | SHA | Download `consulta_cand` / votação | Passo "Mede" |
+|---|---|---|---|
+| `47561250288` | `1b54d65` | 5 s / 11 s | 1 min 35 s |
+| `47561742605` | `ef53285` | 1 s / 13 s | 1 min 56 s |
+| `47562053280` | `4ee0d7d` | tentativa 1: 7 s / **`exit 124` aos 8 min** (CDN); tentativa 2: 0 s / 17 s | tentativa 2: 1 min 16 s |
+
+**O dado de hoje não é o do registro anterior.** `consulta_cand_2026.zip`: 3.662.982 bytes, `Last-Modified` 2026-12-05 19:35:42 GMT, **51 colunas** (o `tse.md` lista 50; a que não está na lista é `NR_CNPJ_CANDIDATO`, 20.044 valores distintos entre os titulares; não foi impressa nem investigada). `votacao_candidato_munzona_2026.zip`: 457.266.271 bytes, `Last-Modified` 2026-12-05 16:12:04 GMT; o `_BRASIL.csv` tem **6.726.319 linhas e 18.566 chaves** (em 2026-12-01 eram 6.742.678 e 18.587). O `consulta_cand` segue com 42.034 linhas e 21.017 chaves, sem nenhuma chave repetida com valores diferentes.
+
+**Controles (impressos pelo script, iguais nos 3 runs):**
+
+| Controle | Hoje | Registro anterior |
+|---|---|---|
+| Titulares (os 6 cargos que o arquivo de votos tem) | 20.079 | 20.079 |
+| Titulares sem linha de votos | **1.513** | 1.492 |
+| Vice e suplente (4 cargos sem linha no arquivo de votos), todos sem linha | 938 | 938 |
+| Sem linha de votos no total | 2.451 (1.513 + 938) | 2.430 (1.492 + 938) |
+| Chaves só nos votos | 0 | 0 |
+| Sem linha no `_BRASIL` mas com a chave, ou só o `SQ`, em **qualquer** dos 29 CSVs (UFs, `_BR`, `_BRASIL`) | 0 e 0 | não medido |
+| Chaves em algum CSV de votos fora do `_BRASIL` | 0 | não medido |
+| Titulares com votos cujo `DS_CARGO` difere entre as fontes | 0 | não medido |
+| Titulares **com** linha e soma de `QT_VOTOS_NOMINAIS` = 0 | **7** | não medido |
+
+Os 21 a mais (1.513 contra 1.492) batem com as 21 chaves a menos nos votos e com os `NÃO ELEITO` sem linha (277 hoje; 256 em 2026-12-02). Que são as mesmas 21 candidaturas é **inferência pela aritmética**, não conferido por chave. O texto das duas fontes foi normalizado (espaços colapsados, caixa alta) antes de comparar; em cada uma das 12 tabelas a soma das categorias deu o total (20.079) e os sem linha (1.513), e o script aborta se não bater.
+
+**Colunas.** 31 colunas medidas entre os titulares: 4 são constantes (`ANO_ELEICAO`, `CD_TIPO_ELEICAO`, `CD_SITUACAO_CANDIDATURA`, `DS_SITUACAO_CANDIDATURA`), 4 têm mais de 60 valores (`NR_CNPJ_CANDIDATO`, `DS_COMPOSICAO_COLIGACAO` com 126, `CD_OCUPACAO` e `DS_OCUPACAO` com 211) e 11 repetem a partição de outra (`CD_X` e `DS_X`, `SG_UF` e `SG_UE`, `NR_PARTIDO` e `SG_PARTIDO`...). Restam 12 tabelas (11 colunas além de `DS_SIT_TOT_TURNO`). Base: 1.513 / 20.079 = 7,5%.
+
+**O que separa (medido):**
+
+| Corte | n | Sem linha de votos |
+|---|---|---|
+| `DS_SIT_TOT_TURNO` = `#NULO` | 1.236 | **1.236 (100%)** |
+| `ELEITO` (82), `ELEITO POR MÉDIA` (276), `ELEITO POR QP` (1.264), `SUPLENTE` (10.971) e `2º TURNO` (14) | 12.607 | **0** |
+| `NÃO ELEITO` | 6.236 | 277 (4,4%) |
+| `SG_UF` = `AP` | 299 | 285 (95,3%) |
+| `SG_UF` diferente de `AP` | 19.780 | 1.228 (6,2%) |
+
+Conferência: 1.236 + 6.236 + 12.607 = 20.079, e 1.236 + 277 + 0 = 1.513. As contagens por situação vêm das células da cruzada abaixo, somadas à mão (por `CD_SIT_TOT_TURNO` o script imprimiu os mesmos 1.236, 6.236, 82, 276, 1.264 e 10.971; o `2º TURNO` com 14 saiu como "outros valores com menos de 30").
+
+**Cruzada fina `AP` × `DS_SIT_TOT_TURNO` × cargo (saída do script, soma n = 20.079 e sem linha = 1.513):**
+
+| Grupo | Situação | Cargo | n | Sem linha |
+|---|---|---|---|---|
+| AP | `#NULO` | Deputado Estadual | 194 | 194 |
+| AP | `#NULO` | Deputado Federal | 91 | 91 |
+| AP | `ELEITO` / `NÃO ELEITO` | Governador e Senador (14 candidaturas) | 14 | 0 |
+| demais UFs | `#NULO` | Estadual 509, Federal 405, Distrital 15, Governador 10, Senador 11, Presidente 1 | 951 | 951 |
+| demais UFs | `NÃO ELEITO` | Estadual 2.468, Federal 3.122, Distrital 216, Governador 160, Senador 247, Presidente 12 | 6.225 | 277 (Estadual 112, Federal 144, Distrital 3, Governador 9, Senador 8, Presidente 1) |
+| demais UFs | `ELEITO*`, `SUPLENTE`, `2º TURNO` | todos | 12.604 | 0 |
+
+- **`#NULO` e a falta de linha coincidem por completo** (1.236 de 1.236, e nenhum `ELEITO`, `SUPLENTE` ou `2º TURNO` sem linha). Isto descreve o `consulta_cand` e o arquivo de votos **juntos**: o TSE não registra situação final para a candidatura e o arquivo de votos não traz a linha. **Não é causa**: não se sabe por que o `#NULO` existe.
+- **Amapá:** os 285 deputados (estaduais e federais) do `AP` são todos `#NULO` e todos sem linha; os 14 de governador e senador do `AP` têm linha. O `_AP.csv` tem 252 linhas. Em 2026-12-01 o registro já dizia "`AP`: 14 candidato+turno" (seção "`leiame.pdf` e a diferença...", acima), que é o mesmo número destes 14 (inferência pela igualdade do número, não conferido por chave): a falta dos deputados do `AP` já existiria naquele dia. Os 285 são 23% dos `#NULO` e 19% dos 1.513.
+- **Os 277 `NÃO ELEITO` sem linha** estão todos fora do `AP` (os do `AP` são só governador e senador, com linha). O 3º run repetiu as tabelas (11 colunas com 2 a 60 valores entre os `NÃO ELEITO`) só para os 6.236 `NÃO ELEITO` (base 4,4%): **nenhuma coluna isola esses 277**. As 4 colunas com mais de 60 valores (ocupação, `DS_COMPOSICAO_COLIGACAO`, `NR_CNPJ_CANDIDATO`) não foram cruzadas. Os extremos são partidos (`36`: 32 de 222, 14,4%; `10`: 12 de 62, 19,4%; `29`: 13 de 95; `22`: 10 de 88; `44`: 5 de 31; `80` e `16`: 0 de 120 e de 76), `NR_FEDERACAO` 104 (8 de 50, 16%) e UF (de 1,1% em `MT` e `AM` a 8,4% em `RS`). Gênero, cor, estado civil e grau de instrução ficam entre 3,6% e 6,8%. **Não calculei significância**: com cerca de 25 partidos e 27 UFs, valores 2x a base aparecem por acaso, então isto não é um discriminante.
+- **`#NULO` fora do `AP` (951):** a 1ª tabela mostra partidos com taxa alta sobre os 1.513 (`35`: 22,1%; `27`: 17,2%; `36`: 15,5%; `18`: 15,2%; `29`: 18,0%), mas essa tabela mistura `#NULO` e `NÃO ELEITO`, e o `#NULO` já é 100% sem linha; não foi feita a tabela só dos `#NULO` fora do `AP` contra os demais (o `#NULO` não tem o que variar dentro de si). Sem leitura de causa.
+
+**`leiame.pdf` do ZIP de votos** (125.558 bytes; o runner **não** tinha `pdftotext`, o workflow instalou `poppler-utils`; texto de 16.780 bytes e 260 linhas): só foram lidas as linhas que casam com `ausência`, `sem voto`, `apenas`, `zerad`, `não apurad`, `somente`, `exclu`, `inclus`, `critério` (1 linha de contexto); **o texto inteiro não foi relido nesta medição**. Nenhuma fala de candidatura sem linha de votos, votos zerados, "não apurado" ou critério de inclusão de linha. As linhas que casaram são outras coisas: codificação e separador (`inclusive os campos numéricos`), a regra do 2º turno (`apenas os dois candidatos mais votados`) e "Aplicável somente para os registros das eleições até 2022" nas colunas `CD/DS_SITUACAO_CANDIDATURA` e `CD/DS_DETALHE_SITUACAO_CAND` (o que combina com o `#NE` em todas as linhas de 2026 e, por isso, tira essas colunas da conta). O PDF **não explica** o `#NULO` nem a falta de linha.
+
+**Veredito.**
+- **Medido:** nenhum titular `ELEITO`, `ELEITO POR QP`, `ELEITO POR MÉDIA`, `SUPLENTE` ou `2º TURNO` está sem linha; todos os `#NULO` estão. A parte `#NULO` (1.236, 81,7% dos 1.513) é separada **exatamente** por `DS_SIT_TOT_TURNO` do `consulta_cand`, e 285 delas são os deputados do `AP`. A parte `NÃO ELEITO` (277, 18,3%) **não é separada por nenhuma das 11 colunas de baixa cardinalidade** do `consulta_cand` (as de ocupação, coligação e CNPJ ficaram de fora): é um resultado "nenhum discriminante achado", e não uma causa.
+- **Hipótese anterior "sem nenhum voto":** não sustentada. Sete titulares **têm** linha com soma de `QT_VOTOS_NOMINAIS` = 0, então o arquivo não omite quem teve zero voto (nestes 7; por que eles têm linha não foi medido).
+- **Hipótese anterior "`#NULO` é candidatura não apurada":** os dados são **compatíveis** (100% sem linha), mas nenhuma coluna diz o que o `#NULO` significa, e o PDF também não. Continua hipótese.
+- **Não medido:** a causa do `#NULO` (renúncia? indeferimento? o dado do `consulta_cand` não traz a situação da candidatura, `#NE` em todas as linhas); por que os deputados do `AP` não têm votos no arquivo; quais são os 277 `NÃO ELEITO` (e se coincidem com os 256 de 2026-12-02 mais 21); se o resultado se repete em outro dia (o `consulta_cand` foi regerado às 19:35 de hoje, a votação às 16:12, e os dois mudaram desde 2026-12-01); a coluna `NR_CNPJ_CANDIDATO`.
+
 ## Ainda não medido
-O que `Anulado` e `Válido (legenda)` significam (a destinação nas 27 UFs foi medida na Sessão 150, acima); a causa de 1.492 candidaturas de titular (de 2.430 sem linha de votos; as outras 938 são vice e suplente, Sessão 154, acima) não terem linha de votos; se o total por candidato bate com o resultado oficial publicado pelo TSE (conferir ao menos presidente e um governador); se o arquivo muda entre gerações (ele foi gerado em 2026-12-01 às 08:31, `Last-Modified` 12:10 GMT; "Diária" segundo o CKAN); uso de memória e tempo do coletor com 3,2 GB; o `Last-Modified` do `consulta_cand_2026` do mesmo dia; licença do conjunto `resultados-2026` no CKAN (`votacao-candidato-munzona`?: o nome do conjunto no CKAN não foi consultado; o `tse.md` só afirma `cc-by` para 14 de 16 conjuntos de 2026).
+O que `Anulado` e `Válido (legenda)` significam (a destinação nas 27 UFs foi medida na Sessão 150, acima); a causa de os 1.236 `#NULO` e de 277 `NÃO ELEITO` (números de 2026-12-05; eram 1.236 e 256) de titular não terem linha de votos (as outras 938 sem linha são vice e suplente, Sessão 154, acima; a seção de 2026-12-05 mostra que `#NULO` coincide com a falta de linha e que nenhuma coluna do `consulta_cand` isola os `NÃO ELEITO`); se o total por candidato bate com o resultado oficial publicado pelo TSE (conferir ao menos presidente e um governador); se o arquivo muda entre gerações (ele foi gerado em 2026-12-01 às 08:31, `Last-Modified` 12:10 GMT; "Diária" segundo o CKAN); uso de memória e tempo do coletor com 3,2 GB; o `Last-Modified` do `consulta_cand_2026` do mesmo dia; licença do conjunto `resultados-2026` no CKAN (`votacao-candidato-munzona`?: o nome do conjunto no CKAN não foi consultado; o `tse.md` só afirma `cc-by` para 14 de 16 conjuntos de 2026).
