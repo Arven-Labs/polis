@@ -496,6 +496,8 @@ test("a nota de titular sem linha de votos é por candidatura", async () => {
 
   assert.equal(status, 200);
   assert.equal(html.split(notaSemVotos("05/12/2026")).length - 1, 1);
+  // Qualquer outra nota do mesmo tipo (data errada, "null") também conta: só a 1ª candidatura tem.
+  assert.equal(html.split(`<p class="nota">${FRAGMENTO_DA_NOTA}`).length - 1, 1);
 });
 
 for (const [caso, valor] of Object.entries({
