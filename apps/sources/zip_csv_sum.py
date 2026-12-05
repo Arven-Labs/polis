@@ -97,7 +97,7 @@ class ZipCsvSumReader(ZipCsvReader):
             if total[0] != values["CD_ELEICAO"]:
                 election_conflicts.add(key)
             if total[4] != destination:
-                destination_conflicts.add(key)
+                destination_conflicts.add(key[0])
             total[1] += nominal
             total[2] += valid
             total[3] += 1
