@@ -202,24 +202,6 @@ def cruzada_ap(linhas_tit):
         print(f"  TOTAL {grupo}: n={n_g} sem_votos={sem_g} taxa={taxa(sem_g, n_g)}")
 
 
-def so_nao_eleitos(titulares, medidas):
-    """Mesmas tabelas, só para `NÃO ELEITO` (o `#NULO` é 100% sem votos e não tem o que variar)."""
-    populacao = [r for r in titulares if r["valores"]["DS_SIT_TOT_TURNO"] == "NÃO ELEITO"]
-    sem = sum(1 for r in populacao if r["sem"])
-    base = sem / len(populacao)
-    print(f"\n=== Só NÃO ELEITO: n={len(populacao)} sem_votos={sem} base={100 * base:.2f}%")
-    vistas = set()
-    for coluna in medidas:
-        distintos = len({r["valores"][coluna] for r in populacao})
-        if distintos > MAX_DISTINTOS or distintos == 1:
-            continue
-        assinatura = particao(coluna, populacao)
-        if assinatura in vistas:
-            continue
-        vistas.add(assinatura)
-        tabela_coluna(coluna, populacao, base)
-
-
 def main(consulta, votos):
     cand, medidas, cand_contagem = ler_consulta(consulta)
     print("consulta: ", dict(cand_contagem), "| chaves distintas", len(cand), flush=True)
@@ -307,7 +289,6 @@ def main(consulta, votos):
     for coluna in escolhidas:
         cruzada(coluna, titulares)
     cruzada_ap(titulares)
-    so_nao_eleitos(titulares, medidas)
 
 
 if __name__ == "__main__":
