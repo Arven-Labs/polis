@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: medir-ementas
+  cancel-in-progress: false
+
 jobs:
   medir:
     if: startsWith(github.head_ref, 'mut/medicao-')
@@ -21,6 +25,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Mede
         run: timeout 1500 python3 -I scripts/medir_ementas_dados_pessoais.py
