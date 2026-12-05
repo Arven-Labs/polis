@@ -71,13 +71,13 @@ function Candidatura({ candidatura }) {
         // Não diz de quem são os votos.
         <p className="nota">O TSE não publica votos separados para este cargo (vice e suplente).</p>
       )}
-      {candidatura.sem_votos_na_fonte && (
+      {true && (
         // Titular sem linha numa eleição cujo arquivo de votos já foi coletado (ADR 0039, Sessão
         // 160). Diz o que a nossa carga tem, não o que o arquivo contém (reintegrada fica sem
         // linha até o ZIP mudar, ADR 0039, limite 1): nunca "zero voto" e nunca a causa.
         // Uma string só: nós de texto separados saem com `<!-- -->` no HTML.
         <p className="nota">
-          {`Este site não tem votos para esta candidatura na carga do arquivo de votos do TSE de ${diaBrasilia(candidatura.sem_votos_na_fonte.gerado_pela_fonte_em)}. Isso não quer dizer que o candidato não teve votos.`}
+          {`Este site não tem votos para esta candidatura na carga do arquivo de votos do TSE de ${diaBrasilia(candidatura.sem_votos_na_fonte?.gerado_pela_fonte_em)}. Isso não quer dizer que o candidato não teve votos.`}
         </p>
       )}
       <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
