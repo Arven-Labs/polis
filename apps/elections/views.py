@@ -75,7 +75,7 @@ def _is_office_without_votes(candidacy):
 
 def _wants_file_note(candidacy, votes):
     """Titular sem linha de votos: a única candidatura que pode levar a nota do arquivo."""
-    return votes is None and not _is_office_without_votes(candidacy)
+    return votes is None
 
 
 def _file_dates_by_election(candidacies):
