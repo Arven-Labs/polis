@@ -73,7 +73,7 @@ class ZipCsvSumReader(ZipCsvReader):
     def _rows(self):
         totals = {}
         election_conflicts = set()
-        destination_conflicts = set()
+        destination_conflicts = []
         generated = None
         item_name = None
         for name, values in super()._rows():
@@ -97,7 +97,7 @@ class ZipCsvSumReader(ZipCsvReader):
             if total[0] != values["CD_ELEICAO"]:
                 election_conflicts.add(key)
             if total[4] != destination:
-                destination_conflicts.add(key)
+                destination_conflicts.append(key)
             total[1] += nominal
             total[2] += valid
             total[3] += 1
