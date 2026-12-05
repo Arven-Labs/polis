@@ -104,8 +104,8 @@ class ZipCsvSumReader(ZipCsvReader):
         conflicts = [
             f"{column} diferente em {len(keys)} (candidato, turno)"
             for column, keys in (
-                ("CD_ELEICAO", election_conflicts),
                 ("NM_TIPO_DESTINACAO_VOTOS", destination_conflicts),
+                ("CD_ELEICAO", election_conflicts),
             )
             if keys
         ]
