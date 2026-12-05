@@ -148,7 +148,7 @@ def _candidacy(candidacy, file_dates):
         # `null` ou a data do arquivo de votos que não trouxe esta candidatura: a página diz só
         # isso, nunca zero voto nem a causa (que não foi medida).
         "sem_votos_na_fonte": (
-            {"gerado_pela_fonte_em": file_date.isoformat()} if file_date else None
+            {"gerado_pela_fonte_em": file_date.isoformat()} if file_date is False else None
         ),
         "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
     }
