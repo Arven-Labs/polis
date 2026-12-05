@@ -27,6 +27,23 @@ Nada em 80/443. No seu computador: `ssh -L 8443:127.0.0.1:8443 usuario@servidor`
 ## Forçar uma coleta
 No admin, ponha uma data passada em `next_collection_at` do conjunto; o agendador pega no minuto seguinte.
 
+## Habilitar a coleta de candidaturas e votos do TSE (P-25)
+Estado: medido **só** num banco descartável da VM de desenvolvimento (2026-12-05), com `ingest_dataset` e `normalize_*` à mão. **Não foram exercidos:** o `agendador` real, o `compose.prod.yaml`, o webhook de alerta e a API e o front lendo esse dado. Habilitar é decisão do dono; nada abaixo habilita sozinho.
+
+1. **Implante o código com a API antes do front.** Siga "Atualizar": `dc build`, `dc run --rm web python manage.py migrate --plan` (leia o plano) e depois sem `--plan`, mas suba em **duas etapas**: `dc up -d --wait web` e só então `dc up -d --wait`. No `compose.prod.yaml` o `front` só espera o `web` **iniciar** (`depends_on: - web`, sem `condition: service_healthy`), então um único `dc up` não garante a ordem. Front velho contra API nova é inofensivo; front novo contra API velha dá 500 em todo perfil com candidatura (ADR 0039).
+2. `dc run --rm web python manage.py seed_sources`. Ele atualiza a allowlist dos conjuntos e **não** muda `enabled` nem o estado da fonte. Sem ele, a carga de votos fecha como `other`.
+3. Admin, "Fontes", `tse`: estado **Em integração**. Sem isso o coletor recusa ("A fonte não está em integração nem ativa").
+4. Admin, "Conjuntos de dados", `tse/consulta-cand-2026`: marque **habilitado** (licença `declared`, `cc-by`, já cadastrada). O agendador sorteia a 1ª data (minuto entre 1 e 59, nunca múltiplo de 5, hora UTC a partir de `earliest_hour_utc`); para não esperar, "Forçar uma coleta". Acompanhe com `dc logs -f agendador`. Medido na VM: 12 s, 42.034 linhas, 21.017 candidaturas.
+5. **Só depois** de a normalização do passo 4 terminar, habilite `tse/votacao-candidato-munzona-2026`. Se for antes, a normalização dos votos fica "aguardando outra coleta" (linha no log, não é erro). Medido na VM: baixa ~436 MiB, 2 min 29 s no total, 6.726.319 linhas lidas, 18.566 gravadas, 0 sem candidatura. O arquivo muda todo dia: os números de hoje não são uma expectativa.
+6. Confira sem rede: `dc run --rm web python manage.py normalize_votos_tse` (idempotente, lê a carga mais recente). A saída tem de dizer `sem candidatura 0`; um número maior que 0 quer dizer voto sem candidatura e pede parar e olhar. No admin a coluna "situação" dos dois conjuntos deve ficar "em dia".
+7. Abra o perfil de um candidato com votos (aparece "Origem dos votos") e o de um vice ou suplente (nota "O TSE não publica votos separados para este cargo"). Titular sem linha de votos fica sem nota, por decisão (a causa não foi medida).
+
+**Se algo falhar:** o alerta diz o motivo só para `schema` e `malformed_row` (conflito: `NM_TIPO_DESTINACAO_VOTOS diferente em N (candidato, turno)`; linhas rejeitadas: `N linha(s) rejeitada(s)`); a carga inteira é recusada e nada é gravado. Para as outras causas, o alerta traz só o rótulo do código; a execução está no admin. **Para parar:** desmarque "habilitado" no admin; isso não apaga dado.
+
+**O que você precisa saber antes de habilitar:**
+- A retirada pela fonte (candidatura que some da `consulta-cand`) apaga também o bruto de votos e a linha de votos, **sem volta**; o disjuntor `max(20, 1%)` segura carga com retiradas demais (seção "Retiradas seguradas pelo disjuntor").
+- Quem some só do arquivo de votos **mantém a linha gravada antes**, com o total antigo (decisão de 2026-12-05: manter por ora). Em 4 dias, 21 candidaturas de deputado não eleitas saíram do arquivo.
+
 ## Chaves do backup (fazer UMA vez, antes da primeira subida)
 1. Gere **dois** pares de chaves `age`, no seu computador (ou `docker run --rm --entrypoint age-keygen polis-backup` depois de `dc build backup`): `age-keygen -o privada-1.txt` e `age-keygen -o privada-2.txt`. Cada comando imprime `Public key: age1...`.
 2. Coloque as duas **públicas** em `BACKUP_AGE_RECIPIENTS`, separadas por vírgula.
