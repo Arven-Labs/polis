@@ -143,7 +143,7 @@ def erase(dataset, keys):
         persons, _ = Person.objects.filter(
             pk__in={person_id for _, person_id in hits}, candidacies__isnull=True
         ).delete()
-        raw = _erase_raw(dataset, keys, _raw_key) + _erase_raw_votes(dataset, keys)
+        raw = _erase_raw(dataset, keys, _raw_key)
     return len(hits), persons, raw
 
 
