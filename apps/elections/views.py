@@ -62,14 +62,20 @@ def _votes(candidacy):
 def _office_without_votes_in_source(candidacy, votes):
     """`True` só se a candidatura está sem linha de votos **e** o cargo é um dos medidos.
 
-    Titular sem linha de votos (1.492 em 2026-12-02) fica `False`: a causa não foi medida e a página
-    não diz nada. O nome é comparado sem caixa e sem espaço nas pontas.
+    Titular sem linha de votos (1.513 em 2026-12-05) fica `False`: a causa não foi medida. Ele tem
+    a nota própria de `sem_votos_na_fonte` (só com a coleta feita). O nome é comparado sem caixa e
+    sem espaço nas pontas.
     """
     return votes is None and _is_office_without_votes(candidacy)
 
 
 def _is_office_without_votes(candidacy):
     return candidacy.office_name.strip().casefold() in _OFFICES_WITHOUT_VOTES_IN_SOURCE
+
+
+def _wants_file_note(candidacy, votes):
+    """Titular sem linha de votos: a única candidatura que pode levar a nota do arquivo."""
+    return votes is None and not _is_office_without_votes(candidacy)
 
 
 def _file_dates_by_election(candidacies):
@@ -85,13 +91,12 @@ def _file_dates_by_election(candidacies):
     election_ids = {
         candidacy.election_id
         for candidacy in candidacies
-        if _votes(candidacy) is None and not _is_office_without_votes(candidacy)
+        if _wants_file_note(candidacy, getattr(candidacy, "votes", None))
     }
     if not election_ids:
         return {}
     rows = (
         CandidacyVotes.objects.filter(candidacy__election_id__in=election_ids)
-        .order_by()  # sem a ordenação do modelo, que entraria no agrupamento
         .values("candidacy__election_id")
         .annotate(latest=Max("source_generated_at"))
     )
@@ -102,7 +107,7 @@ def _candidacy(candidacy, file_dates):
     election = candidacy.election
     votes = _votes(candidacy)
     file_date = None
-    if votes is None and not _is_office_without_votes(candidacy):
+    if _wants_file_note(candidacy, votes):
         file_date = file_dates.get(candidacy.election_id)
     federation = None
     if candidacy.federation_acronym or candidacy.federation_name:

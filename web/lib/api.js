@@ -157,11 +157,19 @@ export const buscarPerfil = cache(async (id) => {
   return perfil;
 });
 
-// `null` (sem nota) ou `{ gerado_pela_fonte_em }` com um instante que o `Date` lê. Ausente recusa.
+// Instante ISO com hora e fuso, como a API manda (`isoformat()`): "2026-12-05T11:31:38+00:00".
+// Só o `Date` aceitaria "2026" e "2026-12-05" (este vira 00:00 UTC e a página mostraria o dia antes).
+const INSTANTE_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+// `null` (sem nota) ou `{ gerado_pela_fonte_em }` com um instante válido. Ausente recusa.
 function semVotosNaFonteValido(nota) {
   if (nota === null) return true;
   const geradoEm = nota?.gerado_pela_fonte_em;
-  return typeof geradoEm === "string" && !Number.isNaN(new Date(geradoEm).getTime());
+  return (
+    typeof geradoEm === "string" &&
+    INSTANTE_ISO.test(geradoEm) &&
+    !Number.isNaN(new Date(geradoEm).getTime())
+  );
 }
 
 // Igual ao `max_length` de `CandidacyVotes.destination` (apps/elections/models.py): se um crescer,

@@ -422,9 +422,10 @@ test("a nota do cargo é por candidatura", async () => {
 });
 
 // Titular sem linha de votos numa eleição cujo arquivo de votos já foi coletado (ADR 0039, Sessão
-// 160): a nota diz só o que o arquivo mostra, com a data dele em horário de Brasília.
+// 160): a nota diz só o que a nossa carga tem, com a data do arquivo em horário de Brasília.
+const FRAGMENTO_DA_NOTA = "Este site não tem votos para esta candidatura na carga do arquivo";
 const notaSemVotos = (data) =>
-  `<p class="nota">O arquivo de votos do TSE de ${data} não traz votos para esta candidatura. ` +
+  `<p class="nota">${FRAGMENTO_DA_NOTA} de votos do TSE de ${data}. ` +
   "Isso não quer dizer que o candidato não teve votos.</p>";
 
 const semVotosNaFonte = (geradoEm) => ({ gerado_pela_fonte_em: geradoEm });
@@ -443,19 +444,23 @@ test("titular sem linha de votos: a nota factual aparece uma vez, com a data do 
   assert.ok(!html.includes("não publica votos separados"));
 });
 
-test("a data da nota é a de Brasília, não a do dia em UTC", async () => {
-  // 02:30 UTC de 06/12 ainda é 23:30 de 05/12 em Brasília.
-  const { status, html } = await pagina(ID, {
-    status: 200,
-    corpo: perfil({
-      candidaturas: [candidatura({ sem_votos_na_fonte: semVotosNaFonte("2026-12-06T02:30:00+00:00") })],
-    }),
-  });
+// Brasília é UTC-3: a virada do dia é 03:00 UTC (02:59:59 UTC ainda é 23:59:59 do dia anterior).
+for (const [instante, dia] of [
+  ["2026-12-06T02:30:00+00:00", "05/12/2026"],
+  ["2026-12-06T02:59:59+00:00", "05/12/2026"],
+  ["2026-12-06T03:00:00+00:00", "06/12/2026"],
+  ["2026-12-05T11:31:38.123456+00:00", "05/12/2026"],
+]) {
+  test(`a data da nota é a de Brasília, não a do dia em UTC: ${instante}`, async () => {
+    const { status, html } = await pagina(ID, {
+      status: 200,
+      corpo: perfil({ candidaturas: [candidatura({ sem_votos_na_fonte: semVotosNaFonte(instante) })] }),
+    });
 
-  assert.equal(status, 200);
-  assert.ok(html.includes(notaSemVotos("05/12/2026")));
-  assert.ok(!html.includes("06/12/2026"));
-});
+    assert.equal(status, 200);
+    assert.ok(html.includes(notaSemVotos(dia)));
+  });
+}
 
 test("sem a marca (null): nenhuma nota de titular sem linha de votos", async () => {
   const controle = await pagina(ID, {
@@ -464,12 +469,12 @@ test("sem a marca (null): nenhuma nota de titular sem linha de votos", async () 
       candidaturas: [candidatura({ sem_votos_na_fonte: semVotosNaFonte("2026-12-05T11:31:38+00:00") })],
     }),
   });
-  assert.ok(controle.html.includes("não traz votos para esta candidatura"), "controle: a nota existe");
+  assert.ok(controle.html.includes(FRAGMENTO_DA_NOTA), "controle: a nota existe");
 
   const { status, html } = await pagina();
 
   assert.equal(status, 200);
-  assert.ok(!html.includes("não traz votos para esta candidatura"));
+  assert.ok(!html.includes(FRAGMENTO_DA_NOTA));
 });
 
 test("a nota de titular sem linha de votos é por candidatura", async () => {
@@ -499,6 +504,8 @@ for (const [caso, valor] of Object.entries({
   "objeto vazio": {},
   "data que não é texto": { gerado_pela_fonte_em: 20261205 },
   "data que não é um instante": { gerado_pela_fonte_em: "ontem" },
+  "ano solto que o Date lê": { gerado_pela_fonte_em: "2026" },
+  "data sem hora e fuso": { gerado_pela_fonte_em: "2026-12-05" },
 })) {
   test(`nota de titular sem linha fora do formato recusa a resposta inteira (500): ${caso}`, async () => {
     const { status, html } = await pagina(ID, {

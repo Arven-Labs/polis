@@ -38,14 +38,14 @@ test("o perfil do fixture passa pelo validador do front e a página responde 200
   assert.equal(status, 200);
 });
 
-test("a página mostra o que o fixture traz, nas duas candidaturas", async () => {
+test("a página mostra o que o fixture traz, nas três candidaturas", async () => {
   const { status, html } = await pagina();
   assert.equal(status, 200, "controle: a página precisa existir");
 
   const [completa, vazia, semLinha] = FIXTURE.candidaturas;
   assert.ok(semLinha.sem_votos_na_fonte, "controle: o fixture tem a candidatura sem linha de votos");
   const esperados = [
-    "O arquivo de votos do TSE de 05/12/2026 não traz votos para esta candidatura.",
+    "Este site não tem votos para esta candidatura na carga do arquivo de votos do TSE de 05/12/2026.",
     FIXTURE.pessoa.nome,
     completa.cargo,
     completa.partido.nome,
