@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-05 — Sessão 160 (P-25: nota do titular sem linha de votos; sessão individual; plan mode; testes primeiro; 11 mutações, 11 pegas depois de 1 reforço)
+
+- **Pedido**: "vamos pra nota". O dono decidiu (2026-12-05): nota factual só com a coleta de votos feita; o texto final saiu da revisão (ver ADR 0039, Atualização da Sessão 160). **Registro defasado da Sessão 159: o #788 e o #789 estão `MERGED`** (ela diz "aguardando merge").
+- **PR #790** (API + front + testes + ADR, rascunho até o dono mesclar; CI verde em `0b7bd1a`, 6 de 6 checks; **API antes do front**). Campo `sem_votos_na_fonte` (`null` ou data do arquivo), validador ISO estrito, `diaBrasilia`, fixture de contrato com 3 candidaturas.
+- **Prova antes:** `c800e91` (esqueleto que devolve `null`), 7 testes da API e 10 do front caíram por asserção; o passo que falhou foi o de testes, não o lint.
+- **Revisão adversarial** (1 rodada, só `git diff`): nada crítico. Achado central: a frase aprovada ("o arquivo não traz votos") afirma o conteúdo do arquivo e seria falsa para a reintegrada (ADR 0039, limite 1). **Decisão do dono:** suavizar para "Este site não tem votos… na carga do arquivo de votos do TSE de `<data>`". Aplicados também: validador ISO, bordas de fuso, helper único, docstring (1.513), comentário falso do `order_by`.
+- **Mutações** (base `0aef51d`; nomes lidos nos logs; PRs #791 a #802, fechados): M1 7 testes, M2 3, M3 4, M4 1, M6 2, M8 2, M9 1, M10 2. **M7 sobreviveu** (o teste contava só a nota com a data certa); reforço em `0b7bd1a`, e a M7b (2 testes) e a M11b (15) caíram na base nova; a M11 original caiu no `ruff format`, sem teste. **Não verificado:** `if not election_ids` (só mudaria a contagem de consultas); M5 equivalente.
+- **Em aberto (dono):** mesclar o #790 e subir a API antes do front; habilitar a coleta de votos em produção (sem ela nenhuma nota aparece); limites (a) a (g) do ADR 0039 (proxy da coleta, janela, órfã, contradição no validador, sem "Origem", chave com dois sentidos, custo do `Max` não medido); cabeçalho de 51 colunas do `consulta_cand` (não li o `ZipCsvReader`); nome de pessoa nas ementas (P-24 g); P-26; T3.
+
 ### 2026-12-05 — Sessão 159 (P-25 e P-24: duas medições pelo CI, sem código de produção; equipe de 2 workers; plan mode)
 
 - **Pedido**: "vamos de equipe" e "segue a recomendação" (T1 e T2; a T3, o corte do nome em `itens com nome repetido`, ficou de fora por escolha). Custo avisado antes: 2 tarefas, abaixo de 3, e a skill recomenda individual; o ganho de equipe foi só o relógio (dois hosts, `cdn.tse.jus.br` e `legis.senado.leg.br`). Plano aprovado pelo `ExitPlanMode`, com as decisões assumidas: sem mutação (nenhum código de produção), registro no último PR, `git commit -s`, T2 só CPF, e-mail e telefone.

@@ -34,6 +34,20 @@ export function dataHoraBrasilia(iso) {
   return `${p.day}/${p.month}/${p.year} às ${p.hour}:${p.minute}`;
 }
 
+const DIA_EM_BRASILIA = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+// Instante conhecido (a geração do arquivo da fonte) como dia de Brasília: "05/12/2026".
+export function diaBrasilia(iso) {
+  const instante = new Date(iso);
+  if (typeof iso !== "string" || Number.isNaN(instante.getTime())) return null;
+  return DIA_EM_BRASILIA.format(instante);
+}
+
 // Tramitação da Câmara (P-23): 28,2% das medidas estão em 00:00 de Brasília, quando por acaso
 // seriam ~0,07%. A fonte provavelmente só informa a data, então 00:00 mostra só "07/05/2026".
 // A regra olha o instante em Brasília (não o texto) e vale só aqui: `dataHoraBrasilia` segue

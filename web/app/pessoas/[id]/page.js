@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { buscarPerfil } from "../../../lib/api.js";
-import { dataBr, numeroBr } from "../../../lib/formatar.js";
+import { dataBr, diaBrasilia, numeroBr } from "../../../lib/formatar.js";
 import Atribuicao from "./Atribuicao.js";
 
 // Sem cache: quem a fonte retirar (lápide, ADR 0005) precisa sumir na hora.
@@ -68,8 +68,17 @@ function Candidatura({ candidatura }) {
       )}
       {candidatura.cargo_sem_votos_na_fonte && (
         // Só o que foi medido (938 de 938, 2026-12-02): o arquivo de votos não traz esses cargos.
-        // Não diz de quem são os votos. Titular sem linha de votos fica sem nota (causa não medida).
+        // Não diz de quem são os votos.
         <p className="nota">O TSE não publica votos separados para este cargo (vice e suplente).</p>
+      )}
+      {candidatura.sem_votos_na_fonte && (
+        // Titular sem linha numa eleição cujo arquivo de votos já foi coletado (ADR 0039, Sessão
+        // 160). Diz o que a nossa carga tem, não o que o arquivo contém (reintegrada fica sem
+        // linha até o ZIP mudar, ADR 0039, limite 1): nunca "zero voto" e nunca a causa.
+        // Uma string só: nós de texto separados saem com `<!-- -->` no HTML.
+        <p className="nota">
+          {`Este site não tem votos para esta candidatura na carga do arquivo de votos do TSE de ${diaBrasilia(candidatura.sem_votos_na_fonte.gerado_pela_fonte_em)}. Isso não quer dizer que o candidato não teve votos.`}
+        </p>
       )}
       <Atribuicao atribuicao={candidatura.atribuicao} titulo="Origem da candidatura" />
       {votos && <Atribuicao atribuicao={votos.atribuicao} titulo="Origem dos votos" />}
