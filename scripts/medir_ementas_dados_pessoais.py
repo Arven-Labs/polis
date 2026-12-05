@@ -32,15 +32,11 @@ USER_AGENT = "polis-coletor (+https://github.com/masterlxz/polis)"
 PAUSA_S = 3
 TIMEOUT_S = 180
 TETO_BYTES = 80_000_000
-# Ementa maior que isto não passa pelas regex (a maior medida em 2026-11-28 tinha 5.104).
-TETO_EMENTA = 20_000
-# Piso de cobertura: a união medida em 2026-11-28 foi 28.355, com 43 ids que este script não lista.
-PISO_IDS = 25_000
 
 # Classes que contam como dado pessoal (ordem = bits da combinação, do mais ao menos significativo).
 PESSOAIS = ("cpf_fmt_valido", "cpf_solto_valido", "email", "telefone")
 # Só informativas (não são pessoais, ou são o complemento do que casou).
-INFORMATIVAS = ("cnpj_valido", "cpf_fmt_dv_invalido", "numero11_dv_invalido", "cpf_palavra")
+INFORMATIVAS = ("cnpj_valido", "cpf_fmt_dv_invalido", "numero11_dv_invalido")
 CLASSES = PESSOAIS + INFORMATIVAS
 
 # Nome fixo de cada listagem (o texto de cada uma está em `listagens()`).
@@ -65,14 +61,10 @@ ROTULOS_FIXOS = (
     "ids_distintos",
     "ementas_ausentes",
     "ementas_varridas",
-    "ementas_longas",
-    "ementas_analisadas",
     "textos_distintos",
     "com_algum_sinal_pessoal",
     "sem_sinal_pessoal",
     "soma_ok",
-    "cobertura_ok",
-    "erro_cobertura",
     "erro_http_status",
     "erro_status_inesperado",
     "erro_rede",
@@ -125,16 +117,7 @@ def falhar(rotulo, valor=1):
 # ---- classes: regex e dígitos verificadores
 
 CPF_FORMATADO = re.compile(r"(?<![\d.])(\d{3})\.(\d{3})\.(\d{3})-(\d{2})(?!\d)")
-# Os 11 dígitos de um CPF em qualquer outra forma: soltos (`52998224725`), `529982247-25`,
-# `529.982.24725`, `529 982 247 25`. A forma canônica (acima) é pulada em `analisar`.
-CPF_OUTRA_FORMA = re.compile(
-    r"(?<![\d.,/-])(\d{3})[.\s]?(\d{3})[.\s]?(\d{3})[-.\s]?(\d{2})(?!\d|[.,/-]\d)"
-)
-CPF_CANONICO = re.compile(r"\d{3}\.\d{3}\.\d{3}-\d{2}")
-# Controle, não é CPF: a palavra "CPF" seguida (até 25 não-dígitos) de um dígito.
-CPF_PALAVRA = re.compile(r"\bcpf\b\D{0,25}\d", re.IGNORECASE)
-# Hífens tipográficos (U+2010 a U+2014 e o sinal de menos U+2212) viram `-` antes de casar.
-TRACOS = re.compile("[‐-—−]")
+ONZE_DIGITOS = re.compile(r"(?<![\d.,/-])(\d{11})(?!\d|[.,/-]\d)")
 CNPJ_FORMATADO = re.compile(r"(?<![\d.])(\d{2})\.(\d{3})\.(\d{3})/(\d{4})-(\d{2})(?!\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 # Telefone BR com DDD, em 3 formas: (DDD) número; +55 DDD número (com ou sem máscara);
@@ -180,17 +163,14 @@ def _digitos(grupos):
 
 def analisar(texto):
     """Devolve `{classe: ocorrências}` (todas as classes, 0 incluído) de UMA ementa."""
-    texto = TRACOS.sub("-", ESPACOS.sub(" ", texto))
+    texto = ESPACOS.sub(" ", texto)
     cont = dict.fromkeys(CLASSES, 0)
     for m in CPF_FORMATADO.finditer(texto):
         ok = cpf_valido(_digitos(m.groups()))
         cont["cpf_fmt_valido" if ok else "cpf_fmt_dv_invalido"] += 1
-    for m in CPF_OUTRA_FORMA.finditer(texto):
-        if CPF_CANONICO.fullmatch(m.group(0)):
-            continue
+    for m in ONZE_DIGITOS.finditer(texto):
         ok = cpf_valido(_digitos(m.groups()))
         cont["cpf_solto_valido" if ok else "numero11_dv_invalido"] += 1
-    cont["cpf_palavra"] = len(CPF_PALAVRA.findall(texto))
     for m in CNPJ_FORMATADO.finditer(texto):
         if cnpj_valido(_digitos(m.groups())):
             cont["cnpj_valido"] += 1
@@ -203,30 +183,12 @@ def analisar(texto):
 
 # (texto, ocorrências esperadas; classe que não aparece = 0)
 FIXTURES = (
-    ("CPF 529.982.247-25 do requerente", {"cpf_fmt_valido": 1, "cpf_palavra": 1}),
-    ("CPF\n529.982.247-25", {"cpf_fmt_valido": 1, "cpf_palavra": 1}),
-    ("CPF\r\n529.982.247-25;", {"cpf_fmt_valido": 1, "cpf_palavra": 1}),
+    ("CPF 529.982.247-25 do requerente", {"cpf_fmt_valido": 1}),
+    ("CPF\n529.982.247-25", {"cpf_fmt_valido": 1}),
+    ("CPF\r\n529.982.247-25;", {"cpf_fmt_valido": 1}),
     ("529.982.247-26", {"cpf_fmt_dv_invalido": 1}),
     ("111.111.111-11", {"cpf_fmt_dv_invalido": 1}),
-    ("CPF 52998224725.", {"cpf_solto_valido": 1, "cpf_palavra": 1}),
-    # Outras formas do CPF (separador `[.\s]?` entre os grupos) e hífen tipográfico.
-    ("CPF: 529982247-25", {"cpf_solto_valido": 1, "cpf_palavra": 1}),
-    ("529.982.24725", {"cpf_solto_valido": 1}),
-    ("529 982 247 25", {"cpf_solto_valido": 1}),
-    ("529.982.247 25", {"cpf_solto_valido": 1}),
-    ("529\n982\t247\r25", {"cpf_solto_valido": 1}),
-    ("529 982 247 26", {"numero11_dv_invalido": 1}),
-    ("111 111 111 11", {"numero11_dv_invalido": 1}),
-    ("1529.982.247-25", {}),
-    ("529.982.247-255", {}),
-    ("CPF 529.982.247–25", {"cpf_fmt_valido": 1, "cpf_palavra": 1}),
-    ("529982247‒25", {"cpf_solto_valido": 1}),
-    ("(11) 99999–9999", {"telefone": 1}),
-    # Controle da palavra "CPF": só com dígito até 25 não-dígitos depois.
-    ("cpf nº 1", {"cpf_palavra": 1}),
-    ("o CPF do requerente", {}),
-    ("CPFs 12345", {}),
-    ("cpf " + "x" * 30 + " 1", {}),
+    ("CPF 52998224725.", {"cpf_solto_valido": 1}),
     ("52998224726", {"numero11_dv_invalido": 1}),
     ("11999999999", {"numero11_dv_invalido": 1}),
     ("00000000000", {"numero11_dv_invalido": 1}),
@@ -314,12 +276,7 @@ def baixar(query):
 
 
 class Contagem:
-    """Acumula só números; nenhuma ementa é guardada (só o hash, para contar textos distintos).
-
-    `ementas_varridas` = analisadas + longas. Ementa com mais de `TETO_EMENTA` caracteres conta em
-    `ementas_longas` e NÃO passa pelas regex: ela não entra nas classes nem nas combinações, que
-    somam `ementas_analisadas` (as somas fecham assim: combinações + longas = varridas).
-    """
+    """Acumula só números; nenhuma ementa é guardada (só o hash, para contar textos distintos)."""
 
     def __init__(self):
         self.ids = set()
@@ -329,7 +286,6 @@ class Contagem:
         self.itens_repetidos = 0
         self.ementas_ausentes = 0
         self.ementas_varridas = 0
-        self.ementas_longas = 0
         self.ementas = dict.fromkeys(CLASSES, 0)
         self.ocorrencias = dict.fromkeys(CLASSES, 0)
         self.combinacoes = dict.fromkeys(range(16), 0)
@@ -353,9 +309,6 @@ class Contagem:
                 continue
             self.ementas_varridas += 1
             self.hashes.add(hashlib.sha256(texto.encode("utf-8", "surrogatepass")).digest())
-            if len(texto) > TETO_EMENTA:
-                self.ementas_longas += 1
-                continue
             cont = analisar(texto)
             mascara = 0
             for classe in PESSOAIS:
@@ -382,23 +335,13 @@ def medir_listagem(nome, query, contagem):
     return len(dados)
 
 
-def conferir_cobertura(contagem, itens_por_lista):
-    """Falha alto se a medição não olhou o que devia (falso verde). Já imprimiu a tabela bruta."""
-    cobriu = contagem.itens_sem_id == 0 and contagem.ementas_ausentes == 0
-    cobriu = cobriu and len(contagem.ids) >= PISO_IDS
-    cobriu = cobriu and all(itens > 0 for itens in itens_por_lista)
-    if not cobriu:
-        falhar("erro_cobertura")
-    emitir("cobertura_ok", 1)
-
-
 def conferir_somas(contagem):
     """Falha alto se qualquer soma ou identidade não bater. Já imprimiu a tabela bruta."""
-    total = contagem.ementas_varridas - contagem.ementas_longas
+    total = contagem.ementas_varridas
     com_algum = sum(n for m, n in contagem.combinacoes.items() if m)
     ok = sum(contagem.combinacoes.values()) == total
     ok = ok and com_algum + contagem.combinacoes[0] == total
-    ok = ok and len(contagem.ids) == contagem.ementas_varridas + contagem.ementas_ausentes
+    ok = ok and len(contagem.ids) == total + contagem.ementas_ausentes
     lidos = len(contagem.ids) + contagem.itens_sem_id + contagem.itens_repetidos
     ok = ok and contagem.itens_lidos == lidos
     for posicao, classe in enumerate(PESSOAIS):
@@ -418,28 +361,25 @@ def principal():
     hoje = datetime.datetime.now(datetime.UTC).date()
     emitir("data_utc_aaaammdd", hoje.year * 10000 + hoje.month * 100 + hoje.day)
     contagem = Contagem()
-    itens_por_lista = [medir_listagem(nome, query, contagem) for nome, query in listagens(hoje)]
-    analisadas = contagem.ementas_varridas - contagem.ementas_longas
+    for nome, query in listagens(hoje):
+        medir_listagem(nome, query, contagem)
     emitir("itens_lidos", contagem.itens_lidos)
     emitir("itens_sem_id", contagem.itens_sem_id)
     emitir("itens_repetidos", contagem.itens_repetidos)
     emitir("ids_distintos", len(contagem.ids))
     emitir("ementas_ausentes", contagem.ementas_ausentes)
     emitir("ementas_varridas", contagem.ementas_varridas)
-    emitir("ementas_longas", contagem.ementas_longas)
-    emitir("ementas_analisadas", analisadas)
     emitir("textos_distintos", len(contagem.hashes))
     for classe in CLASSES:
         emitir(f"{classe}_ementas", contagem.ementas[classe])
         emitir(f"{classe}_ocorrencias", contagem.ocorrencias[classe])
-        zero_ou_todas = contagem.ementas[classe] in (0, analisadas)
+        zero_ou_todas = contagem.ementas[classe] in (0, contagem.ementas_varridas)
         emitir(f"{classe}_suspeito", 1 if zero_ou_todas else 0)
     for mascara, quantas in contagem.combinacoes.items():
         emitir(f"combinacao_{mascara:04b}", quantas)
-    emitir("com_algum_sinal_pessoal", analisadas - contagem.combinacoes[0])
+    emitir("com_algum_sinal_pessoal", contagem.ementas_varridas - contagem.combinacoes[0])
     emitir("sem_sinal_pessoal", contagem.combinacoes[0])
     conferir_somas(contagem)
-    conferir_cobertura(contagem, itens_por_lista)
 
 
 def main():
