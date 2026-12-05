@@ -1,0 +1,65 @@
+name: Medir discriminantes das candidaturas sem votos TSE (descartável)
+
+# MEDIÇÃO DESCARTÁVEL, nunca mesclar. Duas requisições em série ao CDN do TSE (ADR 0008, pausa de
+# 3 s) para ver se algo distingue os titulares do `consulta_cand` sem linha no bruto de votos (P-25)
+# dos demais, e para ler o `leiame.pdf` do ZIP de votos. Só contagens e categorias; nenhum nome
+# ou id é impresso. Só roda em PR cuja branch começa por `mut/medicao-`.
+on:
+  pull_request:
+    paths:
+      - scripts/medir_discriminantes_sem_votos.py
+      - .github/workflows/medir-sem-votos-2.yml
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    if: startsWith(github.head_ref, 'mut/medicao-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Baixa o consulta_cand (uma requisição, prazo de 5 min)
+        run: |
+          start=$(date +%s)
+          timeout 300 curl -fsS -L -A "polis-coletor (+https://github.com/masterlxz/polis)" \
+            -D cabecalhos-cand.txt -o consulta.zip \
+            https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip
+          echo "exit=$? segundos=$(( $(date +%s) - start ))"
+          head -1 cabecalhos-cand.txt
+          grep -i '^last-modified' cabecalhos-cand.txt || true
+          ls -l consulta.zip
+
+      - name: Pausa de 3 s e baixa a votação (uma requisição, prazo de 8 min)
+        run: |
+          sleep 3
+          start=$(date +%s)
+          timeout 480 curl -fsS -L -A "polis-coletor (+https://github.com/masterlxz/polis)" \
+            -D cabecalhos-votos.txt -o votacao.zip \
+            https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2026.zip
+          echo "exit=$? segundos=$(( $(date +%s) - start ))"
+          head -1 cabecalhos-votos.txt
+          grep -i '^last-modified' cabecalhos-votos.txt || true
+          ls -l votacao.zip
+
+      - name: Lê o leiame.pdf do ZIP de votos (só trechos sobre ausência e critérios)
+        run: |
+          python3 -I -c "
+          import sys, zipfile
+          zf = zipfile.ZipFile('votacao.zip')
+          itens = [i for i in zf.infolist() if i.filename.lower().endswith('leiame.pdf')]
+          print('itens leiame.pdf:', [(i.filename, i.file_size) for i in itens])
+          open('leiame.pdf', 'wb').write(zf.read(itens[0].filename))
+          "
+          command -v pdftotext && echo "pdftotext já existe" \
+            || { echo "pdftotext ausente, instalando poppler-utils"; sudo apt-get install -y poppler-utils >/dev/null; }
+          pdftotext -layout leiame.pdf leiame.txt
+          echo "leiame.txt: $(wc -c < leiame.txt) bytes, $(wc -l < leiame.txt) linhas"
+          echo "=== trechos (grep -i, 1 linha de contexto)"
+          LC_ALL=C.UTF-8 grep -i -n -B1 -A1 -E 'aus.ncia|sem voto|apenas|zerad|n.o apurad|n.o h. |somente|exclu|inclus|crit.rio' leiame.txt | head -200
+
+      - name: Mede
+        run: timeout 900 python3 -I scripts/medir_discriminantes_sem_votos.py consulta.zip votacao.zip
