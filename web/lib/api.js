@@ -167,7 +167,6 @@ function semVotosNaFonteValido(nota) {
   const geradoEm = nota?.gerado_pela_fonte_em;
   return (
     typeof geradoEm === "string" &&
-    INSTANTE_ISO.test(geradoEm) &&
     !Number.isNaN(new Date(geradoEm).getTime())
   );
 }
