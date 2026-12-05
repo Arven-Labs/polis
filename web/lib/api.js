@@ -163,7 +163,7 @@ const INSTANTE_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\
 
 // `null` (sem nota) ou `{ gerado_pela_fonte_em }` com um instante válido. Ausente recusa.
 function semVotosNaFonteValido(nota) {
-  if (nota === null) return true;
+  if (nota === null || nota === undefined) return true;
   const geradoEm = nota?.gerado_pela_fonte_em;
   return (
     typeof geradoEm === "string" &&
