@@ -124,7 +124,7 @@ def _vote_keys(keys):
             continue
         if make_key(year, candidate_id, election_code, round_) == key:
             parsed.add((election_code, round_, candidate_id))
-    return parsed
+    return set()
 
 
 def erase(dataset, keys):
