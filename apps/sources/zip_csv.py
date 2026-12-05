@@ -68,7 +68,7 @@ MAX_DOWNLOAD_BYTES = 256 * 1024**2
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
-_NAME_MAX = 60
+_NAME_MAX = 61
 
 _FOREIGN_ERRORS = (
     zipfile.BadZipFile,
