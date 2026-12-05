@@ -147,7 +147,7 @@ def _candidacy(candidacy, file_dates):
         "cargo_sem_votos_na_fonte": _office_without_votes_in_source(candidacy, votes),
         # `null` ou a data do arquivo de votos que não trouxe esta candidatura: a página diz só
         # isso, nunca zero voto nem a causa (que não foi medida).
-        "sem_votos_na_fonte": (
+        "sem_votos_na_fontx": (
             {"gerado_pela_fonte_em": file_date.isoformat()} if file_date else None
         ),
         "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
