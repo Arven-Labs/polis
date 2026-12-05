@@ -305,7 +305,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
     except _MalformedRows:
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW
         # Só o número: nenhum texto da fonte chega ao registro nem ao alerta (P-26).
-        fields["error_detail"] = f"{reader.rejected_rows} linha(s) rejeitada(s)"
+        fields["error_detail"] = f"{loaded} linha(s) rejeitada(s)"
     except (MissingColumnError, DuplicateColumnError, InvalidFormatError, JsonListError) as error:
         error_code = IngestionRun.ErrorCode.SCHEMA
         fields["error_detail"] = safe_detail(error)
