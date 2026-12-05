@@ -67,6 +67,9 @@ MAX_DOWNLOAD_BYTES = 256 * 1024**2
 # compressão, a coleta falha com `error_code=schema` (o rótulo da recusa deste leitor).
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 
+# Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
+_NAME_MAX = 60
+
 _FOREIGN_ERRORS = (
     zipfile.BadZipFile,
     csv.Error,
@@ -218,6 +221,9 @@ class ZipCsvReader:
     def _read_layout(self, zf, info):
         """Valida o cabeçalho de um item: (índices das permitidas, largura, colunas ignoradas)."""
         name = repr(info.filename)
+        if len(name) > _NAME_MAX:
+            # O motivo vem depois do nome, e o registro corta a mensagem em 200 caracteres (P-26).
+            name = name[: _NAME_MAX - 3] + "..."
         if info.flag_bits & _ZIP_ENCRYPTED_FLAG:
             raise InvalidFormatError(f"{name}: item protegido por senha.")
         with self._open_text(zf, info) as text:
