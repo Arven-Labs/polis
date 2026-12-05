@@ -33,6 +33,7 @@
         }
       },
       "cargo_sem_votos_na_fonte": false,
+      "sem_votos_na_fonte": null,
       "atribuicao": {
         "fonte": "TSE: Portal de Dados Abertos",
         "conjunto": "Consulta de candidatos 2026",
@@ -62,6 +63,37 @@
       "resultado": null,
       "votos": null,
       "cargo_sem_votos_na_fonte": true,
+      "sem_votos_na_fonte": null,
+      "atribuicao": {
+        "fonte": "TSE: Portal de Dados Abertos",
+        "conjunto": "Consulta de candidatos 2026",
+        "coletado_em": "2026-11-08T02:17:57.965558+00:00",
+        "gerado_pela_fonte_em": "2026-03-03T11:11:11+00:00",
+        "url_origem": "https://dados.example.org/consulta_cand_2026.zip",
+        "licenca": { "id": "cc-by", "url": "https://licencas.example.org/cc-by" }
+      }
+    },
+    {
+      "eleicao": {
+        "codigo": 6261,
+        "turno": 3,
+        "ano": 2026,
+        "descricao": "Eleições Gerais Estaduais 2026",
+        "data": "2026-11-01"
+      },
+      "cargo": "GOVERNADOR",
+      "abrangencia": "ESTADUAL",
+      "uf": "AM",
+      "unidade_eleitoral": { "codigo": "AM", "nome": "AMAZONAS" },
+      "numero_urna": 55,
+      "partido": { "numero": 55, "sigla": "PSD", "nome": "PARTIDO DE TESTE" },
+      "federacao": null,
+      "coligacao": null,
+      "situacao": null,
+      "resultado": null,
+      "votos": null,
+      "cargo_sem_votos_na_fonte": false,
+      "sem_votos_na_fonte": { "gerado_pela_fonte_em": "2026-12-05T11:31:38+00:00" },
       "atribuicao": {
         "fonte": "TSE: Portal de Dados Abertos",
         "conjunto": "Consulta de candidatos 2026",

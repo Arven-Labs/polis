@@ -41,6 +41,7 @@ CHAVES_CANDIDATURA = {
     "resultado",
     "votos",
     "cargo_sem_votos_na_fonte",
+    "sem_votos_na_fonte",
     "atribuicao",
 }
 CHAVES_VOTOS = {"nominais", "validos", "destinacao", "atribuicao"}
@@ -426,6 +427,146 @@ def test_a_marca_de_cargo_e_por_candidatura(client, run):
     assert [c["cargo_sem_votos_na_fonte"] for c in candidaturas] == [True, False]
 
 
+# --- Titular sem linha de votos: nota factual só com a coleta feita (ADR 0039, Sessão 160) ---
+# `sem_votos_na_fonte` é `null` ou `{"gerado_pela_fonte_em": ...}`: o arquivo de votos daquela
+# eleição já foi coletado (há linha de outra candidatura) e esta candidatura, que não é vice nem
+# suplente, não veio nele. Não diz zero voto nem a causa.
+
+GERADO_EM = datetime(2026, 12, 5, 11, 31, 38, tzinfo=UTC)
+NOTA_DE_GERADO_EM = {"gerado_pela_fonte_em": "2026-12-05T11:31:38+00:00"}
+
+
+def _outra_candidatura_com_votos(run, run_de_votos, eleicao, numero=22222, gerado_em=GERADO_EM):
+    """Alguém da mesma eleição que veio no arquivo: prova que a coleta de votos foi feita."""
+    outra = _pessoa(tse_candidate_id=SQ + numero, public_name="Outra Pessoa")
+    candidatura = _candidatura(run, eleicao, outra, ballot_number=numero)
+    _votos(run_de_votos, candidatura, source_generated_at=gerado_em)
+    return candidatura
+
+
+@pytest.mark.parametrize("cargo", ["DEPUTADO FEDERAL", "SENADOR"])
+def test_titular_sem_linha_numa_eleicao_com_votos_coletados_leva_a_data_do_arquivo(
+    client, run, run_de_votos, cargo
+):
+    eleicao = _eleicao()
+    _outra_candidatura_com_votos(run, run_de_votos, eleicao)
+    _candidatura(run, eleicao, _pessoa(), office_name=cargo)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is None
+    assert candidatura["cargo_sem_votos_na_fonte"] is False
+    assert candidatura["sem_votos_na_fonte"] == NOTA_DE_GERADO_EM
+
+
+def test_sem_nenhuma_linha_de_votos_na_eleicao_nao_ha_nota(client, run):
+    _candidatura(run, _eleicao(), _pessoa())
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is None
+    assert candidatura["sem_votos_na_fonte"] is None
+
+
+def test_votos_so_de_outra_eleicao_nao_contam_como_coleta_desta(client, run, run_de_votos):
+    _outra_candidatura_com_votos(run, run_de_votos, _eleicao(tse_code=6260, round=2))
+    _candidatura(run, _eleicao(), _pessoa())
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["sem_votos_na_fonte"] is None
+
+
+def test_titular_com_linha_de_votos_nao_leva_nota(client, run, run_de_votos):
+    eleicao = _eleicao()
+    _outra_candidatura_com_votos(run, run_de_votos, eleicao)
+    _votos(run_de_votos, _candidatura(run, eleicao, _pessoa()))
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["votos"] is not None
+    assert candidatura["sem_votos_na_fonte"] is None
+
+
+@pytest.mark.parametrize("cargo", CARGOS_SEM_VOTOS_NA_FONTE)
+def test_vice_e_suplente_so_levam_a_nota_do_cargo(client, run, run_de_votos, cargo):
+    eleicao = _eleicao()
+    _outra_candidatura_com_votos(run, run_de_votos, eleicao)
+    _candidatura(run, eleicao, _pessoa(), office_name=cargo)
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["cargo_sem_votos_na_fonte"] is True
+    assert candidatura["sem_votos_na_fonte"] is None
+
+
+def test_a_data_da_nota_e_a_da_carga_mais_recente_da_eleicao(client, run, run_de_votos):
+    eleicao = _eleicao()
+    _outra_candidatura_com_votos(
+        run, run_de_votos, eleicao, numero=22222, gerado_em=datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    )
+    _outra_candidatura_com_votos(run, run_de_votos, eleicao, numero=33333, gerado_em=GERADO_EM)
+    _outra_candidatura_com_votos(
+        run, run_de_votos, eleicao, numero=44444, gerado_em=datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
+    )
+    _candidatura(run, eleicao, _pessoa())
+
+    [candidatura] = _perfil(client)["candidaturas"]
+
+    assert candidatura["sem_votos_na_fonte"] == NOTA_DE_GERADO_EM
+
+
+def test_a_data_da_nota_e_a_da_propria_eleicao_e_nao_a_de_outra(client, run, run_de_votos):
+    primeira, segunda = _eleicao(), _eleicao(tse_code=6260, round=2)
+    _outra_candidatura_com_votos(run, run_de_votos, primeira, numero=22222, gerado_em=GERADO_EM)
+    _outra_candidatura_com_votos(
+        run, run_de_votos, segunda, numero=33333, gerado_em=datetime(2026, 12, 9, 7, 0, tzinfo=UTC)
+    )
+    pessoa = _pessoa()
+    _candidatura(run, primeira, pessoa)
+    _candidatura(run, segunda, pessoa)
+
+    candidaturas = _perfil(client)["candidaturas"]
+
+    assert [c["sem_votos_na_fonte"]["gerado_pela_fonte_em"] for c in candidaturas] == [
+        "2026-12-05T11:31:38+00:00",
+        "2026-12-09T07:00:00+00:00",
+    ]
+
+
+def test_a_nota_e_por_candidatura(client, run, run_de_votos):
+    pessoa = _pessoa()
+    primeira, segunda = _eleicao(), _eleicao(tse_code=6260, round=2)
+    _outra_candidatura_com_votos(run, run_de_votos, primeira)
+    _candidatura(run, primeira, pessoa)
+    _candidatura(run, segunda, pessoa)  # nenhuma linha de votos nesta eleição
+
+    candidaturas = _perfil(client)["candidaturas"]
+
+    assert [c["sem_votos_na_fonte"] is not None for c in candidaturas] == [True, False]
+
+
+def test_numero_de_consultas_nao_cresce_com_titulares_sem_linha_de_votos(client, run, run_de_votos):
+    pessoa = _pessoa()
+    primeira = _eleicao()
+    _outra_candidatura_com_votos(run, run_de_votos, primeira, numero=22222)
+    _candidatura(run, primeira, pessoa)
+    _perfil(client)  # controle (e aquece o que o Django guarda em cache)
+    with CaptureQueriesContext(connection) as com_uma:
+        client.get(URL)
+
+    for indice, (codigo, turno) in enumerate([(6260, 2), (6261, 3)]):
+        eleicao = _eleicao(tse_code=codigo, round=turno, date=date(2026, 10, 25 + indice))
+        _outra_candidatura_com_votos(run, run_de_votos, eleicao, numero=33333 + indice)
+        _candidatura(run, eleicao, pessoa)
+    with CaptureQueriesContext(connection) as com_tres:
+        resposta = client.get(URL)
+
+    candidaturas = resposta.json()["candidaturas"]
+    assert [c["sem_votos_na_fonte"] is not None for c in candidaturas] == [True, True, True]
+    assert len(com_tres) == len(com_uma)
+
+
 def test_numero_de_consultas_nao_cresce_com_candidaturas_com_votos(client, run, run_de_votos):
     pessoa = _pessoa()
     _votos(run_de_votos, _candidatura(run, _eleicao(), pessoa))
@@ -584,10 +725,12 @@ def _forma(valor):
 
 def test_a_forma_da_resposta_da_api_e_a_do_fixture_que_o_front_valida(client, run, run_de_votos):
     fixture = json.loads(FIXTURE_DO_CONTRATO.read_text(encoding="utf-8"))
-    completa, vazia = fixture["candidaturas"]
+    completa, vazia, sem_linha = fixture["candidaturas"]
     # Controle: o fixture exercita as duas formas (com e sem votos). Sem isso, a comparação passaria
     # sobre um fixture que só tem `null`.
     assert isinstance(completa["votos"], dict) and vazia["votos"] is None
+    assert isinstance(sem_linha["sem_votos_na_fonte"], dict)
+    assert completa["sem_votos_na_fonte"] is None and vazia["sem_votos_na_fonte"] is None
     assert isinstance(completa["federacao"], dict) and vazia["federacao"] is None
     assert isinstance(completa["situacao"], str) and vazia["situacao"] is None
 
@@ -612,6 +755,9 @@ def test_a_forma_da_resposta_da_api_e_a_do_fixture_que_o_front_valida(client, ru
         pessoa,
         office_name="VICE-GOVERNADOR",
     )
+    terceira = _eleicao(tse_code=6261, round=3, date=date(2026, 11, 1))
+    _outra_candidatura_com_votos(run, run_de_votos, terceira)
+    _candidatura(run, terceira, pessoa, office_name="GOVERNADOR")
 
     corpo = _perfil(client)
 

@@ -107,6 +107,7 @@ def _candidacy(candidacy):
         "resultado": _or_none(candidacy.result_name),
         "votos": votes,
         "cargo_sem_votos_na_fonte": _office_without_votes_in_source(candidacy, votes),
+        "sem_votos_na_fonte": None,  # esqueleto: a implementação vem depois dos testes
         "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
     }
 

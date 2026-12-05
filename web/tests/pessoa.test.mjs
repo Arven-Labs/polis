@@ -43,6 +43,7 @@ function candidatura(extra = {}) {
     resultado: null,
     votos: null,
     cargo_sem_votos_na_fonte: false,
+    sem_votos_na_fonte: null,
     atribuicao: {
       fonte: "TSE: Portal de Dados Abertos",
       conjunto: "Consulta de candidatos 2026",
@@ -419,6 +420,96 @@ test("a nota do cargo é por candidatura", async () => {
   assert.equal(status, 200);
   assert.equal(html.split(NOTA_DO_CARGO).length - 1, 1);
 });
+
+// Titular sem linha de votos numa eleição cujo arquivo de votos já foi coletado (ADR 0039, Sessão
+// 160): a nota diz só o que o arquivo mostra, com a data dele em horário de Brasília.
+const notaSemVotos = (data) =>
+  `<p class="nota">O arquivo de votos do TSE de ${data} não traz votos para esta candidatura. ` +
+  "Isso não quer dizer que o candidato não teve votos.</p>";
+
+const semVotosNaFonte = (geradoEm) => ({ gerado_pela_fonte_em: geradoEm });
+
+test("titular sem linha de votos: a nota factual aparece uma vez, com a data do arquivo", async () => {
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({
+      candidaturas: [candidatura({ sem_votos_na_fonte: semVotosNaFonte("2026-12-05T11:31:38+00:00") })],
+    }),
+  });
+
+  assert.equal(status, 200);
+  assert.equal(html.split(notaSemVotos("05/12/2026")).length - 1, 1);
+  assert.ok(!html.includes("Votos nominais"));
+  assert.ok(!html.includes("não publica votos separados"));
+});
+
+test("a data da nota é a de Brasília, não a do dia em UTC", async () => {
+  // 02:30 UTC de 06/12 ainda é 23:30 de 05/12 em Brasília.
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({
+      candidaturas: [candidatura({ sem_votos_na_fonte: semVotosNaFonte("2026-12-06T02:30:00+00:00") })],
+    }),
+  });
+
+  assert.equal(status, 200);
+  assert.ok(html.includes(notaSemVotos("05/12/2026")));
+  assert.ok(!html.includes("06/12/2026"));
+});
+
+test("sem a marca (null): nenhuma nota de titular sem linha de votos", async () => {
+  const controle = await pagina(ID, {
+    status: 200,
+    corpo: perfil({
+      candidaturas: [candidatura({ sem_votos_na_fonte: semVotosNaFonte("2026-12-05T11:31:38+00:00") })],
+    }),
+  });
+  assert.ok(controle.html.includes("não traz votos para esta candidatura"), "controle: a nota existe");
+
+  const { status, html } = await pagina();
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("não traz votos para esta candidatura"));
+});
+
+test("a nota de titular sem linha de votos é por candidatura", async () => {
+  const sem = candidatura({ sem_votos_na_fonte: semVotosNaFonte("2026-12-05T11:31:38+00:00") });
+  const outra = candidatura({
+    eleicao: {
+      codigo: 6260,
+      turno: 2,
+      ano: 2026,
+      descricao: "Eleições Gerais Estaduais 2026",
+      data: "2026-10-25",
+    },
+    votos: votos(),
+  });
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({ candidaturas: [sem, outra] }),
+  });
+
+  assert.equal(status, 200);
+  assert.equal(html.split("não traz votos para esta candidatura").length - 1, 1);
+});
+
+for (const [caso, valor] of Object.entries({
+  "campo ausente": undefined,
+  "texto no lugar do objeto": "2026-12-05T11:31:38+00:00",
+  "objeto vazio": {},
+  "data que não é texto": { gerado_pela_fonte_em: 20261205 },
+  "data que não é um instante": { gerado_pela_fonte_em: "ontem" },
+})) {
+  test(`nota de titular sem linha fora do formato recusa a resposta inteira (500): ${caso}`, async () => {
+    const { status, html } = await pagina(ID, {
+      status: 200,
+      corpo: perfil({ candidaturas: [candidatura({ sem_votos_na_fonte: valor })] }),
+    });
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("FULANO DE TESTE"), "a resposta inteira deveria ser recusada");
+  });
+}
 
 for (const [caso, valor] of Object.entries({
   "marca ausente": undefined,
