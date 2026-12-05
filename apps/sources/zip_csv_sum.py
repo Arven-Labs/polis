@@ -107,9 +107,9 @@ class ZipCsvSumReader(ZipCsvReader):
                 ("CD_ELEICAO", election_conflicts),
                 ("NM_TIPO_DESTINACAO_VOTOS", destination_conflicts),
             )
-            if keys
+            if keys is not None
         ]
-        if conflicts:
+        if election_conflicts or destination_conflicts:
             raise InvalidFormatError("; ".join(conflicts) + ".")
         if not totals:
             raise InvalidFormatError(f"o item {ITEM_SUFFIX} não tem linhas de dados.")
