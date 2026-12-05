@@ -589,11 +589,12 @@ def test_carga_com_sucesso_deixa_o_detalhe_vazio():
     assert run.error_detail == ""
 
 
-def test_linha_rejeitada_deixa_o_detalhe_vazio():
+def test_linha_rejeitada_nao_leva_o_valor_da_linha_ao_detalhe():
     dados = make_zip({"cand_AC.csv": f"{CABECALHO}\n1;ANA;sobra-com-CPF-12345678909\n"})
     run = ingest(make_dataset(), FakeClient(dados))
     assert run.error_code == IngestionRun.ErrorCode.MALFORMED_ROW
-    assert run.error_detail == ""
+    # Só a contagem (P-26): nem o valor da linha nem o do candidato chegam ao registro.
+    assert run.error_detail == "1 linha(s) rejeitada(s)"
 
 
 def test_resposta_invalida_do_ckan_deixa_o_detalhe_vazio():
