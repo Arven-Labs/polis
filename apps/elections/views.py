@@ -6,10 +6,11 @@ em um modelo nunca vaza sem alguém decidir (ADR 0005). O nome social e os ids i
 estão na lista. Toda candidatura leva a atribuição da fonte (ADR 0008, decisão 3).
 """
 
+from django.db.models import Max
 from django.http import JsonResponse
 from django.views.decorators.http import require_safe
 
-from .models import Person
+from .models import CandidacyVotes, Person
 from .search import buscar
 
 
@@ -64,13 +65,45 @@ def _office_without_votes_in_source(candidacy, votes):
     Titular sem linha de votos (1.492 em 2026-12-02) fica `False`: a causa não foi medida e a página
     não diz nada. O nome é comparado sem caixa e sem espaço nas pontas.
     """
-    name = candidacy.office_name.strip().casefold()
-    return votes is None and name in _OFFICES_WITHOUT_VOTES_IN_SOURCE
+    return votes is None and _is_office_without_votes(candidacy)
 
 
-def _candidacy(candidacy):
+def _is_office_without_votes(candidacy):
+    return candidacy.office_name.strip().casefold() in _OFFICES_WITHOUT_VOTES_IN_SOURCE
+
+
+def _file_dates_by_election(candidacies):
+    """Data de geração do arquivo de votos de cada eleição que já teve coleta (ADR 0039).
+
+    Só entram as eleições de candidaturas que podem levar a nota de "o arquivo não traz votos":
+    sem linha de votos e fora dos cargos de vice e suplente (esses têm a nota própria). Uma
+    eleição conta como coletada se **alguma** candidatura dela tem linha de votos; a data é a
+    carga mais recente (`Max`). É um proxy, não o estado da carga: uma coleta que gravou zero
+    linhas não aparece (falha fechada, a tela fica sem nota). Uma consulta por perfil, para o
+    número de consultas não crescer com as candidaturas.
+    """
+    election_ids = {
+        candidacy.election_id
+        for candidacy in candidacies
+        if _votes(candidacy) is None and not _is_office_without_votes(candidacy)
+    }
+    if not election_ids:
+        return {}
+    rows = (
+        CandidacyVotes.objects.filter(candidacy__election_id__in=election_ids)
+        .order_by()  # sem a ordenação do modelo, que entraria no agrupamento
+        .values("candidacy__election_id")
+        .annotate(latest=Max("source_generated_at"))
+    )
+    return {row["candidacy__election_id"]: row["latest"] for row in rows}
+
+
+def _candidacy(candidacy, file_dates):
     election = candidacy.election
     votes = _votes(candidacy)
+    file_date = None
+    if votes is None and not _is_office_without_votes(candidacy):
+        file_date = file_dates.get(candidacy.election_id)
     federation = None
     if candidacy.federation_acronym or candidacy.federation_name:
         federation = {"sigla": candidacy.federation_acronym, "nome": candidacy.federation_name}
@@ -107,7 +140,11 @@ def _candidacy(candidacy):
         "resultado": _or_none(candidacy.result_name),
         "votos": votes,
         "cargo_sem_votos_na_fonte": _office_without_votes_in_source(candidacy, votes),
-        "sem_votos_na_fonte": None,  # esqueleto: a implementação vem depois dos testes
+        # `null` ou a data do arquivo de votos que não trouxe esta candidatura: a página diz só
+        # isso, nunca zero voto nem a causa (que não foi medida).
+        "sem_votos_na_fonte": (
+            {"gerado_pela_fonte_em": file_date.isoformat()} if file_date else None
+        ),
         "atribuicao": _attribution(candidacy.ingestion_run, candidacy.source_generated_at),
     }
 
@@ -136,6 +173,8 @@ def person_profile(request, cycle, candidate_id):
         "ingestion_run__dataset__source",
         "votes__ingestion_run__dataset__source",
     ).order_by("election__round", "election__tse_code")
+    candidacies = list(candidacies)
+    file_dates = _file_dates_by_election(candidacies)
     return JsonResponse(
         {
             "pessoa": {
@@ -143,7 +182,7 @@ def person_profile(request, cycle, candidate_id):
                 "id_tse": person.tse_candidate_id,
                 "nome": person.public_name,
             },
-            "candidaturas": [_candidacy(candidacy) for candidacy in candidacies],
+            "candidaturas": [_candidacy(candidacy, file_dates) for candidacy in candidacies],
         },
         json_dumps_params={"ensure_ascii": False},
     )

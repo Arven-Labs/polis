@@ -150,8 +150,19 @@ export const buscarPerfil = cache(async (id) => {
   if (!perfil.candidaturas.every((candidatura) => typeof candidatura?.cargo_sem_votos_na_fonte === "boolean")) {
     throw new ErroDaApi("a API devolveu a marca do cargo fora do formato esperado");
   }
+  // A nota do titular sem linha de votos mostra a data do arquivo: `null` ou um instante válido.
+  if (!perfil.candidaturas.every((candidatura) => semVotosNaFonteValido(candidatura?.sem_votos_na_fonte))) {
+    throw new ErroDaApi("a API devolveu a nota de votos ausentes fora do formato esperado");
+  }
   return perfil;
 });
+
+// `null` (sem nota) ou `{ gerado_pela_fonte_em }` com um instante que o `Date` lê. Ausente recusa.
+function semVotosNaFonteValido(nota) {
+  if (nota === null) return true;
+  const geradoEm = nota?.gerado_pela_fonte_em;
+  return typeof geradoEm === "string" && !Number.isNaN(new Date(geradoEm).getTime());
+}
 
 // Igual ao `max_length` de `CandidacyVotes.destination` (apps/elections/models.py): se um crescer,
 // o outro tem de crescer junto, senão todo perfil com a destinação nova dá 500.
