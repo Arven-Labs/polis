@@ -221,7 +221,7 @@ class ZipCsvReader:
     def _read_layout(self, zf, info):
         """Valida o cabeçalho de um item: (índices das permitidas, largura, colunas ignoradas)."""
         name = repr(info.filename)
-        if len(name) > _NAME_MAX:
+        if len(name) >= _NAME_MAX:
             # O motivo vem depois do nome, e o registro corta a mensagem em 200 caracteres (P-26).
             name = name[: _NAME_MAX - 3] + "..."
         if info.flag_bits & _ZIP_ENCRYPTED_FLAG:
