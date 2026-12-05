@@ -221,11 +221,12 @@ def test_nome_de_item_hostil_chega_ao_registro_filtrado():
     assert detalhe_gravado(run) == "'c?nal ?b?x?nfim.csv': faltam as colunas ['NM_URNA_CANDIDATO']."
 
 
-def test_nome_de_item_enorme_corta_o_motivo_em_200_caracteres():
+def test_nome_de_item_enorme_e_cortado_e_o_motivo_aparece_inteiro():
     run = ingest(make_dataset(), FakeClient(make_zip({"a" * 300 + ".csv": "SQ_CANDIDATO\n1\n"})))
 
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
-    assert detalhe_gravado(run) == "'" + "a" * 199
+    # O nome (com as aspas do `repr`) fica em 60 caracteres, `...` incluídos; o motivo não some.
+    assert detalhe_gravado(run) == "'" + "a" * 56 + "...: faltam as colunas ['NM_URNA_CANDIDATO']."
 
 
 def test_uma_linha_rejeitada_falha_a_carga_inteira_com_malformed_row():
@@ -236,6 +237,15 @@ def test_uma_linha_rejeitada_falha_a_carga_inteira_com_malformed_row():
     assert run.error_code == IngestionRun.ErrorCode.MALFORMED_ROW
     assert run.rows_loaded == 0
     assert RawRecord.objects.count() == 0
+
+
+def test_malformed_row_grava_so_a_contagem_de_linhas_rejeitadas():
+    # 2 rejeitadas entre 4 linhas de dados: o número que sai é o das rejeitadas, não o das lidas.
+    conteudo = f"{CABECALHO}\n1;ANA\n2;SEGREDO-BIA;sobra\n3;CAIO\n4;SEGREDO-DANI;sobra\n"
+    run = ingest(make_dataset(), FakeClient(make_zip({"cand_AC.csv": conteudo})))
+
+    assert run.error_code == IngestionRun.ErrorCode.MALFORMED_ROW
+    assert detalhe_gravado(run) == "2 linha(s) rejeitada(s)"
 
 
 def test_falha_de_carga_nao_apaga_a_carga_anterior():

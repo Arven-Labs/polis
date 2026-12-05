@@ -556,6 +556,32 @@ def test_motivo_do_esquema_vem_antes_da_frase_das_retiradas(fonte, settings):
 
 
 @pytest.mark.django_db
+def test_linha_malformada_mostra_a_contagem_gravada(fonte):
+    conjunto = _em_dia(fonte, "malformada")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.MALFORMED_ROW, "3 linha(s) rejeitada(s)")
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/malformada")
+    assert linha == (
+        "ALERTA fonte/malformada: Última coleta falhou (Linha malformada: 3 linha(s) rejeitada(s))"
+    )
+
+
+@pytest.mark.django_db
+def test_linha_malformada_sem_contagem_gravada_mantem_o_texto_de_antes(fonte):
+    conjunto = _em_dia(fonte, "malformada-antiga")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.MALFORMED_ROW)
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/malformada-antiga")
+    assert linha == "ALERTA fonte/malformada-antiga: Última coleta falhou (Linha malformada)"
+
+
+@pytest.mark.django_db
 def test_esquema_sem_motivo_gravado_mantem_o_texto_de_antes(fonte):
     conjunto = _em_dia(fonte, "sem-motivo")
     _coleta_falhou(conjunto, IngestionRun.ErrorCode.SCHEMA)
@@ -573,12 +599,12 @@ def test_esquema_sem_motivo_gravado_mantem_o_texto_de_antes(fonte):
     [
         IngestionRun.ErrorCode.DOWNLOAD,
         IngestionRun.ErrorCode.BLOCKED,
-        IngestionRun.ErrorCode.MALFORMED_ROW,
+        IngestionRun.ErrorCode.HASH,
         IngestionRun.ErrorCode.LICENSE,
         IngestionRun.ErrorCode.OTHER,
     ],
 )
-def test_so_a_falha_de_esquema_mostra_o_motivo_no_alerta(fonte, codigo):
+def test_so_esquema_e_linha_malformada_mostram_o_motivo_no_alerta(fonte, codigo):
     conjunto = _em_dia(fonte, "outro-codigo")
     _coleta_falhou(conjunto, codigo, "TEXTO-DO-REGISTRO")
     sender = FakeSender()
