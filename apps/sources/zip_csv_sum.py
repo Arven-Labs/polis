@@ -72,7 +72,7 @@ class ZipCsvSumReader(ZipCsvReader):
 
     def _rows(self):
         totals = {}
-        election_conflicts = set()
+        election_conflicts = []
         destination_conflicts = set()
         generated = None
         item_name = None
@@ -95,7 +95,7 @@ class ZipCsvSumReader(ZipCsvReader):
             # Os dois `if` são independentes: uma linha que difere nas duas colunas conta nas duas.
             # A soma segue mesmo em conflito, porque a carga falha de qualquer forma, no fim.
             if total[0] != values["CD_ELEICAO"]:
-                election_conflicts.add(key)
+                election_conflicts.append(key)
             if total[4] != destination:
                 destination_conflicts.add(key)
             total[1] += nominal
