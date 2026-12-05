@@ -6,7 +6,7 @@ em um modelo nunca vaza sem alguém decidir (ADR 0005). O nome social e os ids i
 estão na lista. Toda candidatura leva a atribuição da fonte (ADR 0008, decisão 3).
 """
 
-from django.db.models import Max
+from django.db.models import Min
 from django.http import JsonResponse
 from django.views.decorators.http import require_safe
 
@@ -98,7 +98,7 @@ def _file_dates_by_election(candidacies):
     rows = (
         CandidacyVotes.objects.filter(candidacy__election_id__in=election_ids)
         .values("candidacy__election_id")
-        .annotate(latest=Max("source_generated_at"))
+        .annotate(latest=Min("source_generated_at"))
     )
     return {row["candidacy__election_id"]: row["latest"] for row in rows}
 
