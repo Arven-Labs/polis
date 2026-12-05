@@ -96,7 +96,7 @@ class ZipCsvSumReader(ZipCsvReader):
             # A soma segue mesmo em conflito, porque a carga falha de qualquer forma, no fim.
             if total[0] != values["CD_ELEICAO"]:
                 election_conflicts.add(key)
-            if total[4] != destination:
+            elif total[4] != destination:
                 destination_conflicts.add(key)
             total[1] += nominal
             total[2] += valid
