@@ -32,7 +32,7 @@ NOMES_FORA = ("DS_EMAIL", "NR_CANDIDATO")
 
 
 def norm(texto):
-    """Colapsa espaços (inclusive `\\xa0`) e põe em caixa alta: `Deputado  Estadual` -> `DEPUTADO ESTADUAL`."""
+    """Colapsa espaços (inclusive `\\xa0`) e põe em caixa alta (`Deputado  Estadual`)."""
     return " ".join(texto.split()).upper()
 
 
@@ -84,7 +84,7 @@ def ler_consulta(caminho):
                     continue
                 contagem["linhas"] += 1
                 chave = tuple(norm(v) for v in dados[:3])
-                valores = {c: norm(v) for c, v in zip(medidas, dados[3:])}
+                valores = {c: norm(v) for c, v in zip(medidas, dados[3:], strict=True)}
                 anterior = cand.setdefault(chave, valores)
                 if anterior != valores:
                     contagem["chave_repetida_com_valores_diferentes"] += 1
@@ -131,7 +131,7 @@ def taxa(sem, n):
 
 
 def tabela_coluna(coluna, linhas_tit, base):
-    """Imprime a tabela de uma coluna e devolve `(valores, sinalizados)`; falha alto se a soma não bate."""
+    """Imprime a tabela de uma coluna e devolve os valores sinalizados; falha se a soma não bate."""
     n_por_valor = Counter(r["valores"][coluna] for r in linhas_tit)
     sem_por_valor = Counter(r["valores"][coluna] for r in linhas_tit if r["sem"])
     total = len(linhas_tit)
@@ -142,7 +142,7 @@ def tabela_coluna(coluna, linhas_tit, base):
     soma_sem = sum(sem_por_valor[v] for v in grandes) + sum(sem_por_valor[v] for v in pequenos)
     if soma_n != total or soma_sem != sem_total:
         raise SystemExit(f"SOMA NÃO BATE em {coluna}: {soma_n}/{total} e {soma_sem}/{sem_total}")
-    print(f"\n--- {coluna}: {len(n_por_valor)} valores; soma n = {soma_n}, sem votos = {soma_sem}")
+    print(f"\n--- {coluna}: {len(n_por_valor)} valores; soma n = {soma_n}, sem = {soma_sem}")
     sinalizados = []
     for v in grandes:
         n, sem = n_por_valor[v], sem_por_valor[v]
@@ -153,7 +153,7 @@ def tabela_coluna(coluna, linhas_tit, base):
         elif r <= 0.5 * base:
             marca = "  <<< BAIXA (<= 0,5x a base)"
         if marca:
-            sinalizados.append((v, n, sem))
+            sinalizados.append((v, n, sem, r >= 2 * base))
         if sem in (0, n):
             marca += "  [SUSPEITO: 0% ou 100%]"
         print(f"  {v!r}: n={n} sem_votos={sem} taxa={taxa(sem, n)}{marca}")
@@ -165,7 +165,7 @@ def tabela_coluna(coluna, linhas_tit, base):
 
 
 def particao(coluna, linhas_tit):
-    """Assinatura da partição das linhas por valor, para achar colunas equivalentes (`CD_X`/`DS_X`)."""
+    """Assinatura da partição das linhas por valor, para achar colunas equivalentes."""
     rotulos = {}
     return tuple(rotulos.setdefault(r["valores"][coluna], len(rotulos)) for r in linhas_tit)
 
@@ -174,9 +174,32 @@ def cruzada(coluna, linhas_tit):
     """Valor da coluna x cargo: só contagens."""
     n = Counter((r["valores"][coluna], r["cargo"]) for r in linhas_tit)
     sem = Counter((r["valores"][coluna], r["cargo"]) for r in linhas_tit if r["sem"])
-    print(f"\n=== Cruzada {coluna} x DS_CARGO (células, até 120, por n; soma n = {sum(n.values())})")
+    print(f"\n=== Cruzada {coluna} x DS_CARGO (até 120 células por n; soma n = {sum(n.values())})")
     for (valor, cargo), qtd in n.most_common(120):
-        print(f"  {valor!r} | {cargo}: n={qtd} sem_votos={sem[(valor, cargo)]} taxa={taxa(sem[(valor, cargo)], qtd)}")
+        s = sem[(valor, cargo)]
+        print(f"  {valor!r} | {cargo}: n={qtd} sem_votos={s} taxa={taxa(s, qtd)}")
+
+
+def cruzada_ap(linhas_tit):
+    """AP x demais UFs, por situação e cargo; todas as células, e a soma é conferida."""
+    n, sem = Counter(), Counter()
+    for r in linhas_tit:
+        grupo = "AP" if r["valores"]["SG_UF"] == "AP" else "demais UFs"
+        chave = (grupo, r["valores"]["DS_SIT_TOT_TURNO"], r["cargo"])
+        n[chave] += 1
+        sem[chave] += r["sem"]
+    total, sem_total = len(linhas_tit), sum(1 for r in linhas_tit if r["sem"])
+    if sum(n.values()) != total or sum(sem.values()) != sem_total:
+        raise SystemExit("SOMA NÃO BATE na cruzada AP")
+    print(f"\n=== Fina: AP x demais UFs x DS_SIT_TOT_TURNO x cargo (n={total}, sem={sem_total})")
+    for chave in sorted(n):
+        grupo, situacao, cargo = chave
+        t = taxa(sem[chave], n[chave])
+        print(f"  {grupo} | {situacao!r} | {cargo}: n={n[chave]} sem_votos={sem[chave]} taxa={t}")
+    for grupo in ("AP", "demais UFs"):
+        n_g = sum(v for k, v in n.items() if k[0] == grupo)
+        sem_g = sum(v for k, v in sem.items() if k[0] == grupo)
+        print(f"  TOTAL {grupo}: n={n_g} sem_votos={sem_g} taxa={taxa(sem_g, n_g)}")
 
 
 def main(consulta, votos):
@@ -209,17 +232,19 @@ def main(consulta, votos):
         ("sem linha de votos no total", sem_tit + sem_outros, 2_430),
     ]
     for nome, hoje, esperado in controles:
-        print(f"  {nome}: hoje={hoje} esperado={esperado} {'IGUAL' if hoje == esperado else 'DIFERE'}")
-    print(f"  base (titulares sem votos / titulares): {sem_tit}/{len(titulares)} = {100 * base:.2f}%")
-    print(f"  chaves da consulta: {len(cand)}; nas duas fontes: {sum(1 for c in cand if c in brasil)};"
-          f" só nos votos: {sum(1 for c in brasil if c not in cand)}")
+        veredito = "IGUAL" if hoje == esperado else "DIFERE"
+        print(f"  {nome}: hoje={hoje} esperado={esperado} {veredito}")
+    print(f"  base (sem votos / titulares): {sem_tit}/{len(titulares)} = {100 * base:.2f}%")
+    nas_duas = sum(1 for c in cand if c in brasil)
+    so_votos = sum(1 for c in brasil if c not in cand)
+    print(f"  chaves da consulta: {len(cand)}; nas duas: {nas_duas}; só nos votos: {so_votos}")
     sem_chaves = [r["chave"] for r in titulares + outros if r["sem"]]
-    print(f"  sem votos (todos) com a CHAVE em qualquer CSV de votos: "
-          f"{sum(1 for c in sem_chaves if c in todas_chaves)} (esperado 0)")
-    print(f"  sem votos (todos) com o SQ em qualquer CSV de votos: "
-          f"{sum(1 for c in sem_chaves if c[2] in todos_sq)} (esperado 0)")
-    print(f"  chaves em algum CSV de votos que não estão no _BRASIL: "
-          f"{len(todas_chaves - brasil.keys())} (esperado 0)")
+    com_chave = sum(1 for c in sem_chaves if c in todas_chaves)
+    com_sq = sum(1 for c in sem_chaves if c[2] in todos_sq)
+    fora_do_brasil = len(todas_chaves - brasil.keys())
+    print(f"  sem votos (todos) com a CHAVE em qualquer CSV de votos: {com_chave} (esperado 0)")
+    print(f"  sem votos (todos) com o SQ em qualquer CSV de votos: {com_sq} (esperado 0)")
+    print(f"  chaves em algum CSV de votos que não estão no _BRASIL: {fora_do_brasil} (esperado 0)")
     divergem = sum(1 for r in titulares if not r["sem"] and brasil[r["chave"]][0] != r["cargo"])
     print(f"  titulares com votos cujo DS_CARGO difere entre as fontes: {divergem} (esperado 0)")
     zerados = sum(1 for r in titulares if not r["sem"] and brasil[r["chave"]][1] == 0)
@@ -235,7 +260,7 @@ def main(consulta, votos):
     for coluna in medidas:
         distintos = len({r["valores"][coluna] for r in titulares})
         if distintos > MAX_DISTINTOS:
-            print(f"\n--- {coluna}: {distintos} valores distintos (> {MAX_DISTINTOS}), fora da medição")
+            print(f"\n--- {coluna}: {distintos} valores distintos (> {MAX_DISTINTOS}), fora")
             altas.append(coluna)
             continue
         if distintos == 1:
@@ -251,18 +276,19 @@ def main(consulta, votos):
     print(f"=== Colunas com mais de {MAX_DISTINTOS} valores distintos (fora): {altas}")
     print(f"=== Colunas com a mesma partição de outra (tabela só da 1ª): {dict(equivalentes)}")
 
-    print("\n=== Resumo: colunas com valor sinalizado (n >= 30 e taxa >= 2x ou <= 0,5x da base)")
+    print("\n=== Resumo: valores com n >= 30 e taxa >= 2x a base (ALTA), por coluna")
     resumo = []
     for coluna, sinalizados in por_coluna.items():
-        altas_sem = sum(sem for _, _, sem in sinalizados)
-        resumo.append((altas_sem, coluna, len(sinalizados)))
+        altos = [(n, sem) for _, n, sem, alta in sinalizados if alta]
+        resumo.append((sum(sem for _, sem in altos), coluna, len(altos)))
     for sem_cobertos, coluna, qtd in sorted(resumo, reverse=True):
-        print(f"  {coluna}: {qtd} valor(es) sinalizado(s), {sem_cobertos} sem votos nesses valores")
+        print(f"  {coluna}: {qtd} valor(es) ALTA(s), {sem_cobertos} sem votos nesses valores")
 
     escolhidas = [c for _, c, q in sorted(resumo, reverse=True) if q and c != "DS_CARGO"][:3]
     print(f"\n=== Colunas para a tabela cruzada com o cargo: {escolhidas}")
     for coluna in escolhidas:
         cruzada(coluna, titulares)
+    cruzada_ap(titulares)
 
 
 if __name__ == "__main__":
