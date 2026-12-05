@@ -229,6 +229,19 @@ def test_nome_de_item_enorme_e_cortado_e_o_motivo_aparece_inteiro():
     assert detalhe_gravado(run) == "'" + "a" * 56 + "...: faltam as colunas ['NM_URNA_CANDIDATO']."
 
 
+@pytest.mark.parametrize(
+    ("tamanho_do_nome", "cortado"),
+    [(58, False), (59, True)],
+    ids=["repr-de-60-fica-inteiro", "repr-de-61-e-cortado"],
+)
+def test_corte_do_nome_do_item_na_fronteira_de_60_caracteres(tamanho_do_nome, cortado):
+    nome = "a" * (tamanho_do_nome - 4) + ".csv"
+    run = ingest(make_dataset(), FakeClient(make_zip({nome: "SQ_CANDIDATO\n1\n"})))
+
+    esperado_do_nome = "'" + nome[:56] + "..." if cortado else repr(nome)
+    assert detalhe_gravado(run) == f"{esperado_do_nome}: faltam as colunas ['NM_URNA_CANDIDATO']."
+
+
 def test_uma_linha_rejeitada_falha_a_carga_inteira_com_malformed_row():
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": f"{CABECALHO}\n1;ANA\n2;BIA;sobra\n3;CAIO\n"})
@@ -240,8 +253,9 @@ def test_uma_linha_rejeitada_falha_a_carga_inteira_com_malformed_row():
 
 
 def test_malformed_row_grava_so_a_contagem_de_linhas_rejeitadas():
-    # 2 rejeitadas entre 4 linhas de dados: o número que sai é o das rejeitadas, não o das lidas.
-    conteudo = f"{CABECALHO}\n1;ANA\n2;SEGREDO-BIA;sobra\n3;CAIO\n4;SEGREDO-DANI;sobra\n"
+    # 2 rejeitadas, 3 boas, 5 lidas: o número que sai é o das rejeitadas, não o das gravadas
+    # nem o das lidas.
+    conteudo = f"{CABECALHO}\n1;ANA\n2;SEGREDO-BIA;sobra\n3;CAIO\n4;SEGREDO-DANI;sobra\n5;EVA\n"
     run = ingest(make_dataset(), FakeClient(make_zip({"cand_AC.csv": conteudo})))
 
     assert run.error_code == IngestionRun.ErrorCode.MALFORMED_ROW

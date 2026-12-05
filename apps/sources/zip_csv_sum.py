@@ -92,13 +92,12 @@ class ZipCsvSumReader(ZipCsvReader):
             # (texto ou caixa) é mistura. Valor vazio e valor preenchido continuam diferentes.
             destination = values["NM_TIPO_DESTINACAO_VOTOS"].strip()
             total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination])
-            # A linha em conflito fica fora da soma: a carga falha de qualquer forma, no fim.
+            # Os dois `if` são independentes: uma linha que difere nas duas colunas conta nas duas.
+            # A soma segue mesmo em conflito, porque a carga falha de qualquer forma, no fim.
             if total[0] != values["CD_ELEICAO"]:
                 election_conflicts.add(key)
-                continue
             if total[4] != destination:
                 destination_conflicts.add(key)
-                continue
             total[1] += nominal
             total[2] += valid
             total[3] += 1

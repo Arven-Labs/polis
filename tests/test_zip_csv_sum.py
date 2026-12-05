@@ -457,7 +457,31 @@ def test_o_mesmo_candidato_em_turnos_diferentes_conta_dois(tmp_path):
     assert motivo == "NM_TIPO_DESTINACAO_VOTOS diferente em 2 (candidato, turno)."
 
 
-def test_conflito_na_primeira_e_na_ultima_linha_do_arquivo_sao_ambos_contados(tmp_path):
+def test_o_mesmo_candidato_com_eleicao_diferente_em_varias_linhas_conta_uma_vez(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [linha(), linha(mun="2", eleicao="6260"), linha(mun="3", eleicao="6261"), linha(mun="4")],
+    )
+    assert motivo == "CD_ELEICAO diferente em 1 (candidato, turno)."
+
+
+def test_a_linha_que_difere_nas_duas_colunas_conta_nas_duas(tmp_path):
+    motivo = _motivo(tmp_path, [linha(), linha(mun="2", eleicao="6260", dest=ANULADO)])
+    assert motivo == (
+        "CD_ELEICAO diferente em 1 (candidato, turno); "
+        "NM_TIPO_DESTINACAO_VOTOS diferente em 1 (candidato, turno)."
+    )
+
+
+def test_data_de_geracao_diferente_depois_de_um_conflito_ainda_para_na_hora(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [linha(), linha(mun="2", dest=ANULADO), linha(sq="200", DT_GERACAO="02/12/2026")],
+    )
+    assert motivo == "DT_GERACAO ou HH_GERACAO diferente entre linhas."
+
+
+def test_conflitos_em_candidatos_separados_por_linhas_sem_conflito_sao_ambos_contados(tmp_path):
     motivo = _motivo(
         tmp_path,
         [

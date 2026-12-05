@@ -17,10 +17,11 @@ A execução é criada antes (`running`) e fechada uma única vez no fim, fora d
 (o `IngestionRun` é imutável depois de concluído, e o rollback não pode levar o registro da
 falha junto). A falha vira `error_code`; o texto só é guardado (`error_detail`, até 200
 caracteres) nos erros de download e bloqueio, cuja mensagem o `PoliteClient` escreve citando só
-host e status, e na falha de esquema (`schema`), cujo motivo passa antes por `safe_detail` (P-26:
-a mensagem do leitor pode citar o nome de um item do ZIP, texto da fonte).
+host e status, na falha de esquema (`schema`), cujo motivo passa antes por `safe_detail` (P-26:
+a mensagem do leitor pode citar o nome de um item do ZIP, texto da fonte), e na linha malformada
+(`malformed_row`), que guarda só a contagem de linhas rejeitadas, um número.
 
-Segurança dos erros: os demais (linha malformada, licença), e todo erro inesperado, não guardam
+Segurança dos erros: os demais (licença), e todo erro inesperado, não guardam
 texto: um erro inesperado
 vira `other` e `IngestionError` sem causa nem contexto, porque a mensagem de um erro do banco
 cita valores da linha (ADR 0005, decisões 7 e 8).
