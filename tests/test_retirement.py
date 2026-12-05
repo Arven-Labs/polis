@@ -16,7 +16,7 @@ from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from apps.elections import normalization
-from apps.elections.models import Candidacy, Election, Person
+from apps.elections.models import Candidacy, CandidacyVotes, Election, Person
 from apps.sources import models as sources_models
 from apps.sources.catalog import DATASETS
 from apps.sources.models import Dataset, IngestionRun, RawRecord, Source
@@ -484,6 +484,84 @@ def test_restore_simulado_apply_tombstones_apaga_de_novo_e_e_idempotente(dataset
     assert Person.objects.filter(public_name="Beto da Urna").exists()
 
     assert "candidaturas apagadas 0" in reaplicar()
+
+
+# --- A camada de votos (ADR 0039) ---
+
+
+def _com_votos(run):
+    """Uma linha de `CandidacyVotes` por candidatura, como a normalização de votos a deixaria."""
+    CandidacyVotes.objects.bulk_create(
+        CandidacyVotes(
+            candidacy=candidatura,
+            nominal_votes=10,
+            valid_votes=10,
+            destination="Válido",
+            rows_summed=1,
+            ingestion_run=run,
+            source_generated_at=timezone.now(),
+        )
+        for candidatura in Candidacy.objects.all()
+    )
+
+
+def _votos_de_gente(numero):
+    return {"sq": str(2000000000 + numero), "code": "6259", "turno": "1"}
+
+
+def test_retirada_apaga_a_linha_de_votos_da_candidatura_e_so_dela(dataset):
+    primeira = carga(dataset, [ana(), beto()])
+    normalizar()
+    _com_votos(primeira)
+    assert CandidacyVotes.objects.count() == 2  # controle: o efeito existe antes da retirada
+
+    carga(dataset, [beto()])
+    normalizar()
+
+    nomes = CandidacyVotes.objects.values_list("candidacy__person__public_name", flat=True)
+    assert list(nomes) == ["Beto da Urna"]
+
+
+def test_disjuntor_segura_tambem_a_camada_de_votos_e_aceitar_retiradas_a_libera(dataset):
+    total, retiradas = 100, 21
+    primeira = carga(dataset, [gente(i) for i in range(total)])
+    normalizar()
+    _com_votos(primeira)
+    votos = _votos_do_tse(dataset, *[_votos_de_gente(i) for i in range(retiradas)])
+
+    def camadas():
+        brutos = RawRecord.objects.filter(run__dataset=votos).count()
+        return CandidacyVotes.objects.count(), brutos
+
+    assert camadas() == (100, 21)  # controle: as duas camadas têm o que apagar
+
+    carga(dataset, [gente(i) for i in range(retiradas, total)] + [gente(total + 1)])
+    with pytest.raises(CommandError):
+        normalizar()
+    assert camadas() == (100, 21)
+
+    normalizar("--aceitar-retiradas")
+    assert camadas() == (79, 0)
+
+
+def test_apply_tombstones_soma_as_linhas_brutas_do_consulta_cand_e_dos_votos(dataset):
+    votos = _votos_do_tse(dataset, ANA_VOTOS, BETO_VOTOS)
+    carga(dataset, [ana(), beto()])
+    normalizar()
+    carga(dataset, [beto()])
+    normalizar()
+    # Simula o restore: 1 linha da Ana volta no consulta-cand e 2 no bruto de votos (duas
+    # zonas); a lápide da Ana segue ativa. Os números diferem para a soma não passar por 1 só.
+    carga(dataset, [ana()])
+    carga(votos, [_voto(**ANA_VOTOS), _voto(**ANA_VOTOS)])
+    assert RawRecord.objects.filter(values__SQ_CANDIDATO="1000000001").count() == 3  # controle
+
+    saida = reaplicar()
+
+    assert "candidaturas apagadas 0, pessoas apagadas 0, linhas brutas apagadas 3." in saida
+    assert not RawRecord.objects.filter(values__SQ_CANDIDATO="1000000001").exists()
+    # O Beto não é tocado: 1 linha em cada uma das duas cargas do consulta-cand e 1 nos votos.
+    assert RawRecord.objects.filter(values__SQ_CANDIDATO="1000000002").count() == 3
 
 
 # --- O que o público vê ---
