@@ -77,10 +77,7 @@ def _detail(dataset, situation):
             label = IngestionRun.ErrorCode(dataset.last_error_code).label
             # O motivo só sai para `schema` (texto filtrado ao gravar, `safe_detail`) e para
             # `malformed_row` (só a contagem de linhas rejeitadas).
-            has_reason = dataset.last_error_code in (
-                IngestionRun.ErrorCode.SCHEMA,
-                IngestionRun.ErrorCode.MALFORMED_ROW,
-            )
+            has_reason = dataset.last_error_code == IngestionRun.ErrorCode.SCHEMA
             reason = (
                 f": {dataset.last_error_detail}" if has_reason and dataset.last_error_detail else ""
             )
