@@ -406,6 +406,103 @@ def test_o_erro_de_destinacao_mista_nao_cita_o_valor(tmp_path):
     assert "CANARIO" not in str(erro.value)
 
 
+def _motivo(tmp_path, linhas):
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(zip_brasil(tmp_path, linhas))
+    return str(erro.value)
+
+
+def test_um_so_conflito_de_destinacao_e_contado_como_um(tmp_path):
+    motivo = _motivo(tmp_path, [linha(), linha(mun="2", dest=ANULADO)])
+    assert motivo == "NM_TIPO_DESTINACAO_VOTOS diferente em 1 (candidato, turno)."
+
+
+def test_conflitos_de_eleicao_e_de_destinacao_sao_contados_por_candidato_e_turno(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [
+            linha(sq="100"),
+            linha(sq="100", mun="2", dest=ANULADO),  # 100: destinação
+            linha(sq="200", dest=ANULADO),
+            linha(sq="200", mun="2", dest=VALIDO),  # 200: destinação
+            linha(sq="300"),
+            linha(sq="300", mun="2", eleicao="6260"),  # 300: eleição
+            linha(sq="400"),  # sem conflito
+        ],
+    )
+    assert motivo == (
+        "CD_ELEICAO diferente em 1 (candidato, turno); "
+        "NM_TIPO_DESTINACAO_VOTOS diferente em 2 (candidato, turno)."
+    )
+
+
+def test_o_mesmo_candidato_em_conflito_em_varias_linhas_conta_uma_vez(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [linha(), linha(mun="2", dest=ANULADO), linha(mun="3", dest=SUB_JUDICE), linha(mun="4")],
+    )
+    assert motivo == "NM_TIPO_DESTINACAO_VOTOS diferente em 1 (candidato, turno)."
+
+
+def test_o_mesmo_candidato_em_turnos_diferentes_conta_dois(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [
+            linha(turno="1"),
+            linha(turno="1", mun="2", dest=ANULADO),
+            linha(turno="2"),
+            linha(turno="2", mun="2", dest=ANULADO),
+        ],
+    )
+    assert motivo == "NM_TIPO_DESTINACAO_VOTOS diferente em 2 (candidato, turno)."
+
+
+def test_o_mesmo_candidato_com_eleicao_diferente_em_varias_linhas_conta_uma_vez(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [linha(), linha(mun="2", eleicao="6260"), linha(mun="3", eleicao="6261"), linha(mun="4")],
+    )
+    assert motivo == "CD_ELEICAO diferente em 1 (candidato, turno)."
+
+
+def test_a_linha_que_difere_nas_duas_colunas_conta_nas_duas(tmp_path):
+    motivo = _motivo(tmp_path, [linha(), linha(mun="2", eleicao="6260", dest=ANULADO)])
+    assert motivo == (
+        "CD_ELEICAO diferente em 1 (candidato, turno); "
+        "NM_TIPO_DESTINACAO_VOTOS diferente em 1 (candidato, turno)."
+    )
+
+
+def test_data_de_geracao_diferente_depois_de_um_conflito_ainda_para_na_hora(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [linha(), linha(mun="2", dest=ANULADO), linha(sq="200", DT_GERACAO="02/12/2026")],
+    )
+    assert motivo == "DT_GERACAO ou HH_GERACAO diferente entre linhas."
+
+
+def test_conflitos_em_candidatos_separados_por_linhas_sem_conflito_sao_ambos_contados(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [
+            linha(sq="100"),
+            linha(sq="100", mun="2", dest=ANULADO),
+            linha(sq="200"),
+            linha(sq="300"),
+            linha(sq="300", mun="2", dest=ANULADO),
+        ],
+    )
+    assert motivo == "NM_TIPO_DESTINACAO_VOTOS diferente em 2 (candidato, turno)."
+
+
+def test_erro_de_formato_depois_de_um_conflito_ainda_para_na_hora(tmp_path):
+    motivo = _motivo(
+        tmp_path,
+        [linha(), linha(mun="2", dest=ANULADO), linha(sq="200", nom="12a", val="0")],
+    )
+    assert motivo == "QT_VOTOS_NOMINAIS não é um inteiro sem sinal de até 12 dígitos."
+
+
 @pytest.mark.parametrize(
     "outra",
     [{"HH_GERACAO": "09:00:00"}, {"DT_GERACAO": "02/12/2026"}],

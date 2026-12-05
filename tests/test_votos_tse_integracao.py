@@ -211,7 +211,7 @@ def test_destinacao_mista_grava_o_motivo_sem_valor_de_linha():
     run = ingest(make_dataset(), FakeClient(dados))
 
     detalhe = IngestionRun.objects.get(pk=run.pk).error_detail
-    assert detalhe == "NM_TIPO_DESTINACAO_VOTOS diferente para o mesmo candidato e turno."
+    assert detalhe == "NM_TIPO_DESTINACAO_VOTOS diferente em 1 (candidato, turno)."
     assert "Anulado" not in detalhe
     assert "200" not in detalhe
 

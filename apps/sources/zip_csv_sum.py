@@ -12,8 +12,11 @@ mesmo candidato e turno, `NM_TIPO_DESTINACAO_VOTOS` diferente para o mesmo candi
 (fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira;
 compara sem espaço nas pontas, e o valor sai assim),
 ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
-só nomes de coluna, nunca valores. Linha rejeitada (número de colunas errado) fica fora da soma e é
-contada em `rejected_rows`; quem consome deve recusar a carga se ela for maior que zero.
+só nomes de coluna e contagens, nunca valores. Os dois conflitos por candidato (`CD_ELEICAO` e
+destinação) não param no primeiro: o leitor segue até o fim, conta os pares (candidato, turno) em
+conflito e levanta ao terminar (P-26); os outros erros continuam parando na hora. Linha rejeitada
+(número de colunas errado) fica fora da soma e é contada em `rejected_rows`; quem consome deve
+recusar a carga se ela for maior que zero.
 """
 
 import re
@@ -69,6 +72,8 @@ class ZipCsvSumReader(ZipCsvReader):
 
     def _rows(self):
         totals = {}
+        election_conflicts = set()
+        destination_conflicts = set()
         generated = None
         item_name = None
         for name, values in super()._rows():
@@ -87,15 +92,25 @@ class ZipCsvSumReader(ZipCsvReader):
             # (texto ou caixa) é mistura. Valor vazio e valor preenchido continuam diferentes.
             destination = values["NM_TIPO_DESTINACAO_VOTOS"].strip()
             total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination])
+            # Os dois `if` são independentes: uma linha que difere nas duas colunas conta nas duas.
+            # A soma segue mesmo em conflito, porque a carga falha de qualquer forma, no fim.
             if total[0] != values["CD_ELEICAO"]:
-                raise InvalidFormatError("CD_ELEICAO diferente para o mesmo candidato e turno.")
+                election_conflicts.add(key)
             if total[4] != destination:
-                raise InvalidFormatError(
-                    "NM_TIPO_DESTINACAO_VOTOS diferente para o mesmo candidato e turno."
-                )
+                destination_conflicts.add(key)
             total[1] += nominal
             total[2] += valid
             total[3] += 1
+        conflicts = [
+            f"{column} diferente em {len(keys)} (candidato, turno)"
+            for column, keys in (
+                ("CD_ELEICAO", election_conflicts),
+                ("NM_TIPO_DESTINACAO_VOTOS", destination_conflicts),
+            )
+            if keys
+        ]
+        if conflicts:
+            raise InvalidFormatError("; ".join(conflicts) + ".")
         if not totals:
             raise InvalidFormatError(f"o item {ITEM_SUFFIX} não tem linhas de dados.")
         for (candidate, round_), (election, nominal, valid, lines, destination) in totals.items():

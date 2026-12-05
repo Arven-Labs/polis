@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-05 — Sessão 158 (P-26: motivo de `malformed_row`, contagem de conflitos do TSE e nome longo de item; sessão individual; plan mode; testes primeiro; 12 mutações, 12 pegas)
+
+- **Pedido**: o dono escolheu "equipe"; os números (itens pequenos no mesmo `apps/sources`, 1 tarefa paralelizável) levaram à recomendação de sessão individual, e ele aceitou ("segue a recomendação"). Código: P-26, itens `malformed_row`, contagem de conflitos e nome longo (decisões do dono de 2026-12-05 no `AskUserQuestion`: só `malformed_row`, com a contagem; contar lendo o arquivo todo). Plano aprovado pelo `ExitPlanMode`; DCO: o dono autorizou `git commit -s` na sessão.
+- **PR #760** (rascunho até o dono revisar): `ingestion.py` (`malformed_row` grava `N linha(s) rejeitada(s)`), `alerts.py` (motivo para `schema` e `malformed_row`), `zip_csv_sum.py` (conta os pares candidato × turno em conflito e levanta no fim), `zip_csv.py` (nome do item cortado em 60). ADR 0039, Atualização da Sessão 158.
+- **Desvio do plano, meu:** o motivo vem depois do nome (o plano dizia antes, ou cortar): cortei o nome em 60 e mantive `nome: motivo`, que muda menos mensagens. **Mudança minha, fora do plano, reversível:** depois da revisão, os dois `continue` saíram e a linha que difere nas duas colunas conta nas duas.
+- **Prova antes** (log lido, `db82810`, só testes): 10 falharam por asserção em `Tests` (lint passou). Depois da implementação (`1a8045a`): 1 teste antigo falhou (`test_linha_rejeitada_deixa_o_detalhe_vazio`, que fixava o comportamento anterior; reescrito) e os 10 passaram. **Depois** (`05a5e1a`, `d40f8c5`): todos os workflows verdes. Os ajustes da revisão (`d40f8c5`) entraram **sem rodada vermelha própria**.
+- **Revisões:** `security-auditor` sem achado crítico, alto ou médio (nenhum valor da fonte chega ao registro nem ao alerta; sugestão de memória não aplicada); `adversarial-reviewer` com 3 pontos aplicados e testes de fronteira acrescentados (detalhes na Atualização do ADR). Não houve segunda revisão do delta `d40f8c5` (mexe em código de produção: tirar os `continue`).
+- **12 mutações, nomes lidos nos logs** (#761 a #772, fechadas com `fechar-mutacoes.sh`, base `d40f8c5`): previsões todas confirmadas. **Mutações que o plano não tinha:** a das listas, do turno, da ordem das colunas, do `elif`, do filtro da mensagem e as duas da fronteira de 60 vieram da revisão e da tabela.
+- **Limites**: nenhuma leitura do ZIP real (436 MiB) com conflito; o corte de 60 não vale para `itens com nome repetido`; o destino real do webhook não foi verificado; "linha(s)" mistura linha física (CSV) e item (JSON).
+- **Em aberto**: P-26 (releitura do hash, motivo para os outros códigos: decisão do dono é não), P-25 (coleta real dos votos no PC do dono, 1.492 titulares sem causa, API antes do front) e P-24 (faixa de 9 dígitos da rota × int32 do parser, confirmada por leitura e não alcançável hoje).
+
 ### 2026-12-02 — Sessão 157 (P-25: teste de contrato front × API do perfil da pessoa; sessão individual; plan mode; testes primeiro; 3 mutações, 3 pegas)
 
 - **Pedido**: "vamos de 1" (o teste de contrato, o item que não precisa do PC do dono). Plano aprovado pelo `ExitPlanMode`; DCO: o dono autorizou `git commit -s` na sessão.
