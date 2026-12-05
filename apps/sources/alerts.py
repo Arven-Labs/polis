@@ -80,6 +80,7 @@ def _detail(dataset, situation):
             has_reason = dataset.last_error_code in (
                 IngestionRun.ErrorCode.SCHEMA,
                 IngestionRun.ErrorCode.MALFORMED_ROW,
+                IngestionRun.ErrorCode.HASH,
             )
             reason = (
                 f": {dataset.last_error_detail}" if has_reason and dataset.last_error_detail else ""
