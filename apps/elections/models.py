@@ -127,7 +127,7 @@ class CandidacyVotes(models.Model):
 
     candidacy = models.OneToOneField(
         Candidacy,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="votes",
         verbose_name="candidatura",
     )
