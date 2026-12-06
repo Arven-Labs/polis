@@ -266,6 +266,44 @@ jobs:
           grep -q 'proto=https ' cab.log
           ! grep -q '6.6.6.6' cab.log
 
+      # API antes do front na RECRIAÇÃO (ADR 0039, P-25): um único `up` que recria o web e o front
+      # só inicia o front depois de o web NOVO ficar saudável. Medição (PR #808, run 47599561271):
+      # web iniciou 02:43:49.6, 1º check saudável 02:44:20.09, front iniciou 02:44:20.22. O override
+      # atrasa o healthcheck do web (saudável só 25 s depois do 1º check) para a ordem ser
+      # observável (sem o atraso o passo não separaria "esperou" de "subiu logo depois"; não medi
+      # um run sem ele). Só no CI: não muda a produção. Prova a ordem dos eventos do Compose, não a
+      # indisponibilidade vista pelo usuário. Reboot do host e reinício do daemon: não verificado.
+      - name: Um único up recria o web e só inicia o front depois de o web novo ficar saudável
+        run: |
+          cat > recriacao.yaml <<'EOF'
+          services:
+            web:
+              environment:
+                CI_RECRIACAO: "1"
+              healthcheck:
+                test: ["CMD-SHELL", "i=/tmp/ini; [ -f $$i ] || date +%s > $$i; [ $$(( $$(date +%s) - $$(cat $$i) )) -ge 25 ] && python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/admin/login/', timeout=4)\""]
+            front:
+              environment:
+                CI_RECRIACAO: "1"
+          EOF
+          dc() { docker compose -f compose.prod.yaml -f recriacao.yaml "$@"; }
+          campo() { docker inspect -f "$2" "$(dc ps -q "$1")"; }
+          id_web=$(campo web '{{.Id}}'); id_front=$(campo front '{{.Id}}')
+          test -n "$id_web" && test -n "$id_front"
+          dc up -d --wait
+          novo_web=$(campo web '{{.Id}}'); novo_front=$(campo front '{{.Id}}')
+          test -n "$novo_web" && test -n "$novo_front"
+          test "$novo_web" != "$id_web"
+          test "$novo_front" != "$id_front"
+          ini_web=$(campo web '{{.State.StartedAt}}'); ini_front=$(campo front '{{.State.StartedAt}}')
+          test -n "$ini_web" && test -n "$ini_front"
+          dif=$(( $(date -d "$ini_front" +%s) - $(date -d "$ini_web" +%s) ))
+          echo "front iniciou ${dif} s depois do web (o healthcheck do web só passa ~25 s depois do 1º check)"
+          if [ "$dif" -lt 20 ]; then
+            campo web '{{json .State.Health}}'
+            exit 1
+          fi
+
       - name: Backup cifrado e restauração de verdade
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml

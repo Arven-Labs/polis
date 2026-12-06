@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 165 (P-25: exercer a recriação do `web` com o `front` esperando; sessão individual; plan mode)
+
+- **Pedido**: "siga com a recriação no CI" (a tarefa que a Sessão 164 deixou aberta). **Registro conferido:** #806 `MERGED`.
+- **Etapa 0, medição** (PR #808, `mut/medicao-recriacao`, fechado sem mesclar; run `47599561271`, `7df001c`): recriou `web` e `front` com o healthcheck do `web` atrasado (override só do CI). `web` iniciou 02:43:49.6, 1º check saudável terminou 02:44:20.09, `front` iniciou 02:44:20.22 (30,6 s depois). O `front` foi **recriado** às 02:43:39.3, antes de o `web` ficar saudável: o antigo some e o novo só inicia depois. `up` saiu com 0.
+- **PR #809** (rascunho): passo novo no job `producao`, "Um único up recria o web e só inicia o front depois de o web novo ficar saudável" (IDs dos dois mudam; `front` inicia ≥ 20 s depois do `web`). CI verde em `e76adf8` (7 de 7; o `front` iniciou 31 s depois). Runbook, ADR 0039 e P-25 atualizados.
+- **Mutação** (1, PR #810, fechado): `front` volta a `- web`, mais `if: false` no passo de config da #806 (senão ele cai antes e o job para: o novo ficaria *skipped*); caiu `producao / Um único up recria o web…`, com o `front` iniciando 1 s depois do `web` (run `47600336515`, `0d9ae83`).
+- **Achado novo, fora do plano:** no log do Compose o `front` antigo é apagado no começo do `up` (janela sem front). As duas etapas trocam essa janela por outra (front antigo sem API); **nenhuma foi medida por `curl`**. O runbook mostra as duas formas; a escolha é sua (aberta no P-25).
+- **Revisão adversarial** (1 rodada, `git diff`): nada crítico; achados de texto (afirmava "evitam a janela" e "custo medido" sem medir; run atribuído ao PR errado), de falso verde (`date -d ""` devolve meia-noite se o `inspect` vier vazio: agora `test -n`) e de acabamento, aplicados no head seguinte. Achado de infra, **não investigado:** o `up` também recria o `backup` sem mudança no override e o `web` só inicia ~10 s depois (hipótese do revisor: o `backup` demora a morrer); vale ~10 s na janela.
+- **Não verificado:** a janela em produção e por `curl`; o `up` que falha; reboot do host; o que o healthcheck do `web` prova (rotas, não os campos novos); um run sem o atraso do healthcheck. O job `producao` não é exigido no ruleset. O delta de texto desta rodada e o `test -n` não voltaram ao revisor.
+
 ### 2026-12-06 — Sessão 164 (P-25: `front` espera o `web` saudável; sessão individual; plan mode)
 
 - **Pedido**: "equipe e oq vc recomenda de código?", depois "pode seguir com individual" (uma tarefa só, equipe não compensava). **Registro conferido:** #760, #790 e #804 `MERGED`.
