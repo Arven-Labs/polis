@@ -307,25 +307,31 @@ jobs:
       # O `stop` do backup levava 10 s e terminava em SIGKILL (código 137) (Sessão 166, #811): a
       # imagem postgres:18 define STOPSIGNAL SIGINT, que o bash do laço (`scripts/backup-laco.sh`,
       # num `sleep`, sem `trap`) captura e só trata depois do `sleep` (medido no PR #814: init=true,
-      # stopsignal=SIGINT, bash com SigCgt de SIGINT). Aqui: o `stop` não termina em 137 e leva
-      # menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`). Só o estado
+      # stopsignal=SIGINT, bash com SigCgt de SIGINT). Aqui: o sinal configurado é SIGTERM
+      # (`.Config.StopSignal`, que a imagem muda para SIGINT sem o `stop_signal`), o `stop` termina
+      # em 143 e leva menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`). Só o estado
       # ocioso (laço num `sleep`); o `backup` FICA PARADO nos passos seguintes.
       - name: O backup para por SIGTERM, dentro do prazo
         run: |
           id=$(docker compose ps -q backup)
           test -n "$id"
           test "$(docker inspect -f '{{.State.Running}}' "$id")" = true
+          sinal=$(docker inspect -f '{{.Config.StopSignal}}' "$id")
+          echo "sinal de parada configurado no backup: ${sinal}"
+          test "$sinal" = SIGTERM
           ini=$(date +%s)
           docker compose stop backup
           dur=$(( $(date +%s) - ini ))
           codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
           echo "o backup parou em ${dur} s, com código de saída ${codigo}"
           test "$(docker inspect -f '{{.State.Running}}' "$id")" = false
-          test "$codigo" != 137
+          test "$codigo" = 143
           test "$dur" -lt 8
 
       # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
-      # P-25). Aqui: o `stop` termina em 143 (SIGTERM) e leva menos de 8 s. A fase do laço não é
+      # P-25). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`; sem o `stop_signal` o
+      # campo fica vazio, hipótese: a imagem não define STOPSIGNAL), o `stop` termina em 143 e
+      # leva menos de 8 s. A fase do laço não é
       # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
       # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
       # Prova só no CI, não na VPS.
@@ -334,6 +340,9 @@ jobs:
           id=$(docker compose ps -q agendador)
           test -n "$id"
           test "$(docker inspect -f '{{.State.Running}}' "$id")" = true
+          sinal=$(docker inspect -f '{{.Config.StopSignal}}' "$id")
+          echo "sinal de parada configurado no agendador: ${sinal}"
+          test "$sinal" = SIGTERM
           ini=$(date +%s)
           docker compose stop agendador
           dur=$(( $(date +%s) - ini ))
