@@ -325,9 +325,10 @@ jobs:
           test "$dur" -lt 8
 
       # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
-      # P-25). Aqui: o `stop` não termina em 137 e leva menos de 8 s. Só o estado ocioso (laço
-      # num `sleep`): um `stop` no meio do `collect_due` não é exercido. O `agendador` FICA PARADO
-      # nos passos seguintes. Prova só no CI, não na VPS.
+      # P-25). Aqui: o `stop` não termina em 137 e leva menos de 8 s. A fase do laço não é
+      # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
+      # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
+      # Prova só no CI, não na VPS.
       - name: O agendador para por SIGTERM, dentro do prazo
         run: |
           id=$(docker compose ps -q agendador)
