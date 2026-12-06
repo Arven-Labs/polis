@@ -266,6 +266,85 @@ jobs:
           grep -q 'proto=https ' cab.log
           ! grep -q '6.6.6.6' cab.log
 
+      # MEDIÇÃO DESCARTÁVEL (NÃO MESCLAR): janela de erro vista pelo Caddy em cada forma de deploy.
+      - name: Medição da janela sem front (up único x duas etapas)
+        run: |
+          dc() { docker compose -f compose.prod.yaml -f rec.yaml "$@"; }
+          campo() { docker inspect -f "$2" "$(dc ps -q "$1")"; }
+          falhou=0
+          sonda() {
+            while :; do
+              t=$(date +%s.%N)
+              c1=$(curl -ks -o /dev/null -m 2 -w '%{http_code}' https://127.0.0.1:8443/busca/ || true)
+              c2=$(curl -ks -o /dev/null -m 2 -w '%{http_code}' https://127.0.0.1:8443/admin/login/ || true)
+              echo "$t $c1 $c2" >> "$1"
+              sleep 0.2
+            done
+          }
+          escreve() {
+            cat > rec.yaml <<EOF
+          services:
+            web:
+              environment:
+                CI_RECRIACAO: "$1"
+            front:
+              environment:
+                CI_RECRIACAO: "$1"
+          EOF
+          }
+          escreve base
+          echo "== backup: hash da configuração atual x label do contêiner em execução"
+          dc config --hash backup || true
+          docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$(dc ps -q backup)" || true
+          rodada() {
+            nome=$1; forma=$2; rev=$3
+            echo "=================== rodada $nome (forma $forma)"
+            escreve "$rev"
+            id_web=$(campo web '{{.Id}}'); id_front=$(campo front '{{.Id}}'); id_backup=$(campo backup '{{.Id}}')
+            echo "-- up --dry-run (o que o Compose faria)"
+            dc up --dry-run -d 2>&1 | grep -E 'Recreate|Running|Start' || true
+            : > "sonda-$nome.txt"; : > "ev-$nome.txt"
+            sonda "sonda-$nome.txt" & pid=$!
+            docker events --filter container=polis-backup-1 --format '{{.TimeNano}} {{.Action}}' >> "ev-$nome.txt" 2>&1 & epid=$!
+            sleep 2
+            t0=$(date +%s.%N)
+            if [ "$forma" = A ]; then
+              dc up -d --wait; echo "up saiu com $?"
+            else
+              dc up -d --wait web; echo "up web saiu com $?"
+              t_meio=$(date +%s.%N); echo "meio (depois do up web): +$(awk "BEGIN { print $t_meio - $t0 }") s"
+              dc up -d --wait; echo "up saiu com $?"
+            fi
+            t1=$(date +%s.%N)
+            echo "up levou $(awk "BEGIN { print $t1 - $t0 }") s"
+            sleep 3
+            kill "$pid" "$epid" 2>/dev/null || true; wait "$pid" "$epid" 2>/dev/null || true
+            test "$(campo web '{{.Id}}')" != "$id_web" || { echo "ERRO: web não foi recriado"; falhou=1; }
+            test "$(campo front '{{.Id}}')" != "$id_front" || { echo "ERRO: front não foi recriado"; falhou=1; }
+            test "$(campo backup '{{.Id}}')" != "$id_backup" && echo "backup foi recriado" || echo "backup NÃO foi recriado"
+            awk -v t0="$t0" -v nome="$nome" '
+              { n++; for (i = 2; i <= 3; i++) { r = (i == 2) ? "front" : "admin"; c[r " " $i]++; tot[r]++
+                  if ($i !~ /^2/) { if (!(r in f)) f[r] = $1; l[r] = $1; e[r]++ } } }
+              END {
+                print "amostras: " n
+                for (k in c) print "  codigo " k ": " c[k]
+                for (r in tot) {
+                  printf "  %s: total=%d erros=%d", r, tot[r], e[r] + 0
+                  if (r in f) printf " primeiro_erro=+%.1fs ultimo_erro=+%.1fs janela=%.1fs", f[r] - t0, l[r] - t0, l[r] - f[r]
+                  printf "\n"
+                  if (tot[r] != n) print "  ERRO: soma de " r " diferente de n"
+                }
+              }' "sonda-$nome.txt"
+            test "$(wc -l < "sonda-$nome.txt")" -ge 50 || { echo "ERRO: menos de 50 amostras"; falhou=1; }
+            echo "-- eventos do backup (ns desde o epoch, relativos a t0 em s)"
+            awk -v t0="$t0" '{ printf "  +%.1fs %s\n", $1 / 1e9 - t0, $2 }' "ev-$nome.txt"
+          }
+          rodada A1 A 1
+          rodada B1 B 2
+          rodada A2 A 3
+          rodada B2 B 4
+          test "$falhou" = 0
+
       # API antes do front na RECRIAÇÃO (ADR 0039, P-25): um único `up` que recria o web e o front
       # só inicia o front depois de o web NOVO ficar saudável. Medição (PR #808, run 47599561271):
       # web iniciou 02:43:49.6, 1º check saudável 02:44:20.09, front iniciou 02:44:20.22. O override
