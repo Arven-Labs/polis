@@ -2,6 +2,12 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 162 (P-24: registro defasado; sessão individual; só docs, sem código)
+
+- **Pedido**: "vamos pro P-24", depois "vamos de A" (corrigir o registro). **Registro defasado da Sessão 161: o #803 está `MERGED`.**
+- **Lido e corrigido no P-24:** o #788 estava "aguardando merge" e está mesclado; o "host de `urlDocumento` (medir)" já estava feito (ADR 0036, linha 40, 71 processos todos em `legis.senado.gov.br`; filtro em `_SENATE_DOCUMENT_HOST`, `apps/legislature/views.py:55`, com teste em `tests/test_senate_process_api.py`).
+- **Continua aberto (nada mudou, nada rodado):** ementa que cita pessoas (nome não medido; lápide ou retirada manual, decisão sua, só antes de exibição pública, P-16); coleta pelo agendador; o pulso de 30 min contra cargas em série; processo retirado. **Não li:** o "NUL em texto (S2, inferência)", cujo `S2` não achei em nenhum registro; segue como está no P-24.
+
 ### 2026-12-05 — Sessão 161 (P-25: cabeçalho de 51 colunas do `consulta_cand`; sessão individual; só leitura e registro, sem código)
 
 - **Pedido**: "vamos de B" (a hipótese de que a próxima coleta poderia recusar o arquivo). **Registro defasado da Sessão 160: o #790 está `MERGED`** (ela diz "rascunho até o dono mesclar"); o #291 do workspace também.
