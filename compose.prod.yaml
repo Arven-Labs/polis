@@ -65,6 +65,10 @@ services:
     <<: *django
     build: !reset null
     command: ["bash", "scripts/agendador.sh"]
+    # Fixa o sinal em SIGTERM, independente do `STOPSIGNAL` da imagem-base (a atual não parece
+    # definir um: o 143 medido no CI é compatível; não inspecionei). Sem prova própria: tirar a
+    # linha deixa o passo de CI "O agendador para por SIGTERM" verde enquanto a imagem não mudar.
+    stop_signal: SIGTERM
     # Sem `init`, o bash do laço é o PID 1 e ignora o SIGTERM do `stop`: 11 s e código 137
     # (medido no CI, run 47653166999). Com o `init` ele morre na hora. Limite: um `stop` no meio
     # do `collect_due` o mata sem os 10 s de graça. Na carga (`ingestion.py:300`) a escrita do
@@ -72,9 +76,6 @@ services:
     # (`monitoring.py`). Na normalização (`scheduling.py`: `next_collection_at` já avançou) a
     # coleta fica `succeeded` e a normalização não roda, sem alerta, até a próxima coleta com
     # sucesso. Antes, o que terminava em menos de 10 s escapava; agora não.
-    # O `stop_signal` repete o padrão da imagem `python:3.14-slim` (SIGTERM) de propósito: se a
-    # imagem-base mudar, o passo de CI "O agendador para por SIGTERM" continua exigindo 143.
-    stop_signal: SIGTERM
     init: true
     environment:
       <<: *django-env

@@ -325,7 +325,7 @@ jobs:
           test "$dur" -lt 8
 
       # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
-      # P-25). Aqui: o `stop` não termina em 137 e leva menos de 8 s. A fase do laço não é
+      # P-25). Aqui: o `stop` termina em 143 (SIGTERM) e leva menos de 8 s. A fase do laço não é
       # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
       # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
       # Prova só no CI, não na VPS.
