@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 167 (P-25: `backup` que parava em 10 s; sessão individual; plan mode; esqueleto vermelho, medição, correção e 2 mutações)
+
+- **Pedido**: "pode seguir" (a tarefa do `backup` que a Sessão 166 deixou em aberto). **Registro conferido:** #812 `MERGED`.
+- **PR #813** (rascunho): passo novo no job `producao`, "O backup para por SIGTERM, dentro do prazo" (`docker compose stop backup`: não pode dar 137 nem levar 8 s ou mais); `compose.prod.yaml`: `stop_signal: SIGTERM` e `init: true` no `backup`.
+- **Prova antes:** `4ea745f` (só o passo), run `47605414589`: 10 s, código 137, caiu no passo certo.
+- **Retratação da Sessão 166:** com `init: true` sozinho (`80cdd42`, run `47605761589`) continuou 10 s e 137. A medição descartável (PR #814, `76ccdd6`, run `47606133496`) mostrou `init=true` aplicado, `docker-init` como PID 1, **`stopsignal=SIGINT`** (herdado da imagem `postgres:18`) e o bash com SIGINT em `SigCgt`: o bash captura SIGINT e só o trata depois de o `sleep` acabar. A inferência anterior ("PID 1 ignora SIGTERM") estava **errada no sinal**; PENDING e runbook corrigidos.
+- **Depois:** `e1fdb16`, run `47606532981`: `stop` em 1 s, código 143, 7 de 7 verdes.
+- **Mutações** (base `e1fdb16`, PRs #815 e #816, fechados): M1 (sem `stop_signal`) e M2 (sem `init`) caíram as duas em `producao / O backup para por SIGTERM, dentro do prazo`, com 10 s e 137 (runs `47606899321` e `47606914801`). **Os dois são necessários**: o `init` é para o SIGTERM chegar ao bash (que como PID 1 o ignora); a M2 prova isso por mutação.
+- **Não verificado:** a VPS (versão do Docker, `docker-init`); um `stop` no meio de um backup real (objeto parcial no S3, como hoje); o `agendador` (mesmo desenho, não medido); por que o `backup` é recriado em alguns `up`; que o Compose serializa o início do `web` atrás do `backup`. O job `producao` não é exigido no ruleset.
+
 ### 2026-12-06 — Sessão 166 (P-25: janela sem front medida por `curl` e causa do atraso do `backup`; sessão individual; plan mode; só medição e registro)
 
 - **Pedido**: "pode fazer" (a tarefa opcional que a Sessão 165 deixou). **Registro conferido:** #809 `MERGED`.
