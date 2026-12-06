@@ -324,6 +324,25 @@ jobs:
           test "$codigo" != 137
           test "$dur" -lt 8
 
+      # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
+      # P-25). Aqui: o `stop` não termina em 137 e leva menos de 8 s. A fase do laço não é
+      # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
+      # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
+      # Prova só no CI, não na VPS.
+      - name: O agendador para por SIGTERM, dentro do prazo
+        run: |
+          id=$(docker compose ps -q agendador)
+          test -n "$id"
+          test "$(docker inspect -f '{{.State.Running}}' "$id")" = true
+          ini=$(date +%s)
+          docker compose stop agendador
+          dur=$(( $(date +%s) - ini ))
+          codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+          echo "o agendador parou em ${dur} s, com código de saída ${codigo}"
+          test "$(docker inspect -f '{{.State.Running}}' "$id")" = false
+          test "$codigo" != 137
+          test "$dur" -lt 8
+
       - name: Backup cifrado e restauração de verdade
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml

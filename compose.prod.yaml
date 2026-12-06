@@ -65,6 +65,14 @@ services:
     <<: *django
     build: !reset null
     command: ["bash", "scripts/agendador.sh"]
+    # Sem `init`, o bash do laço é o PID 1 e ignora o SIGTERM do `stop`: 11 s e código 137
+    # (medido no CI, run 47653166999). Com o `init` ele morre na hora. Limite: um `stop` no meio
+    # do `collect_due` o mata sem os 10 s de graça. Na carga (`ingestion.py:300`) a escrita do
+    # bruto é atômica e a execução fica `running`, que nada limpa e o alerta ignora
+    # (`monitoring.py`). Na normalização (`scheduling.py`: `next_collection_at` já avançou) a
+    # coleta fica `succeeded` e a normalização não roda, sem alerta, até a próxima coleta com
+    # sucesso. Antes, o que terminava em menos de 10 s escapava; agora não.
+    init: true
     environment:
       <<: *django-env
       # Alerta ativo (Sessão 76): URL https do webhook (a URL carrega o segredo; nunca vai para log).
