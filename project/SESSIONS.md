@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 170 (P-25: "Atualizar" em duas etapas; sessão individual; só docs)
+
+- **Pedido:** "vamos de B" (a decisão `up` único ou duas etapas). **Registro conferido:** #819 `MERGED` (2026-12-06 14:10 UTC).
+- **Decisão do dono:** duas etapas, `dc up -d --wait web` e depois `dc up -d --wait`, como passo padrão do "Atualizar". Motivo (medições da Sessão 166, #811, run `47602203925`, runner do CI): janela do `front` ~0,8 s contra ~6 s, admin ~1 s nas duas, e o `front` antigo segue servindo durante o `up web`.
+- **Mudado:** `project/runbook.md` (passo 4 de "Atualizar" e o item 1 da seção do TSE) e o P-25. Nenhum código nem CI.
+- **Não verificado:** uma rota do `front` que dependa da API durante o `up web` (o `/busca/` sem `q` não chama a API); a VPS; n = 2 para as duas etapas.
+
 ### 2026-12-06 — Sessão 169 (P-25: sem reaper, `stop_signal` e `= 143` do `agendador`; sessão individual; plan mode)
 
 - **Pedido:** "continuar no P-25" e "segue a recomendação" (a tarefa A, reaper). **Registro conferido:** #817 e #296 do workspace `MERGED`.
