@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 169 (P-25: sem reaper, `stop_signal` e `= 143` do `agendador`; sessão individual; plan mode)
+
+- **Pedido:** "continuar no P-25" e "segue a recomendação" (a tarefa A, reaper). **Registro conferido:** #817 e #296 do workspace `MERGED`.
+- **Premissa minha que caiu na leitura:** eu tinha dito que a execução `running` órfã era "invisível ao alerta". Lido: só `monitoring.py:21` a lê, `freshness.py` (regra 3) já marca atraso após 2 intervalos, e a retentativa não depende dela. O reaper criaria o webhook "Última coleta falhou" a cada deploy no meio de uma coleta. **Decisão do dono: não fazer o reaper e registrar** (P-25).
+- **PR #819** (rascunho, aguardando merge): `stop_signal: SIGTERM` explícito no `agendador` e o passo de CI exige `= 143`. CI verde em `2f54a94`, run `47657726150` (0 s, 143, 6 de 6 workflows). Revisão adversarial: sem crítico; comentário que sugeria que o CI detectaria troca de imagem foi reescrito (delta só de texto, sem segunda leitura).
+- **Mutação** (M1 `stop_signal: SIGINT`, PR #820, fechado, `1be15b2`, run `47658130358`): caiu só em `producao / O agendador para por SIGTERM, dentro do prazo`, 10 s e 137. **Limite:** `!= 137` também a derrubaria, então o ganho do `= 143` não está provado; a mutação que tira o `stop_signal` é equivalente e não rodou.
+- **Não aplicado, decisão sua:** asserção `.Config.StopSignal` no passo (daria prova à linha e mediria a imagem); `= 143` também no passo do `backup`. Efeito de deploy: mudar a configuração recria o `agendador`; se o #817 já foi implantado, o #819 gera uma 2ª recriação, então implante os dois juntos.
+- **Não verificado:** a VPS (`docker-init`); `stop` no meio de uma coleta real; `STOPSIGNAL` da imagem `python:3.14-slim`; item B (normalização morta) só registrado.
+
 ### 2026-12-06 — Sessão 168 (P-25: `agendador` que parava em 10 s; sessão individual; plan mode; passo vermelho, correção e 1 mutação)
 
 - **Pedido:** equipe e recomendação de código; o dono seguiu a recomendação (individual, tarefa A, commits com `-s`). **Registro conferido:** #812 e #813 `MERGED`. Antes de planejar li `compose.prod.yaml`, `agendador.sh`, `backup-laco.sh`, `ingestion.py` e `scheduling.py`.
@@ -9,7 +18,7 @@ Mais recente no topo.
 - **Prova antes:** `b525340` (só o passo), run `47653166999`: 11 s, 137. **Depois:** `95661dd`, run `47653636047`: 0 s, 143, 6 de 6 workflows verdes.
 - **Mutação** (PR #818, fechado): M1, tirar o `init: true` (`dae45c0`, run `47654071980`): caiu só em `producao / O agendador para por SIGTERM, dentro do prazo`, 10 s e 137, como previsto.
 - **Revisão adversarial** (sem crítico): o comentário "a execução fica `running`, como já ficava com o SIGKILL" era incompleto (normalização morta sem alerta; o que terminava em menos de 10 s escapava) e "estado ocioso" era impreciso; os dois textos foram corrigidos (delta só de comentário, sem segunda leitura). Limites no P-25.
-- **Não aplicado, sugestão do revisor:** `stop_signal: SIGTERM` explícito no `agendador`; `codigo = 143` no passo. Pedem decisão sua.
+- **Sugestão do revisor, feita na Sessão 169:** `stop_signal: SIGTERM` explícito no `agendador` e `codigo = 143` no passo (#819).
 - **Meu erro de processo:** um comando com `-c core.hooksPath` foi barrado pelo classificador; refeito sem a flag.
 - **Não verificado:** a VPS (`docker-init`, versão do Docker); um `stop` no meio de uma coleta ou normalização reais; o `STOPSIGNAL` da imagem `python:3.14-slim` (o 143 medido é compatível com SIGTERM). CI: verde em `95661dd`; os commits seguintes mexem só em comentário e registro.
 
