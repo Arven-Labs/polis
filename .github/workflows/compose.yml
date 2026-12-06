@@ -266,6 +266,93 @@ jobs:
           grep -q 'proto=https ' cab.log
           ! grep -q '6.6.6.6' cab.log
 
+      # MEDIÇÃO DESCARTÁVEL (NÃO MESCLAR): janela de erro vista pelo Caddy, com uma rota que chama a API.
+      - name: Medição da janela com rota que depende da API (up único x duas etapas)
+        run: |
+          dc() { docker compose -f compose.prod.yaml -f rec.yaml "$@"; }
+          campo() { docker inspect -f "$2" "$(dc ps -q "$1")"; }
+          falhou=0
+          sonda() {
+            while :; do
+              t=$(date +%s.%N)
+              c1=$(curl -ks -o /dev/null -m 2 -w '%{http_code}' https://127.0.0.1:8443/busca/ || true)
+              c2=$(curl -ks -o /dev/null -m 2 -w '%{http_code}' https://127.0.0.1:8443/admin/login/ || true)
+              c3=$(curl -ks -o /dev/null -m 2 -w '%{http_code}' 'https://127.0.0.1:8443/busca/?q=ma' || true)
+              echo "$t $c1 $c2 $c3" >> "$1"
+              sleep 0.2
+            done
+          }
+          escreve() {
+            cat > rec.yaml <<EOF
+          services:
+            web:
+              environment:
+                CI_RECRIACAO: "$1"
+            front:
+              environment:
+                CI_RECRIACAO: "$1"
+          EOF
+          }
+          escreve base
+          dc up -d --wait
+          echo "== controle: com o web parado, /busca/ sem q segue 200 e /busca/?q=ma deixa de ser 200"
+          dc stop web
+          sleep 2
+          k1=$(curl -ks -o /dev/null -m 5 -w '%{http_code}' https://127.0.0.1:8443/busca/ || true)
+          k3=$(curl -ks -o /dev/null -m 5 -w '%{http_code}' 'https://127.0.0.1:8443/busca/?q=ma' || true)
+          echo "controle: /busca/ = $k1, /busca/?q=ma = $k3"
+          dc up -d --wait
+          k1b=$(curl -ks -o /dev/null -m 5 -w '%{http_code}' https://127.0.0.1:8443/busca/ || true)
+          k3b=$(curl -ks -o /dev/null -m 5 -w '%{http_code}' 'https://127.0.0.1:8443/busca/?q=ma' || true)
+          echo "controle com tudo de pé: /busca/ = $k1b, /busca/?q=ma = $k3b"
+          test "$k1" = 200 && test "$k3" != 200 && test "$k1b" = 200 && test "$k3b" = 200 \
+            || { echo "ERRO: o controle não separa as rotas; a sonda C não prova nada"; exit 1; }
+          rodada() {
+            nome=$1; forma=$2; rev=$3
+            echo "=================== rodada $nome (forma $forma)"
+            escreve "$rev"
+            id_web=$(campo web '{{.Id}}'); id_front=$(campo front '{{.Id}}'); id_backup=$(campo backup '{{.Id}}')
+            : > "sonda-$nome.txt"
+            sonda "sonda-$nome.txt" & pid=$!
+            sleep 2
+            t0=$(date +%s.%N)
+            if [ "$forma" = A ]; then
+              dc up -d --wait; echo "up saiu com $?"
+            else
+              dc up -d --wait web; echo "up web saiu com $?"
+              t_meio=$(date +%s.%N); echo "meio (depois do up web): +$(awk "BEGIN { print $t_meio - $t0 }") s"
+              dc up -d --wait; echo "up saiu com $?"
+            fi
+            t1=$(date +%s.%N)
+            echo "up levou $(awk "BEGIN { print $t1 - $t0 }") s"
+            sleep 3
+            kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+            test "$(campo web '{{.Id}}')" != "$id_web" || { echo "ERRO: web não foi recriado"; falhou=1; }
+            test "$(campo front '{{.Id}}')" != "$id_front" || { echo "ERRO: front não foi recriado"; falhou=1; }
+            test "$(campo backup '{{.Id}}')" != "$id_backup" && echo "backup foi recriado" || echo "backup NÃO foi recriado"
+            awk -v t0="$t0" '
+              { n++; for (i = 2; i <= 4; i++) { r = (i == 2) ? "front-sem-q" : (i == 3) ? "admin" : "front-com-q"; c[r " " $i]++; tot[r]++
+                  if ($i !~ /^2/) { if (!(r in f)) f[r] = $1; l[r] = $1; e[r]++ } } }
+              END {
+                print "amostras: " n
+                for (k in c) print "  codigo " k ": " c[k]
+                for (r in tot) {
+                  printf "  %s: total=%d erros=%d", r, tot[r], e[r] + 0
+                  if (r in f) printf " primeiro_erro=+%.1fs ultimo_erro=+%.1fs janela=%.1fs", f[r] - t0, l[r] - t0, l[r] - f[r]
+                  printf "\n"
+                  if (tot[r] != n) print "  ERRO: soma de " r " diferente de n"
+                }
+              }' "sonda-$nome.txt"
+            test "$(wc -l < "sonda-$nome.txt")" -ge 50 || { echo "ERRO: menos de 50 amostras"; falhou=1; }
+          }
+          rodada A1 A 1
+          rodada B1 B 2
+          rodada A2 A 3
+          rodada B2 B 4
+          rodada A3 A 5
+          rodada B3 B 6
+          test "$falhou" = 0
+
       # API antes do front na RECRIAÇÃO (ADR 0039, P-25): um único `up` que recria o web e o front
       # só inicia o front depois de o web NOVO ficar saudável. Medição (PR #808, run 47599561271):
       # web iniciou 02:43:49.6, 1º check saudável 02:44:20.09, front iniciou 02:44:20.22. O override
