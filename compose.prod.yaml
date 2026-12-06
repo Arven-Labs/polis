@@ -90,7 +90,6 @@ services:
     # a imagem postgres:18 define STOPSIGNAL SIGINT, que o bash captura e só trata depois de o
     # `sleep` acabar (medido no CI, PR #814). Com SIGTERM o bash morre na hora; o `init` é para o
     # SIGTERM chegar a ele (como PID 1 ele o ignoraria; hipótese, provada por mutação).
-    stop_signal: SIGTERM
     init: true
     depends_on:
       db:
