@@ -160,7 +160,7 @@ jobs:
       - name: O front espera o web ficar saudável
         run: |
           docker compose config --format json > config.json
-          jq -e '.services.front.depends_on.web.condition == "service_healthy"' config.json
+          jq -e '.services.front.depends_on.web | .condition == "service_healthy" and (.required // true) == true' config.json
 
       - name: O agendador atende a falha do comando sem sair do laço
         run: |
