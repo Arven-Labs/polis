@@ -2,6 +2,12 @@
 
 Mais recente no topo.
 
+### 2026-12-05 — Sessão 161 (P-25: cabeçalho de 51 colunas do `consulta_cand`; sessão individual; só leitura e registro, sem código)
+
+- **Pedido**: "vamos de B" (a hipótese de que a próxima coleta poderia recusar o arquivo). **Registro defasado da Sessão 160: o #790 está `MERGED`** (ela diz "rascunho até o dono mesclar"); o #291 do workspace também.
+- **Resultado: não era bug.** `ZipCsvReader._analyze` só recusa coluna faltando ou repetida da allowlist; a extra vai para `ignored_columns` e a execução a grava em `dropped_columns`. O teste que já prova isso é `test_coluna_fora_da_allowlist_e_ignorada_e_listada` (`tests/test_zip_csv.py`); por isso não escrevi teste novo (AGENTS §3A: item cuja causa não foi reproduzida vira "não era bug" quando o código e um teste existente dizem o contrário).
+- **Não verificado:** o `dropped_columns` de uma execução real do `consulta-cand` (não li o registro de produção); a correção do `fontes/tse.md` ("50 colunas") já tem a nota dos 51 na linha 127.
+
 ### 2026-12-05 — Sessão 160 (P-25: nota do titular sem linha de votos; sessão individual; plan mode; testes primeiro; 11 mutações, 11 pegas depois de 1 reforço)
 
 - **Pedido**: "vamos pra nota". O dono decidiu (2026-12-05): nota factual só com a coleta de votos feita; o texto final saiu da revisão (ver ADR 0039, Atualização da Sessão 160). **Registro defasado da Sessão 159: o #788 e o #789 estão `MERGED`** (ela diz "aguardando merge").
