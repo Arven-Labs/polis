@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 171 (P-25: janela de uma rota que depende da API; sessão individual; plan mode; só medição)
+
+- **Pedido:** "vamos seguir na medição". **Registro conferido:** #821 `MERGED` (2026-12-06 14:22 UTC). Premissa lida antes: `web/lib/api.js:93-104` e `web/app/busca/page.js` (`force-dynamic`): `/busca/?q=ma` chama a API, `/busca/` sem `q` não.
+- **PR de medição** #822 (rascunho, fechado, `df3a3af`, run `47661308497`, runner do CI, despachado às 14:31:02 UTC): 3 sondas (`/busca/`, `/admin/login/`, `/busca/?q=ma`), controle e 6 rodadas (A1 B1 A2 B2 A3 B3). Controle: com o `web` parado, `/busca/` 200 e `/busca/?q=ma` 500; com tudo de pé, 200 e 200.
+- **Resultado** (amostras com erro por rodada, ~0,28 s cada): `up` único, `/busca/?q=ma` 23, 23, 20; `/busca/` 21, 21, 18; admin 7, 7, 4. Duas etapas: `/busca/?q=ma` 12, 12, 12 (6 em 500 no `up web` + 6 em 502 no 2º `up`); `/busca/` 6, 6, 6; admin 6, 6, 6. Somas por rota iguais ao n em todas; `backup` não recriado em nenhuma.
+- **Veredito:** as duas etapas reduzem a janela da rota com API a cerca de metade (≈ 3,4 s contra ≈ 6,4 s), em dois trechos, e não a ~0,8 s como a sonda sem `q` sugeria. A decisão do dono (duas etapas) não é contradita. Tabela completa e limites no `runbook.md` (item 1 da seção do TSE) e no P-25.
+- **Não verificado:** a VPS; carga e dado reais (o banco do CI é vazio); variação entre runs (os 6 runs de cada forma saíram quase idênticos no mesmo run, n = 1 run). Itens B e E e a `.Config.StopSignal` seguem em aberto no P-25.
+
 ### 2026-12-06 — Sessão 170 (P-25: "Atualizar" em duas etapas; sessão individual; só docs)
 
 - **Pedido:** "vamos de B" (a decisão `up` único ou duas etapas). **Registro conferido:** #819 `MERGED` (2026-12-06 14:10 UTC).
