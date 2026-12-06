@@ -86,8 +86,11 @@ services:
       dockerfile: Dockerfile.backup
     image: polis-backup
     restart: unless-stopped
-    # O laço é um bash PID 1 num `sleep` sem `trap`: sem init o SIGTERM é ignorado e o `stop`
-    # espera 10 s até o SIGKILL (137). O init repassa o sinal e o bash morre na hora.
+    # O `stop` do laço (bash num `sleep`, sem `trap`) levava 10 s e terminava em SIGKILL (137):
+    # a imagem postgres:18 define STOPSIGNAL SIGINT, que o bash captura e só trata depois de o
+    # `sleep` acabar (medido no CI, PR #814). Com SIGTERM o bash morre na hora; o `init` é para o
+    # SIGTERM chegar a ele (como PID 1 ele o ignoraria; hipótese, provada por mutação).
+    stop_signal: SIGTERM
     init: true
     depends_on:
       db:

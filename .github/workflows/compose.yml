@@ -304,10 +304,11 @@ jobs:
             exit 1
           fi
 
-      # O laço do backup (`scripts/backup-laco.sh`) é um bash PID 1 num `sleep` sem `trap`: sem um
-      # init na frente, o SIGTERM do `docker stop` é ignorado e o Docker mata com SIGKILL (código
-      # 137) depois do prazo de graça de 10 s (Sessão 166, #811). Aqui: o `stop` termina por SIGTERM
-      # e dentro de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`).
+      # O `stop` do backup levava 10 s e terminava em SIGKILL (código 137) (Sessão 166, #811): a
+      # imagem postgres:18 define STOPSIGNAL SIGINT, que o bash do laço (`scripts/backup-laco.sh`,
+      # num `sleep`, sem `trap`) captura e só trata depois do `sleep` (medido no PR #814: init=true,
+      # stopsignal=SIGINT, bash com SigCgt de SIGINT). Aqui: o `stop` não termina em 137 e leva
+      # menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`).
       - name: O backup para por SIGTERM, dentro do prazo
         run: |
           id=$(docker compose ps -q backup)
