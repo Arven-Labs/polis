@@ -2,6 +2,23 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 166 (P-25: janela sem front medida por `curl` e causa do atraso do `backup`; sessão individual; plan mode; só medição e registro)
+
+- **Pedido**: "pode fazer" (a tarefa opcional que a Sessão 165 deixou). **Registro conferido:** #809 `MERGED`.
+- **Medição** (PR #811, `mut/medicao-janela`, fechado sem mesclar; run `47602203925`, `c591101`): 4 rodadas alternadas (A1, B1, A2, B2), healthcheck real do `web`, `curl -k` a cada ~0,2 s em `/busca/` e `/admin/login/` pelo Caddy, ids de `web` e `front` novos em todas, soma dos códigos = amostras (139, 95, 96, 101; piso de 50 ok).
+
+| Rodada | forma | `up` | admin 502 (amostras / janela) | front 502 (amostras / janela) | `backup` recriado |
+|---|---|---|---|---|---|
+| A1 | único | 27,4 s | 50 de 139 / 10,9 s | 67 de 139 / 15,7 s | **sim** |
+| A2 | único | 17,7 s | 6 de 96 / 1,1 s | 24 de 96 / 6,1 s | não |
+| B1 | duas etapas | 18,8 s | 5 de 95 / 0,9 s | 4 de 95 / 0,7 s | não |
+| B2 | duas etapas | 18,8 s | 6 de 101 / 1,1 s | 5 de 101 / 0,9 s | não |
+
+- **Leitura:** sem o `backup` no meio, o `up` único deixa o `front` em 502 por ~6 s; as duas etapas, ~0,8 s (em dois blips: o admin durante o `up web`, o `front` no segundo `up`). O admin leva ~1 s nas duas. **A1 é a rodada contaminada pelo `backup`.**
+- **`backup` (causa do atraso de ~10 s):** nos eventos da A1, `kill` em +0,1 s e de novo em +10,1 s, depois `stop`, `die` e `destroy` em +10,2 s: o contêiner ignora SIGTERM e só morre pelo SIGKILL após o prazo de graça de 10 s. Bate com a leitura do `scripts/backup-laco.sh` (bash como PID 1 num `sleep`, sem `trap`). **Por que o `backup` foi recriado só na A1: não achado.** O hash de configuração (`config --hash`) era idêntico ao label do contêiner em execução; hipótese não testada: a mudança do conjunto de arquivos `-f` do projeto. Em produção, com um arquivo só, a recriação do `backup` depende de ele ter mudado.
+- **Limites:** runner do CI, não a VPS; n = 2 por forma, e a A2 é a única rodada limpa do `up` único; o `/busca/` pode não chamar a API (o `front` antigo seguiu em 200 durante o `up web`, o que não prova uma rota que dependa dela); `up` que falha e reboot do host continuam sem medição.
+- **Em aberto (dono):** `up` único ou duas etapas como passo padrão (a medição favorece duas etapas na janela do front); corrigir o SIGTERM do `backup` (`trap` ou `exec`/`init: true` na imagem, toca `Dockerfile.backup` e CI: tarefa à parte, pede plano). A revisão adversarial do texto deste registro ainda não foi feita.
+
 ### 2026-12-06 — Sessão 165 (P-25: exercer a recriação do `web` com o `front` esperando; sessão individual; plan mode)
 
 - **Pedido**: "siga com a recriação no CI" (a tarefa que a Sessão 164 deixou aberta). **Registro conferido:** #806 `MERGED`.
