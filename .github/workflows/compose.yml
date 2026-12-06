@@ -308,7 +308,8 @@ jobs:
       # imagem postgres:18 define STOPSIGNAL SIGINT, que o bash do laço (`scripts/backup-laco.sh`,
       # num `sleep`, sem `trap`) captura e só trata depois do `sleep` (medido no PR #814: init=true,
       # stopsignal=SIGINT, bash com SigCgt de SIGINT). Aqui: o `stop` não termina em 137 e leva
-      # menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`).
+      # menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`). Só o estado
+      # ocioso (laço num `sleep`); o `backup` FICA PARADO nos passos seguintes.
       - name: O backup para por SIGTERM, dentro do prazo
         run: |
           id=$(docker compose ps -q backup)
