@@ -266,6 +266,36 @@ jobs:
           grep -q 'proto=https ' cab.log
           ! grep -q '6.6.6.6' cab.log
 
+      # API antes do front na RECRIAÇÃO (ADR 0039, P-25): um único `up` que recria o web e o front
+      # só inicia o front depois de o web NOVO ficar saudável. Medido no run 47599561271: web
+      # iniciou 02:43:49.6, 1º check saudável 02:44:20.09, front iniciou 02:44:20.22. O override
+      # atrasa o healthcheck do web (saudável só 25 s depois do 1º check) para a ordem ser
+      # observável; sem o atraso o front subiria depois por acaso. Só no CI: não muda a produção.
+      # Limite: `depends_on` vale só para `up`; reboot do host ou reinício do daemon não o honram.
+      - name: Um único up recria o web e só inicia o front depois de o web novo ficar saudável
+        run: |
+          cat > recriacao.yaml <<'EOF'
+          services:
+            web:
+              environment:
+                CI_RECRIACAO: "1"
+              healthcheck:
+                test: ["CMD-SHELL", "i=/tmp/ini; [ -f $$i ] || date +%s > $$i; [ $$(( $$(date +%s) - $$(cat $$i) )) -ge 25 ] && python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/admin/login/', timeout=4)\""]
+            front:
+              environment:
+                CI_RECRIACAO: "1"
+          EOF
+          dc() { docker compose -f compose.prod.yaml -f recriacao.yaml "$@"; }
+          campo() { docker inspect -f "$2" "$(dc ps -q "$1")"; }
+          id_web=$(campo web '{{.Id}}'); id_front=$(campo front '{{.Id}}')
+          dc up -d --wait
+          test "$(campo web '{{.Id}}')" != "$id_web"
+          test "$(campo front '{{.Id}}')" != "$id_front"
+          web=$(date -d "$(campo web '{{.State.StartedAt}}')" +%s)
+          front=$(date -d "$(campo front '{{.State.StartedAt}}')" +%s)
+          echo "front iniciou $((front - web)) s depois do web (o atraso do healthcheck é de ~30 s)"
+          test "$((front - web))" -ge 20
+
       - name: Backup cifrado e restauração de verdade
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml
