@@ -91,7 +91,6 @@ services:
     # `sleep` acabar (medido no CI, PR #814). Com SIGTERM o bash morre na hora; o `init` é para o
     # SIGTERM chegar a ele (como PID 1 ele o ignoraria; hipótese, provada por mutação).
     stop_signal: SIGTERM
-    init: true
     depends_on:
       db:
         condition: service_healthy
