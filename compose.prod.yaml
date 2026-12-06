@@ -68,7 +68,7 @@ services:
     # Fixa o sinal em SIGTERM, independente do `STOPSIGNAL` da imagem-base (a atual não parece
     # definir um: o 143 medido no CI é compatível; não inspecionei). Sem prova própria: tirar a
     # linha deixa o passo de CI "O agendador para por SIGTERM" verde enquanto a imagem não mudar.
-    stop_signal: SIGTERM
+    stop_signal: SIGINT
     # Sem `init`, o bash do laço é o PID 1 e ignora o SIGTERM do `stop`: 11 s e código 137
     # (medido no CI, run 47653166999). Com o `init` ele morre na hora. Limite: um `stop` no meio
     # do `collect_due` o mata sem os 10 s de graça. Na carga (`ingestion.py:300`) a escrita do
