@@ -86,6 +86,9 @@ services:
       dockerfile: Dockerfile.backup
     image: polis-backup
     restart: unless-stopped
+    # O laço é um bash PID 1 num `sleep` sem `trap`: sem init o SIGTERM é ignorado e o `stop`
+    # espera 10 s até o SIGKILL (137). O init repassa o sinal e o bash morre na hora.
+    init: true
     depends_on:
       db:
         condition: service_healthy
