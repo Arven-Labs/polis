@@ -104,7 +104,6 @@ services:
     # necessário (a mutação sem ele volta a 10 s e 137); o mecanismo (bash sem handler de SIGTERM
     # como PID 1 o ignora) vem do SigCgt lido com o init e da regra do kernel, sem SigCgt sem init.
     # Limite: um `stop` no meio de um backup mata o dump na hora (antes tinha até 10 s de graça).
-    stop_signal: SIGTERM
     init: true
     depends_on:
       db:
