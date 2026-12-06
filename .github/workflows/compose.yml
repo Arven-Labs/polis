@@ -330,7 +330,7 @@ jobs:
 
       # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
       # P-25). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`; sem o `stop_signal` o
-      # campo fica vazio, hipótese: a imagem não define STOPSIGNAL), o `stop` termina em 143 e
+      # campo fica vazio, medido na mutação M1 do #824: a imagem não define STOPSIGNAL), o `stop` termina em 143 e
       # leva menos de 8 s. A fase do laço não é
       # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
       # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
