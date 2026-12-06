@@ -266,6 +266,30 @@ jobs:
           grep -q 'proto=https ' cab.log
           ! grep -q '6.6.6.6' cab.log
 
+      # MEDIÇÃO DESCARTÁVEL (NÃO MESCLAR): só imprime, não afirma nada.
+      - name: Medição da recriação do web com o front esperando
+        run: |
+          cat > recriacao.yaml <<'EOF'
+          services:
+            web:
+              environment:
+                CI_RECRIACAO: "1"
+              healthcheck:
+                test: ["CMD-SHELL", "i=/tmp/ini; [ -f $$i ] || date +%s > $$i; [ $$(( $$(date +%s) - $$(cat $$i) )) -ge 25 ] && python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/admin/login/', timeout=4)\""]
+            front:
+              environment:
+                CI_RECRIACAO: "1"
+          EOF
+          dc() { docker compose -f compose.prod.yaml -f recriacao.yaml "$@"; }
+          ini() { docker inspect -f '{{.Name}} {{.State.StartedAt}} {{.Id}}' "$(dc ps -q "$1")"; }
+          echo "ANTES"; ini web; ini front
+          date -u +'%H:%M:%S.%N inicio do up'
+          dc up -d --wait; echo "up saiu com $?"
+          date -u +'%H:%M:%S.%N fim do up'
+          echo "DEPOIS"; ini web; ini front
+          docker inspect -f '{{json .State.Health}}' "$(dc ps -q web)"
+          docker inspect -f '{{.Name}} criado={{.Created}}' "$(dc ps -q web)" "$(dc ps -q front)"
+
       - name: Backup cifrado e restauração de verdade
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml
