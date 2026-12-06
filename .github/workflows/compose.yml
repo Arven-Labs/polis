@@ -340,7 +340,7 @@ jobs:
           codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
           echo "o agendador parou em ${dur} s, com código de saída ${codigo}"
           test "$(docker inspect -f '{{.State.Running}}' "$id")" = false
-          test "$codigo" != 137
+          test "$codigo" = 143
           test "$dur" -lt 8
 
       - name: Backup cifrado e restauração de verdade

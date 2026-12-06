@@ -72,6 +72,9 @@ services:
     # (`monitoring.py`). Na normalização (`scheduling.py`: `next_collection_at` já avançou) a
     # coleta fica `succeeded` e a normalização não roda, sem alerta, até a próxima coleta com
     # sucesso. Antes, o que terminava em menos de 10 s escapava; agora não.
+    # O `stop_signal` repete o padrão da imagem `python:3.14-slim` (SIGTERM) de propósito: se a
+    # imagem-base mudar, o passo de CI "O agendador para por SIGTERM" continua exigindo 143.
+    stop_signal: SIGTERM
     init: true
     environment:
       <<: *django-env
