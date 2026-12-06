@@ -304,6 +304,26 @@ jobs:
             exit 1
           fi
 
+      # O `stop` do backup levava 10 s e terminava em SIGKILL (código 137) (Sessão 166, #811): a
+      # imagem postgres:18 define STOPSIGNAL SIGINT, que o bash do laço (`scripts/backup-laco.sh`,
+      # num `sleep`, sem `trap`) captura e só trata depois do `sleep` (medido no PR #814: init=true,
+      # stopsignal=SIGINT, bash com SigCgt de SIGINT). Aqui: o `stop` não termina em 137 e leva
+      # menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`). Só o estado
+      # ocioso (laço num `sleep`); o `backup` FICA PARADO nos passos seguintes.
+      - name: O backup para por SIGTERM, dentro do prazo
+        run: |
+          id=$(docker compose ps -q backup)
+          test -n "$id"
+          test "$(docker inspect -f '{{.State.Running}}' "$id")" = true
+          ini=$(date +%s)
+          docker compose stop backup
+          dur=$(( $(date +%s) - ini ))
+          codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+          echo "o backup parou em ${dur} s, com código de saída ${codigo}"
+          test "$(docker inspect -f '{{.State.Running}}' "$id")" = false
+          test "$codigo" != 137
+          test "$dur" -lt 8
+
       - name: Backup cifrado e restauração de verdade
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml
