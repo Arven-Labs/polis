@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 164 (P-25: `front` espera o `web` saudável; sessão individual; plan mode)
+
+- **Pedido**: "equipe e oq vc recomenda de código?", depois "pode seguir com individual" (uma tarefa só, equipe não compensava). **Registro conferido:** #760, #790 e #804 `MERGED`.
+- **PR #806** (rascunho): `compose.prod.yaml`, `front.depends_on.web.condition: service_healthy` (era `- web`, só `service_started`); passo de CI "O front espera o web ficar saudável" no job `producao` (`jq -e`, com `required` ≠ false); runbook e ADR 0039. Mudança de CI aprovada no plano.
+- **Prova antes:** `09a19b1` (só o passo), `Compose` falhou nesse passo e só nele (os 14 seguintes ficaram *skipped*). **Depois:** `14b4fdf`, 6 de 6 verdes.
+- **Mutação** (1, PR #807, fechado): voltar a `- web` → caiu no passo previsto (`producao / O front espera o web ficar saudável`, run `47592291050`, `17d5a5e`).
+- **Revisão adversarial** (1 rodada, só `git diff`): nada crítico. **Mudança minha, fora do plano, reversível:** o runbook **mantém** o contorno de duas etapas (o plano mandava removê-lo), porque a recriação em execução não foi exercida; custo: o deploy continua com dois `up`. Aplicados também: `required` no `jq`, texto do ADR e do P-25.
+- **Não verificado:** como o Compose lê o health de um `web` recriado na mesma `up`; se `/admin/login/` toca o banco (prova rotas, não os campos novos da API); se o Compose para o `front` antigo quando o `web` fica unhealthy; o job `producao` não é exigido no ruleset. O delta de texto e o `jq` novo não voltaram ao revisor.
+
 ### 2026-12-06 — Sessão 163 (P-26: registro defasado e reclassificação da T3; sessão individual; só docs, sem código)
 
 - **Pedido**: "sim" (ler P-26 e T3) e "vamos de A" (só registro). **Registro defasado da Sessão 162: o #804 está `MERGED`.**

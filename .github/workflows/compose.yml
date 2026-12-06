@@ -154,6 +154,14 @@ jobs:
           test "$(jq '[.services.caddy.ports[]] | length' config.json)" -eq 1
           test "$(jq -r '.services.caddy.ports[0] | "\(.host_ip):\(.published)"' config.json)" = "127.0.0.1:8443"
 
+      # API antes do front (ADR 0039): `depends_on` sem `condition` só espera o `web` iniciar, e
+      # front novo contra API velha dá 500 em todo perfil com candidatura. Prova só a configuração;
+      # a ordem de recriação em execução não é exercida aqui.
+      - name: O front espera o web ficar saudável
+        run: |
+          docker compose config --format json > config.json
+          jq -e '.services.front.depends_on.web | .condition == "service_healthy" and (.required // true) == true' config.json
+
       - name: O agendador atende a falha do comando sem sair do laço
         run: |
           bash -n scripts/agendador.sh
