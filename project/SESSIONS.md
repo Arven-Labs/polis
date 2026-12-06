@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 163 (P-26: registro defasado e reclassificação da T3; sessão individual; só docs, sem código)
+
+- **Pedido**: "sim" (ler P-26 e T3) e "vamos de A" (só registro). **Registro defasado da Sessão 162: o #804 está `MERGED`.**
+- **Lido:** o #760 está `MERGED` (o P-26 dizia "aguardando merge"). A T3 (`itens com nome repetido`, `zip_csv.py:195`) é só aparência: o motivo vem primeiro e o `safe_detail` (`ingestion.py:215`) corta em `ERROR_DETAIL_MAX`. Decisão do dono: não cortar o nome.
+- **Hipótese não medida:** o `repr` da lista de nomes repetidos é montado inteiro antes do corte; custo com ZIP hostil (até 1.000 itens de nome longo) não medido. A fonte hoje é o TSE, com hash conferido.
+- **Continua aberto (nada rodado):** motivo no alerta para `download`, `blocked`, `license`, `hash` e `other` (você decidiu não); não reler o hash que falhou (descartado); ler o ZIP real com conflito e verificar o destino real do webhook (renderização e tamanho).
+
 ### 2026-12-06 — Sessão 162 (P-24: registro defasado; sessão individual; só docs, sem código)
 
 - **Pedido**: "vamos pro P-24", depois "vamos de A" (corrigir o registro). **Registro defasado da Sessão 161: o #803 está `MERGED`.**
