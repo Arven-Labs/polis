@@ -313,6 +313,11 @@ jobs:
           id=$(docker compose ps -q backup)
           test -n "$id"
           test "$(docker inspect -f '{{.State.Running}}' "$id")" = true
+          echo "== MEDICAO init=$(docker inspect -f '{{.HostConfig.Init}}' "$id") path=$(docker inspect -f '{{.Path}} {{.Args}}' "$id") stopsignal=$(docker inspect -f '{{.Config.StopSignal}}' "$id")"
+          echo "== MEDICAO docker top"; docker top "$id" -eo pid,ppid,stat,args || true
+          echo "== MEDICAO sigs de cada processo (SigIgn SigCgt)"
+          for p in $(docker top "$id" -eo pid | tail -n +2); do echo "pid $p: $(grep -E 'SigIgn|SigCgt' /proc/$p/status | tr '\n' ' ')"; done
+          docker version --format 'docker {{.Server.Version}}'
           ini=$(date +%s)
           docker compose stop backup
           dur=$(( $(date +%s) - ini ))
