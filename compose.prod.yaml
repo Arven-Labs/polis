@@ -117,8 +117,7 @@ services:
     build: ./web
     restart: unless-stopped
     depends_on:
-      web:
-        condition: service_healthy
+      - web
     environment:
       API_URL: http://web:8000
     healthcheck:
