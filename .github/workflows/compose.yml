@@ -304,6 +304,24 @@ jobs:
             exit 1
           fi
 
+      # O laço do backup (`scripts/backup-laco.sh`) é um bash PID 1 num `sleep` sem `trap`: sem um
+      # init na frente, o SIGTERM do `docker stop` é ignorado e o Docker mata com SIGKILL (código
+      # 137) depois do prazo de graça de 10 s (Sessão 166, #811). Aqui: o `stop` termina por SIGTERM
+      # e dentro de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`).
+      - name: O backup para por SIGTERM, dentro do prazo
+        run: |
+          id=$(docker compose ps -q backup)
+          test -n "$id"
+          test "$(docker inspect -f '{{.State.Running}}' "$id")" = true
+          ini=$(date +%s)
+          docker compose stop backup
+          dur=$(( $(date +%s) - ini ))
+          codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+          echo "o backup parou em ${dur} s, com código de saída ${codigo}"
+          test "$(docker inspect -f '{{.State.Running}}' "$id")" = false
+          test "$codigo" != 137
+          test "$dur" -lt 8
+
       - name: Backup cifrado e restauração de verdade
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml
