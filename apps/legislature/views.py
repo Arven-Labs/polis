@@ -788,7 +788,7 @@ def senate_process_list(request):
     queryset = SenateProcess.objects.all()
     if "tipo" in request.GET:
         acronym = request.GET["tipo"]
-        if not _SENATE_TYPE_FILTER.fullmatch(acronym):
+        if not _SENATE_TYPE_FILTER.match(acronym):
             return _bad_request("tipo inválido")
         # Com o espaço, `PL` não casa `PLC 7/2024`. O Django escapa os curingas do LIKE de
         # qualquer forma; o padrão ASCII só mantém a entrada pequena e previsível.
