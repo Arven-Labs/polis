@@ -116,7 +116,7 @@ export default async function ProcessosDoSenado({ searchParams }) {
               <li key={processo.codigo}>
                 <a href={`${CAMINHO}${processo.codigo}/`}>{processo.identificacao}</a>{" "}
                 <span className="nota">
-                  {`${processo.tipo} · apresentado em ${dataBr(processo.data_de_apresentacao)}`}
+                  {`${processo.tipo} · apresentado em ${processo.data_de_apresentacao}`}
                 </span>
               </li>
             ))}
