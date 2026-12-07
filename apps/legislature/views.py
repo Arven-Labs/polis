@@ -39,6 +39,7 @@ from .models import (
 )
 
 VOTINGS_PER_PAGE = 50
+PROPOSITIONS_PER_PAGE = 50
 # Ordem das proposições do detalhe: primeiro as do arquivo `votacoesProposicoes`, depois as de
 # `votacoesObjetos` (a ordem dos arquivos no catálogo; o significado de cada um não foi verificado,
 # ADR 0033). Feita em Python: o banco ordenaria o texto de `origin` pela collation.
@@ -405,6 +406,15 @@ def _camara_proposition_order(link):
         else len(_PROPOSITION_ORIGIN_ORDER)
     )
     return (rank, link.proposition.camara_id)
+
+
+@require_safe
+def camara_proposition_list(request):
+    """Esqueleto (ADR 0040): devolve a lista vazia; a implementação vem no commit seguinte."""
+    return JsonResponse(
+        {"proposicoes": [], "pagina": 1, "total_paginas": 0, "atribuicao": None},
+        json_dumps_params={"ensure_ascii": False},
+    )
 
 
 def _camara_proposition_fields(proposition):
