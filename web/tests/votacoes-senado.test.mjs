@@ -615,7 +615,9 @@ for (const [forma, montar] of [
     );
 
     assert.equal(status, 200);
-    assert.ok(!html.includes("/senado/processos/"), "há link para o processo");
+    // Menos o link do menu (`/senado/processos/`, que o layout tem e que não é um link por
+    // processo): qualquer `/senado/processos/<código>/` é recusado.
+    assert.ok(!/href="\/senado\/processos\/[0-9]/.test(html), "há link para o processo");
     assert.ok(!html.includes("Processo</dt>"), "sobrou o rótulo sem link");
     assert.ok(html.includes("<dt>Resultado</dt>"), "controle: o resto da lista de dados continua");
   });

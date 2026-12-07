@@ -759,6 +759,12 @@ def _senate_step_item(step):
 
 
 @require_safe
+def senate_process_list(request):
+    """Esqueleto (ADR 0041): ainda sem a lista."""
+    return JsonResponse({})
+
+
+@require_safe
 def senate_process_detail(request, process_id):
     """Um processo do Senado com os informes e as votações que o citam (ADR 0038).
 

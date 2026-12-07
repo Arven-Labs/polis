@@ -36,6 +36,7 @@ urlpatterns = [
         views.senate_voting_detail,
         name="senate-voting-detail",
     ),
+    re_path(r"^senado/processos/$", views.senate_process_list, name="senate-process-list"),
     # Código do processo de 1 a 9 dígitos (o `process_id` é inteiro); o resto é 404 sem banco
     # (ADR 0038). `[0-9]` e não `\d`, pelo mesmo motivo das rotas acima.
     re_path(
