@@ -37,7 +37,7 @@ function Navegacao({ valores, pagina, totalPaginas }) {
     <nav aria-label="Páginas" className="paginas">
       {temAnterior && <a href={endereco(valores, pagina - 1)}>Anterior</a>}
       <span>{`Página ${pagina} de ${totalPaginas}`}</span>
-      {temProxima && <a href={endereco(valores, pagina + 1)}>Próxima</a>}
+      {temProxima && <a href={endereco({}, pagina + 1)}>Próxima</a>}
     </nav>
   );
 }
