@@ -450,7 +450,7 @@ def camara_proposition_list(request):
     total = queryset.count()
     start = (page - 1) * PROPOSITIONS_PER_PAGE
     ordered = queryset.select_related("ingestion_run__dataset__source")
-    ordered = ordered.order_by(F("year").desc(nulls_last=True), "-number", "-camara_id")
+    ordered = ordered.order_by(F("year").desc(), "-number", "-camara_id")
     propositions = list(ordered[start : start + PROPOSITIONS_PER_PAGE])
     newest_run = max(
         (p.ingestion_run for p in propositions), key=lambda r: r.started_at, default=None
