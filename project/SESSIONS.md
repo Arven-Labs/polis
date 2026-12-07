@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-07 — Sessão 173 (P-25 item B: a próxima coleta só avança depois da normalização; sessão individual; plan mode)
+
+- **Pedido:** "oq vc recomenda?" e "sim" ao plano do item B. **Registro conferido:** #824 `MERGED` (2026-12-07 02:15 UTC). Lido antes: `scheduling.py` (`_handle`), `votes_normalization._write` (atômico) e `normalize_latest` (reprocessa a carga mais recente), `freshness.py`, ADR 0023 item 5.
+- **PR #827** (`apps/sources/scheduling.py`, ADR 0023, comentário do `compose.prod.yaml`, `tests/test_scheduling.py`): o `update(next_collection_at=following)` passou para depois do `_normalize` e só roda se a data ainda for `retry`. Rodada vermelha `f9be4ab` (run Tests `47735601926`): só o T1 falhou (1 falhou, 3250 passaram; o `Compose` caiu junto, pelo mesmo teste). CI verde em `e6c309f` (6 workflows) depois de duas revisões adversariais.
+- **Revisões:** 1ª leitura (3 importantes: texto do compose que dizia o contrário, `update` tardio desfazendo edição do admin, contrato "qualquer saída que não retorne"); 2ª leitura do delta (2 importantes de texto: "sem aviso" só vale para a morte, e "até 4 downloads por dia" não é teto, o intervalo é 5 h a 7 h). Todos aplicados; `update` condicionado a `retry` é mudança minha, fora do plano, que só reduz o caso de desfazer o admin (o caso que passa a não casar é o de data mexida, de propósito).
+- **Mutações** (sobre `e6c309f`, PRs #828 a #831 fechados, nomes lidos no log): M1 update antes da normalização: T1 e os 2 casos do teste da edição do admin; M2 sem a condição `retry`: os 2 casos do admin; M3 condição `__gt=now`: só `[adiar_no_futuro]`; M4 sem o update: os 4 parâmetros do T2 e 3 testes antigos de data seguinte.
+- **Não verificado:** o `stop` real no meio de uma normalização; a duração da normalização na VPS; os outros 9 `normalize_latest`; dado real. O custo se a normalização morrer sempre (cerca de 4 cargas por dia, ~436 MiB cada no TSE de votos, sem aviso) foi aceito no plano e depende da sua aprovação no merge.
+
 ### 2026-12-06 — Sessão 172 (P-25: prova do `stop_signal` e `= 143` no `backup`; sessão individual; só CI)
 
 - **Pedido:** "segue a recomendação" (conferir `.Config.StopSignal` e `= 143` no `backup`). **Registro conferido:** #823 `MERGED` (2026-12-06 15:40 UTC). Mudança de CI feita com a recomendação aprovada pelo dono.

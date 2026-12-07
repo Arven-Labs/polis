@@ -9,9 +9,15 @@ minuto) e o estado todo vive em `Dataset.next_collection_at`. Regras (plano da S
 - O sorteio mantém a hora do dia e só muda o minuto, sempre entre 1 e 59 e nunca múltiplo de 5
   (nunca horário redondo); se a hora ficar antes da janela, sobe para a hora da janela.
 - Antes de coletar, o conjunto é reservado por um `UPDATE` condicional: quem perde a corrida pula
-  o conjunto, e um processo que morre no meio volta a tentar em `RETRY_HOURS`.
-- Falha esperada, portão recusado e erro inesperado voltam a tentar em `RETRY_HOURS`; só o
-  erro inesperado faz o comando terminar com erro.
+  o conjunto, e um processo que morre no meio volta a tentar em `RETRY_HOURS`. A data da próxima
+  coleta só avança para o intervalo depois da normalização, então qualquer saída de `_normalize`
+  que não seja retorno também volta em `RETRY_HOURS` (de 5 h a 7 h, pelo sorteio do minuto) e a
+  coleta se repete: cerca de 4 downloads inteiros por dia se isso for sempre. A morte do processo
+  é silenciosa (a execução fica `succeeded`); uma exceção fora dos `except` do `_normalize`, como
+  na gravação do resultado, sobe até o comando, que termina com erro e interrompe a volta. A
+  normalização recusada ou com erro inesperado, que retorna, agenda o intervalo normal.
+- Falha esperada, portão recusado e erro inesperado da COLETA voltam a tentar em `RETRY_HOURS`;
+  só o erro inesperado faz o comando terminar com erro.
 - Depois de uma coleta `succeeded` (inclusive "arquivo igual"), o conjunto é normalizado se
   tiver normalizador em `settings.NORMALIZERS`. Recusa ou erro na normalização não desfazem a
   coleta nem pausam o conjunto: o bruto fica, o comando termina com erro e a normalização é
@@ -116,16 +122,20 @@ def _handle(dataset, client, now, rng, result):
         return
 
     succeeded = run.state == IngestionRun.State.SUCCEEDED
-    if succeeded:
-        following = draw_next(now, dataset.schedule_interval_hours, earliest, rng)
-        Dataset.objects.filter(pk=dataset.pk).update(next_collection_at=following)
-    else:
-        following = retry
+    following = (
+        draw_next(now, dataset.schedule_interval_hours, earliest, rng) if succeeded else retry
+    )
     result.lines.append(
         f"{name}: {run.state}, erro {run.error_code or '-'}, próxima {_stamp(following)}"
     )
     if succeeded:
         _normalize(dataset, name, result, now)
+        # Só depois da normalização: se o processo morrer nela (o `stop` do deploy), a data segue
+        # em `retry` e o conjunto volta em `RETRY_HOURS`, em vez de esperar um intervalo inteiro.
+        # Condicionado a `retry`: uma data que o admin mexeu durante a normalização não é desfeita.
+        Dataset.objects.filter(pk=dataset.pk, next_collection_at=retry).update(
+            next_collection_at=following
+        )
 
 
 def _record_normalization(dataset, now, error="", also=()):
