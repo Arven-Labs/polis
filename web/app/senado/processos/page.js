@@ -114,7 +114,7 @@ export default async function ProcessosDoSenado({ searchParams }) {
           <ol className="resultados">
             {corpo.processos.map((processo) => (
               <li key={processo.codigo}>
-                <a href={`${CAMINHO}${processo.codigo}/`}>{processo.identificacao}</a>{" "}
+                <a href={`${CAMINHO}${processo.identificacao}/`}>{processo.identificacao}</a>{" "}
                 <span className="nota">
                   {`${processo.tipo} · apresentado em ${dataBr(processo.data_de_apresentacao)}`}
                 </span>
