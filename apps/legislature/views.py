@@ -65,6 +65,11 @@ _PAGE_PATTERN = re.compile(r"[1-9][0-9]{0,3}")
 _TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9-]{0,9}")
 _YEAR_FILTER = re.compile(r"[0-9]{4}")
 _NUMBER_FILTER = re.compile(r"0|[1-9][0-9]{0,8}")
+# Filtros da lista de processos do Senado (ADR 0041). A sigla aceita também o ponto: `R.S` e `R.C`
+# existem (`fontes/senado-processo-ids.md`, 27 siglas medidas em `?ano=2026`). O ano é o de uma
+# data, então `0000` fica de fora: o Django monta os limites com `date(0, 1, 1)`, que não existe.
+_SENATE_TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9.-]{0,9}")
+_PRESENTATION_YEAR_FILTER = re.compile(r"(?!0000)[0-9]{4}")
 
 
 def _or_none(value):
@@ -768,8 +773,11 @@ def senate_process_list(request):
     diferença de caixa) e `ano` (o ano da data de apresentação, não o do texto da identificação),
     combinados por E; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem
     é determinística: data de apresentação e código do processo, do maior para o menor. Sem
-    `ementa` (ADR 0038, decisão 2). O formato "SIGLA número/ano" da identificação vem de amostras,
-    não de medição: um processo fora dele não casa o filtro de `tipo`, mas aparece sem filtro.
+    `ementa` (ADR 0038, decisão 2). A identificação tem a sigla e um espaço no começo nas formas
+    medidas (`PEC 1/2026`, `REQ 1/2026 - CDIR`, `PL 1/2026 (Substitutivo-CD)`, `R.S 1/2026`;
+    `fontes/senado-processo-ids.md`, 3.467 itens de `?ano=2026`), mas 40 dos processos em
+    tramitação não seguem "SIGLA número/ano" (`MPV 2167-53/2001`): um processo sem a sigla e o
+    espaço no começo não casa o filtro de `tipo`, e aparece sem filtro. `ano=0000` é inválido (400).
     """
     page_text = request.GET.get("pagina", "1")
     if not _PAGE_PATTERN.fullmatch(page_text):
@@ -779,13 +787,14 @@ def senate_process_list(request):
     queryset = SenateProcess.objects.all()
     if "tipo" in request.GET:
         acronym = request.GET["tipo"]
-        if not _TYPE_FILTER.fullmatch(acronym):
+        if not _SENATE_TYPE_FILTER.fullmatch(acronym):
             return _bad_request("tipo inválido")
-        # Com o espaço, `PL` não casa `PLC 7/2024`; o padrão ASCII já barra `%` e `_` do LIKE.
+        # Com o espaço, `PL` não casa `PLC 7/2024`. O Django escapa os curingas do LIKE de
+        # qualquer forma; o padrão ASCII só mantém a entrada pequena e previsível.
         queryset = queryset.filter(identification__istartswith=f"{acronym} ")
     if "ano" in request.GET:
         year = request.GET["ano"]
-        if not _YEAR_FILTER.fullmatch(year):
+        if not _PRESENTATION_YEAR_FILTER.fullmatch(year):
             return _bad_request("ano inválido")
         queryset = queryset.filter(presented_on__year=int(year))
 

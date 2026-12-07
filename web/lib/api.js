@@ -637,9 +637,12 @@ export function prepararFiltrosDeProposicoes(parametros) {
 
 // Os processos do Senado (ADR 0041) filtram só por sigla e ano de apresentação, com as mesmas
 // regras; um `numero` na URL não é filtro e some.
+// A sigla aceita o ponto (`R.S`, `R.C` existem) e o ano é o de uma data, então `0000` não vale.
+const PADRAO_DO_TIPO_DE_PROCESSO = /^[A-Za-z][A-Za-z0-9.-]{0,9}$/;
+const PADRAO_DO_ANO_DE_APRESENTACAO = /^(?!0000)[0-9]{4}$/;
 const FILTROS_DE_PROCESSOS = [
-  ["tipo", PADRAO_DO_TIPO_DE_PROPOSICAO],
-  ["ano", PADRAO_DO_ANO_DE_PROPOSICAO],
+  ["tipo", PADRAO_DO_TIPO_DE_PROCESSO],
+  ["ano", PADRAO_DO_ANO_DE_APRESENTACAO],
 ];
 
 export function prepararFiltrosDeProcessos(parametros) {
@@ -707,6 +710,7 @@ function itemDaListaDeProcessosDoSenadoValido(item) {
     typeof item.identificacao === "string" &&
     item.identificacao !== "" &&
     typeof item.tipo === "string" &&
+    item.tipo !== "" &&
     dataValida(item.data_de_apresentacao)
   );
 }

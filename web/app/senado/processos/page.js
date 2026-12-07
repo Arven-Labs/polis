@@ -3,6 +3,7 @@ import {
   prepararFiltrosDeProcessos,
   prepararPagina,
 } from "../../../lib/api.js";
+import { dataBr } from "../../../lib/formatar.js";
 import Atribuicao from "../../pessoas/[id]/Atribuicao.js";
 
 // Sem cache: o que a fonte corrigir precisa aparecer na hora.
@@ -101,7 +102,7 @@ export default async function ProcessosDoSenado({ searchParams }) {
       {invalido && (
         <p role="alert">
           {
-            "Filtro inválido: o tipo é a sigla (começa por letra; letras, dígitos e hífen, até 10) e o ano de apresentação tem 4 dígitos. "
+            "Filtro inválido: o tipo é a sigla (começa por letra; letras, dígitos, ponto e hífen, até 10, como PEC, PL, REQ ou R.S) e o ano de apresentação tem 4 dígitos, de 0001 a 9999. "
           }
           <a href={CAMINHO}>Limpar filtros</a>
         </p>
@@ -114,7 +115,9 @@ export default async function ProcessosDoSenado({ searchParams }) {
             {corpo.processos.map((processo) => (
               <li key={processo.codigo}>
                 <a href={`${CAMINHO}${processo.codigo}/`}>{processo.identificacao}</a>{" "}
-                <span className="nota">{processo.tipo}</span>
+                <span className="nota">
+                  {`${processo.tipo} · apresentado em ${dataBr(processo.data_de_apresentacao)}`}
+                </span>
               </li>
             ))}
           </ol>

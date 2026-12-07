@@ -7,8 +7,9 @@ ano da data de apresentação). A lista só tem os processos que uma votação d
 fora do padrão dá 400, nunca é ignorado em silêncio. Os testes de 400 pedem antes um 200 de
 controle: sem isso, uma rota que não existe passaria por "erro esperado".
 
-O formato da `identificacao` ("PEC 1/2026") vem de amostras (ADR 0036, `fontes/senado.md`); o
-conjunto real de siglas não foi medido.
+O formato da `identificacao` ("PEC 1/2026", "REQ 1/2026 - CDIR", "R.S 1/2026") vem da medição de
+`?ano=2026` em `fontes/senado-processo-ids.md` (3.467 itens, 27 siglas); os 28.355 processos e o
+banco carregado não foram medidos.
 """
 
 from datetime import UTC, date, datetime
@@ -220,6 +221,37 @@ def test_filtro_de_tipo_acha_sigla_com_hifen_e_digito(client, run):
     assert _codigos(_ok(client, LISTA, tipo="sbt-a")) == [1]
 
 
+def test_filtro_de_tipo_acha_siglas_com_ponto_e_identificacoes_com_sufixo(client, run):
+    # formas medidas em `?ano=2026` (`fontes/senado-processo-ids.md`): `R.S`, `R.C`, `REQ ... - X`
+    _processo(run, 1, "R.S 5/2024", date(2024, 1, 1))
+    _processo(run, 2, "R.C 6/2024", date(2024, 1, 1))
+    _processo(run, 3, "REQ 1/2024 - CDIR", date(2024, 1, 1))
+    _processo(run, 4, "PL 7/2024 (Substitutivo-CD)", date(2024, 1, 1))
+
+    assert _codigos(_ok(client, LISTA, tipo="r.s")) == [1]
+    assert _codigos(_ok(client, LISTA, tipo="R.C")) == [2]
+    assert _codigos(_ok(client, LISTA, tipo="REQ")) == [3]
+    assert _codigos(_ok(client, LISTA, tipo="PL")) == [4]
+
+
+def test_filtro_de_tipo_o_ponto_nao_e_curinga(client, run):
+    _processo(run, 1, "RXS 5/2024", date(2024, 1, 1))
+    _processo(run, 2, "R.S 6/2024", date(2024, 1, 1))
+
+    assert _codigos(_ok(client, LISTA, tipo="R.S")) == [2]
+
+
+def test_filtro_de_ano_nas_viradas_de_ano(client, run):
+    _processo(run, 1, "PL 1/2023", date(2023, 12, 31))
+    _processo(run, 2, "PL 2/2024", date(2024, 1, 1))
+    _processo(run, 3, "PL 3/2024", date(2024, 12, 31))
+    _processo(run, 4, "PL 4/2025", date(2025, 1, 1))
+
+    assert sorted(_codigos(_ok(client, LISTA, ano="2024"))) == [2, 3]
+    assert _codigos(_ok(client, LISTA, ano="2023")) == [1]
+    assert _codigos(_ok(client, LISTA, ano="2025")) == [4]
+
+
 def test_filtro_de_tipo_olha_a_identificacao_nao_o_tipo_do_documento(client, run):
     _processo(run, 1, "PL 1/2024", date(2024, 1, 1), "PEC por extenso")
     _processo(run, 2, "PEC 2/2024", date(2024, 1, 1), "Projeto de Lei")
@@ -295,6 +327,8 @@ def test_parametro_numero_nao_e_filtro_e_e_ignorado(client, acervo):
         ("ano", "-2024", "ano inválido"),
         ("ano", "2024\n", "ano inválido"),
         ("ano", "٢٠٢٤", "ano inválido"),  # dígitos arábico-índicos: `\d` os aceitaria
+        ("ano", "0000", "ano inválido"),  # `date(0, 1, 1)` não existe: seria 500, não 400
+        ("tipo", ".PL", "tipo inválido"),  # não começa por letra
     ],
 )
 def test_filtro_fora_do_padrao_da_400_e_nao_e_ignorado(client, acervo, filtro, valor, erro):
@@ -313,6 +347,8 @@ def test_filtro_fora_do_padrao_da_400_e_nao_e_ignorado(client, acervo, filtro, v
         ("tipo", "A" * 10),
         ("tipo", "SBT-A"),
         ("tipo", "A1-B2-C3-D"),
+        ("tipo", "R.S"),
+        ("tipo", "A.B.C.D.E."),  # 10 caracteres, o limite
         ("ano", "0001"),
         ("ano", "9999"),
     ],

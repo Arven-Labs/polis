@@ -89,10 +89,24 @@ test("lista: a identificação é o link para o processo, pelo código", async (
   assert.equal(contar(html, /<li>/g), 2, "um item por processo");
 });
 
-test("lista: cada item mostra o tipo do documento por extenso", async () => {
-  const { html } = await listaOk();
+test("lista: cada item mostra o tipo do documento por extenso e a data de apresentação", async () => {
+  const { html } = await listaOk(
+    lista({
+      processos: [
+        item(),
+        item({ codigo: 9127384, identificacao: "PL 5/2024", tipo: "Projeto de Lei", data_de_apresentacao: "2024-11-30" }),
+      ],
+    }),
+  );
 
-  assert.ok(html.includes("Proposta de Emenda à Constituição"));
+  assert.ok(html.includes("Proposta de Emenda à Constituição · apresentado em 01/03/2026"));
+  assert.ok(html.includes("Projeto de Lei · apresentado em 30/11/2024"));
+});
+
+test("lista: o menor código (1) vira link", async () => {
+  const { html } = await listaOk(lista({ processos: [item({ codigo: 1 })] }));
+
+  assert.ok(html.includes('href="/senado/processos/1/"'));
 });
 
 test("lista: o h1 e a nota dizem que só entra o que as votações citam", async () => {
@@ -224,6 +238,12 @@ test("filtros: sigla com hífen e dígito vai para a API (o conjunto real não f
   assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=SBT-A&pagina=1`]);
 });
 
+test("filtros: sigla com ponto (R.S, R.C) vai para a API", async () => {
+  await listaOk(lista(), "/senado/processos/?tipo=R.S");
+
+  assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=R.S&pagina=1`]);
+});
+
 test("filtros: o tipo em minúsculas segue como foi pedido (a API ignora a caixa)", async () => {
   await listaOk(lista(), "/senado/processos/?tipo=pec");
 
@@ -243,6 +263,8 @@ const filtrosInvalidos = {
   "tipo com 11 letras": "tipo=PLPLPLPLPLP",
   "tipo acentuado": "tipo=%C3%89",
   "tipo com curinga": "tipo=P_L",
+  "tipo começando por ponto": "tipo=.PL",
+  "ano 0000 (a data não existe)": "ano=0000",
 };
 
 for (const [nome, consulta] of Object.entries(filtrosInvalidos)) {
@@ -260,8 +282,8 @@ for (const [nome, consulta] of Object.entries(filtrosInvalidos)) {
 test("filtros: o aviso de filtro inválido descreve o padrão do tipo e do ano", async () => {
   const { html } = await listaOk(lista(), "/senado/processos/?tipo=1PL");
 
-  assert.ok(html.includes("começa por letra; letras, dígitos e hífen, até 10"));
-  assert.ok(html.includes("o ano de apresentação tem 4 dígitos"));
+  assert.ok(html.includes("começa por letra; letras, dígitos, ponto e hífen, até 10"));
+  assert.ok(html.includes("o ano de apresentação tem 4 dígitos, de 0001 a 9999"));
 });
 
 test("filtros: o aviso de filtro inválido tem o link para limpar os filtros", async () => {
@@ -354,11 +376,18 @@ test("vazia: além da última página, aviso e link para a primeira, sem setas",
 const listasFora = {
   "código que não é número": () => lista({ processos: [item({ codigo: "9127383" })] }),
   "código zero": () => lista({ processos: [item({ codigo: 0 })] }),
+  "código negativo": () => lista({ processos: [item({ codigo: -1 })] }),
+  "código fracionário": () => lista({ processos: [item({ codigo: 1.5 })] }),
   "código com 10 dígitos": () => lista({ processos: [item({ codigo: 1000000000 })] }),
   "identificação vazia": () => lista({ processos: [item({ identificacao: "" })] }),
   "identificação que não é texto": () => lista({ processos: [item({ identificacao: 7 })] }),
   "tipo que não é texto": () => lista({ processos: [item({ tipo: 7 })] }),
+  "tipo vazio": () => lista({ processos: [item({ tipo: "" })] }),
   "data fora do formato": () => lista({ processos: [item({ data_de_apresentacao: "01/03/2026" })] }),
+  "data que não existe": () => lista({ processos: [item({ data_de_apresentacao: "2026-02-30" })] }),
+  "data no ano 0000": () => lista({ processos: [item({ data_de_apresentacao: "0000-01-01" })] }),
+  "sem a chave atribuicao": () => ({ processos: [item()], pagina: 1, total_paginas: 1 }),
+  "total de páginas que não é inteiro": () => lista({ total_paginas: "1" }),
   "sem a chave processos": () => ({ pagina: 1, total_paginas: 1, atribuicao: atribuicao() }),
   "página que não é inteira": () => lista({ pagina: "1" }),
   "atribuição sem fonte": () => lista({ atrib: { conjunto: "x" } }),
