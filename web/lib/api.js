@@ -625,7 +625,7 @@ const FILTROS_DE_PROPOSICOES = [
 
 // Só espaço, tabulação e quebra de linha das pontas (colar "PL " ou "2024\n"); o `trim()` do JS
 // tiraria também NBSP e outros separadores Unicode, que a API recusaria.
-const PONTAS_EM_BRANCO = /^[ \t\r\n]+|[ \t\r\n]+$/g;
+const PONTAS_EM_BRANCO = /^\s+|\s+$/g;
 
 // `valores`: só os filtros válidos e não vazios, na ordem que vai à API. `digitados`: o que o
 // usuário escreveu, sem as pontas em branco, para o formulário devolver o campo. `invalido`:
