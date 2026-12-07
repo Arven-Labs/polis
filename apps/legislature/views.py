@@ -797,7 +797,7 @@ def senate_process_list(request):
         year = request.GET["ano"]
         if not _PRESENTATION_YEAR_FILTER.fullmatch(year):
             return _bad_request("ano inválido")
-        queryset = queryset.filter(presented_on__year=int(year))
+        queryset = queryset.filter(identification__endswith=f"/{year}")
 
     total = queryset.count()
     start = (page - 1) * PROCESSES_PER_PAGE
