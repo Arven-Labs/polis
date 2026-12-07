@@ -436,7 +436,7 @@ def camara_proposition_list(request):
 
     queryset = CamaraProposition.objects.all()
     for parameter, pattern, lookup, message in (
-        ("tipo", _TYPE_FILTER, "type_acronym__iexact", "tipo inválido"),
+        ("tipo", _TYPE_FILTER, "type_acronym__istartswith", "tipo inválido"),
         ("ano", _YEAR_FILTER, "year", "ano inválido"),
         ("numero", _NUMBER_FILTER, "number", "número inválido"),
     ):
