@@ -40,6 +40,7 @@ from .models import (
 
 VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
+PROCESSES_PER_PAGE = 50
 # Ordem das proposições do detalhe: primeiro as do arquivo `votacoesProposicoes`, depois as de
 # `votacoesObjetos` (a ordem dos arquivos no catálogo; o significado de cada um não foi verificado,
 # ADR 0033). Feita em Python: o banco ordenaria o texto de `origin` pela collation.
@@ -760,8 +761,57 @@ def _senate_step_item(step):
 
 @require_safe
 def senate_process_list(request):
-    """Esqueleto (ADR 0041): ainda sem a lista."""
-    return JsonResponse({})
+    """Processos que as votações do Senado citam, 50 por página (ADR 0041).
+
+    Não é o universo dos processos do Senado: só entra o que uma votação coletada cita (ADR 0036).
+    Filtros opcionais `tipo` (a sigla no começo da identificação, como `PEC` em `PEC 1/2026`, sem
+    diferença de caixa) e `ano` (o ano da data de apresentação, não o do texto da identificação),
+    combinados por E; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem
+    é determinística: data de apresentação e código do processo, do maior para o menor. Sem
+    `ementa` (ADR 0038, decisão 2). O formato "SIGLA número/ano" da identificação vem de amostras,
+    não de medição: um processo fora dele não casa o filtro de `tipo`, mas aparece sem filtro.
+    """
+    page_text = request.GET.get("pagina", "1")
+    if not _PAGE_PATTERN.fullmatch(page_text):
+        return _bad_request("página inválida")
+    page = int(page_text)
+
+    queryset = SenateProcess.objects.all()
+    if "tipo" in request.GET:
+        acronym = request.GET["tipo"]
+        if not _TYPE_FILTER.fullmatch(acronym):
+            return _bad_request("tipo inválido")
+        # Com o espaço, `PL` não casa `PLC 7/2024`; o padrão ASCII já barra `%` e `_` do LIKE.
+        queryset = queryset.filter(identification__istartswith=f"{acronym} ")
+    if "ano" in request.GET:
+        year = request.GET["ano"]
+        if not _YEAR_FILTER.fullmatch(year):
+            return _bad_request("ano inválido")
+        queryset = queryset.filter(presented_on__year=int(year))
+
+    total = queryset.count()
+    start = (page - 1) * PROCESSES_PER_PAGE
+    ordered = queryset.select_related("ingestion_run__dataset__source")
+    ordered = ordered.order_by("-presented_on", "-process_id")
+    processes = list(ordered[start : start + PROCESSES_PER_PAGE])
+    newest_run = max((p.ingestion_run for p in processes), key=_started, default=None)
+    return JsonResponse(
+        {
+            "processos": [
+                {
+                    "codigo": p.process_id,
+                    "identificacao": p.identification,
+                    "tipo": p.document_type,
+                    "data_de_apresentacao": p.presented_on.isoformat(),
+                }
+                for p in processes
+            ],
+            "pagina": page,
+            "total_paginas": (total + PROCESSES_PER_PAGE - 1) // PROCESSES_PER_PAGE,
+            "atribuicao": _attribution(newest_run) if newest_run else None,
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
 
 
 @require_safe
