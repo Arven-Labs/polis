@@ -65,9 +65,9 @@ services:
     <<: *django
     build: !reset null
     command: ["bash", "scripts/agendador.sh"]
-    # Fixa o sinal em SIGTERM, independente do `STOPSIGNAL` da imagem-base (a atual não parece
-    # definir um: o 143 medido no CI é compatível; não inspecionei). Sem prova própria: tirar a
-    # linha deixa o passo de CI "O agendador para por SIGTERM" verde enquanto a imagem não mudar.
+    # Fixa o sinal em SIGTERM, independente do `STOPSIGNAL` da imagem-base (a atual não define um:
+    # sem a linha, `.Config.StopSignal` fica vazio, medido no CI). O passo de CI "O agendador
+    # para por SIGTERM" confere o campo, então tirar a linha o derruba.
     stop_signal: SIGTERM
     # Sem `init`, o bash do laço é o PID 1 e ignora o SIGTERM do `stop`: 11 s e código 137
     # (medido no CI, run 47653166999). Com o `init` ele morre na hora. Limite: um `stop` no meio

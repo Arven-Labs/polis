@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-06 — Sessão 172 (P-25: prova do `stop_signal` e `= 143` no `backup`; sessão individual; só CI)
+
+- **Pedido:** "segue a recomendação" (conferir `.Config.StopSignal` e `= 143` no `backup`). **Registro conferido:** #823 `MERGED` (2026-12-06 15:40 UTC). Mudança de CI feita com a recomendação aprovada pelo dono.
+- **PR #824** (rascunho, `.github/workflows/compose.yml` e comentário do `compose.prod.yaml`): os passos de `stop` do `backup` e do `agendador` leem `.Config.StopSignal` e exigem `SIGTERM`; o do `backup` passa de `!= 137` para `= 143`. CI verde em `db4249c` (6 workflows, run Compose `47668612931`): sinal `SIGTERM` nos dois, `stop` em 0 s e 143 nos dois.
+- **Mutações** (sobre `db4249c`, só `compose.prod.yaml`, PRs fechados): M1 sem `stop_signal` no `agendador` (#825, `aa3836d`, run `47669066079`) caiu na conferência nova, com o campo vazio (o `backup` passou antes, 143); M2 sem `stop_signal` no `backup` (#826, `5b29924`, run `47669087587`) caiu na mesma conferência, com `SIGINT`. Corrige a Sessão 169, que chamou a M1 de equivalente.
+- **Não verificado:** o `= 143` no `backup` não tem mutação própria (as mutações caem antes, na conferência do sinal); n = 1 por commit; VPS; `stop` no meio de backup ou de coleta real. Itens B, E, `trap` e a reabertura de duas etapas seguem em aberto no P-25. O delta final (comentários e registro) não rodou mutação, só texto.
+
 ### 2026-12-06 — Sessão 171 (P-25: janela de uma rota que depende da API; sessão individual; plan mode; só medição)
 
 - **Pedido:** "vamos seguir na medição". **Registro conferido:** #821 `MERGED` (2026-12-06 14:22 UTC). Premissa lida antes: `web/lib/api.js:93-104` e `web/app/busca/page.js` (`force-dynamic`): `/busca/?q=ma` chama a API, `/busca/` sem `q` não.
