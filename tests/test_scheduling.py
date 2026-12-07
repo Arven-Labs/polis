@@ -902,6 +902,51 @@ def test_normalizacao_recusada_mantem_a_coleta_avisa_e_nao_pausa(
     assert dataset.next_collection_at.date() == (NOW + timedelta(hours=24)).date()
 
 
+def sorteios_do_agendador(agendador, *horas):
+    """Os momentos que `collect_due` sorteia, na ordem, com o mesmo rodízio de `coletar`."""
+    rng = SorteioEmRodizio(7)
+    return [agendador.draw_next(NOW, hora, 0, rng) for hora in horas]
+
+
+def test_morte_durante_a_normalizacao_deixa_a_proxima_coleta_em_retry_hours(
+    agendador, ingest, registrar_normalizador
+):
+    # `SystemExit` não é `Exception`: atravessa o `except` do `_normalize`, como um processo
+    # morto pelo `stop`; o que importa é o estado que fica no banco.
+    normalizador = FakeNormalizador(erro=SystemExit(143))
+    registrar_normalizador("camara/deputados", normalizador)
+    dataset = make_dataset()
+
+    with pytest.raises(SystemExit):
+        coletar(agendador)
+
+    assert normalizador.chamadas == ["camara/deputados"]
+    assert IngestionRun.objects.get(dataset=dataset).state == IngestionRun.State.SUCCEEDED
+    dataset.refresh_from_db()
+    retry, _ = sorteios_do_agendador(agendador, agendador.RETRY_HOURS, 24)
+    assert dataset.next_collection_at == retry
+
+
+@pytest.mark.parametrize("tipo", ["recusa", "inesperado"])
+def test_normalizacao_que_recusa_ou_falha_ainda_agenda_a_proxima_no_intervalo(
+    agendador, ingest, registrar_normalizador, tipo
+):
+    from apps.sources.normalization import NormalizationRefused
+
+    erro = NormalizationRefused("recusada") if tipo == "recusa" else RuntimeError("falhou")
+    normalizador = FakeNormalizador(erro=erro)
+    registrar_normalizador("camara/deputados", normalizador)
+    dataset = make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert normalizador.chamadas == ["camara/deputados"]
+    assert resultado.normalization_failed == 1
+    dataset.refresh_from_db()
+    _, seguinte = sorteios_do_agendador(agendador, agendador.RETRY_HOURS, 24)
+    assert dataset.next_collection_at == seguinte
+
+
 def test_erro_inesperado_na_normalizacao_nao_vaza_a_mensagem(
     agendador, ingest, registrar_normalizador
 ):
