@@ -443,7 +443,7 @@ def camara_proposition_list(request):
         if parameter not in request.GET:
             continue
         value = request.GET[parameter]
-        if not pattern.fullmatch(value):
+        if not pattern.match(value):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: value})
 
