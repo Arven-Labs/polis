@@ -128,7 +128,7 @@ export default async function ProposicoesDaCamara({ searchParams }) {
           <ol className="resultados">
             {corpo.proposicoes.map((proposicao) => (
               <li key={proposicao.id_camara}>
-                <a href={`${CAMINHO}${proposicao.id_camara}/`}>{proposicao.titulo}</a>
+                <a href={`${CAMINHO}${proposicao.numero}/`}>{proposicao.titulo}</a>
               </li>
             ))}
           </ol>
