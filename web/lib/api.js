@@ -706,7 +706,7 @@ function itemDaListaDeProcessosDoSenadoValido(item) {
   return (
     Number.isInteger(item?.codigo) &&
     item.codigo >= 1 &&
-    item.codigo <= CODIGO_MAXIMO_DE_PROCESSO &&
+    item.codigo <= CODIGO_MAXIMO_DE_PROCESSO * 10 &&
     typeof item.identificacao === "string" &&
     item.identificacao !== "" &&
     typeof item.tipo === "string" &&
