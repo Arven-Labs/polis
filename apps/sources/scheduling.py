@@ -129,13 +129,10 @@ def _handle(dataset, client, now, rng, result):
         f"{name}: {run.state}, erro {run.error_code or '-'}, próxima {_stamp(following)}"
     )
     if succeeded:
-        _normalize(dataset, name, result, now)
-        # Só depois da normalização: se o processo morrer nela (o `stop` do deploy), a data segue
-        # em `retry` e o conjunto volta em `RETRY_HOURS`, em vez de esperar um intervalo inteiro.
-        # Condicionado a `retry`: uma data que o admin mexeu durante a normalização não é desfeita.
         Dataset.objects.filter(pk=dataset.pk, next_collection_at=retry).update(
             next_collection_at=following
         )
+        _normalize(dataset, name, result, now)
 
 
 def _record_normalization(dataset, now, error="", also=()):
