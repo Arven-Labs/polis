@@ -902,10 +902,14 @@ def test_normalizacao_recusada_mantem_a_coleta_avisa_e_nao_pausa(
     assert dataset.next_collection_at.date() == (NOW + timedelta(hours=24)).date()
 
 
-def sorteios_do_agendador(agendador, *horas):
-    """Os momentos que `collect_due` sorteia, na ordem, com o mesmo rodízio de `coletar`."""
+def sorteios_do_agendador(agendador, dataset):
+    """`retry` e `seguinte`: os sorteios de `collect_due`, na ordem, com o rodízio de `coletar`."""
     rng = SorteioEmRodizio(7)
-    return [agendador.draw_next(NOW, hora, 0, rng) for hora in horas]
+    retry = agendador.draw_next(NOW, agendador.RETRY_HOURS, dataset.earliest_hour_utc, rng)
+    seguinte = agendador.draw_next(
+        NOW, dataset.schedule_interval_hours, dataset.earliest_hour_utc, rng
+    )
+    return retry, seguinte
 
 
 def test_morte_durante_a_normalizacao_deixa_a_proxima_coleta_em_retry_hours(
@@ -923,28 +927,49 @@ def test_morte_durante_a_normalizacao_deixa_a_proxima_coleta_em_retry_hours(
     assert normalizador.chamadas == ["camara/deputados"]
     assert IngestionRun.objects.get(dataset=dataset).state == IngestionRun.State.SUCCEEDED
     dataset.refresh_from_db()
-    retry, _ = sorteios_do_agendador(agendador, agendador.RETRY_HOURS, 24)
+    retry, _ = sorteios_do_agendador(agendador, dataset)
     assert dataset.next_collection_at == retry
 
 
-@pytest.mark.parametrize("tipo", ["recusa", "inesperado"])
-def test_normalizacao_que_recusa_ou_falha_ainda_agenda_a_proxima_no_intervalo(
+@pytest.mark.parametrize("tipo", ["recusa", "inesperado", "espera", "sem_normalizador"])
+def test_normalizacao_que_retorna_ainda_agenda_a_proxima_no_intervalo(
     agendador, ingest, registrar_normalizador, tipo
 ):
-    from apps.sources.normalization import NormalizationRefused
+    from apps.sources.normalization import NormalizationRefused, NormalizationWaiting
 
-    erro = NormalizationRefused("recusada") if tipo == "recusa" else RuntimeError("falhou")
-    normalizador = FakeNormalizador(erro=erro)
-    registrar_normalizador("camara/deputados", normalizador)
+    erros = {
+        "recusa": NormalizationRefused("recusada"),
+        "inesperado": RuntimeError("falhou"),
+        "espera": NormalizationWaiting(),
+    }
+    normalizador = FakeNormalizador(erro=erros.get(tipo))
+    if tipo != "sem_normalizador":
+        registrar_normalizador("camara/deputados", normalizador)
     dataset = make_dataset()
 
-    resultado = coletar(agendador)
+    coletar(agendador)
 
-    assert normalizador.chamadas == ["camara/deputados"]
-    assert resultado.normalization_failed == 1
+    assert normalizador.chamadas == ([] if tipo == "sem_normalizador" else ["camara/deputados"])
     dataset.refresh_from_db()
-    _, seguinte = sorteios_do_agendador(agendador, agendador.RETRY_HOURS, 24)
+    _, seguinte = sorteios_do_agendador(agendador, dataset)
     assert dataset.next_collection_at == seguinte
+
+
+def test_data_mexida_no_admin_durante_a_normalizacao_nao_e_desfeita(
+    agendador, ingest, registrar_normalizador
+):
+    forcada = NOW - timedelta(days=1)  # "forçar uma coleta" (runbook): data no passado
+    dataset = make_dataset()
+
+    def normalizador_com_edicao_no_admin(conjunto):
+        Dataset.objects.filter(pk=dataset.pk).update(next_collection_at=forcada)
+
+    registrar_normalizador("camara/deputados", normalizador_com_edicao_no_admin)
+
+    coletar(agendador)
+
+    dataset.refresh_from_db()
+    assert dataset.next_collection_at == forcada
 
 
 def test_erro_inesperado_na_normalizacao_nao_vaza_a_mensagem(
