@@ -632,10 +632,28 @@ const PONTAS_EM_BRANCO = /^[ \t\r\n]+|[ \t\r\n]+$/g;
 // algum campo preenchido fora do padrão; a página avisa e não consulta a API. Campo só de
 // espaços vale como vazio (sem filtro), como o campo vazio do formulário.
 export function prepararFiltrosDeProposicoes(parametros) {
+  return prepararFiltros(parametros, FILTROS_DE_PROPOSICOES);
+}
+
+// Os processos do Senado (ADR 0041) filtram só por sigla e ano de apresentação, com as mesmas
+// regras; um `numero` na URL não é filtro e some.
+// A sigla aceita o ponto (`R.S`, `R.C` existem) e o ano é o de uma data, então `0000` não vale.
+const PADRAO_DO_TIPO_DE_PROCESSO = /^[A-Za-z][A-Za-z0-9.-]{0,9}$/;
+const PADRAO_DO_ANO_DE_APRESENTACAO = /^(?!0000)[0-9]{4}$/;
+const FILTROS_DE_PROCESSOS = [
+  ["tipo", PADRAO_DO_TIPO_DE_PROCESSO],
+  ["ano", PADRAO_DO_ANO_DE_APRESENTACAO],
+];
+
+export function prepararFiltrosDeProcessos(parametros) {
+  return prepararFiltros(parametros, FILTROS_DE_PROCESSOS);
+}
+
+function prepararFiltros(parametros, filtros) {
   const valores = {};
   const digitados = {};
   let invalido = false;
-  for (const [nome, padrao] of FILTROS_DE_PROPOSICOES) {
+  for (const [nome, padrao] of filtros) {
     const texto = primeiroTexto(parametros?.[nome]).replace(PONTAS_EM_BRANCO, "");
     digitados[nome] = texto;
     if (texto === "") continue;
@@ -677,6 +695,43 @@ export async function buscarProposicoesDaCamara(filtros, pagina) {
   const corpo = await lerDaApi(`/internal/v1/camara/proposicoes/?${consulta}`);
   if (!listaDeProposicoesDaCamaraValida(corpo)) {
     throw new ErroDaApi("a API devolveu uma lista de proposições da Câmara fora do formato esperado");
+  }
+  return corpo;
+}
+
+const CODIGO_MAXIMO_DE_PROCESSO = 999999999; // o padrão da rota do detalhe: 9 dígitos (ADR 0038)
+
+// Sem `ementa` (ADR 0041). O `codigo` vira `href`, então só o que a rota do detalhe aceita.
+function itemDaListaDeProcessosDoSenadoValido(item) {
+  return (
+    Number.isInteger(item?.codigo) &&
+    item.codigo >= 1 &&
+    item.codigo <= CODIGO_MAXIMO_DE_PROCESSO &&
+    typeof item.identificacao === "string" &&
+    item.identificacao !== "" &&
+    typeof item.tipo === "string" &&
+    item.tipo !== "" &&
+    dataValida(item.data_de_apresentacao)
+  );
+}
+
+function listaDeProcessosDoSenadoValida(corpo) {
+  return (
+    Array.isArray(corpo?.processos) &&
+    corpo.processos.every(itemDaListaDeProcessosDoSenadoValido) &&
+    Number.isInteger(corpo.pagina) &&
+    Number.isInteger(corpo.total_paginas) &&
+    (corpo.atribuicao === null || atribuicaoValida(corpo.atribuicao))
+  );
+}
+
+// `filtros` vem de `prepararFiltrosDeProcessos` (`valores`). A lista nunca é 404 na API.
+export async function buscarProcessosDoSenado(filtros, pagina) {
+  const consulta = new URLSearchParams(filtros);
+  consulta.set("pagina", String(pagina));
+  const corpo = await lerDaApi(`/internal/v1/senado/processos/?${consulta}`);
+  if (!listaDeProcessosDoSenadoValida(corpo)) {
+    throw new ErroDaApi("a API devolveu uma lista de processos do Senado fora do formato esperado");
   }
   return corpo;
 }

@@ -615,7 +615,9 @@ for (const [forma, montar] of [
     );
 
     assert.equal(status, 200);
-    assert.ok(!html.includes("/senado/processos/"), "há link para o processo");
+    // Menos o link do menu (`/senado/processos/`, que o layout tem e que não é um link por
+    // processo): qualquer `/senado/processos/<código>/` é recusado.
+    assert.ok(!/href="\/senado\/processos\/[0-9]/.test(html), "há link para o processo");
     assert.ok(!html.includes("Processo</dt>"), "sobrou o rótulo sem link");
     assert.ok(html.includes("<dt>Resultado</dt>"), "controle: o resto da lista de dados continua");
   });
@@ -694,7 +696,10 @@ for (const [nome, montar] of Object.entries(foraDoFormato)) {
 
     assert.equal(status, 500);
     assert.ok(!html.includes("Ana"));
-    assert.ok(!html.includes("/senado/processos/"), "virou link mesmo fora do formato");
+    assert.ok(
+      !/href="\/senado\/processos\/[0-9]/.test(html),
+      "virou link mesmo fora do formato",
+    );
     assert.ok(
       (await saidaComAMensagem(desde)).includes(ERRO_DO_FORMATO),
       "o 500 não veio da recusa do formato (a mensagem do ErroDaApi não está no log do Next)",

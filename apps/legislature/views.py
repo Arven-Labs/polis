@@ -40,6 +40,7 @@ from .models import (
 
 VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
+PROCESSES_PER_PAGE = 50
 # Ordem das proposições do detalhe: primeiro as do arquivo `votacoesProposicoes`, depois as de
 # `votacoesObjetos` (a ordem dos arquivos no catálogo; o significado de cada um não foi verificado,
 # ADR 0033). Feita em Python: o banco ordenaria o texto de `origin` pela collation.
@@ -64,6 +65,11 @@ _PAGE_PATTERN = re.compile(r"[1-9][0-9]{0,3}")
 _TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9-]{0,9}")
 _YEAR_FILTER = re.compile(r"[0-9]{4}")
 _NUMBER_FILTER = re.compile(r"0|[1-9][0-9]{0,8}")
+# Filtros da lista de processos do Senado (ADR 0041). A sigla aceita também o ponto: `R.S` e `R.C`
+# existem (`fontes/senado-processo-ids.md`, 27 siglas medidas em `?ano=2026`). O ano é o de uma
+# data, então `0000` fica de fora: o Django monta os limites com `date(0, 1, 1)`, que não existe.
+_SENATE_TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9.-]{0,9}")
+_PRESENTATION_YEAR_FILTER = re.compile(r"(?!0000)[0-9]{4}")
 
 
 def _or_none(value):
@@ -756,6 +762,66 @@ def _senate_step_item(step):
         "colegiado": _or_none(step.collegiate_acronym),
         "situacao": _or_none(step.situation_acronym),
     }
+
+
+@require_safe
+def senate_process_list(request):
+    """Processos que as votações do Senado citam, 50 por página (ADR 0041).
+
+    Não é o universo dos processos do Senado: só entra o que uma votação coletada cita (ADR 0036).
+    Filtros opcionais `tipo` (a sigla no começo da identificação, como `PEC` em `PEC 1/2026`, sem
+    diferença de caixa) e `ano` (o ano da data de apresentação, não o do texto da identificação),
+    combinados por E; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem
+    é determinística: data de apresentação e código do processo, do maior para o menor. Sem
+    `ementa` (ADR 0038, decisão 2). A identificação tem a sigla e um espaço no começo nas formas
+    medidas, da forma de `PEC 1/2026`, `REQ 1/2026 - CDIR`, `PL 1/2026 (Substitutivo-CD)` e
+    `R.S 1/2026` (`fontes/senado-processo-ids.md`, 3.467 itens de `?ano=2026`), mas 40 dos
+    processos em tramitação não têm "SIGLA número/" no começo (só `MPV 2167-53/2001` foi visto):
+    um processo sem a sigla e o espaço no começo não casa o filtro de `tipo`, e aparece sem
+    filtro. `ano=0000` é inválido (400).
+    """
+    page_text = request.GET.get("pagina", "1")
+    if not _PAGE_PATTERN.fullmatch(page_text):
+        return _bad_request("página inválida")
+    page = int(page_text)
+
+    queryset = SenateProcess.objects.all()
+    if "tipo" in request.GET:
+        acronym = request.GET["tipo"]
+        if not _SENATE_TYPE_FILTER.fullmatch(acronym):
+            return _bad_request("tipo inválido")
+        # Com o espaço, `PL` não casa `PLC 7/2024`. O Django escapa os curingas do LIKE de
+        # qualquer forma; o padrão ASCII só mantém a entrada pequena e previsível.
+        queryset = queryset.filter(identification__istartswith=f"{acronym} ")
+    if "ano" in request.GET:
+        year = request.GET["ano"]
+        if not _PRESENTATION_YEAR_FILTER.fullmatch(year):
+            return _bad_request("ano inválido")
+        queryset = queryset.filter(presented_on__year=int(year))
+
+    total = queryset.count()
+    start = (page - 1) * PROCESSES_PER_PAGE
+    ordered = queryset.select_related("ingestion_run__dataset__source")
+    ordered = ordered.order_by("-presented_on", "-process_id")
+    processes = list(ordered[start : start + PROCESSES_PER_PAGE])
+    newest_run = max((p.ingestion_run for p in processes), key=_started, default=None)
+    return JsonResponse(
+        {
+            "processos": [
+                {
+                    "codigo": p.process_id,
+                    "identificacao": p.identification,
+                    "tipo": p.document_type,
+                    "data_de_apresentacao": p.presented_on.isoformat(),
+                }
+                for p in processes
+            ],
+            "pagina": page,
+            "total_paginas": (total + PROCESSES_PER_PAGE - 1) // PROCESSES_PER_PAGE,
+            "atribuicao": _attribution(newest_run) if newest_run else None,
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
 
 
 @require_safe
