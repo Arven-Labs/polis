@@ -774,10 +774,11 @@ def senate_process_list(request):
     combinados por E; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem
     é determinística: data de apresentação e código do processo, do maior para o menor. Sem
     `ementa` (ADR 0038, decisão 2). A identificação tem a sigla e um espaço no começo nas formas
-    medidas (`PEC 1/2026`, `REQ 1/2026 - CDIR`, `PL 1/2026 (Substitutivo-CD)`, `R.S 1/2026`;
-    `fontes/senado-processo-ids.md`, 3.467 itens de `?ano=2026`), mas 40 dos processos em
-    tramitação não seguem "SIGLA número/ano" (`MPV 2167-53/2001`): um processo sem a sigla e o
-    espaço no começo não casa o filtro de `tipo`, e aparece sem filtro. `ano=0000` é inválido (400).
+    medidas, da forma de `PEC 1/2026`, `REQ 1/2026 - CDIR`, `PL 1/2026 (Substitutivo-CD)` e
+    `R.S 1/2026` (`fontes/senado-processo-ids.md`, 3.467 itens de `?ano=2026`), mas 40 dos
+    processos em tramitação não têm "SIGLA número/" no começo (só `MPV 2167-53/2001` foi visto):
+    um processo sem a sigla e o espaço no começo não casa o filtro de `tipo`, e aparece sem
+    filtro. `ano=0000` é inválido (400).
     """
     page_text = request.GET.get("pagina", "1")
     if not _PAGE_PATTERN.fullmatch(page_text):

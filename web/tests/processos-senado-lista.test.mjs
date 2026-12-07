@@ -232,7 +232,7 @@ test("filtros: quebra de linha no fim é tirada (a API a recusaria) e o valor va
   assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=PL&ano=2024&pagina=1`]);
 });
 
-test("filtros: sigla com hífen e dígito vai para a API (o conjunto real não foi medido)", async () => {
+test("filtros: sigla com hífen e dígito vai para a API (o padrão aceita mais que as 27 medidas)", async () => {
   await listaOk(lista(), "/senado/processos/?tipo=SBT-A");
 
   assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=SBT-A&pagina=1`]);
