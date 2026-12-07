@@ -612,7 +612,71 @@ export function idDeProposicaoDaCamaraValido(id) {
   return typeof id === "string" && PADRAO_DA_PROPOSICAO_DA_CAMARA.test(id);
 }
 
-const PADRAO_DA_DATA_HORA = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/;
+// Filtros da lista de proposições da Câmara (ADR 0040): as mesmas regras da API, que recusa o
+// que sair delas com 400. Vazio quer dizer "sem filtro" (o formulário GET manda os três campos).
+const PADRAO_DO_TIPO_DE_PROPOSICAO = /^[A-Za-z]{1,10}$/;
+const PADRAO_DO_ANO_DE_PROPOSICAO = /^[0-9]{4}$/;
+const PADRAO_DO_NUMERO_DE_PROPOSICAO = /^(0|[1-9][0-9]{0,8})$/;
+const FILTROS_DE_PROPOSICOES = [
+  ["tipo", PADRAO_DO_TIPO_DE_PROPOSICAO],
+  ["ano", PADRAO_DO_ANO_DE_PROPOSICAO],
+  ["numero", PADRAO_DO_NUMERO_DE_PROPOSICAO],
+];
+
+// `valores`: só os filtros válidos e não vazios, na ordem que vai à API. `digitados`: o que o
+// usuário escreveu, para o formulário devolver o campo como veio. `invalido`: algum campo
+// preenchido fora do padrão; a página avisa e não consulta a API.
+export function prepararFiltrosDeProposicoes(parametros) {
+  const valores = {};
+  const digitados = {};
+  let invalido = false;
+  for (const [nome, padrao] of FILTROS_DE_PROPOSICOES) {
+    const texto = primeiroTexto(parametros?.[nome]);
+    digitados[nome] = texto;
+    if (texto === "") continue;
+    if (padrao.test(texto)) valores[nome] = texto;
+    else invalido = true;
+  }
+  return { valores, digitados, invalido };
+}
+
+const ID_MAXIMO_DE_PROPOSICAO = 2 ** 31 - 1; // o maior que o banco guarda (ADR 0035)
+
+// Sem `ementa` (ADR 0040). O `id_camara` vira `href`, então só o que a rota do detalhe aceita.
+function itemDaListaDeProposicoesDaCamaraValido(item) {
+  return (
+    Number.isInteger(item?.id_camara) &&
+    item.id_camara >= 1 &&
+    item.id_camara <= ID_MAXIMO_DE_PROPOSICAO &&
+    typeof item.titulo === "string" &&
+    item.titulo !== "" &&
+    Number.isInteger(item.numero) &&
+    (item.ano === null || Number.isInteger(item.ano))
+  );
+}
+
+function listaDeProposicoesDaCamaraValida(corpo) {
+  return (
+    Array.isArray(corpo?.proposicoes) &&
+    corpo.proposicoes.every(itemDaListaDeProposicoesDaCamaraValido) &&
+    Number.isInteger(corpo.pagina) &&
+    Number.isInteger(corpo.total_paginas) &&
+    (corpo.atribuicao === null || atribuicaoValida(corpo.atribuicao))
+  );
+}
+
+// `filtros` vem de `prepararFiltrosDeProposicoes` (`valores`). A lista nunca é 404 na API.
+export async function buscarProposicoesDaCamara(filtros, pagina) {
+  const consulta = new URLSearchParams(filtros);
+  consulta.set("pagina", String(pagina));
+  const corpo = await lerDaApi(`/internal/v1/camara/proposicoes/?${consulta}`);
+  if (!listaDeProposicoesDaCamaraValida(corpo)) {
+    throw new ErroDaApi("a API devolveu uma lista de proposições da Câmara fora do formato esperado");
+  }
+  return corpo;
+}
+
+const PADRAO_DA_DATA_HORA =/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/;
 
 // `data_hora` vem com o deslocamento (`-03:00`); sem ele a hora seria ambígua. `sequencia` nula é
 // "a fonte deixou vazia", ausente não.

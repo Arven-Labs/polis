@@ -137,7 +137,9 @@ test("navegação principal tem o link das proposições da Câmara", async () =
 test("filtros: o formulário é um GET para a própria página, com os três campos rotulados", async () => {
   const { html } = await listaOk();
 
-  assert.match(html, /<form[^>]*method="get"[^>]*action="\/camara\/proposicoes\/"/i);
+  const formulario = html.match(/<form[^>]*>/i)?.[0] ?? "";
+  assert.ok(formulario.includes('method="get"'), `formulário: ${formulario}`);
+  assert.ok(formulario.includes('action="/camara/proposicoes/"'), `formulário: ${formulario}`);
   for (const nome of ["tipo", "ano", "numero"]) {
     assert.match(html, new RegExp(`<input[^>]*name="${nome}"`), `campo ${nome}`);
   }
@@ -244,6 +246,7 @@ test("página: no meio de três, as duas setas e 'Página 2 de 3'", async () => 
 test("página: uma só página não tem setas", async () => {
   const { html } = await listaOk();
 
+  assert.ok(html.includes("PL 11/2003"), "premissa: a lista foi desenhada");
   assert.ok(!html.includes("Próxima") && !html.includes("Anterior"));
 });
 
