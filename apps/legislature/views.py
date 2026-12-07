@@ -69,7 +69,7 @@ _NUMBER_FILTER = re.compile(r"0|[1-9][0-9]{0,8}")
 # existem (`fontes/senado-processo-ids.md`, 27 siglas medidas em `?ano=2026`). O ano é o de uma
 # data, então `0000` fica de fora: o Django monta os limites com `date(0, 1, 1)`, que não existe.
 _SENATE_TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9.-]{0,9}")
-_PRESENTATION_YEAR_FILTER = re.compile(r"(?!0000)[0-9]{4}")
+_PRESENTATION_YEAR_FILTER = re.compile(r"[0-9]{4}")
 
 
 def _or_none(value):
