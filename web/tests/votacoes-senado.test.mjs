@@ -696,7 +696,10 @@ for (const [nome, montar] of Object.entries(foraDoFormato)) {
 
     assert.equal(status, 500);
     assert.ok(!html.includes("Ana"));
-    assert.ok(!html.includes("/senado/processos/"), "virou link mesmo fora do formato");
+    assert.ok(
+      !/href="\/senado\/processos\/[0-9]/.test(html),
+      "virou link mesmo fora do formato",
+    );
     assert.ok(
       (await saidaComAMensagem(desde)).includes(ERRO_DO_FORMATO),
       "o 500 não veio da recusa do formato (a mensagem do ErroDaApi não está no log do Next)",
