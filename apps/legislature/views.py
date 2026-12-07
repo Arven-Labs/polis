@@ -20,7 +20,7 @@ from collections import Counter
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, F, OuterRef
 from django.http import JsonResponse
 from django.views.decorators.http import require_safe
 
@@ -57,6 +57,11 @@ _SENATE_DOCUMENT_HOST = "legis.senado.gov.br"
 # Só a forma canônica, de 1 a 9999: sem zero à esquerda (nem `0`) e só dígitos ASCII (`\d`
 # aceitaria dígitos de outras escritas). Mesma regra das rotas (`[1-9][0-9]{0,N}`).
 _PAGE_PATTERN = re.compile(r"[1-9][0-9]{0,3}")
+# Filtros da lista de proposições (ADR 0040): só ASCII, e o número na forma canônica (o `0` pode
+# existir, a fonte não foi medida para isso). `tipo` é a sigla inteira, sem diferença de caixa.
+_TYPE_FILTER = re.compile(r"[A-Za-z]{1,10}")
+_YEAR_FILTER = re.compile(r"[0-9]{4}")
+_NUMBER_FILTER = re.compile(r"0|[1-9][0-9]{0,8}")
 
 
 def _or_none(value):
@@ -408,11 +413,62 @@ def _camara_proposition_order(link):
     return (rank, link.proposition.camara_id)
 
 
+def _bad_request(message):
+    return JsonResponse({"erro": message}, status=400, json_dumps_params={"ensure_ascii": False})
+
+
 @require_safe
 def camara_proposition_list(request):
-    """Esqueleto (ADR 0040): devolve a lista vazia; a implementação vem no commit seguinte."""
+    """Proposições que as votações da Câmara citam, 50 por página (ADR 0040).
+
+    Não é o universo das proposições da Câmara: só entra o que uma votação coletada cita. Filtros
+    opcionais `tipo`, `ano` e `numero`, combinados por E; um valor fora do padrão é 400 (nunca é
+    ignorado: `?ano=24` devolvendo tudo pareceria um filtro que funcionou) e nada é consultado. A
+    ordem é determinística: ano (sem ano por último), número e id da Câmara, do maior para o menor.
+    Sem `ementa`: o texto da fonte é longo e não cabe numa lista de 50 linhas.
+    """
+    page_text = request.GET.get("pagina", "1")
+    if not _PAGE_PATTERN.fullmatch(page_text):
+        return _bad_request("página inválida")
+    page = int(page_text)
+
+    queryset = CamaraProposition.objects.all()
+    for parameter, pattern, lookup, message in (
+        ("tipo", _TYPE_FILTER, "type_acronym__iexact", "tipo inválido"),
+        ("ano", _YEAR_FILTER, "year", "ano inválido"),
+        ("numero", _NUMBER_FILTER, "number", "número inválido"),
+    ):
+        if parameter not in request.GET:
+            continue
+        value = request.GET[parameter]
+        if not pattern.fullmatch(value):
+            return _bad_request(message)
+        queryset = queryset.filter(**{lookup: value})
+
+    total = queryset.count()
+    start = (page - 1) * PROPOSITIONS_PER_PAGE
+    ordered = queryset.select_related("ingestion_run__dataset__source")
+    ordered = ordered.order_by(F("year").desc(nulls_last=True), "-number", "-camara_id")
+    propositions = list(ordered[start : start + PROPOSITIONS_PER_PAGE])
+    newest_run = max(
+        (p.ingestion_run for p in propositions), key=lambda r: r.started_at, default=None
+    )
     return JsonResponse(
-        {"proposicoes": [], "pagina": 1, "total_paginas": 0, "atribuicao": None},
+        {
+            "proposicoes": [
+                {
+                    "id_camara": p.camara_id,
+                    "titulo": p.title,
+                    "tipo": p.type_acronym,
+                    "numero": p.number,
+                    "ano": p.year,
+                }
+                for p in propositions
+            ],
+            "pagina": page,
+            "total_paginas": (total + PROPOSITIONS_PER_PAGE - 1) // PROPOSITIONS_PER_PAGE,
+            "atribuicao": _attribution(newest_run) if newest_run else None,
+        },
         json_dumps_params={"ensure_ascii": False},
     )
 

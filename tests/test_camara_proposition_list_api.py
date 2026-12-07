@@ -198,6 +198,7 @@ def test_filtro_de_tipo_ignora_a_caixa(client, acervo, tipo):
 
 
 def test_filtro_de_tipo_e_a_sigla_inteira_nao_um_prefixo(client, acervo):
+    assert _ids(_ok(client, LISTA, tipo="PEC")) == [3]  # premissa: a sigla inteira acha
     assert _ok(client, LISTA, tipo="P")["proposicoes"] == []
     assert _ok(client, LISTA, tipo="PE")["proposicoes"] == []
 
@@ -237,6 +238,7 @@ def test_total_de_paginas_conta_so_as_filtradas(client, run):
 
 
 def test_filtro_sem_resultado_da_lista_vazia_e_sem_atribuicao(client, acervo):
+    assert _ids(_ok(client, LISTA))  # premissa: há proposições, só nenhuma do tipo pedido
     corpo = _ok(client, LISTA, tipo="MPV")
 
     assert corpo == {"proposicoes": [], "pagina": 1, "total_paginas": 0, "atribuicao": None}
