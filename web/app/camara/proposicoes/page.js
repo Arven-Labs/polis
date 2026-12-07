@@ -18,10 +18,10 @@ const CAMINHO = "/camara/proposicoes/";
 // votação coletada cita (ADR 0040).
 const NOTA_DO_ESCOPO =
   "Só as proposições citadas em votações da Câmara que este site coletou; não é a lista de todas as proposições da Câmara.";
-// A ordem é a da proposição (ano e número), não a da votação; e a tramitação coletada é só a de
-// 2026 (ADR 0034: 9.869 das 26.754 proposições têm alguma), então muitos links abrem sem tramitação.
+// A ordem é a da proposição (ano e número), não a da votação; e as tramitações coletadas são só as
+// de 2026 (ADR 0034: 9.869 das 26.754 proposições têm alguma), então muitos links abrem sem elas.
 const NOTA_DA_ORDEM =
-  "Ordenadas pelo ano e pelo número da proposição, não pela data da votação. Nem toda proposição tem tramitação coletada: só as de 2026.";
+  "Ordenadas pelo ano e pelo número da proposição, não pela data da votação. Só as tramitações de 2026 foram coletadas; muitas proposições abrem sem tramitação.";
 
 // O endereço da lista com os filtros e, se houver, a página; sem `pagina`, o da primeira.
 function endereco(valores, pagina) {
@@ -116,7 +116,7 @@ export default async function ProposicoesDaCamara({ searchParams }) {
       {invalido && (
         <p role="alert">
           {
-            "Filtro inválido: o tipo é a sigla (só letras, até 10), o ano tem 4 dígitos e o número é inteiro, sem zero à esquerda. "
+            "Filtro inválido: o tipo é a sigla (começa por letra; letras, dígitos e hífen, até 10), o ano tem 4 dígitos e o número é inteiro, sem zero à esquerda. "
           }
           <a href={CAMINHO}>Limpar filtros</a>
         </p>

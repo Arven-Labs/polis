@@ -110,7 +110,7 @@ test("lista: título com HTML aparece escapado", async () => {
   assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
 });
 
-test("lista: proposição sem ano (ano nulo na API) continua na lista", async () => {
+test("lista: o validador aceita ano nulo da API e a proposição continua na lista", async () => {
   const { status, html } = await listaOk(
     lista({ proposicoes: [item({ ano: null, titulo: "PL 99" })] }),
   );
@@ -130,7 +130,15 @@ test("lista: a nota diz a ordem e que só as tramitações de 2026 foram coletad
   const { html } = await listaOk();
 
   assert.ok(html.includes("Ordenadas pelo ano e pelo número da proposição, não pela data da votação."));
-  assert.ok(html.includes("Nem toda proposição tem tramitação coletada: só as de 2026."));
+  assert.ok(
+    html.includes("Só as tramitações de 2026 foram coletadas; muitas proposições abrem sem tramitação."),
+  );
+});
+
+test("filtros: o aviso de filtro inválido descreve o padrão do tipo (letras, dígitos e hífen)", async () => {
+  const { html } = await listaOk(lista(), "/camara/proposicoes/?tipo=1PL");
+
+  assert.ok(html.includes("começa por letra; letras, dígitos e hífen, até 10"));
 });
 
 test("lista: mostra a origem dos dados", async () => {
@@ -193,6 +201,21 @@ test("filtros: espaços nas pontas são tirados antes de validar e de ir à API"
 
   assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=PL&ano=2024&pagina=1`]);
   assert.match(html, /<input[^>]*name="tipo"[^>]*value="PL"/);
+  assert.match(html, /<input[^>]*name="ano"[^>]*value="2024"/);
+});
+
+test("filtros: campo só de espaços vale como vazio (sem filtro, sem aviso)", async () => {
+  const { html } = await listaOk(lista(), "/camara/proposicoes/?tipo=%20%20&ano=+&numero=%09");
+
+  assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?pagina=1`]);
+  assert.ok(!html.includes("Filtro inválido"));
+});
+
+test("filtros: espaço não separável (NBSP) nas pontas não é tirado: filtro inválido", async () => {
+  const { html } = await listaOk(lista(), "/camara/proposicoes/?tipo=PL%C2%A0");
+
+  assert.match(html, /role="alert"[^>]*>[^<]*Filtro inválido/);
+  assert.deepEqual(api.chamadas, []);
 });
 
 test("filtros: quebra de linha no fim é tirada (a API a recusaria) e o valor vai sem ela", async () => {

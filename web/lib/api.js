@@ -623,15 +623,20 @@ const FILTROS_DE_PROPOSICOES = [
   ["numero", PADRAO_DO_NUMERO_DE_PROPOSICAO],
 ];
 
+// Só espaço, tabulação e quebra de linha das pontas (colar "PL " ou "2024\n"); o `trim()` do JS
+// tiraria também NBSP e outros separadores Unicode, que a API recusaria.
+const PONTAS_EM_BRANCO = /^[ \t\r\n]+|[ \t\r\n]+$/g;
+
 // `valores`: só os filtros válidos e não vazios, na ordem que vai à API. `digitados`: o que o
-// usuário escreveu, para o formulário devolver o campo como veio. `invalido`: algum campo
-// preenchido fora do padrão; a página avisa e não consulta a API.
+// usuário escreveu, sem as pontas em branco, para o formulário devolver o campo. `invalido`:
+// algum campo preenchido fora do padrão; a página avisa e não consulta a API. Campo só de
+// espaços vale como vazio (sem filtro), como o campo vazio do formulário.
 export function prepararFiltrosDeProposicoes(parametros) {
   const valores = {};
   const digitados = {};
   let invalido = false;
   for (const [nome, padrao] of FILTROS_DE_PROPOSICOES) {
-    const texto = primeiroTexto(parametros?.[nome]).trim();
+    const texto = primeiroTexto(parametros?.[nome]).replace(PONTAS_EM_BRANCO, "");
     digitados[nome] = texto;
     if (texto === "") continue;
     if (padrao.test(texto)) valores[nome] = texto;
