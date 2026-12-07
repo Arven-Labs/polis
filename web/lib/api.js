@@ -614,7 +614,7 @@ export function idDeProposicaoDaCamaraValido(id) {
 
 // Filtros da lista de proposições da Câmara (ADR 0040): as mesmas regras da API, que recusa o
 // que sair delas com 400. Vazio quer dizer "sem filtro" (o formulário GET manda os três campos).
-const PADRAO_DO_TIPO_DE_PROPOSICAO = /^[A-Za-z]{1,10}$/;
+const PADRAO_DO_TIPO_DE_PROPOSICAO = /^[A-Za-z][A-Za-z0-9-]{0,9}$/;
 const PADRAO_DO_ANO_DE_PROPOSICAO = /^[0-9]{4}$/;
 const PADRAO_DO_NUMERO_DE_PROPOSICAO = /^(0|[1-9][0-9]{0,8})$/;
 const FILTROS_DE_PROPOSICOES = [
@@ -631,7 +631,7 @@ export function prepararFiltrosDeProposicoes(parametros) {
   const digitados = {};
   let invalido = false;
   for (const [nome, padrao] of FILTROS_DE_PROPOSICOES) {
-    const texto = primeiroTexto(parametros?.[nome]);
+    const texto = primeiroTexto(parametros?.[nome]).trim();
     digitados[nome] = texto;
     if (texto === "") continue;
     if (padrao.test(texto)) valores[nome] = texto;
@@ -676,7 +676,7 @@ export async function buscarProposicoesDaCamara(filtros, pagina) {
   return corpo;
 }
 
-const PADRAO_DA_DATA_HORA =/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/;
+const PADRAO_DA_DATA_HORA = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/;
 
 // `data_hora` vem com o deslocamento (`-03:00`); sem ele a hora seria ambígua. `sequencia` nula é
 // "a fonte deixou vazia", ausente não.

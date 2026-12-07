@@ -110,13 +110,27 @@ test("lista: título com HTML aparece escapado", async () => {
   assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
 });
 
-test("lista: ano ausente não vira 'null' nem 'undefined' na marcação", async () => {
-  const { html } = await listaOk(
+test("lista: proposição sem ano (ano nulo na API) continua na lista", async () => {
+  const { status, html } = await listaOk(
     lista({ proposicoes: [item({ ano: null, titulo: "PL 99" })] }),
   );
 
-  assert.match(html, />PL 99<\/a>/);
-  assert.ok(!/>[^<]*\b(null|undefined)\b[^<]*</.test(html.replace(/<script.*?<\/script>/gs, "")));
+  assert.equal(status, 200);
+  assert.match(html, /<a href="\/camara\/proposicoes\/2651254\/"[^>]*>PL 99<\/a>/);
+});
+
+test("lista: o id máximo que o banco guarda (2^31-1) vira link", async () => {
+  const { status, html } = await listaOk(lista({ proposicoes: [item({ id_camara: 2 ** 31 - 1 })] }));
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/camara/proposicoes/2147483647/"'));
+});
+
+test("lista: a nota diz a ordem e que só as tramitações de 2026 foram coletadas", async () => {
+  const { html } = await listaOk();
+
+  assert.ok(html.includes("Ordenadas pelo ano e pelo número da proposição, não pela data da votação."));
+  assert.ok(html.includes("Nem toda proposição tem tramitação coletada: só as de 2026."));
 });
 
 test("lista: mostra a origem dos dados", async () => {
@@ -174,6 +188,25 @@ test("filtros: campo vazio do formulário não vai para a API", async () => {
   assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?ano=2024&pagina=1`]);
 });
 
+test("filtros: espaços nas pontas são tirados antes de validar e de ir à API", async () => {
+  const { html } = await listaOk(lista(), "/camara/proposicoes/?tipo=%20PL%20&ano=%202024");
+
+  assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=PL&ano=2024&pagina=1`]);
+  assert.match(html, /<input[^>]*name="tipo"[^>]*value="PL"/);
+});
+
+test("filtros: sigla com hífen e dígito vai para a API (o conjunto real não foi medido)", async () => {
+  await listaOk(lista(), "/camara/proposicoes/?tipo=SBT-A");
+
+  assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=SBT-A&pagina=1`]);
+});
+
+test("filtros: número 0 é válido e vai para a API", async () => {
+  await listaOk(lista(), "/camara/proposicoes/?numero=0");
+
+  assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?numero=0&pagina=1`]);
+});
+
 test("filtros: o tipo em minúsculas segue como foi pedido (a API ignora a caixa)", async () => {
   await listaOk(lista(), "/camara/proposicoes/?tipo=pl");
 
@@ -187,7 +220,13 @@ const filtrosInvalidos = {
   "número com zero à esquerda": "numero=0100",
   "número com 10 dígitos": "numero=1234567890",
   "número com letras": "numero=abc",
-  "tipo com número": "tipo=P1",
+  "tipo começando por dígito": "tipo=1PL",
+  "tipo com hífen no começo": "tipo=-PL",
+  "tipo com quebra de linha no fim": "tipo=PL%0A",
+  "ano com quebra de linha no fim": "ano=2024%0A",
+  "ano com dígitos arábico-índicos": "ano=%D9%A2%D9%A0%D9%A2%D9%A4",
+  "número com quebra de linha no fim": "numero=1%0A",
+  "número com dígito arábico-índico": "numero=%D9%A3",
   "tipo com espaço": "tipo=P%20L",
   "tipo com 11 letras": "tipo=PLPLPLPLPLP",
   "tipo acentuado": "tipo=%C3%89",

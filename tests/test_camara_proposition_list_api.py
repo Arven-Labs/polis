@@ -203,6 +203,13 @@ def test_filtro_de_tipo_e_a_sigla_inteira_nao_um_prefixo(client, acervo):
     assert _ok(client, LISTA, tipo="PE")["proposicoes"] == []
 
 
+def test_filtro_de_tipo_acha_sigla_com_hifen_e_digito(client, run):
+    _proposicao(run, 1, "SBT-A", 3, 2024)
+    _proposicao(run, 2, "PL", 3, 2024)
+
+    assert _ids(_ok(client, LISTA, tipo="sbt-a")) == [1]
+
+
 def test_filtro_de_ano(client, acervo):
     assert sorted(_ids(_ok(client, LISTA, ano="2024"))) == [1, 3, 4, 5]
 
@@ -259,10 +266,18 @@ def test_a_atribuicao_e_a_das_proposicoes_filtradas_nao_a_de_toda_a_lista(client
     [
         ("tipo", "", "tipo inválido"),
         ("tipo", "P L", "tipo inválido"),
-        ("tipo", "P1", "tipo inválido"),
+        ("tipo", "1PL", "tipo inválido"),  # não começa por letra
+        ("tipo", "-PL", "tipo inválido"),
+        ("tipo", "P_L", "tipo inválido"),
         ("tipo", "PLPLPLPLPLP", "tipo inválido"),  # 11 letras
         ("tipo", "PL%00", "tipo inválido"),
         ("tipo", "É", "tipo inválido"),
+        ("tipo", "PL\n", "tipo inválido"),  # `$` do `re` casaria antes da quebra final
+        ("tipo", "ＰＬ", "tipo inválido"),  # largura total: não é ASCII
+        ("ano", "2024\n", "ano inválido"),
+        ("ano", "٢٠٢٤", "ano inválido"),  # dígitos arábico-índicos: `\d` os aceitaria
+        ("numero", "1\n", "número inválido"),
+        ("numero", "٣", "número inválido"),
         ("ano", "", "ano inválido"),
         ("ano", "24", "ano inválido"),
         ("ano", "20245", "ano inválido"),
@@ -288,7 +303,15 @@ def test_filtro_fora_do_padrao_da_400_e_nao_e_ignorado(client, acervo, filtro, v
 
 @pytest.mark.parametrize(
     ("filtro", "valor"),
-    [("tipo", "PL"), ("tipo", "A" * 10), ("ano", "0001"), ("numero", "0"), ("numero", "999999999")],
+    [
+        ("tipo", "PL"),
+        ("tipo", "A" * 10),
+        ("tipo", "SBT-A"),  # sigla com hífen e dígito: o conjunto real não foi medido (ADR 0040)
+        ("tipo", "A1-B2-C3-D"),
+        ("ano", "0001"),
+        ("numero", "0"),
+        ("numero", "999999999"),
+    ],
 )
 def test_filtro_no_limite_do_padrao_segue_valido(client, acervo, filtro, valor):
     assert _ok(client, LISTA, **{filtro: valor})["pagina"] == 1

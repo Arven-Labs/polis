@@ -18,6 +18,10 @@ const CAMINHO = "/camara/proposicoes/";
 // votação coletada cita (ADR 0040).
 const NOTA_DO_ESCOPO =
   "Só as proposições citadas em votações da Câmara que este site coletou; não é a lista de todas as proposições da Câmara.";
+// A ordem é a da proposição (ano e número), não a da votação; e a tramitação coletada é só a de
+// 2026 (ADR 0034: 9.869 das 26.754 proposições têm alguma), então muitos links abrem sem tramitação.
+const NOTA_DA_ORDEM =
+  "Ordenadas pelo ano e pelo número da proposição, não pela data da votação. Nem toda proposição tem tramitação coletada: só as de 2026.";
 
 // O endereço da lista com os filtros e, se houver, a página; sem `pagina`, o da primeira.
 function endereco(valores, pagina) {
@@ -49,11 +53,27 @@ function Filtros({ digitados }) {
       </div>
       <div className="campo">
         <label htmlFor="ano">Ano</label>
-        <input id="ano" name="ano" type="text" maxLength={4} defaultValue={digitados.ano} />
+        <input
+          id="ano"
+          name="ano"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={4}
+          defaultValue={digitados.ano}
+        />
       </div>
       <div className="campo">
         <label htmlFor="numero">Número</label>
-        <input id="numero" name="numero" type="text" maxLength={9} defaultValue={digitados.numero} />
+        <input
+          id="numero"
+          name="numero"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={9}
+          defaultValue={digitados.numero}
+        />
       </div>
       <button type="submit">Filtrar</button>
     </form>
@@ -91,6 +111,7 @@ export default async function ProposicoesDaCamara({ searchParams }) {
     <>
       <h1>Proposições da Câmara</h1>
       <p className="nota">{NOTA_DO_ESCOPO}</p>
+      <p className="nota">{NOTA_DA_ORDEM}</p>
       <Filtros digitados={digitados} />
       {invalido && (
         <p role="alert">

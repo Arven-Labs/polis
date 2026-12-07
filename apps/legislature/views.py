@@ -58,8 +58,10 @@ _SENATE_DOCUMENT_HOST = "legis.senado.gov.br"
 # aceitaria dígitos de outras escritas). Mesma regra das rotas (`[1-9][0-9]{0,N}`).
 _PAGE_PATTERN = re.compile(r"[1-9][0-9]{0,3}")
 # Filtros da lista de proposições (ADR 0040): só ASCII, e o número na forma canônica (o `0` pode
-# existir, a fonte não foi medida para isso). `tipo` é a sigla inteira, sem diferença de caixa.
-_TYPE_FILTER = re.compile(r"[A-Za-z]{1,10}")
+# existir, a fonte não foi medida para isso). `tipo` é a sigla inteira, sem diferença de caixa; o
+# conjunto real de siglas não foi medido, então aceita letras, dígitos e hífen (até 10, o tamanho
+# da coluna), começando por letra.
+_TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9-]{0,9}")
 _YEAR_FILTER = re.compile(r"[0-9]{4}")
 _NUMBER_FILTER = re.compile(r"0|[1-9][0-9]{0,8}")
 
