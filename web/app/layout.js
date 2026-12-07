@@ -22,8 +22,7 @@ export default function RootLayout({ children }) {
           </p>
           <nav aria-label="Principal">
             <a href="/busca/">Buscar</a> <a href="/senado/votacoes/">Votações do Senado</a>{" "}
-            <a href="/camara/votacoes/">Votações da Câmara</a>{" "}
-            <a href="/camara/proposicoes/">Proposições da Câmara</a>
+            <a href="/camara/votacoes/">Votações da Câmara</a>
           </nav>
         </header>
         <main id="conteudo" tabIndex={-1}>
