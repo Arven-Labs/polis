@@ -452,7 +452,7 @@ def camara_proposition_list(request):
     ordered = queryset.select_related("ingestion_run__dataset__source")
     ordered = ordered.order_by(F("year").desc(nulls_last=True), "-number", "-camara_id")
     propositions = list(ordered[start : start + PROPOSITIONS_PER_PAGE])
-    newest_run = max(
+    newest_run = min(
         (p.ingestion_run for p in propositions), key=lambda r: r.started_at, default=None
     )
     return JsonResponse(
