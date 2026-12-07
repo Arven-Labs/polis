@@ -639,7 +639,7 @@ export function prepararFiltrosDeProposicoes(parametros) {
 // regras; um `numero` na URL não é filtro e some.
 // A sigla aceita o ponto (`R.S`, `R.C` existem) e o ano é o de uma data, então `0000` não vale.
 const PADRAO_DO_TIPO_DE_PROCESSO = /^[A-Za-z][A-Za-z0-9.-]{0,9}$/;
-const PADRAO_DO_ANO_DE_APRESENTACAO = /^(?!0000)[0-9]{4}$/;
+const PADRAO_DO_ANO_DE_APRESENTACAO = /^[0-9]{4}$/;
 const FILTROS_DE_PROCESSOS = [
   ["tipo", PADRAO_DO_TIPO_DE_PROCESSO],
   ["ano", PADRAO_DO_ANO_DE_APRESENTACAO],
