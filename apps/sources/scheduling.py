@@ -9,7 +9,9 @@ minuto) e o estado todo vive em `Dataset.next_collection_at`. Regras (plano da S
 - O sorteio mantém a hora do dia e só muda o minuto, sempre entre 1 e 59 e nunca múltiplo de 5
   (nunca horário redondo); se a hora ficar antes da janela, sobe para a hora da janela.
 - Antes de coletar, o conjunto é reservado por um `UPDATE` condicional: quem perde a corrida pula
-  o conjunto, e um processo que morre no meio volta a tentar em `RETRY_HOURS`.
+  o conjunto, e um processo que morre no meio volta a tentar em `RETRY_HOURS`. A data da próxima
+  coleta só avança para o intervalo depois da normalização, então a morte nela também volta em
+  `RETRY_HOURS` (a coleta se repete; o custo, se a morte for sempre, são ~4 cargas por dia).
 - Falha esperada, portão recusado e erro inesperado voltam a tentar em `RETRY_HOURS`; só o
   erro inesperado faz o comando terminar com erro.
 - Depois de uma coleta `succeeded` (inclusive "arquivo igual"), o conjunto é normalizado se
@@ -116,16 +118,17 @@ def _handle(dataset, client, now, rng, result):
         return
 
     succeeded = run.state == IngestionRun.State.SUCCEEDED
-    if succeeded:
-        following = draw_next(now, dataset.schedule_interval_hours, earliest, rng)
-        Dataset.objects.filter(pk=dataset.pk).update(next_collection_at=following)
-    else:
-        following = retry
+    following = (
+        draw_next(now, dataset.schedule_interval_hours, earliest, rng) if succeeded else retry
+    )
     result.lines.append(
         f"{name}: {run.state}, erro {run.error_code or '-'}, próxima {_stamp(following)}"
     )
     if succeeded:
         _normalize(dataset, name, result, now)
+        # Só depois da normalização: se o processo morrer nela (o `stop` do deploy), a data segue
+        # em `retry` e o conjunto volta em `RETRY_HOURS`, em vez de esperar um intervalo inteiro.
+        Dataset.objects.filter(pk=dataset.pk).update(next_collection_at=following)
 
 
 def _record_normalization(dataset, now, error="", also=()):
