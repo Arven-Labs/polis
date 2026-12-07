@@ -802,7 +802,7 @@ def senate_process_list(request):
     total = queryset.count()
     start = (page - 1) * PROCESSES_PER_PAGE
     ordered = queryset.select_related("ingestion_run__dataset__source")
-    ordered = ordered.order_by("-presented_on", "-process_id")
+    ordered = ordered.order_by("presented_on", "-process_id")
     processes = list(ordered[start : start + PROCESSES_PER_PAGE])
     newest_run = max((p.ingestion_run for p in processes), key=_started, default=None)
     return JsonResponse(
