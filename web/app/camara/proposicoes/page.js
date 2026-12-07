@@ -103,7 +103,7 @@ export default async function ProposicoesDaCamara({ searchParams }) {
   const { valores, digitados, invalido } = prepararFiltrosDeProposicoes(parametros);
 
   let corpo = null;
-  if (!invalido) {
+  if (!invalido || valores) {
     corpo = await buscarProposicoesDaCamara(valores, prepararPagina(parametros?.pagina));
   }
 
