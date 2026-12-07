@@ -133,9 +133,6 @@ def _handle(dataset, client, now, rng, result):
         # Só depois da normalização: se o processo morrer nela (o `stop` do deploy), a data segue
         # em `retry` e o conjunto volta em `RETRY_HOURS`, em vez de esperar um intervalo inteiro.
         # Condicionado a `retry`: uma data que o admin mexeu durante a normalização não é desfeita.
-        Dataset.objects.filter(pk=dataset.pk, next_collection_at=retry).update(
-            next_collection_at=following
-        )
 
 
 def _record_normalization(dataset, now, error="", also=()):
