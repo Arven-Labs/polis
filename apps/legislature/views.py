@@ -817,7 +817,7 @@ def senate_process_list(request):
                 for p in processes
             ],
             "pagina": page,
-            "total_paginas": (total + PROCESSES_PER_PAGE - 1) // PROCESSES_PER_PAGE,
+            "total_paginas": total // PROCESSES_PER_PAGE,
             "atribuicao": _attribution(newest_run) if newest_run else None,
         },
         json_dumps_params={"ensure_ascii": False},
