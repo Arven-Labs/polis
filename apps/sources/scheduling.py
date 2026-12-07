@@ -11,10 +11,11 @@ minuto) e o estado todo vive em `Dataset.next_collection_at`. Regras (plano da S
 - Antes de coletar, o conjunto é reservado por um `UPDATE` condicional: quem perde a corrida pula
   o conjunto, e um processo que morre no meio volta a tentar em `RETRY_HOURS`. A data da próxima
   coleta só avança para o intervalo depois da normalização, então qualquer saída de `_normalize`
-  que não seja retorno (a morte do processo, ou uma falha fora dos `except` dele, como na gravação
-  do resultado) também volta em `RETRY_HOURS`: a coleta se repete, até 4 downloads inteiros por
-  dia se isso for sempre, sem aviso. A normalização recusada ou com erro inesperado, que
-  retorna, agenda o intervalo normal.
+  que não seja retorno também volta em `RETRY_HOURS` (de 5 h a 7 h, pelo sorteio do minuto) e a
+  coleta se repete: cerca de 4 downloads inteiros por dia se isso for sempre. A morte do processo
+  é silenciosa (a execução fica `succeeded`); uma exceção fora dos `except` do `_normalize`, como
+  na gravação do resultado, sobe até o comando, que termina com erro e interrompe a volta. A
+  normalização recusada ou com erro inesperado, que retorna, agenda o intervalo normal.
 - Falha esperada, portão recusado e erro inesperado da COLETA voltam a tentar em `RETRY_HOURS`;
   só o erro inesperado faz o comando terminar com erro.
 - Depois de uma coleta `succeeded` (inclusive "arquivo igual"), o conjunto é normalizado se

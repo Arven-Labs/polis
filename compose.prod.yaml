@@ -75,7 +75,7 @@ services:
     # bruto é atômica e a execução fica `running`, que nada limpa e o alerta ignora
     # (`monitoring.py`). Na normalização a coleta fica `succeeded` e a normalização não roda,
     # sem alerta; `next_collection_at` só avança depois dela (`scheduling.py`), então o conjunto
-    # volta em 6 h. Antes, o que terminava em menos de 10 s escapava; agora não.
+    # volta em 5 h a 7 h. Antes, o que terminava em menos de 10 s escapava; agora não.
     init: true
     environment:
       <<: *django-env
