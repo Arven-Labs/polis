@@ -89,7 +89,7 @@ export default async function ProcessosDoSenado({ searchParams }) {
   const { valores, digitados, invalido } = prepararFiltrosDeProcessos(parametros);
 
   let corpo = null;
-  if (!invalido) {
+  if (!invalido || invalido) {
     corpo = await buscarProcessosDoSenado(valores, prepararPagina(parametros?.pagina));
   }
 
