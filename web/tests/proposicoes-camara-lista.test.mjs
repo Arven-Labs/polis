@@ -195,6 +195,12 @@ test("filtros: espaços nas pontas são tirados antes de validar e de ir à API"
   assert.match(html, /<input[^>]*name="tipo"[^>]*value="PL"/);
 });
 
+test("filtros: quebra de linha no fim é tirada (a API a recusaria) e o valor vai sem ela", async () => {
+  await listaOk(lista(), "/camara/proposicoes/?tipo=PL%0A&ano=2024%0A&numero=1%0A");
+
+  assert.deepEqual(api.chamadas, [`GET ${CAMINHO_DA_LISTA}?tipo=PL&ano=2024&numero=1&pagina=1`]);
+});
+
 test("filtros: sigla com hífen e dígito vai para a API (o conjunto real não foi medido)", async () => {
   await listaOk(lista(), "/camara/proposicoes/?tipo=SBT-A");
 
@@ -222,10 +228,10 @@ const filtrosInvalidos = {
   "número com letras": "numero=abc",
   "tipo começando por dígito": "tipo=1PL",
   "tipo com hífen no começo": "tipo=-PL",
-  "tipo com quebra de linha no fim": "tipo=PL%0A",
-  "ano com quebra de linha no fim": "ano=2024%0A",
+  "tipo com quebra de linha no meio": "tipo=P%0AL",
+  "ano com quebra de linha no meio": "ano=20%0A24",
   "ano com dígitos arábico-índicos": "ano=%D9%A2%D9%A0%D9%A2%D9%A4",
-  "número com quebra de linha no fim": "numero=1%0A",
+  "número com quebra de linha no meio": "numero=1%0A2",
   "número com dígito arábico-índico": "numero=%D9%A3",
   "tipo com espaço": "tipo=P%20L",
   "tipo com 11 letras": "tipo=PLPLPLPLPLP",
