@@ -281,10 +281,18 @@ test("votos: sem link para proposição e sem mostrar o id da proposição", asy
   assert.equal(status, 200);
   assert.ok(html.includes("Aprovada a Medida Provisória nº 1/2026."), "controle: o voto aparece");
   assert.ok(!html.includes("9876543"), "mostrou id_proposicao");
-  // Na página inteira, menos o link do menu (`/camara/votacoes/`, que o layout tem desde a página
-  // das votações da Câmara e que não é um link por proposição): qualquer outro `/camara` é recusado.
+  // Na página inteira, menos os links do menu (`/camara/votacoes/` e `/camara/proposicoes/`, que o
+  // layout tem e que não são links por proposição): qualquer outro `/camara` é recusado, inclusive
+  // `/camara/proposicoes/<id>/`.
   assert.ok(html.includes('href="/camara/votacoes/"'), "controle: o menu tem o link das votações");
-  assert.ok(!/href="\/camara(?!\/votacoes\/")/.test(html), "criou link para /camara");
+  assert.ok(
+    html.includes('href="/camara/proposicoes/"'),
+    "controle: o menu tem o link das proposições",
+  );
+  assert.ok(
+    !/href="\/camara(?!\/votacoes\/"|\/proposicoes\/")/.test(html),
+    "criou link para /camara",
+  );
 });
 
 test("votos: a API recebe o perfil e depois GET .../votos/?pagina=1", async () => {
