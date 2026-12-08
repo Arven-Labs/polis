@@ -75,8 +75,7 @@ while :; do
   sleep "${BACKUP_ESPERA:-$(espera_ate_o_horario)}" &
   wait $!
   # shellcheck disable=SC2086  # o comando é uma linha simples, dividida de propósito
-  $comando &
-  if wait $!; then
+  if $comando; then
     touch "$batimento"
   else
     echo "backup-laco: o comando terminou com erro (código $?)" >&2
