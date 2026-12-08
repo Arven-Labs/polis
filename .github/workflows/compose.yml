@@ -328,13 +328,13 @@ jobs:
           test "$codigo" = 143
           test "$dur" -lt 8
 
-      # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
-      # P-25). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`; sem o `stop_signal` o
-      # campo fica vazio, medido na mutação M1 do #824: a imagem não define STOPSIGNAL), o `stop` termina em 143 e
-      # leva menos de 8 s. A fase do laço não é
-      # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
-      # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
-      # Prova só no CI, não na VPS.
+      # O `agendador` tem o mesmo desenho do backup (bash do laço sob `init`; Sessão 168, P-25; o
+      # `trap` de TERM veio na Sessão 186). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`;
+      # sem o `stop_signal` o campo fica vazio, medido na mutação M1 do #824: a imagem não define
+      # STOPSIGNAL), o `stop` termina em 143 e leva menos de 8 s. A fase do laço não é controlada
+      # (num `sleep` ou subindo um `collect_due` sem conjunto vencido): o `stop` no meio de uma
+      # coleta é o passo seguinte, com comando falso. O `agendador` FICA PARADO nos passos
+      # seguintes. Prova só no CI, não na VPS.
       - name: O agendador para por SIGTERM, dentro do prazo
         run: |
           id=$(docker compose ps -q agendador)
@@ -371,25 +371,29 @@ jobs:
               sleep 1
             done
             existe "$id" inicio || falha "o comando falso não começou (o teste não exerce o caso)"
-            ini=$(date +%s)
+            # Premissa do cenário: o stop cai NO MEIO da coleta. Runner lento não pode fazê-la acabar antes.
+            existe "$id" fim && falha "a coleta já tinha acabado antes do stop (o teste não exerce o caso)"
+            ini=$(date +%s%3N)
             docker compose stop agendador
-            dur=$(( $(date +%s) - ini ))
+            dur=$(( $(date +%s%3N) - ini ))
             codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+            # Controle do `docker cp` num contêiner parado: `inicio` existe, então "nao" abaixo é ausência.
+            existe "$id" inicio || falha "o docker cp não lê arquivo de contêiner parado"
             fim=nao; existe "$id" fim && fim=sim
             recebeu=nao; existe "$id" recebeu && recebeu=sim
-            echo "comando de ${1} s: parou em ${dur} s, código ${codigo}, fim=${fim}, recebeu TERM=${recebeu}"
+            echo "comando de ${1} s: parou em ${dur} ms, código ${codigo}, fim=${fim}, recebeu TERM=${recebeu}"
           }
-          cenario 4
+          cenario 6
           test "$codigo" = 143 || falha "código $codigo (esperava 143)"
           test "$fim" = sim || falha "o stop não esperou a coleta curta terminar"
           test "$recebeu" = nao || falha "o TERM foi repassado ao comando"
-          test "$dur" -lt 8 || falha "o stop levou ${dur} s (esperava menos de 8)"
+          test "$dur" -lt 8000 || falha "o stop levou ${dur} ms (esperava menos de 8000)"
           cenario 60
           test "$codigo" = 143 || falha "código $codigo (esperava 143 com coleta longa)"
           test "$fim" = nao || falha "o comando longo terminou?"
           test "$recebeu" = nao || falha "o TERM foi repassado ao comando longo"
-          test "$dur" -ge 7 || falha "o stop levou ${dur} s (esperava a espera de 8 s)"
-          test "$dur" -le 9 || falha "o stop levou ${dur} s (esperava sair antes dos 10 s do Docker)"
+          test "$dur" -ge 8000 || falha "o stop levou ${dur} ms (esperava a espera de 8 s)"
+          test "$dur" -le 9500 || falha "o stop levou ${dur} ms (esperava sair antes dos 10 s do Docker)"
 
       - name: Backup cifrado e restauração de verdade
         env:

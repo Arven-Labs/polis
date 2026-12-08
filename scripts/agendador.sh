@@ -29,14 +29,18 @@ filho=
 
 # `docker stop` manda TERM só a este processo. O comando (`collect_due`, Python) não tem tratador de
 # TERM e morreria na hora se o recebesse, então o sinal NÃO é repassado: o laço espera até 8 s (abaixo
-# dos 10 s do `stop`) o comando terminar sozinho e sai com 143, como antes de haver `trap` (P-25).
-# Uma coleta que passa de 8 s é morta pelo Docker ao fim da graça, como já era. Parado em ocioso
-# (`filho` vazio) sai na hora.
+# dos 10 s do `stop`) o comando terminar sozinho e sai com 143, o mesmo código de antes (P-25).
+# Passados os 8 s o laço sai e o contêiner é desmontado, matando o comando: antes do `trap` a coleta
+# em andamento morria na hora, sem graça nenhuma. Parado em ocioso (`filho` vazio) sai na hora.
+# Limites: um TERM entre o `$comando &` e o `filho=$!` (microssegundos) também sai na hora; só
+# `docker stop` (TERM) está provado, e o SIGINT não é capturável se o script nasce de um `&` num
+# shell não interativo. A espera conta 40 passos de 0,2 s (8 s no mínimo), não `date +%s`, que
+# truncaria em segundos e a deixaria entre 7 s e 8 s.
 parar() {
   trap '' TERM INT
-  local fim
-  fim=$(($(date +%s) + 8))
-  while [ -n "$filho" ] && kill -0 "$filho" 2>/dev/null && [ "$(date +%s)" -lt "$fim" ]; do
+  local passo
+  for passo in $(seq 40); do
+    [ -n "$filho" ] && kill -0 "$filho" 2>/dev/null || break
     sleep 0.2
   done
   exit 143
