@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 178 (P-25: o que um `stop` no meio do backup deixa no S3; sessão individual; só medição e registro)
+
+- **Pedido:** "sim" à recomendação (limite aberto do `backup` na P-25), depois "sim" à opção 1 (medir antes) e ao PR de registro. **Lido antes:** `backup-laco.sh`, `backup.sh`, `compose.prod.yaml` (serviço `backup`), `.github/ci/compose.backup.yaml`, `teste-backup.sh`. **Premissa do PENDING desmentida em parte:** "o objeto `.parcial` fica no S3".
+- **Medição** (PR #872, `mut/medicao-backup-stop`, fechado sem mesclar, SHA `45e3c1f`, run `47981194524` do `Compose`, verde): `pg_dump` falso (1 MiB e 32 MiB, depois `sleep`) no serviço `backup` real, `docker compose stop backup`, listagem antes e depois. **S3 do CI = `rclone serve s3` em disco, não um S3 de verdade; n = 1 por cenário.**
+- **Visto:** `docker-init` → `backup-laco.sh` → `backup.sh` → `pg_dump`, `age`, `rclone rcat`; `stop` em 0 s, código 143. O `lsf` do prefixo ficou **vazio** antes e depois: nenhum objeto `.parcial`. O `list-multipart-uploads` mostrou o upload aberto (`Key` `polis/<data>.dump.age.parcial`) antes e depois do `stop`, e ele **continuou aberto no cenário seguinte** (o `purge` não o aborta); no de 32 MiB ficou também um arquivo temporário de 31 MB no disco do servidor.
+- **Consequência:** a poda (só objetos `.dump.age`) e o `trap limpar_parcial ERR` do `backup.sh` não alcançam o resíduo; abrir mão de "a poda apaga `.parcial`" (opção 3 do plano) está descartado. O backup do dia se perde (o laço morre antes do `touch` do batimento). Registrado no runbook ("Chaves do backup", item 4) a regra de abortar multipart incompleto como requisito do provedor, e corrigido o texto do limite.
+- **Não verificado:** o que um provedor S3 real faz com o multipart aberto; se o `rclone` aborta o multipart ao receber SIGTERM (então um `trap` repassando o sinal ajudaria ou não); o tamanho real do dump e quanto tempo ele leva; a VPS. Nenhum código de produção mudou.
+
 ### 2026-12-08 — Sessão 177 (P-24 (a): ordem das coletas do Senado no `collect_due` real, banco descartável da VM; sessão individual; só medição e registro)
 
 - **Pedido:** "segue a recomendação, mas roda aqui" e "pr separados" (este é o PR 1, o registro; a seção de runbook "Habilitar a coleta do Senado" fica para outro PR). **Lido antes:** ADR 0036 (Consequências), `scheduling.py` (`collect_due`, `_handle`), `votings_ready` em `json_senado_processos.py`, `compose.prod.yaml` e `scripts/agendador.sh`.
