@@ -2,6 +2,28 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 185 (P-25: `trap` de TERM no laço do backup; sessão individual; plan mode; mudança de produção, §4)
+
+- **Pedido:** "vamos com a decisão do trap" (implementar); decisão do dono na pergunta do plano: **com espera, limitada a 8 s**. **Registro conferido:** #881, #882, #336 (workspace) `MERGED`.
+- **O que mudou (PR #883):** `scripts/backup-laco.sh` (`sleep` e o comando em segundo plano com `wait`; `trap parar TERM INT`; `parar` manda TERM aos descendentes lidos de `/proc/*/stat`, do último PID para o primeiro, espera até 8 s e sai com 143); seção 8 de `.github/scripts/teste-backup.sh` com `.github/ci/pg_dump_lento.sh` e `.github/ci/compose.backup-lento.yaml`; comentários em `compose.prod.yaml` e `compose.yml`. `backup.sh` e `agendador.sh` não mudaram.
+- **Rodada vermelha:** `ddcd36c` NÃO rodou a asserção (o falso estava sem o bit de execução, o PATH caiu no `pg_dump` real e o backup terminou em 2 s; a premissa "o envio abriu multipart" pegou), conta como "não deu para rodar". `2aa5d34` (run `48117680942`): `antes temporarios=1 multiparts=1`, `depois 0 s, 143, temporarios=1 multiparts=1 parciais=0`; 143, prazo e `.parcial` passaram (esqueleto), temporário e multipart falharam. Verde em `04187e6` e `774de2a` (1 s e 0 s, 143, 0/0/0).
+- **`security-auditor`:** sem achado médio ou alto. B1 (a ordem do TERM podia fechar um `.parcial` truncado) **aplicado**: ordem inversa (`tac`). B2 (varredura não atômica, PIDs de subshell obsoletos) virou **comentário de limite**: um `stop` no 1º milissegundo do backup pode deixar um filho criado depois da varredura sem o sinal. B3 (`stop_grace_period` explícito, margem de 2 s sobre os 10 s do Docker) **não aplicado, decisão sua** (infraestrutura). `PG_DUMP_LENTO_BYTES` inoperante no override: repassado. O delta pós-auditor (ordem inversa e a variável) não voltou ao auditor; é pequeno e o CI ficou verde (`774de2a`, `Compose` 0 s, 143, 0/0/0).
+- **Mutações (base `774de2a`, PRs #884 a #890, fechados):**
+
+| Mutação | Previsto | Caiu em |
+|---|---|---|
+| M1 sem `trap` (`: parar TERM INT`) | seção 8, temporário | seção 8, `sobrou arquivo temporário` (1 s, 143, 1/1) |
+| M2 `kill` vira no-op | seção 8 | **passo existente "O backup para por SIGTERM, dentro do prazo"** (9 s com laço ocioso: o `sleep` filho não leva o sinal e a espera esgota 8 s); a seção 8 não chegou a rodar. Não previsto |
+| M3 campo `campos[0]` | seção 8, temporário | seção 8, temporário (0 s, 143, 1/1) |
+| M4 comando em primeiro plano | seção 8, 137 | seção 8, `código 137 (esperava 143)` (10 s, 1/1) |
+| M5 `exit 0` | seção 8, código | **passo existente** (`código de saída 0`); a seção 8 não chegou a rodar. Não previsto |
+| M6 sem a espera (`+ 0`) | sobrevive | **sobreviveu**, confirmada por `workflow_dispatch` (run `48125822078`, `ee09cf7`: 0 s, 143, 0/0/0) |
+| M7 `wait $$` | seção 7 | seção 7 (`wait: pid 9 is not a child`, 127; `o laço sobrevive...` não saiu) |
+
+- **Limites ditos:** a espera de 8 s **não tem teste que a prove** (M6 sobrevive: a medição da Sessão 184 já mostrava que sair logo também zera); S3 do CI (`rclone serve s3`), não provedor real; n = 1 por cenário; o `pg_dump` real morre por SIGPIPE e o falso dorme, então a duração em produção não foi medida; `kill -9` e queda de host não passam pelo `trap`; M2 e M5 caem no passo ocioso e não na seção 8, então a seção 8 não é a única prova dessas duas linhas (a ordem inversa do B1 não tem mutação própria: provável corrida, "não verificado").
+- **Fica com você:** `stop_grace_period` explícito (B3); levar o mesmo `trap` ao `agendador`; mesclar.
+- **Registro:** P-25 (item do `backup`), runbook ("Chaves do backup", item 4).
+
 ### 2026-12-08 — Sessão 184 (P-25: um `trap` com espera tira o multipart aberto do `stop`?; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "p25"; fatia escolhida "medir o trap com espera". **Registro conferido:** #879 e #334 (workspace) `MERGED`.
