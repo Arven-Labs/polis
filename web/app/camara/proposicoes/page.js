@@ -33,7 +33,7 @@ function endereco(valores, pagina) {
 
 function Navegacao({ valores, pagina, totalPaginas }) {
   const temAnterior = pagina > 1 && pagina <= totalPaginas;
-  const temProxima = pagina < totalPaginas;
+  const temProxima = pagina <= totalPaginas;
   if (!temAnterior && !temProxima) return null;
   return (
     <nav aria-label="Páginas" className="paginas">
