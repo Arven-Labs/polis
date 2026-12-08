@@ -58,7 +58,7 @@ parar() {
   # pipe e deixar um `.parcial` truncado completo. Limite: a varredura não é atômica, e um filho
   # criado depois dela (um `stop` no 1º milissegundo do backup) não leva o sinal.
   for p in $(printf '%s\n' $alvos | tac); do kill -TERM "$p" 2>/dev/null; done
-  fim=$(($(date +%s) + 8))
+  fim=$(($(date +%s) + 0))
   while [ "$(date +%s)" -lt "$fim" ]; do
     vivos=0
     for p in $alvos; do [ -d "/proc/$p" ] && vivos=$((vivos + 1)); done
