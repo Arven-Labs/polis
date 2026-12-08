@@ -474,7 +474,7 @@ def camara_proposition_list(request):
                 for p in propositions
             ],
             "pagina": page,
-            "total_paginas": (total + PROPOSITIONS_PER_PAGE - 1) // PROPOSITIONS_PER_PAGE,
+            "total_paginas": total // PROPOSITIONS_PER_PAGE,
             "atribuicao": _attribution(newest_run) if newest_run else None,
         },
         json_dumps_params={"ensure_ascii": False},
