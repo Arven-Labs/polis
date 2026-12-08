@@ -34,7 +34,7 @@ filhos_de() {
     pid=${resto%% *}
     resto=${resto##*) }
     read -ra campos <<<"$resto"
-    [ "${campos[1]:-}" = "$alvo" ] && echo "$pid"
+    [ "${campos[0]:-}" = "$alvo" ] && echo "$pid"
   done
 }
 
