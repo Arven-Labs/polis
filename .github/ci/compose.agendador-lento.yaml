@@ -1,0 +1,12 @@
+# Só para o CI, passo "O agendador termina uma coleta curta ao receber o stop" (compose.yml): o
+# `agendador` com um comando falso e lento no lugar do `collect_due`, para um `stop` cair no meio
+# da volta. Somado a `compose.prod.yaml` só nesse passo.
+services:
+  agendador:
+    # Sem reinício: o `stop` do teste não pode ser seguido de uma volta nova.
+    restart: "no"
+    volumes:
+      - ./.github/ci/comando_lento.sh:/usr/local/bin/comando_lento.sh:ro
+    environment:
+      AGENDADOR_COMANDO: bash /usr/local/bin/comando_lento.sh
+      COMANDO_LENTO_SEGUNDOS: ${COMANDO_LENTO_SEGUNDOS:-4}
