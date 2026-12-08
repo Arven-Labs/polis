@@ -65,7 +65,7 @@ parar() {
     [ "$vivos" -eq 0 ] && break
     sleep 0.2
   done
-  exit 143
+  exit 0
 }
 trap parar TERM INT
 
