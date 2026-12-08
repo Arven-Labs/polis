@@ -8,5 +8,16 @@ services:
     entrypoint: ["sh", "-c", "mkdir -p /tmp/dados/polis-backups && exec rclone serve s3 /tmp/dados --addr :9000 --auth-key chave-ci,segredo-ci-descartavel"]
 
   backup:
+    # MEDICAO 2 (nao mesclar): sem reinicio, para o sinal nao ser seguido de um backup novo.
+    restart: "no"
     volumes:
       - ${RUNNER_TEMP:?}/chaves:/chaves:ro
+      # MEDICAO (nao mesclar): pg_dump falso, lento, antes do verdadeiro no PATH.
+      - ./.github/ci/pg_dump_lento.sh:/usr/local/bin/pg_dump:ro
+      # MEDICAO 3 (nao mesclar): o laco da variante (padrao: o laco real, sem trap).
+      - ${LACO_ARQ:-./scripts/backup-laco.sh}:/app/scripts/backup-laco.sh:ro
+    environment:
+      LACO_TRAP: ${LACO_TRAP:-}
+      BACKUP_ESPERA: "1"
+      BACKUP_VOLTAS: "1"
+      PG_DUMP_LENTO_BYTES: ${PG_DUMP_LENTO_BYTES:-1048576}
