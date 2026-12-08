@@ -1,0 +1,12 @@
+# Só para o CI, seção 8 de `teste-backup.sh`: o `backup` com um `pg_dump` falso e lento, para um
+# `stop` cair no meio do envio. Somado a `compose.backup.yaml` só nessa seção; as demais usam o
+# `pg_dump` real.
+services:
+  backup:
+    # Sem reinício: o `stop` do teste não pode ser seguido de um backup novo.
+    restart: "no"
+    volumes:
+      - ./.github/ci/pg_dump_lento.sh:/usr/local/bin/pg_dump:ro
+    environment:
+      BACKUP_ESPERA: "1"
+      BACKUP_VOLTAS: "1"

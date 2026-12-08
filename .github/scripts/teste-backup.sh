@@ -104,3 +104,48 @@ no_backup bash -c '
   BACKUP_COMANDO=true BACKUP_VOLTAS=1 BACKUP_ESPERA=1 BACKUP_BATIMENTO=/tmp/b bash scripts/backup-laco.sh
   test -n "$(find /tmp/b -mmin -1)"'
 ok "laço sobrevive a falha, e só o sucesso renova o batimento"
+
+# --- 8. um `stop` no meio do envio não deixa upload multipart aberto (P-25, Sessões 178 a 184)
+# O `pg_dump` falso (override `compose.backup-lento.yaml`) cospe 32 MiB e dorme: o `rclone` fica com
+# o multipart aberto e um arquivo temporário no disco do S3. Sem o `trap` do laço, o `stop` leva o
+# contêiner embora com o upload aberto. O S3 do CI é `rclone serve s3` (não um provedor real) e o
+# falso dorme, enquanto um `pg_dump` real morre por SIGPIPE: o teste prova o aborto, não a duração
+# do `stop` em produção. Nenhuma contagem passa por `head`.
+lento() { COMPOSE_FILE="$COMPOSE_FILE:.github/ci/compose.backup-lento.yaml" docker compose "$@"; }
+temporarios_s3() { dc exec -T s3 find /tmp/dados -name '.rclone_temp_multipart_*' | wc -l; }
+multiparts_s3() { rclone_s3 backend list-multipart-uploads "destino:${BACKUP_S3_BUCKET}" 2>/dev/null | grep -c '"Key"' || true; }
+
+dc rm -sf s3 >/dev/null 2>&1
+dc up -d --wait s3 >/dev/null
+for _ in $(seq 1 30); do
+  rclone_s3 mkdir "destino:${BACKUP_S3_BUCKET}" 2>/dev/null && break
+  sleep 2
+done
+test "$(multiparts_s3)" -eq 0 || falha "o S3 novo já começa com multipart aberto"
+
+export PG_DUMP_LENTO_BYTES=33554432
+lento up -d --no-deps backup
+for _ in $(seq 1 60); do
+  [ "$(temporarios_s3)" -ge 1 ] && break
+  sleep 1
+done
+ANTES_TEMP=$(temporarios_s3); ANTES_MP=$(multiparts_s3)
+echo "antes do stop: temporarios=${ANTES_TEMP} multiparts=${ANTES_MP}"
+test "$ANTES_TEMP" -ge 1 || falha "o envio não abriu multipart antes do stop (o teste não exerce o caso)"
+test "$ANTES_MP" -ge 1 || falha "o S3 não lista o multipart aberto antes do stop"
+
+ID_BACKUP=$(lento ps -q backup)
+INI=$(date +%s)
+lento stop backup
+DUR=$(( $(date +%s) - INI ))
+CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
+DEPOIS_TEMP=$(temporarios_s3); DEPOIS_MP=$(multiparts_s3)
+PARCIAIS=$(rclone_s3 lsf "destino:$PREFIX/" | grep -c 'parcial' || true)
+echo "depois do stop: ${DUR} s, codigo ${CODIGO}, temporarios=${DEPOIS_TEMP} multiparts=${DEPOIS_MP} parciais=${PARCIAIS}"
+lento rm -sf backup >/dev/null 2>&1
+test "$CODIGO" -eq 143 || falha "o stop no meio do envio terminou com código $CODIGO (esperava 143)"
+test "$DUR" -lt 8 || falha "o stop no meio do envio levou ${DUR} s (esperava menos de 8)"
+test "$DEPOIS_TEMP" -eq 0 || falha "sobrou arquivo temporário de multipart no S3 depois do stop"
+test "$DEPOIS_MP" -eq 0 || falha "sobrou upload multipart aberto no S3 depois do stop"
+test "$PARCIAIS" -eq 0 || falha "sobrou objeto .parcial depois do stop"
+ok "stop no meio do envio: 143 em ${DUR} s, sem multipart aberto"
