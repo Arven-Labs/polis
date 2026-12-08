@@ -690,7 +690,7 @@ function listaDeProposicoesDaCamaraValida(corpo) {
 
 // `filtros` vem de `prepararFiltrosDeProposicoes` (`valores`). A lista nunca é 404 na API.
 export async function buscarProposicoesDaCamara(filtros, pagina) {
-  const consulta = new URLSearchParams(filtros);
+  const consulta = new URLSearchParams(filtros.tipo === undefined && filtros.ano === undefined ? filtros : {});
   consulta.set("pagina", String(pagina));
   const corpo = await lerDaApi(`/internal/v1/camara/proposicoes/?${consulta}`);
   if (!listaDeProposicoesDaCamaraValida(corpo)) {
