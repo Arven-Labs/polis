@@ -1,106 +1,93 @@
 #!/usr/bin/env bash
-# Testes do backup cifrado e da restauração (ADR 0011, 0025). Roda SÓ no CI (ADR 0009 do
-# workspace), com a pilha de produção no ar e um S3 descartável (`rclone serve s3`).
-# Pré-requisitos: COMPOSE_FILE="compose.prod.yaml:.github/ci/compose.backup.yaml", POSTGRES_PASSWORD,
-# DJANGO_SECRET_KEY e BACKUP_* no ambiente, `db` e `s3` de pé.
-set -euo pipefail
+# MEDICAO (PR descartavel `mut/medicao-backup-stop`, NAO MESCLAR): o que sobra no S3 quando o
+# `backup` leva um `stop` com o dump no meio. Substitui o teste normal so neste PR.
+# O S3 do CI e `rclone serve s3` em disco, nao um S3 de verdade: o resultado vale para o cliente
+# rclone contra ele, nao para o multipart incompleto de um provedor real.
+# Sempre sai com 0: o que importa e o que ele imprime.
+set -uo pipefail
 
 dc() { docker compose "$@"; }
-# Roda um comando dentro da imagem de backup, ligada à rede do Compose e sem TTY.
 no_backup() { dc run --rm -T --no-deps backup "$@"; }
-rclone_s3() { no_backup rclone "$@"; }
-# restaurar <a|b> <objeto> <banco> [--substituir]: a chave privada de teste entra por arquivo
-# montado em /chaves (`docker compose run` não repassa variáveis do shell sozinho).
-restaurar() { local chave="$1"; shift; no_backup env AGE_IDENTITY="/chaves/$chave.txt" bash scripts/restaurar.sh "$@"; }
-psql_db() { dc exec -T db psql -U "$POSTGRES_USER" -d "${2:-$POSTGRES_DB}" -tAc "$1"; }
-ok() { echo "ok: $*"; }
-falha() { echo "::error::$*"; exit 1; }
-
-MARCA="TOTP-CHAVE-DE-TESTE-9f3a1c7e5b2d"
 PREFIX="${BACKUP_S3_BUCKET}/polis"
 
-# O diretório das chaves precisa existir ANTES de qualquer contêiner: se não existir, o Docker o
-# cria como root ao montar o volume e o runner não consegue gravar nele.
 mkdir -p "$RUNNER_TEMP/chaves"
-
-# --- espera o S3 descartável responder e cria o bucket
 for _ in $(seq 1 30); do
-  rclone_s3 mkdir "destino:${BACKUP_S3_BUCKET}" 2>/dev/null && break
+  no_backup rclone mkdir "destino:${BACKUP_S3_BUCKET}" 2>/dev/null && break
   sleep 2
 done
-rclone_s3 lsd "destino:" | grep -q "${BACKUP_S3_BUCKET}" || falha "o S3 descartável não respondeu"
+PUB=$(no_backup age-keygen 2>/dev/null | grep -o 'age1[a-z0-9]*' | head -1)
+echo "chave publica gerada: ${PUB:0:8}..."
+export BACKUP_AGE_RECIPIENTS="$PUB"
 
-# --- chaves age: A (certa) e B (errada), geradas dentro da imagem, sem instalar nada no runner
-gerar_chave() { no_backup age-keygen 2>/dev/null; }
-CHAVE_A=$(gerar_chave); CHAVE_B=$(gerar_chave)
-PUB_A=$(grep -o 'age1[a-z0-9]*' <<<"$CHAVE_A" | head -1)
-grep '^AGE-SECRET-KEY' <<<"$CHAVE_A" > "$RUNNER_TEMP/chaves/a.txt"
-grep '^AGE-SECRET-KEY' <<<"$CHAVE_B" > "$RUNNER_TEMP/chaves/b.txt"
-export BACKUP_AGE_RECIPIENTS="$PUB_A"
+listar() {
+  echo "--- [$1] rclone lsf do prefixo:"
+  no_backup rclone lsf "destino:$PREFIX/" 2>&1 | sed 's/^/    /'
+  echo "--- [$1] arquivos no disco do s3 (/tmp/dados):"
+  dc exec -T s3 find /tmp/dados -type f -printf '    %p %s bytes\n' 2>&1
+  echo "--- [$1] multipart incompleto (backend list-multipart-uploads):"
+  no_backup rclone backend list-multipart-uploads "destino:${BACKUP_S3_BUCKET}" 2>&1 | head -20 | sed 's/^/    /'
+}
 
-# --- dado de origem com marca reconhecível
-psql_db "CREATE TABLE IF NOT EXISTS marca_ci (valor text); TRUNCATE marca_ci; INSERT INTO marca_ci VALUES ('$MARCA');"
-ORIGEM_MIGRACOES=$(psql_db "SELECT count(*) FROM django_migrations")
-test "$ORIGEM_MIGRACOES" -gt 0 || falha "o banco de origem não tem migrações"
+cenario() {
+  local bytes="$1"
+  echo "=================== cenario: pg_dump falso cospe $bytes bytes e dorme"
+  export PG_DUMP_LENTO_BYTES="$bytes"
+  dc up -d --no-deps backup
+  sleep 20
+  echo "--- processos dentro do backup antes do stop:"
+  dc exec -T backup sh -c 'for p in /proc/[0-9]*; do printf "    %s %s\n" "${p#/proc/}" "$(tr "\0" " " < $p/cmdline)"; done' 2>&1
+  listar "antes do stop"
+  id=$(dc ps -q backup)
+  ini=$(date +%s)
+  dc stop backup
+  dur=$(( $(date +%s) - ini ))
+  codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+  echo "stop levou ${dur} s, codigo de saida ${codigo}"
+  listar "depois do stop"
+  dc rm -sf backup >/dev/null 2>&1
+  no_backup rclone purge "destino:$PREFIX" >/dev/null 2>&1
+}
 
-# --- 1. backup gera exatamente um objeto .dump.age
-no_backup bash scripts/backup.sh
-OBJETOS=$(rclone_s3 lsf "destino:$PREFIX/")
-echo "$OBJETOS"
-test "$(grep -c '\.dump\.age$' <<<"$OBJETOS")" -eq 1 || falha "esperava 1 objeto .dump.age"
-OBJETO=$(grep '\.dump\.age$' <<<"$OBJETOS" | tr -d '\r')
-ok "backup gerou $OBJETO"
+# --- MEDICAO 2 (P-25): o rclone aborta o multipart quando RECEBE um sinal? (sem o stop do contêiner)
+procs() {
+  dc exec -T backup sh -c 'for p in /proc/[0-9]*; do printf "    %s %s\n" "${p#/proc/}" "$(tr "\0" " " < $p/cmdline)"; done' 2>&1
+}
+pid_rclone() {
+  dc exec -T backup sh -c 'for p in /proc/[0-9]*; do c=$(tr "\0" " " < $p/cmdline); case "$c" in rclone\ rcat*) echo "${p#/proc/}";; esac; done' 2>&1 | head -1
+}
 
-# --- 2. o objeto não é texto claro
-mkdir -p "$RUNNER_TEMP/baixado"
-rclone_s3 cat "destino:$PREFIX/$OBJETO" > "$RUNNER_TEMP/baixado/objeto.age"
-test -s "$RUNNER_TEMP/baixado/objeto.age" || falha "objeto vazio"
-if grep -aq 'PGDMP' "$RUNNER_TEMP/baixado/objeto.age"; then falha "o objeto contém a assinatura PGDMP (sem cifra)"; fi
-if grep -aq "$MARCA" "$RUNNER_TEMP/baixado/objeto.age"; then falha "o objeto contém a marca em texto claro"; fi
-head -c 22 "$RUNNER_TEMP/baixado/objeto.age" | grep -aq 'age-encryption.org' || falha "o objeto não tem o cabeçalho do age"
-ok "objeto cifrado (sem PGDMP, sem a marca)"
+sinal_cenario() {
+  local rotulo="$1" bytes="$2" alvo="$3" sinal="$4"
+  echo "=================== $rotulo: pg_dump falso cospe $bytes bytes e dorme; sinal $sinal para $alvo"
+  export PG_DUMP_LENTO_BYTES="$bytes"
+  dc up -d --no-deps backup
+  sleep 20
+  echo "--- processos antes do sinal:"; procs
+  listar "$rotulo antes do sinal"
+  local rc
+  rc=$(pid_rclone)
+  echo "pid do rclone rcat: [${rc}]"
+  if [ -z "$rc" ]; then echo "ERRO DE MEDICAO: nenhum rclone rcat achado"; dc rm -sf backup >/dev/null 2>&1; return; fi
+  if [ "$alvo" = rclone ]; then
+    dc exec -T backup kill "-$sinal" "$rc"
+  else
+    dc exec -T backup sh -c "for p in /proc/[0-9]*; do n=\${p#/proc/}; [ \"\$n\" = 1 ] && continue; [ \"\$n\" = \$\$ ] && continue; c=\$(tr '\\0' ' ' < \$p/cmdline); case \"\$c\" in *backup-laco*|*backup.sh*|age\\ *|rclone\\ rcat*|*pg_dump*|sleep\\ *) kill -$sinal \$n 2>/dev/null;; esac; done" 2>&1
+  fi
+  sleep 5
+  echo "--- estado do contêiner 5 s depois do sinal:"
+  docker inspect -f '    status={{.State.Status}} exit={{.State.ExitCode}}' "$(dc ps -aq backup)" 2>&1
+  echo "--- processos 5 s depois do sinal:"; procs
+  echo "--- log do backup nos ultimos 40 s:"
+  dc logs --no-color --since 40s backup 2>&1 | sed 's/^/    /' | head -20
+  listar "$rotulo depois do sinal"
+  dc rm -sf backup >/dev/null 2>&1
+  no_backup rclone purge "destino:$PREFIX" >/dev/null 2>&1
+}
 
-# --- 3. chave errada não restaura e não cria banco
-if restaurar b "$OBJETO" polis_errado; then
-  falha "restaurou com a chave errada"
-fi
-test "$(psql_db "SELECT count(*) FROM pg_database WHERE datname='polis_errado'")" -eq 0 \
-  || falha "a restauração com chave errada deixou um banco"
-ok "chave errada recusada"
-
-# --- 4. restaura de verdade num banco novo; origem intacta
-restaurar a "$OBJETO" polis_restaurado
-test "$(psql_db "SELECT valor FROM marca_ci" polis_restaurado)" = "$MARCA" || falha "marca ausente na restauração"
-test "$(psql_db "SELECT count(*) FROM django_migrations" polis_restaurado)" -eq "$ORIGEM_MIGRACOES" \
-  || falha "contagem de migrações diferente na restauração"
-test "$(psql_db "SELECT count(*) FROM marca_ci")" -eq 1 || falha "o banco em uso foi alterado"
-ok "restauração fiel; banco em uso intacto"
-
-# --- 5. não sobrescreve banco existente sem --substituir
-if restaurar a "$OBJETO" polis_restaurado; then
-  falha "restaurou sobre um banco existente sem --substituir"
-fi
-if restaurar a "$OBJETO" "$POSTGRES_DB"; then
-  falha "restaurou sobre o banco em uso sem --substituir"
-fi
-ok "banco existente protegido sem --substituir"
-
-# --- 6. poda: só o prefixo polis/, só o mais velho que a retenção
-rclone_s3 copyto "destino:$PREFIX/$OBJETO" "destino:$PREFIX/2020-01-01T000000Z.dump.age"
-rclone_s3 copyto "destino:$PREFIX/$OBJETO" "destino:${BACKUP_S3_BUCKET}/outro/2020-01-01T000000Z.dump.age"
-no_backup bash scripts/backup.sh
-DEPOIS=$(rclone_s3 lsf "destino:$PREFIX/")
-if grep -q '^2020-01-01' <<<"$DEPOIS"; then falha "a poda não removeu o backup antigo"; fi
-grep -q "$OBJETO" <<<"$DEPOIS" || falha "a poda removeu o backup do dia"
-rclone_s3 lsf "destino:${BACKUP_S3_BUCKET}/outro/" | grep -q '^2020-01-01' || falha "a poda apagou fora do prefixo polis/"
-ok "poda respeita retenção e prefixo"
-
-# --- 7. o laço sobrevive à falha do comando; só o sucesso renova o batimento (é o que faz o
-#        healthcheck acusar um backup que parou de funcionar)
-no_backup bash -c '
-  touch -d "2 days ago" /tmp/b
-  BACKUP_COMANDO=false BACKUP_VOLTAS=2 BACKUP_ESPERA=1 BACKUP_BATIMENTO=/tmp/b bash scripts/backup-laco.sh
-  test -n "$(find /tmp/b -mmin +1440)"
-  BACKUP_COMANDO=true BACKUP_VOLTAS=1 BACKUP_ESPERA=1 BACKUP_BATIMENTO=/tmp/b bash scripts/backup-laco.sh
-  test -n "$(find /tmp/b -mmin -1)"'
-ok "laço sobrevive a falha, e só o sucesso renova o batimento"
+for b in 1048576 33554432; do
+  cenario "$b"
+  sinal_cenario "T1 TERM no rclone" "$b" rclone TERM
+  sinal_cenario "T2 INT no rclone" "$b" rclone INT
+  sinal_cenario "T4 TERM no grupo" "$b" grupo TERM
+done
+exit 0
