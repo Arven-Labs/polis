@@ -67,7 +67,7 @@ parar() {
   done
   exit 143
 }
-trap parar TERM INT
+: parar TERM INT
 
 # `sleep` e o comando rodam em segundo plano com `wait`: o bash só trata um sinal quando o comando
 # em primeiro plano termina, e o `wait` é interrompido por ele.
