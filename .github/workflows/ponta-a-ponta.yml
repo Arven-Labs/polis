@@ -57,14 +57,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/telas"
           # caminho:altura da janela em pixels. A foto pega só a altura da janela: a da votação com
           # 213 proposições é uma amostra do topo (a contagem inteira é provada pelo teste de texto).
-          for item in camara/proposicoes/14666:2000 camara/proposicoes/14667:2000 \
-                      camara/votacoes/9000001-1:2000 camara/proposicoes/14668:2000 \
-                      camara/proposicoes/14669:5000 camara/votacoes/9000002-1:8000; do
-            caminho="${item%%:*}"; altura="${item##*:}"
-            arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr / -).png"
-            curl -fsS -o /dev/null "$FRONT_BASE/$caminho/"
+          # O caminho vai inteiro (com a `/` final e a consulta, se houver): o nome do arquivo troca `/`, `?`, `=` e `&` por `-`.
+          for item in camara/proposicoes/14666/:2000 camara/proposicoes/14667/:2000 \
+                      camara/votacoes/9000001-1/:2000 camara/proposicoes/14668/:2000 \
+                      camara/proposicoes/14669/:5000 camara/votacoes/9000002-1/:8000 \
+                      camara/proposicoes/:4200 "camara/proposicoes/?ano=2003:1100" \
+                      "camara/proposicoes/?pagina=5:1900"; do
+            caminho="${item%:*}"; altura="${item##*:}"
+            arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//').png"
+            curl -fsS -o /dev/null "$FRONT_BASE/$caminho"
             google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-              --window-size=1280,"$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho/"
+              --window-size=1280,"$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho"
             test -s "$arquivo"
             ls -l "$arquivo"
           done
