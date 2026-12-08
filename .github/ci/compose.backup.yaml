@@ -10,3 +10,9 @@ services:
   backup:
     volumes:
       - ${RUNNER_TEMP:?}/chaves:/chaves:ro
+      # MEDICAO (nao mesclar): pg_dump falso, lento, antes do verdadeiro no PATH.
+      - ./.github/ci/pg_dump_lento.sh:/usr/local/bin/pg_dump:ro
+    environment:
+      BACKUP_ESPERA: "1"
+      BACKUP_VOLTAS: "1"
+      PG_DUMP_LENTO_BYTES: ${PG_DUMP_LENTO_BYTES:-1048576}
