@@ -54,7 +54,10 @@ parar() {
   trap '' TERM INT
   local alvos p vivos fim
   alvos=$(descendentes $$)
-  for p in $alvos; do kill -TERM "$p" 2>/dev/null; done
+  # Do último PID para o primeiro: o `rclone` (fim do pipeline) ouve antes de o `pg_dump` fechar o
+  # pipe e deixar um `.parcial` truncado completo. Limite: a varredura não é atômica, e um filho
+  # criado depois dela (um `stop` no 1º milissegundo do backup) não leva o sinal.
+  for p in $(printf '%s\n' $alvos | tac); do kill -TERM "$p" 2>/dev/null; done
   fim=$(($(date +%s) + 8))
   while [ "$(date +%s)" -lt "$fim" ]; do
     vivos=0

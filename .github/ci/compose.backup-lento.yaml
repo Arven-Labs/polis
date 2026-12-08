@@ -10,3 +10,4 @@ services:
     environment:
       BACKUP_ESPERA: "1"
       BACKUP_VOLTAS: "1"
+      PG_DUMP_LENTO_BYTES: ${PG_DUMP_LENTO_BYTES:-33554432}
