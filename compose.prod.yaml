@@ -104,6 +104,9 @@ services:
     # necessário (a mutação sem ele volta a 10 s e 137); o mecanismo (bash sem handler de SIGTERM
     # como PID 1 o ignora) vem do SigCgt lido com o init e da regra do kernel, sem SigCgt sem init.
     # Limite: um `stop` no meio de um backup mata o dump na hora (antes tinha até 10 s de graça).
+    # Desde a Sessão 185 o laço tem `trap` de TERM: repassa o sinal a `pg_dump`, `age` e `rclone` e
+    # espera até 8 s, e o `rclone` aborta o multipart (no S3 do CI; provedor real não medido). O
+    # dia do backup se perde do mesmo jeito.
     stop_signal: SIGTERM
     init: true
     depends_on:

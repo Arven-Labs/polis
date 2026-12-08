@@ -26,10 +26,54 @@ espera_ate_o_horario() {
   echo $((alvo - agora))
 }
 
+# PIDs dos filhos diretos de $1, lidos de /proc (campo 4 do `stat`, depois do último ")" do nome).
+filhos_de() {
+  local alvo=$1 arq resto pid campos
+  for arq in /proc/[0-9]*/stat; do
+    read -r resto <"$arq" 2>/dev/null || continue
+    pid=${resto%% *}
+    resto=${resto##*) }
+    read -ra campos <<<"$resto"
+    [ "${campos[1]:-}" = "$alvo" ] && echo "$pid"
+  done
+}
+
+descendentes() {
+  local d
+  for d in $(filhos_de "$1"); do
+    echo "$d"
+    descendentes "$d"
+  done
+}
+
+# `docker stop` manda TERM só a este processo. Sem repassá-lo, o `rclone` do backup não ouve o
+# sinal, o contêiner acaba e o upload multipart fica aberto no S3 (P-25). Repassa TERM a todos os
+# descendentes (`pg_dump`, `age`, `rclone`) e espera até 8 s, abaixo dos 10 s do `stop`, que
+# sumam: o `rclone` aborta o multipart ao receber TERM. Sai com 143, como antes de haver `trap`.
+parar() {
+  trap '' TERM INT
+  local alvos p vivos fim
+  alvos=$(descendentes $$)
+  for p in $alvos; do kill -TERM "$p" 2>/dev/null; done
+  fim=$(($(date +%s) + 8))
+  while [ "$(date +%s)" -lt "$fim" ]; do
+    vivos=0
+    for p in $alvos; do [ -d "/proc/$p" ] && vivos=$((vivos + 1)); done
+    [ "$vivos" -eq 0 ] && break
+    sleep 0.2
+  done
+  exit 143
+}
+trap parar TERM INT
+
+# `sleep` e o comando rodam em segundo plano com `wait`: o bash só trata um sinal quando o comando
+# em primeiro plano termina, e o `wait` é interrompido por ele.
 while :; do
-  sleep "${BACKUP_ESPERA:-$(espera_ate_o_horario)}"
+  sleep "${BACKUP_ESPERA:-$(espera_ate_o_horario)}" &
+  wait $!
   # shellcheck disable=SC2086  # o comando é uma linha simples, dividida de propósito
-  if $comando; then
+  $comando &
+  if wait $!; then
     touch "$batimento"
   else
     echo "backup-laco: o comando terminou com erro (código $?)" >&2

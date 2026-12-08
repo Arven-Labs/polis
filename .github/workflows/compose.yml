@@ -306,7 +306,7 @@ jobs:
 
       # O `stop` do backup levava 10 s e terminava em SIGKILL (código 137) (Sessão 166, #811): a
       # imagem postgres:18 define STOPSIGNAL SIGINT, que o bash do laço (`scripts/backup-laco.sh`,
-      # num `sleep`, sem `trap`) captura e só trata depois do `sleep` (medido no PR #814: init=true,
+      # num `sleep`, sem `trap` então; hoje o laço tem `trap` de TERM, Sessão 185) captura e só trata depois do `sleep` (medido no PR #814: init=true,
       # stopsignal=SIGINT, bash com SigCgt de SIGINT). Aqui: o sinal configurado é SIGTERM
       # (`.Config.StopSignal`, que a imagem muda para SIGINT sem o `stop_signal`), o `stop` termina
       # em 143 e leva menos de 8 s. Prova só no CI, não na VPS (versão do Docker, `docker-init`). Só o estado
