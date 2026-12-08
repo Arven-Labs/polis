@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 176 (P-27: medição da 1b, do item 2 e de parte do 3 em banco descartável; sessão individual; só medição e registro)
+
+- **Pedido:** "segue a recomendação" na abertura, depois "pode rodar tudo aqui" e "manda bala". **Registro conferido:** #848 `MERGED`; mesclados pelo dono nesta sessão #868 (Django 6.1.4, django-otp 1.7.6) e #834 (`next` 16.5.0), `MERGED` conferido com `gh pr view` (o `next build` de produção não foi rodado: o CI não o exerce).
+- **Como:** `db` e `web` do Compose na VM, sem `.env` (variáveis no comando), banco descartável, `migrate` e `seed_sources`; fontes `senado` e `camara` postas em `integrating` e os conjuntos habilitados com uma justificativa que diz "medição descartável, não é decisão de licença do dono" (a constraint `dataset_enabled_requires_license_basis` a exige). Nada disso foi para o repo nem para produção, e a decisão do P-24 segue sendo do dono. Coleta e normalização: `senado/senadores` 81, `senado/votacoes` 6.885 votos e 85 votações, `senado/processos` 68; `camara/votacoes-2026`, `votacoes-proposicoes-2026` e `votacoes-objetos-2026` e `normalize_camara_proposicoes`: 28.154 proposições.
+- **Medido:** ver o P-27 (1b), (2) e (3). Senado: 0 de 68 fora do padrão; `RELA*` é a única das 184 siglas fora do filtro. Câmara: 53 tipos, 0 fora do filtro, `year = 0` e `number = 0` em 0 linhas, `year` nulo em 69%. Consulta em SQL: 1,8 ms.
+- **Falha vista:** a 1ª coleta de `senado/processos` deu `download` ("Falha de rede ao acessar legis.senado.leg.br."); o download direto de 9,2 MB levava ~5 s no container, e a repetição, sem mudar nada, deu `succeeded`. Causa não achada, n = 1.
+- **Não verificado:** os 28.355 processos do Senado (o escopo aqui são os citados pelas votações, 68 e não 71); o banco do dono; a consulta real do ORM e a API; as telas com dado real (P-27 (4)); tramitações, deputados e votos da Câmara não foram carregados.
+
 ### 2026-12-07 — Sessão 175 (Etapa 1: lista pública dos processos do Senado, PR 2 de 2; sessão individual; plan mode)
 
 - **Pedido:** continuação da Sessão 174 ("Listagem de proposições e processos"); o dono escolheu os filtros "sigla e ano de apresentação". **#832 estava `MERGED`** (`ac614ca`) antes de começar.
