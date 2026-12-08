@@ -25,7 +25,27 @@ batimento=${AGENDADOR_BATIMENTO:-/tmp/batimento}
 pulso=${AGENDADOR_PULSO:-30}
 teto=${AGENDADOR_TETO:-1800}
 feitas=0
+filho=
 
+# `docker stop` manda TERM só a este processo. O comando (`collect_due`, Python) não tem tratador de
+# TERM e morreria na hora se o recebesse, então o sinal NÃO é repassado: o laço espera até 8 s (abaixo
+# dos 10 s do `stop`) o comando terminar sozinho e sai com 143, como antes de haver `trap` (P-25).
+# Uma coleta que passa de 8 s é morta pelo Docker ao fim da graça, como já era. Parado em ocioso
+# (`filho` vazio) sai na hora.
+parar() {
+  trap '' TERM INT
+  local fim
+  fim=$(($(date +%s) + 8))
+  while [ -n "$filho" ] && kill -0 "$filho" 2>/dev/null && [ "$(date +%s)" -lt "$fim" ]; do
+    sleep 0.2
+  done
+  exit 143
+}
+trap parar TERM INT
+
+# Todo `sleep` roda em segundo plano com `wait`: o bash só trata um sinal quando o comando em
+# primeiro plano termina, e o `wait` é interrompido por ele. Sem isso o `stop` ocioso esperaria até
+# 60 s e acabaria em 137.
 while :; do
   # shellcheck disable=SC2086  # o comando é uma linha simples, dividida de propósito
   $comando &
@@ -36,14 +56,17 @@ while :; do
     if [ "$decorrido" -lt "$teto" ] && [ $((decorrido % pulso)) -eq 0 ]; then
       touch "$batimento"
     fi
-    sleep 1
+    sleep 1 &
+    wait $!
   done
   # `wait` devolve o código do filho; o `$?` do braço do `||` é o dele.
   wait "$filho" || echo "agendador: o comando terminou com erro (código $?)" >&2
+  filho=
   touch "$batimento"
   feitas=$((feitas + 1))
   if [ "$voltas" -gt 0 ] && [ "$feitas" -ge "$voltas" ]; then
     break
   fi
-  sleep "${AGENDADOR_ESPERA:-$((60 - 10#$(date +%S)))}"
+  sleep "${AGENDADOR_ESPERA:-$((60 - 10#$(date +%S)))}" &
+  wait $!
 done
