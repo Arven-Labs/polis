@@ -44,6 +44,22 @@ Estado: medido **só** num banco descartável da VM de desenvolvimento (2026-12-
 - A retirada pela fonte (candidatura que some da `consulta-cand`) apaga também o bruto de votos e a linha de votos, **sem volta**; o disjuntor `max(20, 1%)` segura carga com retiradas demais (seção "Retiradas seguradas pelo disjuntor").
 - Quem some só do arquivo de votos **mantém a linha gravada antes**, com o total antigo (decisão de 2026-12-05: manter por ora). Em 4 dias, 21 candidaturas de deputado não eleitas saíram do arquivo.
 
+## Habilitar a coleta do Senado (P-24)
+Estado: **em produção os conjuntos do Senado seguem desabilitados, e habilitar é decisão do dono** (ADR 0008, 0036). Medido só em bancos descartáveis (2026-11-28 no banco de desenvolvimento do dono, e 2026-12-08 na VM, Sessões 176 e 177), com `ingest_dataset`, `normalize_*` e o `collect_due` real com relógio simulado. **Não foram exercidos:** o processo `agendador.sh`, o batimento, o `compose.prod.yaml`, o alerta por webhook, um dia real, a falha de `votacoes`, o processo retirado pelo Senado. **Nada vai a público antes das decisões do P-16** (lápide ou retirada manual e varredura de CPF, e-mail e telefone na `ementa` e na `situacaoAtual`, ADR 0036); as listas atuais não mostram a ementa.
+
+1. **Implante o código** pelo "Atualizar" (migrações do Senado já estão na `main`; leia `migrate --plan` antes).
+2. `dc run --rm web python manage.py seed_sources`: atualiza a allowlist e **não** muda `enabled` nem o estado da fonte.
+3. Admin, "Fontes", `senado`: estado **Em integração**. Sem isso o coletor recusa.
+4. Admin, "Conjuntos de dados", `senado/senadores` e `senado/votacoes`: **a licença é `owner_decision`, e o banco recusa habilitar sem a "justificativa do dono" preenchida** (constraint `dataset_enabled_requires_license_basis`). A justificativa é sua; eu não a escrevo. Marque **habilitado** nos dois.
+5. **Só depois** de `votacoes` coletar e normalizar, habilite `senado/processos`. O agendador já faz essa espera (`votings_ready`): `processos` só coleta depois de uma carga de `votacoes` bem-sucedida e mais nova que a sua última. Habilitar na mesma hora é seguro, mas `processos` só coleta numa passada **depois** da de `votacoes`.
+6. Os horários: `senadores` e `votacoes` a partir de 08:00 UTC, `processos` a partir de 10:00 UTC; o agendador sorteia o minuto (nunca múltiplo de 5). Para não esperar: "Forçar uma coleta". Acompanhe com `dc logs -f agendador`.
+7. **Medido na VM (2026-12-08, rede real, `collect_due` com relógio simulado, n = 1):** `senadores` 81 linhas, `votacoes` 6.885 linhas (85 votações), `processos` 68 linhas em 12 s, todos normalizados sem recusa. Com os quatro vencidos na mesma passada, só `senadores` e `votacoes` coletaram; `processos` e `informes` coletaram na passada seguinte.
+8. Confira sem rede: `dc run --rm web python manage.py normalize_senado_processos` (lê a carga mais recente; a saída traz linhas lidas, criadas e já existentes). A coluna "situação" do admin para os conjuntos do Senado não foi conferida.
+
+**`senado/informes` é outra decisão** (ADR 0037): uma requisição por processo (o dia da medição teve 1.398 linhas e levou 3 min 23 s na VM, mais que o healthcheck de 3 min do `agendador`; o `agendador.sh` bate o pulso durante a coleta desde a Sessão 135, **que eu não exerci**), e mais requisições por dia aumentam a chance de um `403` do Senado parar a fonte inteira (o limite do Senado é desconhecido). Não o habilite junto sem decidir isso.
+
+**Se `votacoes` falhar por dias:** `processos` e `informes` **não coletam** e nada avisa além do alerta de falta de coleta das votações (ADR 0036). **Para parar:** desmarque "habilitado" no admin; isso não apaga dado. O que o Senado devolve para um processo que existiu e foi retirado **não foi medido**; pela decisão 6 do ADR 0036, isso pode travar os outros ids.
+
 ## Chaves do backup (fazer UMA vez, antes da primeira subida)
 1. Gere **dois** pares de chaves `age`, no seu computador (ou `docker run --rm --entrypoint age-keygen polis-backup` depois de `dc build backup`): `age-keygen -o privada-1.txt` e `age-keygen -o privada-2.txt`. Cada comando imprime `Public key: age1...`.
 2. Coloque as duas **públicas** em `BACKUP_AGE_RECIPIENTS`, separadas por vírgula.
