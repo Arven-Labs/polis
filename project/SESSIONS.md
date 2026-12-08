@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 177 (P-24 (a): ordem das coletas do Senado no `collect_due` real, banco descartável da VM; sessão individual; só medição e registro)
+
+- **Pedido:** "segue a recomendação, mas roda aqui" e "pr separados" (este é o PR 1, o registro; a seção de runbook "Habilitar a coleta do Senado" fica para outro PR). **Lido antes:** ADR 0036 (Consequências), `scheduling.py` (`collect_due`, `_handle`), `votings_ready` em `json_senado_processos.py`, `compose.prod.yaml` e `scripts/agendador.sh`.
+- **Como:** projeto Compose novo (`-p polis-agend`, banco vazio, apagado com `down -v` no fim), `migrate`, `seed_sources`, `senado/senadores`, `votacoes`, `processos` e `informes` habilitados com justificativa de banco descartável (não é decisão de licença do dono). `collect_due(PoliteClient(), now=<simulado>, rng=Random(1))` chamado 4 vezes pelo `manage.py shell`; o relógio simulado só afeta o agendamento, já que `votings_ready` compara carimbos reais das execuções. Rede real.
+- **Visto:** (1) passada às 07:30: os 4 foram armados (próximas 08:06 `senadores`, 08:21 `votacoes`, 10:11 `informes`, 10:46 `processos`). (2) Passada às 11:30, com os 4 vencidos: só `senadores` e `votacoes` coletaram e normalizaram (81 e 6.885 linhas); `processos` e `informes` ficaram parados, sem linha no resultado. (3) Passada às 11:31: `informes` (1.398 linhas, 3 min 23 s, a carga serial) e `processos` (68 linhas, 12 s) coletaram e normalizaram. (4) Passada às 11:32: nada. A próxima de cada um ficou no dia seguinte.
+- **Não verificado:** o processo `agendador.sh` (laço, batimento, teto de 30 min), o `compose.prod.yaml`, o alerta por webhook, a VPS; um dia real (as horas foram simuladas, a coleta foi toda de uma vez); o caso de falha de `votacoes` (processos não coletam e só o alerta das votações avisa, como diz o ADR 0036); o processo retirado; o SHA igual no dia seguinte. n = 1 rodada. `informes` levou 3 min 23 s, mais que o healthcheck de 3 min; o pulso do `agendador.sh` (Sessão 135) cobre isso, mas eu não o exerci.
+
 ### 2026-12-08 — Sessão 176 (P-27: medição da 1b, do item 2 e de parte do 3 em banco descartável; sessão individual; só medição e registro)
 
 - **Pedido:** "segue a recomendação" na abertura, depois "pode rodar tudo aqui" e "manda bala". **Registro conferido:** #848 `MERGED`; mesclados pelo dono nesta sessão #868 (Django 6.1.4, django-otp 1.7.6) e #834 (`next` 16.5.0), `MERGED` conferido com `gh pr view` (o `next build` de produção não foi rodado: o CI não o exerce).
