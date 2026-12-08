@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 183 (P-25: o `rclone` aborta o multipart ao receber TERM?; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "pode seguir para o p25"; escolhida a fatia "rclone aborta o multipart no TERM". **Registro conferido:** #877 e #332 (workspace) `MERGED`. **Lido antes:** `backup-laco.sh`, `backup.sh`, `.github/ci/compose.backup.yaml`, o commit de medição `45e3c1f` (#872), o passo `producao` do `compose.yml`.
+- **Como:** PR de medição #878 (`mut/medicao-backup-term`, "NÃO MESCLAR", **fechado**, SHA `b93e707`, run `48086616953` do `Compose`, verde): a partir da `main`, o harness da #872 (pg_dump falso de 1 MiB e 32 MiB que depois dorme) com `restart: "no"` e cenários T1 (`kill -TERM` só no `rclone rcat`), T2 (`kill -INT`), T4 (TERM em todos os processos do contêiner) e o `stop` de controle, n = 1 cada, S3 do CI (`rclone serve s3`).
+- **Visto:** **T1 e T2: o upload some da lista e o arquivo temporário do S3 some** (32 MiB: 2 temporários antes, 1 depois), com o contêiner vivo. **T4: o upload continua listado e o temporário continua no disco**, e o contêiner saiu com 0. O controle `stop` repetiu a Sessão 178 (resíduo fica). O log do `rclone` não imprimiu nada sobre o aborto.
+- **Defeitos da medição, ditos:** o `list-multipart-uploads` do script corta em 20 linhas, então a lista só mostra os 2 primeiros uploads de um estado que acumula resíduos (o `rclone purge` não os aborta); a contagem que sustenta o resultado é a dos temporários em disco, e no cenário de 1 MiB a lista curta ainda mostra o upload sair. Não vi a hipótese do `tini` (só o `bash` recebe o TERM no `stop`) confirmada nem negada; o T4 não separa "o `rclone` não aborta quando todos morrem juntos" de "o contêiner acabou antes do aborto".
+- **Não verificado:** um `trap` real (repassar TERM ao `rclone` e esperar o pipeline); o comportamento num provedor S3 real; a hipótese do `tini`; n = 1. Nenhum código mudou. **Decisão que é sua:** manter só a regra do provedor, ou pedir o `trap` com espera (mudança em `backup-laco.sh`, com teste e mutação).
+- **Registro:** P-25 (item do `backup`) e runbook ("Chaves do backup", item 4).
+
 ### 2026-12-08 — Sessão 182 (P-26: o custo do `safe_detail` com nomes de item de ZIP repetidos; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "vamos de 2" (P-26). **Registro conferido:** #876 e #330 (workspace) `MERGED`. **Lido antes:** a linha inteira do P-26, `zip_csv.py` (`_csv_items`, limites, `MAX_DOWNLOAD_BYTES = 256 MiB`), `ingestion.py:215-232` (`safe_detail`) e as chamadas em 196 e 311.
