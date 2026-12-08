@@ -39,7 +39,7 @@ from .models import (
 )
 
 VOTINGS_PER_PAGE = 50
-PROPOSITIONS_PER_PAGE = 50
+PROPOSITIONS_PER_PAGE = 25
 PROCESSES_PER_PAGE = 50
 # Ordem das proposições do detalhe: primeiro as do arquivo `votacoesProposicoes`, depois as de
 # `votacoesObjetos` (a ordem dos arquivos no catálogo; o significado de cada um não foi verificado,
