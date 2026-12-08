@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 184 (P-25: um `trap` com espera tira o multipart aberto do `stop`?; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "p25"; fatia escolhida "medir o trap com espera". **Registro conferido:** #879 e #334 (workspace) `MERGED`.
+- **Como:** PR de medição #880 (`mut/medicao-backup-trap`, "NÃO MESCLAR", **fechado**, SHA `9f8800b`, run `48107344503` do `Compose`, verde). Laços candidatos em `.github/ci/laco-trap.sh` (montados sobre `/app/scripts/backup-laco.sh`; `scripts/` não mudou), com `sleep` e o comando em segundo plano + `wait`: V1 TERM só no `rclone` e espera; V2 TERM em todos os descendentes e espera até 8 s; V3 igual, sai sem esperar; V0 o laço real. `pg_dump` falso de 1 MiB e 32 MiB, `stop` aos 20 s, `s3` recriado por cenário, contagens sem `head`.
+- **Visto:** V0: `stop` 0,1 s, 143, multipart listado 1 antes e 1 depois (32 MiB: 1 temporário em disco antes e depois). V1: 10,1 s, **137**, 0 depois. V2: 0,3 s, 143, 0 depois. V3: 0,1 s, 143, 0 depois (o laço saiu ~1 ms depois do TERM). Iguais nos dois tamanhos.
+- **Surpresa (contradiz a hipótese da Sessão 183):** a variante sem espera também zerou, então "esperar" não foi necessário aqui. Por que o TERM simultâneo da #878 não abortou fica sem explicação; diferença não medida, n = 1, possível corrida.
+- **Limites ditos:** S3 do CI, não provedor real; n = 1; o 137 de V1 vem do `pg_dump` falso que dorme (um real morreria por SIGPIPE; não medido); a varredura de descendentes lê `/proc/*/stat` e supõe nome de processo sem parêntese; o `stop` com pausa maior que 10 s, e o `backup.sh` real recebendo TERM no meio da poda ou do `moveto`, não foram medidos.
+- **Não verificado:** repetição (variância) dos 3 desenhos; `trap` em produção; comportamento num provedor real. Nenhum código de produção mudou. **Decisão sua:** implementar o `trap` (§4, backup), ou manter só a regra do provedor.
+- **Registro:** P-25 e runbook ("Chaves do backup", item 4).
+
 ### 2026-12-08 — Sessão 183 (P-25: o `rclone` aborta o multipart ao receber TERM?; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "pode seguir para o p25"; escolhida a fatia "rclone aborta o multipart no TERM". **Registro conferido:** #877 e #332 (workspace) `MERGED`. **Lido antes:** `backup-laco.sh`, `backup.sh`, `.github/ci/compose.backup.yaml`, o commit de medição `45e3c1f` (#872), o passo `producao` do `compose.yml`.
