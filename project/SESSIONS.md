@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 182 (P-26: o custo do `safe_detail` com nomes de item de ZIP repetidos; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "vamos de 2" (P-26). **Registro conferido:** #876 e #330 (workspace) `MERGED`. **Lido antes:** a linha inteira do P-26, `zip_csv.py` (`_csv_items`, limites, `MAX_DOWNLOAD_BYTES = 256 MiB`), `ingestion.py:215-232` (`safe_detail`) e as chamadas em 196 e 311.
+- **Premissa do PENDING corrigida pela medição:** "1.000 itens repetidos de nome longo" não pesa, porque `duplicated` lista nomes **distintos**: 1.000 itens com o mesmo nome dão uma mensagem de 65 mil caracteres. O peso vem de nomes distintos repetidos (a 1ª rodada, com o mesmo nome, mostrou isso e foi refeita).
+- **Como:** scripts no scratchpad (fora do repo), `docker run` do `polis-web-prod` já construído, sem banco, `python -I`; ZIPs gerados no scratchpad e apagados; `ZipCsvReader.rows()` e `safe_detail` do produto (não cópia).
+- **Medido (n = 3, contêiner sem limite de memória):** 100 itens (50 nomes de 64 KB): leitor 0,02 s, `safe_detail` 0,11 s, pico 42 MiB; 500 itens: 0,10 s e 0,55 s, 214 MiB; **1.000 itens (500 nomes), ZIP de 125 MiB que cabe no teto de 256 MiB: leitor 0,20 s e 126 MiB, `safe_detail` 1,1 s e 433 MiB**, mensagem de 32,8 milhões de caracteres, detalhe gravado de 200. Crescimento linear. O `compose.prod.yaml` não define limite de memória.
+- **Não verificado:** RSS real do processo (mediu-se alocação Python); o `agendador` real e o `gunicorn` (memória livre da VPS); se uma fonte real serviria um ZIP assim (só o TSE hoje); nenhuma correção. Nenhum código mudou.
+- **Decisão que é sua:** manter "sem urgência" ou cortar `str(error)` no começo de `safe_detail` (uma linha, com um teste que a reproduz como etapa 0 e `security-auditor`, §4).
+
 ### 2026-12-08 — Sessão 181 (P-24: falha de `votacoes` no `agendador` real e alerta por webhook, banco descartável da VM; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "vamos continuar no p24"; escolhida a falha de `votacoes` com o webhook (mesma rodada). **Registro conferido:** #874, #875 (polis) e #329 (workspace) `MERGED`. **Lido antes:** `scheduling.py` (`_handle`), `votings_ready`, `alerts.py`, `collect_due.py`, `webhook.py` e `config/settings.py:165-171`.
