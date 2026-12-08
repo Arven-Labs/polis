@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 180 (P-24 (g): nome de pessoa nas ementas do Senado; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "vamos continuar no p24"; escolhida a fatia "nome de pessoa na ementa". **Registro conferido:** #874 `MERGED` (Sessão 179). **Lido antes:** `fontes/senado-ementas-dados-pessoais.md` (#788) e o script do #786 (`d40b4d6`, só a parte de rede).
+- **Como:** na VM (não no CI, porque eu leio ementas e o log de CI de repo público é publicação), 7 listagens de `/processo` (as do #788), 3 s entre requisições, todas `200`: 28.601 ementas distintas. Scripts no scratchpad, fora do repo; dados apagados. Duas amostras de 100 (sementes `20261208` e `20261209`) lidas por mim, 1 repetida: 199 distintas.
+- **Medido:** **24 de 199 ementas citam pessoa física pelo nome (12,1 %; Wilson 95 % de 8,2 % a 17,3 %; ~3.450 de 28.601)**, por tipo 9 agente público, 7 convidado ou ex-dirigente particular, 3 homenageado, 2 aplauso, 2 pesar, 1 repúdio. A heurística (título ou gatilho) marca 1.790 (6,3 %) e pega cerca de metade dos sim; quase todo o que marca é sim.
+- **Não verificado:** um leitor só; ementas da 1ª amostra cortadas em 420 caracteres; estratos por tipo de proposição; o banco do dono (só os processos citados pelas votações); `autoria`; dado sensível ligado ao nome (voto de repúdio, de pesar). Nenhum nome ou ementa real foi gravado no repo.
+- **Registro:** nova seção em `fontes/senado-ementas-dados-pessoais.md` e P-24 (g). Nada de código mudou. A decisão sobre lápide ou retirada manual e exibição pública segue do dono (P-16).
+
 ### 2026-12-08 — Sessão 179 (P-24 (a): o `agendador` real com os 4 conjuntos do Senado, banco descartável da VM; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "vamos de p24"; escolhida a fatia "medir o agendador real". **Lido antes:** `scripts/agendador.sh`, `compose.prod.yaml`, `scheduling.py`, `webhook.py`, o runbook "Habilitar a coleta do Senado".
