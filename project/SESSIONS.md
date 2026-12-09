@@ -2,6 +2,28 @@
 
 Mais recente no topo.
 
+### 2026-12-09 — Sessão 189 (P-26: `safe_detail` filtra só um prefixo; sessão individual; plan mode; parsing de entrada externa, §4)
+
+- **Pedido:** "pode fazer" ao corte do P-26 (recomendação da abertura). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #909 `MERGED`; nenhum outro PR aberto.
+- **Premissa conferida no código:** `ingestion.py` varria `str(error)` inteiro antes de cortar em 200. **Corte fixo `[:N]` não serve:** só o espaço sobra como espaço em branco depois do filtro e as corridas dele colapsam, então 200 caracteres de saída podem vir de muito mais de 200 de entrada. Decisão: filtrar um prefixo de 800 e multiplicar por 4 enquanto a saída tiver menos de 200 e houver texto.
+- **O que mudou (PR #912):** `apps/sources/ingestion.py` (`safe_detail` + `_filter_detail`, `_DETAIL_PREFIX`), `tests/test_error_detail.py` (teste de custo e de equivalência).
+- **Rodada vermelha:** `16320a0` (run `48311875161`): 1 falhou e 3393 passaram, só `test_mensagem_enorme_nao_estoura_a_memoria` (pico 46,7 MiB; a previsão do plano, "~60 MiB", estava errada, o limite de 20 MiB serviu). Caracterização, verde de primeira: `test_a_saida_continua_igual_a_do_corpo_antigo` (equivalência com cópia do corpo antigo). O `Compose` caiu junto, pelo mesmo teste dentro do contêiner.
+- **Verde:** `a83cbd7` (6 de 6); base das mutações `9464539` (6 de 6, run `Tests` `48313416159`).
+- **`security-auditor`:** nenhum achado médio ou alto. Equivalência por leitura e diferencial (3.000 entradas aleatórias com 29 espaços Unicode e 20.000 code points em 3 posições: 0 diferenças; não varreu o 1,1 milhão de code points). Custo do pior caso (milhões de espaços): ~1,8x o antigo; no ZIP hostil real, mais barato. Aplicado: 4 casos Unicode na equivalência e a ressalva no comentário.
+- **Mutações (base `9464539`, #913 a #916, fechados):**
+
+| Mutação | Previsto | Caiu em |
+|---|---|---|
+| M1 o prefixo nunca cresce | equivalência | `test_a_saida_continua_igual_a_do_corpo_antigo` |
+| M2 filtra a mensagem inteira | memória | `test_mensagem_enorme_nao_estoura_a_memoria` |
+| M3 sem o `rstrip` final | `test_o_corte_nao_deixa_espaco_no_fim` e equivalência | os dois |
+| M4 sem o corte em 200 | `test_corta_em_200_caracteres`, memória e equivalência | esses três mais `test_o_corte_nao_deixa_espaco_no_fim` e `test_o_corte_vem_depois_de_juntar_os_espacos` (não previstos; mesma causa) |
+
+  Tirar o `limit *= 4` vira laço infinito (não conta); `>=` por `>` na parada é equivalente (o resultado não muda).
+- **Não verificado:** o ZIP hostil real de 32,8 milhões; o leitor (`zip_csv.py:195`) segue montando a mensagem inteira; o `tracemalloc` no CI (46,7 MiB nos dois jobs, n = 1 por job); outros chamadores de `safe_detail` além dos dois de `ingestion.py` (o auditor só leu esses); `test_ingestion.py` não foi lido para M3 e M4.
+- **Fica com você:** mesclar o #912; cortar a mensagem no leitor (item aberto do P-26) se quiser fechar o custo todo.
+- **Registro:** P-26.
+
 ### 2026-12-09 — Sessão 188 (P-25: `stop_grace_period` explícito; sessão individual; infraestrutura e CI, §4)
 
 - **Pedido:** seguir a recomendação da abertura. **Decisões do dono (2026-12-09):** opção A (declarar `10s`), manter o `init` nos dois serviços, acrescentar a checagem ao CI, assinar com `-s`. **Registro conferido:** #892 `MERGED`; nenhum PR aberto na abertura.
