@@ -69,6 +69,10 @@ services:
     # sem a linha, `.Config.StopSignal` fica vazio, medido no CI). O passo de CI "O agendador
     # para por SIGTERM" confere o campo, então tirar a linha o derruba.
     stop_signal: SIGTERM
+    # Prazo do `stop` explícito (P-25): a espera de 8 s do `trap` (`scripts/agendador.sh`) tem de
+    # caber nele, com 2 s de margem. O padrão do Docker já é 10 s; o campo só impede que ele mude
+    # por baixo. O passo de CI "O agendador para por SIGTERM" confere `.Config.StopTimeout`.
+    stop_grace_period: 10s
     # Sem `init` e sem `trap`, o bash do laço era o PID 1 e ignorava o SIGTERM do `stop`: 11 s e
     # código 137 (medido no CI, run 47653166999); com o `init` ele morria na hora. Desde a Sessão 187
     # o laço tem `trap` de TERM (`scripts/agendador.sh`): num `stop` no meio do `collect_due` ele
@@ -112,6 +116,9 @@ services:
     # espera até 8 s, e o `rclone` aborta o multipart (no S3 do CI; provedor real não medido). O
     # dia do backup se perde do mesmo jeito.
     stop_signal: SIGTERM
+    # Prazo do `stop` explícito (P-25): a espera de 8 s do `trap` do laço tem de caber nele. O passo
+    # de CI "O backup para por SIGTERM" confere `.Config.StopTimeout`.
+    stop_grace_period: 10s
     init: true
     depends_on:
       db:
