@@ -70,7 +70,7 @@ services:
     # para por SIGTERM" confere o campo, então tirar a linha o derruba.
     stop_signal: SIGTERM
     # Sem `init` e sem `trap`, o bash do laço era o PID 1 e ignorava o SIGTERM do `stop`: 11 s e
-    # código 137 (medido no CI, run 47653166999); com o `init` ele morria na hora. Desde a Sessão 186
+    # código 137 (medido no CI, run 47653166999); com o `init` ele morria na hora. Desde a Sessão 187
     # o laço tem `trap` de TERM (`scripts/agendador.sh`): num `stop` no meio do `collect_due` ele
     # espera até 8 s o comando terminar sozinho (sem repassar o sinal: o Python não tem tratador) e
     # sai com 143. Coleta que passa de 8 s é morta ao fim da espera, e não mais na hora (execução `running` que nada limpa e o
@@ -78,7 +78,7 @@ services:
     # não roda, sem alerta, e `next_collection_at` só avança depois dela, `scheduling.py`: o
     # conjunto volta em 5 h a 7 h). A carga é atômica (`ingestion.py:300`). O `init` fica,
     # mas com o `trap` ele deixou de ser necessário para o `stop`: a mutação sem `init` (PR #906,
-    # Sessão 186) parou em 1 s com 143 e passou nos dois passos de `stop` (n = 1, CI). A prova da
+    # Sessão 187) parou em 1 s com 143 e passou nos dois passos de `stop` (n = 1, CI). A prova da
     # Sessão 168 (11 s e 137) era sem `trap`.
     init: true
     environment:

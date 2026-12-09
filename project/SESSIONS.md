@@ -2,7 +2,7 @@
 
 Mais recente no topo.
 
-### 2026-12-08 — Sessão 186 (P-25: `trap` de TERM no `agendador`; sessão individual; plan mode; mudança de produção, §4)
+### 2026-12-08 — Sessão 187 (P-25: `trap` de TERM no `agendador`; sessão individual; plan mode; mudança de produção, §4)
 
 - **Pedido:** "sim" ao `trap` no `agendador`; decisão do dono na pergunta do plano: **opção A, espera sem repassar o TERM** (o `collect_due` é Python e não tem tratador de sinal; repassar não muda nada). **Registro conferido:** #883 `MERGED`; #891 (lista da Câmara, outra sessão) aberto e não tocado.
 - **O que mudou (PR #892):** `scripts/agendador.sh` (`trap parar TERM INT`; espera 40 passos de 0,2 s; todo `sleep` em segundo plano com `wait`); passo novo em `.github/workflows/compose.yml` com `.github/ci/compose.agendador-lento.yaml` e `comando_lento.sh` (cenários de 6 s, 60 s e ocioso num `sleep` de 60 s); comentários de `compose.prod.yaml`; P-25 e runbook.
@@ -25,6 +25,32 @@ Mais recente no topo.
 - **Limites ditos:** coleta com mais de 8 s continua morta ao fim da espera (a `running` órfã e a normalização perdida seguem como no limite da Sessão 168); janela de microssegundos entre `$comando &` e `filho=$!`; só TERM está provado; `collect_due` real sob `stop` e a mutação "repassa só depois dos 8 s" não medidos; runner do CI, n = 1; o `init` não é mais necessário para o `stop` (M8), mantido.
 - **Fica com você:** `stop_grace_period` explícito (a margem de 2 s sobre os 10 s do Docker depende do padrão); tirar ou manter o `init`; mesclar.
 - **Registro:** P-25, runbook (Sessão 179 com ressalva).
+- **Nota de fluxo (workspace):** a numeração colidiu: eu abri esta como Sessão 186 e a outra sessão (#891) mesclou a 186 antes; renumerei a minha para 187 (código, PENDING e runbook incluídos) ao resolver o conflito de `SESSIONS.md`. O `git checkout main` que a nota da Sessão 186 abaixo não explica pode ter sido o meu (hipótese, não conferi o reflog dela): troquei o checkout compartilhado da `e2e-lista-camara` para a `main` ao tentar apagar a branch, e passei a trabalhar num clone no scratchpad.
+
+### 2026-12-08 — Sessão 186 (a lista de proposições da Câmara no `ponta-a-ponta`; sessão individual; plan mode; só teste e CI, sem produto)
+
+- **Pedido:** "telas e jornadas de outros projetos" → "polis" → escopo escolhido: "Lista da Câmara no e2e real". O front é só servidor (sem JS de cliente; os filtros são `<form method="get">`), então **não há navegador de clique**: um clique enviaria a mesma URL que o `fetch` já envia. O que faltava era a LISTA contra o Django real (o e2e só cobria o detalhe da proposição e da votação).
+- **O que entrou (PR #891):** 8 testes em `web/e2e/camara.e2e.test.mjs` (de 11 para 19) e 3 fotos (`/camara/proposicoes/`, `?ano=2003`, `?pagina=5`); o laço de fotos do `ponta-a-ponta.yml` passou a receber o caminho inteiro (antes acrescentava `/`, o que quebraria a consulta). Mudança de CI aprovada no plano. Nenhuma mudança em `web/app`, `web/lib` nem `apps/`; a semente já bastava (215 proposições: 4 de 2003 e `PL 1/2026` a `PL 211/2026`).
+- **Valores esperados** derivados da semente e da view (`views.py:42`, 50 por página; `views.py:459`, ordem ano desc, número desc, id desc), não do código do front: `total_paginas` = ceil(215/50) = 5; página 1 = `PL 211/2026`..`PL 162/2026`; página 5 = 15 itens, as 4 de 2003 por último.
+- **Os 8 testes:** API real (chaves e ordem), página 1, última página, paginação sem repetir nem perder (percorre as 5 páginas e compara com a ordem inteira), filtros (`ano=2003`; `tipo=pl&numero=11` em minúscula), sem resultado e página além da última, `ano=24` (400 na API, aviso na página), link até a proposição com as 98 tramitações.
+- **Prova (caracterização, sem rodada vermelha por asserção):** a lista já existia; os 8 passaram de primeira (run `48185156310`, `5e061ab`). Fotos do `0cbbba3` abertas por mim (`?pagina=5` e `?ano=2003`): ordem, filtro preenchido e "Origem dos dados" vindos da API real.
+- **Mutações (base `0cbbba3`, #893 a #899, fechadas), 7 de 7 caíram nos testes previstos:**
+
+  | M | Mutação | Caiu no `ponta-a-ponta` | Também caiu em |
+  |---|---|---|---|
+  | 1 | ordem por `"number"` (crescente) | API real, página 1, última, paginação inteira, `ano=2003` | `tests`, `compose` (Django) |
+  | 2 | `PROPOSITIONS_PER_PAGE = 25` | API real, página 1, última, paginação inteira | `tests`, `compose` |
+  | 3 | `type_acronym__exact` no lugar de `iexact` | `ano=2003` (que também faz `tipo=pl`) | `tests`, `compose` |
+  | 4 | `total_paginas` sem arredondar para cima | API real, página 1, última | `tests`, `compose` |
+  | 5 | `temProxima = pagina <= totalPaginas` | última, `ano=2003` | `web` |
+  | 6 | link da linha sem a `/` final | link | `web` |
+  | 7 | filtros `tipo` e `ano` não vão para a API | `ano=2003`, sem resultado, link | `web` |
+
+  **Nenhuma mutação é só do e2e:** M1 a M4 também caem na suíte do Django e M5 a M7 nos testes do front com API falsa. Os 8 testes novos **não aumentam a proteção dessas linhas**; o valor deles é o que nenhuma mutação aqui exerceu: o JSON real da API passando pelo validador `listaDeProposicoesDaCamaraValida` sem virar página de erro, a semente real e a atribuição real. Não achei uma mutação que quebre só essa junção sem quebrar os testes do Django (renomear uma chave ou trocar o tipo de `ano` cai no `CHAVES_LISTA` e nas comparações do `test_camara_proposition_list_api.py`); registro como **limite**, não como prova.
+- **Limites:** só a Câmara (busca, Senado, deputados, pessoas e votos continuam sem semente e sem e2e); dado sintético, sem o volume real (26.754 proposições); a foto não compara imagem. O texto da fonte ("Câmara dos Deputados: Dados Abertos") vem da semente, não da fonte real.
+- **Aprender:** antes de pedir "navegador de clique" para um site renderizado no servidor, vale ler o que o clique envia: se é um GET para a mesma URL, o `fetch` prova o mesmo e o navegador só custa uma dependência. E uma mutação que também derruba os testes antigos não é prova do teste novo: a coluna "também caiu em" existe para dizer isso.
+- **Em aberto:** semente e e2e para busca, Senado e deputados; uma mutação que quebre só a junção API real × validador do front.
+- **Nota de fluxo (workspace):** um `git checkout main` apareceu no reflog entre dois commits meus; eu empurrei sem conferir a branch e o ruleset da `main` recusou ("Changes must be made through a pull request"), então nada foi publicado. Levei o commit para a branch com `cherry-pick` e devolvi a `main` local ao `origin/main`. Não sei o que fez o checkout.
 
 ### 2026-12-08 — Sessão 185 (P-25: `trap` de TERM no laço do backup; sessão individual; plan mode; mudança de produção, §4)
 

@@ -171,3 +171,138 @@ test("pior caso: a votação com 213 proposições lista todas e só linka as qu
   assert.ok(corpo.includes('href="/camara/proposicoes/14668/"'), "href da 14668");
   assert.ok(!corpo.includes('href="/camara/proposicoes/20001/"'), "sem link para o enchimento");
 });
+
+// --- A lista de proposições (ADR 0040), contra o banco real semeado ---
+// Valores derivados da semente e da view, não do código do front: 215 proposições (as 4 de 2003, ids
+// 14666 a 14669, e `PL 1/2026` a `PL 211/2026`, ids 20001 a 20211), 50 por página
+// (`PROPOSITIONS_PER_PAGE`), ordem ano desc, número desc. 215 / 50 arredondado para cima = 5 páginas.
+const POR_PAGINA = 50;
+const TOTAL_NA_SEMENTE = 4 + 211;
+const TOTAL_DE_PAGINAS = Math.ceil(TOTAL_NA_SEMENTE / POR_PAGINA);
+
+// A ordem inteira que a lista deve ter: de 2026 do maior para o menor número, depois as de 2003.
+const TITULOS_EM_ORDEM = [
+  ...Array.from({ length: 211 }, (_, i) => `PL ${211 - i}/2026`),
+  "PL 14/2003",
+  "PL 13/2003",
+  "PL 12/2003",
+  "PL 11/2003",
+];
+
+// As linhas da lista, como a pessoa as vê: o título e para onde ele leva.
+function linhasDaLista(html) {
+  const lista = html.match(/<ol class="resultados">(.*?)<\/ol>/s)?.[1] ?? "";
+  return [...lista.matchAll(/<li><a href="([^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => ({
+    href: m[1],
+    titulo: m[2],
+  }));
+}
+
+function titulos(html) {
+  return linhasDaLista(html).map((l) => l.titulo);
+}
+
+test("lista, API real: página 1 com 50 itens, 5 páginas, a ordem da view e só as 5 chaves", async () => {
+  const { status, corpo } = await pedir(API_BASE, "/internal/v1/camara/proposicoes/");
+  assert.equal(status, 200);
+  const json = JSON.parse(corpo);
+  assert.equal(json.pagina, 1);
+  assert.equal(json.total_paginas, TOTAL_DE_PAGINAS);
+  assert.deepEqual(
+    json.proposicoes.map((p) => p.titulo),
+    TITULOS_EM_ORDEM.slice(0, POR_PAGINA),
+  );
+  assert.deepEqual(Object.keys(json.proposicoes[0]).sort(), [
+    "ano",
+    "id_camara",
+    "numero",
+    "tipo",
+    "titulo",
+  ]);
+  assert.deepEqual(json.proposicoes[0], {
+    id_camara: 20211,
+    titulo: "PL 211/2026",
+    tipo: "PL",
+    numero: 211,
+    ano: 2026,
+  });
+});
+
+test("lista, página: a primeira tem as 50 mais novas, 'Página 1 de 5', 'Próxima' e não 'Anterior'", async () => {
+  const { status, corpo } = await pedir(FRONT_BASE, "/camara/proposicoes/");
+  assert.equal(status, 200);
+  assert.deepEqual(titulos(corpo), TITULOS_EM_ORDEM.slice(0, POR_PAGINA));
+  const lido = texto(corpo);
+  assert.ok(lido.includes(`Página 1 de ${TOTAL_DE_PAGINAS}`), "posição");
+  assert.ok(corpo.includes('<a href="/camara/proposicoes/?pagina=2">Próxima</a>'), "Próxima");
+  assert.ok(!lido.includes("Anterior"), "sem Anterior na primeira");
+  assert.ok(lido.includes("Origem dos dados"), "a atribuição vem da API real");
+  assert.ok(lido.includes("Câmara dos Deputados: Dados Abertos"), "a fonte da semente");
+});
+
+test("lista, página: a última tem 15 itens, as 4 de 2003 por último, 'Anterior' e não 'Próxima'", async () => {
+  const { status, corpo } = await pedir(FRONT_BASE, `/camara/proposicoes/?pagina=${TOTAL_DE_PAGINAS}`);
+  assert.equal(status, 200);
+  const esperados = TITULOS_EM_ORDEM.slice((TOTAL_DE_PAGINAS - 1) * POR_PAGINA);
+  assert.equal(esperados.length, TOTAL_NA_SEMENTE - (TOTAL_DE_PAGINAS - 1) * POR_PAGINA);
+  assert.deepEqual(titulos(corpo), esperados);
+  assert.deepEqual(titulos(corpo).slice(-4), ["PL 14/2003", "PL 13/2003", "PL 12/2003", "PL 11/2003"]);
+  const lido = texto(corpo);
+  assert.ok(lido.includes(`Página ${TOTAL_DE_PAGINAS} de ${TOTAL_DE_PAGINAS}`), "posição");
+  assert.ok(corpo.includes(`<a href="/camara/proposicoes/?pagina=${TOTAL_DE_PAGINAS - 1}">Anterior</a>`));
+  assert.ok(!lido.includes("Próxima"), "sem Próxima na última");
+});
+
+test("lista, página: o meio da paginação não repete nem perde proposição entre as páginas", async () => {
+  const todas = [];
+  for (let pagina = 1; pagina <= TOTAL_DE_PAGINAS; pagina += 1) {
+    const { status, corpo } = await pedir(FRONT_BASE, `/camara/proposicoes/?pagina=${pagina}`);
+    assert.equal(status, 200);
+    todas.push(...titulos(corpo));
+  }
+  assert.deepEqual(todas, TITULOS_EM_ORDEM);
+});
+
+test("lista, filtros: ano=2003 mostra as 4 de 2003 e nenhuma navegação; tipo em minúscula e número juntos", async () => {
+  const doAno = await pedir(FRONT_BASE, "/camara/proposicoes/?ano=2003");
+  assert.equal(doAno.status, 200);
+  assert.deepEqual(titulos(doAno.corpo), ["PL 14/2003", "PL 13/2003", "PL 12/2003", "PL 11/2003"]);
+  assert.ok(!texto(doAno.corpo).includes("Página 1 de"), "uma só página não tem navegação");
+
+  const combinado = await pedir(FRONT_BASE, "/camara/proposicoes/?tipo=pl&numero=11");
+  assert.equal(combinado.status, 200);
+  assert.deepEqual(titulos(combinado.corpo), ["PL 11/2026", "PL 11/2003"], "tipo sem caixa, 2026 antes de 2003");
+  assert.ok(combinado.corpo.includes('value="pl"'), "o tipo digitado volta no formulário");
+  assert.ok(combinado.corpo.includes('value="11"'), "o número digitado volta no formulário");
+});
+
+test("lista, filtros: sem resultado diz isso e oferece limpar; página além da última também", async () => {
+  const semResultado = await pedir(FRONT_BASE, "/camara/proposicoes/?tipo=PEC");
+  assert.equal(semResultado.status, 200);
+  assert.deepEqual(titulos(semResultado.corpo), []);
+  assert.ok(texto(semResultado.corpo).includes("Nenhuma proposição com estes filtros."));
+  assert.ok(semResultado.corpo.includes('<a href="/camara/proposicoes/">Limpar filtros</a>'));
+
+  const alem = await pedir(FRONT_BASE, "/camara/proposicoes/?pagina=99");
+  assert.equal(alem.status, 200);
+  assert.deepEqual(titulos(alem.corpo), []);
+  assert.ok(texto(alem.corpo).includes("Nenhuma proposição nesta página."));
+});
+
+test("lista, filtros: ano inválido é 400 na API e aviso na página, sem nenhuma linha", async () => {
+  assert.equal((await pedir(API_BASE, "/internal/v1/camara/proposicoes/?ano=24")).status, 400);
+  const { status, corpo } = await pedir(FRONT_BASE, "/camara/proposicoes/?ano=24");
+  assert.equal(status, 200);
+  assert.ok(texto(corpo).includes("Filtro inválido"), "o aviso");
+  assert.deepEqual(titulos(corpo), []);
+});
+
+test("lista, link: o título leva à proposição pelo id da Câmara e a página abre com as 98 tramitações", async () => {
+  const lista = await pedir(FRONT_BASE, "/camara/proposicoes/?ano=2003");
+  const linha = linhasDaLista(lista.corpo).find((l) => l.titulo === "PL 14/2003");
+  assert.deepEqual(linha, { href: "/camara/proposicoes/14669/", titulo: "PL 14/2003" });
+  const detalhe = await pedir(FRONT_BASE, linha.href);
+  assert.equal(detalhe.status, 200);
+  const tabela = detalhe.corpo.match(/<tbody>(.*?)<\/tbody>/s)?.[1] ?? "";
+  assert.equal((tabela.match(/<tr[ >]/g) ?? []).length, 98, "as tramitações da proposição do link");
+});

@@ -329,7 +329,7 @@ jobs:
           test "$dur" -lt 8
 
       # O `agendador` tem o mesmo desenho do backup (bash do laço sob `init`; Sessão 168, P-25; o
-      # `trap` de TERM veio na Sessão 186). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`;
+      # `trap` de TERM veio na Sessão 187). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`;
       # sem o `stop_signal` o campo fica vazio, medido na mutação M1 do #824: a imagem não define
       # STOPSIGNAL), o `stop` termina em 143 e leva menos de 8 s. A fase do laço não é controlada
       # (num `sleep` ou subindo um `collect_due` sem conjunto vencido): o `stop` no meio de uma
@@ -352,7 +352,7 @@ jobs:
           test "$codigo" = 143
           test "$dur" -lt 8
 
-      # `stop` no MEIO de uma volta (P-25, Sessão 186). O `collect_due` é Python e não tem tratador
+      # `stop` no MEIO de uma volta (P-25, Sessão 187). O `collect_due` é Python e não tem tratador
       # de TERM: repassar o sinal o mataria na hora. O `agendador` só espera o comando terminar
       # sozinho, até 8 s (abaixo dos 10 s do `stop`), e sai com 143. Comando falso:
       # `.github/ci/comando_lento.sh`; `recebeu` prova que o TERM NÃO foi repassado. O S3 e o
