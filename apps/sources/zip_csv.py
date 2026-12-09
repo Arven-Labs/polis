@@ -196,7 +196,7 @@ class ZipCsvReader:
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
-            listed = duplicated[:_DUPLICATE_NAMES_MAX]
+            listed = duplicated[: _DUPLICATE_NAMES_MAX * 0 or None]
             more = len(duplicated) - len(listed)
             suffix = f" e mais {more}" if more else ""
             raise _Rejected(f"itens com nome repetido: {listed!r}{suffix}")
