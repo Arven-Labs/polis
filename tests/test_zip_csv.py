@@ -16,6 +16,7 @@ import zipfile
 import pytest
 
 from apps.sources.zip_csv import (
+    _DUPLICATE_NAMES_MAX,
     DuplicateColumnError,
     InvalidFormatError,
     MissingColumnError,
@@ -405,6 +406,60 @@ def test_dois_itens_com_o_mesmo_nome_falham(tmp_path):
                 zf.writestr(name, content)
     with pytest.raises(InvalidFormatError):
         next(ZipCsvReader(zip_path, ALLOW).rows())
+
+
+def zip_com_nomes_repetidos(path, nomes):
+    """Cada nome aparece em dois itens (o `zipfile` avisa e deixa)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with zipfile.ZipFile(path, "w") as zf:
+            for nome in nomes:
+                for _ in range(2):
+                    zf.writestr(nome, csv_bytes(ALLOW, []))
+    return path
+
+
+def mensagem_de_nomes_repetidos(tmp_path, nomes):
+    zip_path = zip_com_nomes_repetidos(tmp_path / "a.zip", nomes)
+    with pytest.raises(InvalidFormatError) as info:
+        next(ZipCsvReader(zip_path, ALLOW).rows())
+    return str(info.value)
+
+
+def test_um_nome_repetido_sai_inteiro_na_mensagem(tmp_path):
+    # Caracterização (P-26, Sessão 190): o texto de antes, com poucos nomes, não muda.
+    mensagem = mensagem_de_nomes_repetidos(tmp_path, ["a.csv"])
+
+    assert mensagem == "ZIP ou CSV inválido: itens com nome repetido: ['a.csv']."
+
+
+def test_com_o_maximo_de_nomes_repetidos_todos_saem_sem_e_mais(tmp_path):
+    # Caracterização: o limite exato lista tudo e não escreve "e mais 0".
+    nomes = [f"n{n}.csv" for n in range(_DUPLICATE_NAMES_MAX)]
+
+    mensagem = mensagem_de_nomes_repetidos(tmp_path, nomes)
+
+    assert mensagem == f"ZIP ou CSV inválido: itens com nome repetido: {nomes!r}."
+
+
+def test_acima_do_maximo_so_os_primeiros_nomes_saem_e_o_resto_vira_contagem(tmp_path):
+    nomes = [f"n{n}.csv" for n in range(_DUPLICATE_NAMES_MAX + 1)]
+
+    mensagem = mensagem_de_nomes_repetidos(tmp_path, nomes[::-1])
+
+    esperado = f"itens com nome repetido: {nomes[:_DUPLICATE_NAMES_MAX]!r} e mais 1."
+    assert mensagem == f"ZIP ou CSV inválido: {esperado}"
+
+
+def test_muitos_nomes_longos_repetidos_nao_inflam_a_mensagem(tmp_path):
+    # O ZIP hostil de nomes de 64 KB gerava mensagem de 32,8 milhões de caracteres (Sessão 182).
+    nomes = [f"{n:02d}" + "x" * 2000 + ".csv" for n in range(60)]
+
+    mensagem = mensagem_de_nomes_repetidos(tmp_path, nomes)
+
+    print(f"mensagem de {len(mensagem)} caracteres")
+    assert len(mensagem) < 20_000
+    assert mensagem.endswith(f" e mais {60 - _DUPLICATE_NAMES_MAX}.")
 
 
 def test_o_leitor_e_de_uso_unico(tmp_path):

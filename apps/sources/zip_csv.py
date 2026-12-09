@@ -70,6 +70,10 @@ MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
 
+# Quantos nomes de item repetido entram na mensagem de recusa (P-26): sem teto, um ZIP de 1.000
+# itens com nomes de 64 KB gerava uma mensagem de ~32,8 milhões de caracteres.
+_DUPLICATE_NAMES_MAX = 5
+
 _FOREIGN_ERRORS = (
     zipfile.BadZipFile,
     csv.Error,
