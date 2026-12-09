@@ -196,7 +196,10 @@ class ZipCsvReader:
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
-            raise _Rejected(f"itens com nome repetido: {duplicated!r}")
+            listed = duplicated[:_DUPLICATE_NAMES_MAX]
+            more = len(duplicated) - len(listed)
+            suffix = f" e mais {more}" if more else ""
+            raise _Rejected(f"itens com nome repetido: {listed!r}{suffix}")
         if sum(info.file_size for info in items) > self.max_uncompressed_bytes:
             raise _Rejected("tamanho descomprimido declarado acima do limite")
         return items
