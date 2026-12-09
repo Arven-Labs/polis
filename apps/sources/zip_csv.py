@@ -70,6 +70,10 @@ MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
 
+# Quantos nomes de item repetido entram na mensagem de recusa (P-26): sem teto, um ZIP de 1.000
+# itens com nomes de 64 KB gerava uma mensagem de ~32,8 milhões de caracteres.
+_DUPLICATE_NAMES_MAX = 5
+
 _FOREIGN_ERRORS = (
     zipfile.BadZipFile,
     csv.Error,
@@ -192,7 +196,10 @@ class ZipCsvReader:
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
-            raise _Rejected(f"itens com nome repetido: {duplicated!r}")
+            listed = duplicated[:_DUPLICATE_NAMES_MAX]
+            more = len(duplicated) - len(listed)
+            suffix = f" e mais {more}" if more else ""
+            raise _Rejected(f"itens com nome repetido: {listed!r}{suffix}")
         if sum(info.file_size for info in items) > self.max_uncompressed_bytes:
             raise _Rejected("tamanho descomprimido declarado acima do limite")
         return items
