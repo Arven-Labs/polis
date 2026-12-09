@@ -141,6 +141,10 @@ CASOS_DE_EQUIVALENCIA = {
     "espaço na posição 800": "a" * 799 + " " + "b" * 400,
     "espaço na posição 200": "a" * 199 + " " + "b" * 900,
     "nome repetido, como o leitor monta": f"itens com nome repetido: {['n' * 64 + '.csv'] * 40!r}",
+    "espaço sem quebra perto do corte": "a\xa0" * 500,
+    "marca combinante depois de 799 espaços": " " * 799 + "́" + "b" * 300,
+    "tabulação e quebra de linha": "a\tb\n" * 400,
+    "emoji e espaço largo": "a 😀" * 400,
     "vazio": "",
 }
 

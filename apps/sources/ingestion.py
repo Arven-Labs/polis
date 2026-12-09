@@ -233,7 +233,8 @@ def safe_detail(error):
     # Só um prefixo é filtrado: uma mensagem de milhões de caracteres (o ZIP hostil de nomes
     # repetidos) custava ~1 s e ~430 MiB para entregar 200. Os espaços repetidos colapsam, então
     # 200 caracteres de saída podem vir de mais de 200 de entrada: o prefixo cresce até a saída
-    # chegar a 200 ou o texto acabar (a saída do prefixo é prefixo da saída inteira).
+    # chegar a 200 ou o texto acabar (a saída do prefixo é prefixo da saída inteira). Texto quase
+    # todo de espaços continua custando proporcional ao texto (~1,8x o de antes, medido à parte).
     limit = _DETAIL_PREFIX
     while True:
         filtered = _filter_detail(message[:limit])
