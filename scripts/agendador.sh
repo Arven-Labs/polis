@@ -71,6 +71,5 @@ while :; do
   if [ "$voltas" -gt 0 ] && [ "$feitas" -ge "$voltas" ]; then
     break
   fi
-  sleep "${AGENDADOR_ESPERA:-$((60 - 10#$(date +%S)))}" &
-  wait $!
+  sleep "${AGENDADOR_ESPERA:-$((60 - 10#$(date +%S)))}"
 done
