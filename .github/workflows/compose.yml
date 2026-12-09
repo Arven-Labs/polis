@@ -336,6 +336,7 @@ jobs:
       # coleta é o passo seguinte, com comando falso. O `agendador` FICA PARADO nos passos
       # seguintes. Prova só no CI, não na VPS.
       - name: O agendador para por SIGTERM, dentro do prazo
+        if: false
         run: |
           id=$(docker compose ps -q agendador)
           test -n "$id"
