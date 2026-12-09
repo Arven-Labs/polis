@@ -5,6 +5,8 @@ As mensagens dos leitores são nossas, mas algumas levam texto da fonte (o nome 
 o filtro deixa passar só letras, dígitos e um punhado de sinais, e corta em 200 caracteres.
 """
 
+import tracemalloc
+
 import pytest
 
 from apps.sources.ingestion import ERROR_DETAIL_MAX, safe_detail
@@ -95,3 +97,64 @@ def test_so_o_texto_da_mensagem_conta_nao_o_nome_da_classe():
 
     assert saida == "falhou"
     assert "InvalidFormatError" not in saida
+
+
+# Custo (P-26, Sessão 189): o filtro não pode varrer a mensagem inteira para entregar 200 letras.
+# A Sessão 182 mediu uma mensagem de 32,8 milhões de caracteres (ZIP hostil dentro do teto de
+# download) levando ~1,1 s e ~430 MiB de pico no `safe_detail`.
+
+_PONTUACAO = " .,:;()_-[]'\""
+
+
+def corpo_antigo(texto):
+    """Cópia do corpo de `safe_detail` antes do P-26: a referência de equivalência."""
+    text = "".join(c if c.isalnum() or c in _PONTUACAO else "?" for c in texto)
+    return " ".join(text.split())[:ERROR_DETAIL_MAX].rstrip()
+
+
+def test_mensagem_enorme_nao_estoura_a_memoria():
+    mensagem = "x" * 5_000_000
+    tracemalloc.start()
+    try:
+        tracemalloc.reset_peak()
+        saida = safe_detail(InvalidFormatError(mensagem))
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    print(f"pico do safe_detail com 5.000.000 caracteres: {pico / 2**20:.1f} MiB")
+    assert saida == "x" * 200
+    assert pico < 20 * 2**20
+
+
+CASOS_DE_EQUIVALENCIA = {
+    "300 espaços entre duas letras": "a" + " " * 300 + "b" * 300,
+    "10.000 espaços no começo": " " * 10_000 + "abc " * 100,
+    "mil espaços no meio e depois 300": "a" + " " * 1000 + "b" * 300,
+    "exatos 800 caracteres": "y" * 800,
+    "799 caracteres": "y" * 799,
+    "801 caracteres": "y" * 801,
+    "4.000 letras": "x" * 4000,
+    "só espaços": " " * 5000,
+    "palavras de uma letra": "a " * 3000,
+    "espaços e caracteres trocados": "a ? " * 1000 + "@<>" * 500,
+    "espaço na posição 800": "a" * 799 + " " + "b" * 400,
+    "espaço na posição 200": "a" * 199 + " " + "b" * 900,
+    "nome repetido, como o leitor monta": f"itens com nome repetido: {['n' * 64 + '.csv'] * 40!r}",
+    "espaço sem quebra perto do corte": "a\xa0" * 500,
+    "marca combinante depois de 799 espaços": " " * 799 + "́" + "b" * 300,
+    "tabulação e quebra de linha": "a\tb\n" * 400,
+    "emoji e espaço largo": "a 😀" * 400,
+    "vazio": "",
+}
+
+
+def test_a_saida_continua_igual_a_do_corpo_antigo():
+    # Caracterização: passa também sobre o código de antes do P-26.
+    diferentes = [
+        f"{nome}: {saida!r:.60} != {esperado!r:.60}"
+        for nome, texto in CASOS_DE_EQUIVALENCIA.items()
+        if (saida := filtrado(texto)) != (esperado := corpo_antigo(texto))
+    ]
+
+    assert diferentes == []
