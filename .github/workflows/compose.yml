@@ -319,6 +319,10 @@ jobs:
           sinal=$(docker inspect -f '{{.Config.StopSignal}}' "$id")
           echo "sinal de parada configurado no backup: ${sinal}"
           test "$sinal" = SIGTERM
+          # `stop_grace_period` explícito (P-25): a espera de 8 s do `trap` depende destes 10 s.
+          prazo=$(docker inspect -f '{{.Config.StopTimeout}}' "$id")
+          echo "prazo do stop configurado no backup: ${prazo}"
+          test "$prazo" = 10
           ini=$(date +%s)
           docker compose stop backup
           dur=$(( $(date +%s) - ini ))
@@ -343,6 +347,10 @@ jobs:
           sinal=$(docker inspect -f '{{.Config.StopSignal}}' "$id")
           echo "sinal de parada configurado no agendador: ${sinal}"
           test "$sinal" = SIGTERM
+          # `stop_grace_period` explícito (P-25): a espera de 8 s do `trap` depende destes 10 s.
+          prazo=$(docker inspect -f '{{.Config.StopTimeout}}' "$id")
+          echo "prazo do stop configurado no agendador: ${prazo}"
+          test "$prazo" = 10
           ini=$(date +%s)
           docker compose stop agendador
           dur=$(( $(date +%s) - ini ))
