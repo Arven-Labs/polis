@@ -235,7 +235,7 @@ def safe_detail(error):
     # 200 caracteres de saída podem vir de mais de 200 de entrada: o prefixo cresce até a saída
     # chegar a 200 ou o texto acabar (a saída do prefixo é prefixo da saída inteira). Texto quase
     # todo de espaços continua custando proporcional ao texto (~1,8x o de antes, medido à parte).
-    limit = _DETAIL_PREFIX
+    limit = _DETAIL_PREFIX + len(message)
     while True:
         filtered = _filter_detail(message[:limit])
         if len(filtered) >= ERROR_DETAIL_MAX or limit >= len(message):
