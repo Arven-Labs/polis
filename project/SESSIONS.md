@@ -2,6 +2,23 @@
 
 Mais recente no topo.
 
+### 2026-12-09 — Sessão 188 (P-25: `stop_grace_period` explícito; sessão individual; infraestrutura e CI, §4)
+
+- **Pedido:** seguir a recomendação da abertura. **Decisões do dono (2026-12-09):** opção A (declarar `10s`), manter o `init` nos dois serviços, acrescentar a checagem ao CI, assinar com `-s`. **Registro conferido:** #892 `MERGED`; nenhum PR aberto na abertura.
+- **O que mudou (PR #909):** `compose.prod.yaml` (`stop_grace_period: 10s` no `agendador` e no `backup`, com comentário); `.github/workflows/compose.yml` (os passos "para por SIGTERM" conferem `.Config.StopTimeout` = 10). Comportamento igual ao de antes (o padrão do Docker já era 10 s): só fixa a margem sobre os 8 s dos `trap`.
+- **Etapa 0:** o passo de CI usa `COMPOSE_FILE: compose.prod.yaml` (`compose.yml:109`), então o campo vale nos passos de `stop`. Hipótese confirmada pela rodada vermelha: sem o campo `.Config.StopTimeout` é `<nil>`.
+- **Rodada vermelha:** `ca166c6` (run `48305279347`): `prazo do stop configurado no backup: <nil>`, só o backup (o job para no primeiro erro; o do agendador não rodou). Verde: `23e779e` (run `48306080177`, 6 de 6).
+- **Mutações (base `23e779e`, #910 e #911, fechados):**
+
+| Mutação | Previsto | Caiu em |
+|---|---|---|
+| M1 agendador sem o campo | "O agendador para por SIGTERM" | esse passo (`<nil>`, run `48306865900`) |
+| M2 backup sem o campo | "O backup para por SIGTERM" | esse passo (`<nil>`, run `48306899377`) |
+
+- **Não verificado:** a mutação só prova que o campo existe e vale 10; o efeito do prazo no `stop` real já vinha dos passos de `stop` existentes. Só `pull_request` e CI, runner n = 1; nenhuma mutação "sobrevivente", então não houve `workflow_dispatch`. Sem `security-auditor` (mudança de configuração sem segredo nem entrada externa; decisão minha, diga se quiser a leitura).
+- **Fica com você:** mesclar o #909. O `init` fica nos dois (decisão sua).
+- **Registro:** P-25 (risca o `stop_grace_period`).
+
 ### 2026-12-08 — Sessão 187 (P-25: `trap` de TERM no `agendador`; sessão individual; plan mode; mudança de produção, §4)
 
 - **Pedido:** "sim" ao `trap` no `agendador`; decisão do dono na pergunta do plano: **opção A, espera sem repassar o TERM** (o `collect_due` é Python e não tem tratador de sinal; repassar não muda nada). **Registro conferido:** #883 `MERGED`; #891 (lista da Câmara, outra sessão) aberto e não tocado.
