@@ -328,13 +328,13 @@ jobs:
           test "$codigo" = 143
           test "$dur" -lt 8
 
-      # O `agendador` tem o mesmo desenho do backup (bash como PID 1, sem `trap`; Sessão 168,
-      # P-25). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`; sem o `stop_signal` o
-      # campo fica vazio, medido na mutação M1 do #824: a imagem não define STOPSIGNAL), o `stop` termina em 143 e
-      # leva menos de 8 s. A fase do laço não é
-      # controlada (num `sleep` ou subindo um `collect_due` sem conjunto vencido): um `stop` no
-      # meio de uma coleta real não é exercido. O `agendador` FICA PARADO nos passos seguintes.
-      # Prova só no CI, não na VPS.
+      # O `agendador` tem o mesmo desenho do backup (bash do laço sob `init`; Sessão 168, P-25; o
+      # `trap` de TERM veio na Sessão 187). Aqui: o sinal configurado é SIGTERM (`.Config.StopSignal`;
+      # sem o `stop_signal` o campo fica vazio, medido na mutação M1 do #824: a imagem não define
+      # STOPSIGNAL), o `stop` termina em 143 e leva menos de 8 s. A fase do laço não é controlada
+      # (num `sleep` ou subindo um `collect_due` sem conjunto vencido): o `stop` no meio de uma
+      # coleta é o passo seguinte, com comando falso. O `agendador` FICA PARADO nos passos
+      # seguintes. Prova só no CI, não na VPS.
       - name: O agendador para por SIGTERM, dentro do prazo
         run: |
           id=$(docker compose ps -q agendador)
@@ -351,6 +351,68 @@ jobs:
           test "$(docker inspect -f '{{.State.Running}}' "$id")" = false
           test "$codigo" = 143
           test "$dur" -lt 8
+
+      # `stop` no MEIO de uma volta (P-25, Sessão 187). O `collect_due` é Python e não tem tratador
+      # de TERM: repassar o sinal o mataria na hora. O `agendador` só espera o comando terminar
+      # sozinho, até 8 s (abaixo dos 10 s do `stop`), e sai com 143. Comando falso:
+      # `.github/ci/comando_lento.sh`; `recebeu` prova que o TERM NÃO foi repassado. O S3 e o
+      # `collect_due` real não entram; prova só no CI.
+      - name: O agendador termina uma coleta curta ao receber o stop, sem repassar o sinal
+        run: |
+          export COMPOSE_FILE="$COMPOSE_FILE:.github/ci/compose.agendador-lento.yaml"
+          falha() { echo "FALHA: $*"; exit 1; }
+          existe() { docker cp "$1:/tmp/$2" - >/dev/null 2>&1; }
+          cenario() {
+            export COMANDO_LENTO_SEGUNDOS=$1
+            docker compose up -d --no-deps --force-recreate agendador
+            id=$(docker compose ps -q agendador)
+            for _ in $(seq 1 30); do
+              existe "$id" inicio && break
+              sleep 1
+            done
+            existe "$id" inicio || falha "o comando falso não começou (o teste não exerce o caso)"
+            # Premissa do cenário: o stop cai NO MEIO da coleta. Runner lento não pode fazê-la acabar antes.
+            existe "$id" fim && falha "a coleta já tinha acabado antes do stop (o teste não exerce o caso)"
+            ini=$(date +%s%3N)
+            docker compose stop agendador
+            dur=$(( $(date +%s%3N) - ini ))
+            codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+            # Controle do `docker cp` num contêiner parado: `inicio` existe, então "nao" abaixo é ausência.
+            existe "$id" inicio || falha "o docker cp não lê arquivo de contêiner parado"
+            fim=nao; existe "$id" fim && fim=sim
+            recebeu=nao; existe "$id" recebeu && recebeu=sim
+            echo "comando de ${1} s: parou em ${dur} ms, código ${codigo}, fim=${fim}, recebeu TERM=${recebeu}"
+          }
+          cenario 6
+          test "$codigo" = 143 || falha "código $codigo (esperava 143)"
+          test "$fim" = sim || falha "o stop não esperou a coleta curta terminar"
+          test "$recebeu" = nao || falha "o TERM foi repassado ao comando"
+          test "$dur" -lt 8000 || falha "o stop levou ${dur} ms (esperava menos de 8000)"
+          cenario 60
+          test "$codigo" = 143 || falha "código $codigo (esperava 143 com coleta longa)"
+          test "$fim" = nao || falha "o comando longo terminou?"
+          test "$recebeu" = nao || falha "o TERM foi repassado ao comando longo"
+          test "$dur" -ge 8000 || falha "o stop levou ${dur} ms (esperava a espera de 8 s)"
+          test "$dur" -le 9500 || falha "o stop levou ${dur} ms (esperava sair antes dos 10 s do Docker)"
+          # Ocioso com a fase CONTROLADA: coleta falsa de 1 s e depois o laço fica num `sleep` de
+          # 60 s. O passo anterior ("para por SIGTERM") não controla a fase e pode cair no meio
+          # do `collect_due`; aqui o `stop` cai de propósito no `sleep` (sem o `& wait`, 10 s e 137).
+          export COMANDO_LENTO_SEGUNDOS=1 AGENDADOR_ESPERA=60
+          docker compose up -d --no-deps --force-recreate agendador
+          id=$(docker compose ps -q agendador)
+          for _ in $(seq 1 30); do
+            existe "$id" fim && break
+            sleep 1
+          done
+          existe "$id" fim || falha "a volta falsa não terminou (o teste não exerce o caso ocioso)"
+          sleep 2
+          ini=$(date +%s%3N)
+          docker compose stop agendador
+          dur=$(( $(date +%s%3N) - ini ))
+          codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+          echo "ocioso num sleep de 60 s: parou em ${dur} ms, código ${codigo}"
+          test "$codigo" = 143 || falha "código $codigo (esperava 143 no sleep ocioso)"
+          test "$dur" -lt 3000 || falha "o stop ocioso levou ${dur} ms (o sleep não foi interrompido)"
 
       - name: Backup cifrado e restauração de verdade
         env:

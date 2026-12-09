@@ -2,6 +2,31 @@
 
 Mais recente no topo.
 
+### 2026-12-08 — Sessão 187 (P-25: `trap` de TERM no `agendador`; sessão individual; plan mode; mudança de produção, §4)
+
+- **Pedido:** "sim" ao `trap` no `agendador`; decisão do dono na pergunta do plano: **opção A, espera sem repassar o TERM** (o `collect_due` é Python e não tem tratador de sinal; repassar não muda nada). **Registro conferido:** #883 `MERGED`; #891 (lista da Câmara, outra sessão) aberto e não tocado.
+- **O que mudou (PR #892):** `scripts/agendador.sh` (`trap parar TERM INT`; espera 40 passos de 0,2 s; todo `sleep` em segundo plano com `wait`); passo novo em `.github/workflows/compose.yml` com `.github/ci/compose.agendador-lento.yaml` e `comando_lento.sh` (cenários de 6 s, 60 s e ocioso num `sleep` de 60 s); comentários de `compose.prod.yaml`; P-25 e runbook.
+- **Rodada vermelha:** `726a97f` (run `48188111269`): `parou em 0 s, código 143, fim=nao`. Só o 1º cenário rodou antes da correção (o passo para no primeiro erro). Verde: `1a6a554` (run `48194045773`): 6018 ms e `fim=sim`; 8245 ms e `fim=nao`; ocioso 175 ms; 143 nos três; TERM nunca repassado.
+- **Revisão:** `security-auditor` e `adversarial-reviewer` sem achado crítico. Aplicado: a espera por `date +%s` valia 7 a 8 s (agora 40 passos); o passo conferia o meio da coleta só por premissa (agora `fim` ausente antes do `stop`, e `inicio` lido depois como controle do `docker cp`); comentários desmentidos. 2ª leitura do delta sem achado importante (ajuste de uma frase, "como antes").
+- **Mutações (base `e2301f1`, PRs #900 a #908, fechados):**
+
+| Mutação | Previsto | Caiu em |
+|---|---|---|
+| M1 sem `trap` | passo novo | passo novo (179 ms, `fim=nao`) |
+| M2 repassa TERM | passo novo | passo novo (`recebeu TERM=sim`) |
+| M3 `sleep` ocioso em 1º plano | passo existente | **passou no `pull_request`** (2 s, 143); `workflow_dispatch` `48193979522` a derrubou (10 s, 137) |
+| M4 `exit 0` | passo novo | passo existente (código 0); o novo nem rodou. Não previsto |
+| M5 espera de 35 passos | passo novo | passo novo (7173 ms) |
+| M6 espera sem teto | passo novo | passo novo (10130 ms, 137) |
+| M7 `filho` não zerado | — | não rodou: equivalente (`kill -0` num PID morto falha igual) |
+| M8 sem `init` | desconhecido | **passou** (1 s, 143) |
+| M3b/M3c (base `1a6a554`) | cenário ocioso | M3b caiu de novo no passo existente; M3c (existente com `if: false`, dispatch `48195583857`): 10128 ms, 137 no cenário ocioso |
+
+- **Limites ditos:** coleta com mais de 8 s continua morta ao fim da espera (a `running` órfã e a normalização perdida seguem como no limite da Sessão 168); janela de microssegundos entre `$comando &` e `filho=$!`; só TERM está provado; `collect_due` real sob `stop` e a mutação "repassa só depois dos 8 s" não medidos; runner do CI, n = 1; o `init` não é mais necessário para o `stop` (M8), mantido.
+- **Fica com você:** `stop_grace_period` explícito (a margem de 2 s sobre os 10 s do Docker depende do padrão); tirar ou manter o `init`; mesclar.
+- **Registro:** P-25, runbook (Sessão 179 com ressalva).
+- **Nota de fluxo (workspace):** a numeração colidiu: eu abri esta como Sessão 186 e a outra sessão (#891) mesclou a 186 antes; renumerei a minha para 187 (código, PENDING e runbook incluídos) ao resolver o conflito de `SESSIONS.md`. O `git checkout main` que a nota da Sessão 186 abaixo não explica pode ter sido o meu (hipótese, não conferi o reflog dela): troquei o checkout compartilhado da `e2e-lista-camara` para a `main` ao tentar apagar a branch, e passei a trabalhar num clone no scratchpad.
+
 ### 2026-12-08 — Sessão 186 (a lista de proposições da Câmara no `ponta-a-ponta`; sessão individual; plan mode; só teste e CI, sem produto)
 
 - **Pedido:** "telas e jornadas de outros projetos" → "polis" → escopo escolhido: "Lista da Câmara no e2e real". O front é só servidor (sem JS de cliente; os filtros são `<form method="get">`), então **não há navegador de clique**: um clique enviaria a mesma URL que o `fetch` já envia. O que faltava era a LISTA contra o Django real (o e2e só cobria o detalhe da proposição e da votação).
