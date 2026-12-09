@@ -210,6 +210,7 @@ def _detail(error):
 
 
 _DETAIL_PUNCTUATION = frozenset(" .,:;()_-[]'\"")
+_DETAIL_PREFIX = 4 * ERROR_DETAIL_MAX
 
 
 def safe_detail(error):
@@ -228,8 +229,22 @@ def safe_detail(error):
     domínio sem barra (`exemplo.com`) pode virar link em alguns clientes. O texto legítimo dos
     leitores tem acento (`cabeçalho`), por isso o filtro não se limita a ASCII.
     """
-    text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in str(error))
-    return " ".join(text.split())[:ERROR_DETAIL_MAX].rstrip()
+    message = str(error)
+    # Só um prefixo é filtrado: uma mensagem de milhões de caracteres (o ZIP hostil de nomes
+    # repetidos) custava ~1 s e ~430 MiB para entregar 200. Os espaços repetidos colapsam, então
+    # 200 caracteres de saída podem vir de mais de 200 de entrada: o prefixo cresce até a saída
+    # chegar a 200 ou o texto acabar (a saída do prefixo é prefixo da saída inteira).
+    limit = _DETAIL_PREFIX
+    while True:
+        filtered = _filter_detail(message[:limit])
+        if len(filtered) >= ERROR_DETAIL_MAX or limit >= len(message):
+            return filtered[:ERROR_DETAIL_MAX].rstrip()
+        limit *= 4
+
+
+def _filter_detail(text):
+    text = "".join(c if c.isalnum() or c in _DETAIL_PUNCTUATION else "?" for c in text)
+    return " ".join(text.split())
 
 
 def _must_check_license(dataset):
