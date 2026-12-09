@@ -39,6 +39,7 @@ filho=
 parar() {
   trap '' TERM INT
   local passo
+  [ -n "$filho" ] && kill -TERM "$filho" 2>/dev/null
   for passo in $(seq 40); do
     [ -n "$filho" ] && kill -0 "$filho" 2>/dev/null || break
     sleep 0.2
