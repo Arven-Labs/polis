@@ -73,7 +73,7 @@ services:
     # código 137 (medido no CI, run 47653166999); com o `init` ele morria na hora. Desde a Sessão 186
     # o laço tem `trap` de TERM (`scripts/agendador.sh`): num `stop` no meio do `collect_due` ele
     # espera até 8 s o comando terminar sozinho (sem repassar o sinal: o Python não tem tratador) e
-    # sai com 143. Coleta que passa de 8 s é morta como antes (execução `running` que nada limpa e o
+    # sai com 143. Coleta que passa de 8 s é morta ao fim da espera, e não mais na hora (execução `running` que nada limpa e o
     # alerta ignora, `monitoring.py`; na normalização a coleta fica `succeeded` e a normalização
     # não roda, sem alerta, e `next_collection_at` só avança depois dela, `scheduling.py`: o
     # conjunto volta em 5 h a 7 h). A carga é atômica (`ingestion.py:300`). O `init` fica; que
