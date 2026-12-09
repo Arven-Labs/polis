@@ -194,7 +194,7 @@ class ZipCsvReader:
         if len(items) > self.max_items:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
         names = Counter(info.filename for info in items)
-        duplicated = sorted(name for name, count in names.items() if count > 1)
+        duplicated = [name for name, count in names.items() if count > 1]
         if duplicated:
             listed = duplicated[:_DUPLICATE_NAMES_MAX]
             more = len(duplicated) - len(listed)
