@@ -118,7 +118,6 @@ services:
     stop_signal: SIGTERM
     # Prazo do `stop` explícito (P-25): a espera de 8 s do `trap` do laço tem de caber nele. O passo
     # de CI "O backup para por SIGTERM" confere `.Config.StopTimeout`.
-    stop_grace_period: 10s
     init: true
     depends_on:
       db:
