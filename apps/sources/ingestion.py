@@ -239,7 +239,7 @@ def safe_detail(error):
     while True:
         filtered = _filter_detail(message[:limit])
         if len(filtered) >= ERROR_DETAIL_MAX or limit >= len(message):
-            return filtered[:ERROR_DETAIL_MAX].rstrip()
+            return filtered.rstrip()
         limit *= 4
 
 
