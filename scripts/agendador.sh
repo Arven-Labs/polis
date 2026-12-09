@@ -43,7 +43,7 @@ parar() {
     [ -n "$filho" ] && kill -0 "$filho" 2>/dev/null || break
     sleep 0.2
   done
-  exit 143
+  exit 0
 }
 trap parar TERM INT
 
