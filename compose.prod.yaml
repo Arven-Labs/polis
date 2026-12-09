@@ -78,7 +78,7 @@ services:
     # não roda, sem alerta, e `next_collection_at` só avança depois dela, `scheduling.py`: o
     # conjunto volta em 5 h a 7 h). A carga é atômica (`ingestion.py:300`). O `init` fica; que
     # ele ainda seja NECESSÁRIO com o `trap` não foi medido (a prova da Sessão 168 era sem `trap`).
-    init: true
+    init: false
     environment:
       <<: *django-env
       # Alerta ativo (Sessão 76): URL https do webhook (a URL carrega o segredo; nunca vai para log).
