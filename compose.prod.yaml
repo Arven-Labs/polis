@@ -76,8 +76,10 @@ services:
     # sai com 143. Coleta que passa de 8 s é morta ao fim da espera, e não mais na hora (execução `running` que nada limpa e o
     # alerta ignora, `monitoring.py`; na normalização a coleta fica `succeeded` e a normalização
     # não roda, sem alerta, e `next_collection_at` só avança depois dela, `scheduling.py`: o
-    # conjunto volta em 5 h a 7 h). A carga é atômica (`ingestion.py:300`). O `init` fica; que
-    # ele ainda seja NECESSÁRIO com o `trap` não foi medido (a prova da Sessão 168 era sem `trap`).
+    # conjunto volta em 5 h a 7 h). A carga é atômica (`ingestion.py:300`). O `init` fica,
+    # mas com o `trap` ele deixou de ser necessário para o `stop`: a mutação sem `init` (PR #906,
+    # Sessão 186) parou em 1 s com 143 e passou nos dois passos de `stop` (n = 1, CI). A prova da
+    # Sessão 168 (11 s e 137) era sem `trap`.
     init: true
     environment:
       <<: *django-env

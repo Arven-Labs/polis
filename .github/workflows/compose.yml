@@ -394,6 +394,25 @@ jobs:
           test "$recebeu" = nao || falha "o TERM foi repassado ao comando longo"
           test "$dur" -ge 8000 || falha "o stop levou ${dur} ms (esperava a espera de 8 s)"
           test "$dur" -le 9500 || falha "o stop levou ${dur} ms (esperava sair antes dos 10 s do Docker)"
+          # Ocioso com a fase CONTROLADA: coleta falsa de 1 s e depois o laço fica num `sleep` de
+          # 60 s. O passo anterior ("para por SIGTERM") não controla a fase e pode cair no meio
+          # do `collect_due`; aqui o `stop` cai de propósito no `sleep` (sem o `& wait`, 10 s e 137).
+          export COMANDO_LENTO_SEGUNDOS=1 AGENDADOR_ESPERA=60
+          docker compose up -d --no-deps --force-recreate agendador
+          id=$(docker compose ps -q agendador)
+          for _ in $(seq 1 30); do
+            existe "$id" fim && break
+            sleep 1
+          done
+          existe "$id" fim || falha "a volta falsa não terminou (o teste não exerce o caso ocioso)"
+          sleep 2
+          ini=$(date +%s%3N)
+          docker compose stop agendador
+          dur=$(( $(date +%s%3N) - ini ))
+          codigo=$(docker inspect -f '{{.State.ExitCode}}' "$id")
+          echo "ocioso num sleep de 60 s: parou em ${dur} ms, código ${codigo}"
+          test "$codigo" = 143 || falha "código $codigo (esperava 143 no sleep ocioso)"
+          test "$dur" -lt 3000 || falha "o stop ocioso levou ${dur} ms (o sleep não foi interrompido)"
 
       - name: Backup cifrado e restauração de verdade
         env:

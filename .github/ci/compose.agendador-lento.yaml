@@ -10,3 +10,6 @@ services:
     environment:
       AGENDADOR_COMANDO: bash /usr/local/bin/comando_lento.sh
       COMANDO_LENTO_SEGUNDOS: ${COMANDO_LENTO_SEGUNDOS:-4}
+      # Vazio = o padrão do script (até o próximo minuto). O cenário ocioso fixa 60 s para o laço
+      # ficar parado num `sleep` enquanto o `stop` cai.
+      AGENDADOR_ESPERA: ${AGENDADOR_ESPERA:-}
