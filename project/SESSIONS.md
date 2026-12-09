@@ -2,6 +2,28 @@
 
 Mais recente no topo.
 
+### 2026-12-09 — Sessão 190 (P-26: o leitor ZIP lista no máximo 5 nomes repetidos; sessão individual; plan mode; parsing de entrada externa, §4)
+
+- **Pedido:** "1" (cortar a mensagem no leitor, o que a Sessão 189 deixou aberto). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #912 `MERGED`; nenhum PR aberto na abertura.
+- **Premissa conferida no código:** `zip_csv.py` montava `itens com nome repetido: {duplicated!r}` com a lista inteira; as outras recusas do leitor têm texto fixo ou inteiros, e `_read_layout` já corta o nome em `_NAME_MAX`. **Decisão do dono de 2026-12-06 (não cortar o nome) respeitada:** limita QUANTOS nomes entram, não o tamanho de cada um.
+- **O que mudou (PR #917):** `apps/sources/zip_csv.py` (`_DUPLICATE_NAMES_MAX = 5`; lista os 5 primeiros em ordem e ` e mais N`; com 5 ou menos o texto é o de antes), `tests/test_zip_csv.py` (4 testes), ADR 0039 (linhas 101 e 105), P-26.
+- **Rodada vermelha:** `068d6b9` (run `48320806039`): 2 falharam, 3396 passaram: `test_acima_do_maximo_so_os_primeiros_nomes_saem_e_o_resto_vira_contagem` e `test_muitos_nomes_longos_repetidos_nao_inflam_a_mensagem` (mensagem de 120.647 caracteres sem o limite). Caracterização, verde de primeira: `test_um_nome_repetido_sai_inteiro_na_mensagem` e `test_com_o_maximo_de_nomes_repetidos_todos_saem_sem_e_mais`. O esqueleto trouxe só a constante, sem uso, para o teste não cair em `ImportError`. O `Compose` caiu junto, pelos mesmos testes.
+- **Verde:** `f15371a` (6 de 6; run `Tests` `48322127598`), base das mutações (o auditor não pediu mudança de código).
+- **`security-auditor`:** nenhum achado que bloqueie. Texto idêntico ao antigo com 5 ou menos nomes (por leitura); nenhum outro caminho do arquivo cresce sem limite (lido). Medido por script avulso (`_csv_items` isolado, 500 nomes distintos de 65.535 caracteres repetidos uma vez): mensagem de 32.769.525 para 327.731 caracteres, 0,063 s para 0,019 s, pico 62,5 MiB para 0,7 MiB. **Limite aberto (baixo):** o teto é de quantidade; 5 nomes de 64 KB dão ~330 mil caracteres, e com controles (`\x01`, 4 caracteres no `repr`) ~1,3 milhão. O `safe_detail` (#912) só filtra 800 caracteres, então a mensagem não pesa mais ali; cortar cada nome por `_NAME_MAX` fecharia o resto, mas é a decisão de 2026-12-06 que ficaria revista (não feito).
+- **Mutações (base `f15371a`, #918 a #921, fechados):**
+
+| Mutação | Previsto | Caiu em |
+|---|---|---|
+| M1 sem o limite de nomes | acima do máximo e nomes longos | os 2 |
+| M2 sem `sorted` | só o teste da ordem invertida | `test_acima_do_maximo_...` |
+| M3 contagem do "e mais" errada em 1 | os mesmos 2 da M1 | os 2 |
+| M4 "e mais" sempre escrito | os 2 de caracterização | os 2 |
+
+  Todas na previsão, nomes lidos por `ci-falhas.sh`. Equivalentes não rodadas: nenhuma planejada além das 4.
+- **Não verificado:** o ZIP hostil real de 125 MiB (o auditor mediu 500 × 65.535 em `_csv_items` isolado e um ZIP real de 26 MB); o RSS real; o `webhook.py` e o destino real do webhook; consumidores fora do repo.
+- **Fica com você:** mesclar o #917; decidir se o corte do nome por `_NAME_MAX` na mensagem de nome repetido volta à pauta (fecharia o teto de bytes).
+- **Registro:** P-26 (riscado o item do leitor), ADR 0039.
+
 ### 2026-12-09 — Sessão 189 (P-26: `safe_detail` filtra só um prefixo; sessão individual; plan mode; parsing de entrada externa, §4)
 
 - **Pedido:** "pode fazer" ao corte do P-26 (recomendação da abertura). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #909 `MERGED`; nenhum outro PR aberto.
