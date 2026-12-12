@@ -100,7 +100,7 @@ function Identificacao({ atalho, haPessoas }) {
               </li>
             ))}
           </ol>
-          {atalho.proposicoes_truncado && (
+          {atalho.processos_truncado && (
             <p className="nota">
               {`Mostrando só as ${MAXIMO_DO_ATALHO} primeiras proposições da Câmara; há mais com essa identificação.`}
             </p>
