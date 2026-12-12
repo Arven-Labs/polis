@@ -83,7 +83,7 @@ function Identificacao({ atalho, haPessoas }) {
   const { proposicoes, processos } = atalho;
   // Nome com número ("Maria 2") tem a forma e não acha nada: a seção vazia só empurraria as
   // pessoas para baixo. Sem pessoas, ela fica, com a mensagem e as formas aceitas.
-  if (proposicoes.length === 0 && processos.length === 0 && haPessoas) return null;
+  if (proposicoes.length === 0 && processos.length === 0) return null;
   return (
     <section aria-labelledby="identificacao">
       <h2 id="identificacao">Proposições e processos</h2>
