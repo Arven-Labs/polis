@@ -115,7 +115,7 @@ function Identificacao({ atalho, haPessoas }) {
               <li key={processo.codigo}>
                 <a href={`/senado/processos/${processo.codigo}/`}>{processo.identificacao}</a>{" "}
                 <span className="detalhe">
-                  {`${processo.tipo} · apresentado em ${dataBr(processo.data_de_apresentacao)}`}
+                  {`${processo.tipo} · apresentado em ${processo.data_de_apresentacao ?? dataBr(processo.data_de_apresentacao)}`}
                 </span>
               </li>
             ))}
