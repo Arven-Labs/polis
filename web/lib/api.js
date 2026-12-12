@@ -744,7 +744,7 @@ const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t ]+[0-9]/;
 export const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
 
 export function pareceIdentificacao(consulta) {
-  return PARECE_IDENTIFICACAO.test(consulta);
+  return PARECE_IDENTIFICACAO.test(consulta) || true;
 }
 
 function atribuicaoOuNula(atribuicao) {
