@@ -14,6 +14,8 @@ const TITULO_DA_SECAO = '<h2 id="identificacao">Proposições e processos</h2>';
 const SEM_ACHADOS = "Nada encontrado nos dados coletados para essa identificação.";
 const NOTA_DA_FALHA =
   "O atalho por identificação não respondeu agora; as pessoas abaixo vêm da busca por nome.";
+const NOTA_DA_FALHA_SEM_PESSOAS =
+  "O atalho por identificação não respondeu agora. Tente de novo em instantes.";
 const FORMAS_ACEITAS =
   "Formas aceitas: PL 1234/2024 ou PL 1234 (todos os anos). No Senado, o ano é o do texto da identificação.";
 const CORTE_DA_CAMARA =
@@ -203,10 +205,12 @@ test("forma certa, nada achado e sem pessoas: diz que não achou e repete as for
   assert.equal(contar(html, TITULO_DA_SECAO), 1);
   assert.equal(contar(html, `<p role="status">${SEM_ACHADOS}</p>`), 1);
   assert.equal(contar(html, `<p class="nota">${FORMAS_ACEITAS}</p>`), 1);
+  assert.equal(contar(html, NOTA_DA_FALHA), 0);
+  assert.equal(contar(html, NOTA_DA_FALHA_SEM_PESSOAS), 0);
 });
 
 test("nome com número (Maria 2): nada achado no atalho e há pessoas, então a seção some", async () => {
-  const { status, html } = await buscar("Maria 2", {
+  const { status, html, chamadas } = await buscar("Maria 2", {
     resposta: atalho({
       proposicoes: [],
       processos: [],
@@ -216,10 +220,13 @@ test("nome com número (Maria 2): nada achado no atalho e há pessoas, então a 
   });
 
   assert.equal(status, 200);
+  assert.equal(chamadasDoAtalho(chamadas).length, 1, "controle: o atalho foi chamado");
   assert.match(html, /href="\/pessoas\/2026-123\/"/, "controle: a pessoa precisa aparecer");
   assert.equal(contar(html, TITULO_DA_SECAO), 0);
   assert.equal(contar(html, SEM_ACHADOS), 0);
   assert.equal(contar(html, FORMAS_ACEITAS), 0);
+  assert.equal(contar(html, NOTA_DA_FALHA), 0);
+  assert.equal(contar(html, NOTA_DA_FALHA_SEM_PESSOAS), 0);
 });
 
 test("com achados e com pessoas, a seção do atalho fica", async () => {
@@ -333,6 +340,7 @@ function confereFalhaDoAtalho({ status, html }) {
   assert.equal(status, 200);
   assert.match(html, /href="\/pessoas\/2026-123\/"/, "controle: a pessoa precisa aparecer");
   assert.equal(contar(html, `<p class="nota">${NOTA_DA_FALHA}</p>`), 1);
+  assert.equal(contar(html, NOTA_DA_FALHA_SEM_PESSOAS), 0);
   assert.equal(contar(html, TITULO_DA_SECAO), 0);
   assert.ok(!LINK_DE_PROPOSICAO.test(html));
   assert.ok(!LINK_DE_PROCESSO.test(html));
@@ -347,6 +355,21 @@ for (const [descricao, extra] of Object.entries(FORA_DO_FORMATO)) {
 
 test("atalho responde 500: as pessoas aparecem, com a nota, sem o endereço da API", async () => {
   confereFalhaDoAtalho(await buscar("PL 100/2024", { resposta: { status: 500, corpo: {} } }));
+});
+
+test("atalho falha e não há pessoas: a nota não afirma pessoas e diz para tentar de novo", async () => {
+  const { status, html } = await buscar("PL 100/2024", {
+    gente: pessoas(),
+    resposta: { status: 500, corpo: {} },
+  });
+
+  assert.equal(status, 200);
+  assert.equal(contar(html, `<p class="nota">${NOTA_DA_FALHA_SEM_PESSOAS}</p>`), 1);
+  assert.equal(contar(html, NOTA_DA_FALHA), 0);
+  assert.equal(contar(html, TITULO_DA_SECAO), 0);
+  // Limite conhecido: a mensagem antiga de "nenhuma pessoa" continua abaixo da nota.
+  assert.ok(html.includes("Nenhuma pessoa encontrada. Digite pelo menos 2 letras ou números."));
+  assert.ok(!html.includes(api.url), "o endereço da API vazou");
 });
 
 test("atalho responde 404 (a API nunca o faz): tratado como falha, não como vazio", async () => {
@@ -366,7 +389,7 @@ test("a busca de pessoas falha e o atalho está bom: erro 500, sem o endereço d
   assert.ok(!html.includes(api.url), "o endereço da API vazou");
 });
 
-test("proposição sem ano (ano nulo, o caso comum das votações): 200 e o link aparece", async () => {
+test("proposição com ano nulo (a API manda ano null): 200 e o link aparece", async () => {
   const { status, html } = await buscar("PL 100", {
     resposta: atalho({ proposicoes: [proposicao({ ano: null, titulo: "PL 100/2024" })] }),
   });

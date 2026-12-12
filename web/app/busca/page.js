@@ -1,4 +1,5 @@
 import {
+  ErroDaApi,
   UFS,
   buscarPessoas,
   MAXIMO_DO_ATALHO,
@@ -62,14 +63,21 @@ function Resultados({ resultados, comFiltro }) {
 
 const FALHOU = Symbol("atalho falhou");
 
+function falhaDoAtalho(erro) {
+  if (erro instanceof ErroDaApi) return FALHOU;
+  throw erro;
+}
+
 // Atalho por identificação (ADR 0042): proposições da Câmara e processos do Senado. Vem antes das
 // pessoas, porque quem digita "PL 100/2024" procura a proposição.
 function Identificacao({ atalho, haPessoas }) {
   if (atalho === FALHOU) {
-    return (
+    return haPessoas ? (
       <p className="nota">
         O atalho por identificação não respondeu agora; as pessoas abaixo vêm da busca por nome.
       </p>
+    ) : (
+      <p className="nota">O atalho por identificação não respondeu agora. Tente de novo em instantes.</p>
     );
   }
   const { proposicoes, processos } = atalho;
@@ -150,8 +158,9 @@ export default async function Busca({ searchParams }) {
   const [resultados, atalho] = consulta
     ? await Promise.all([
         buscarPessoas(consulta, { uf, partido }),
-        // Falha do atalho não derruba a busca de pessoas (decisão do dono, ADR 0042).
-        pareceIdentificacao(consulta) ? buscarProposicoes(consulta).catch(() => FALHOU) : null,
+        // Falha da API no atalho não derruba a busca de pessoas (decisão do dono, ADR 0042). Só
+        // `ErroDaApi`: um erro de programação continua subindo, para o 500 e o log do servidor.
+        pareceIdentificacao(consulta) ? buscarProposicoes(consulta).catch(falhaDoAtalho) : null,
       ])
     : [null, null];
 
