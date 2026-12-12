@@ -8,6 +8,7 @@ proposições da Câmara. Dados sintéticos. Filtro fora do padrão dá 400, nun
 de controle: sem isso, uma rota que não existe passaria por "erro esperado".
 """
 
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -194,8 +195,9 @@ def test_a_lista_custa_duas_consultas_com_e_sem_filtro(client, run, django_asser
 def test_a_consulta_da_pagina_so_traz_as_colunas_que_a_lista_e_a_atribuicao_usam(client, run):
     """O `Sort` da página roda sobre a linha já juntada (Sessão 191: 7.445 bytes, em disco).
 
-    Colunas largas que nada na resposta usa (a ementa, a justificativa e a nota de licença, a
-    allowlist) não podem ir no `SELECT` da página.
+    O conjunto de colunas do `SELECT` da página é o contrato do `only`: as que a lista e
+    `_attribution` leem, mais as chaves (pk e FKs) da junção. Uma coluna a mais (inclusive uma
+    larga que ninguém usa, como `dropped_columns`) falha aqui.
     """
     _proposicao(run, 1, "PL", 1, 2026)
     _ok(client, LISTA)  # controle: a lista e a atribuição existem
@@ -209,8 +211,28 @@ def test_a_consulta_da_pagina_so_traz_as_colunas_que_a_lista_e_a_atribuicao_usam
         if "legislature_camaraproposition" in q["sql"] and "COUNT(" not in q["sql"]
     ]
     assert len(paginas) == 1
-    nao_usadas = ("ementa", "license_justification", "license_note", "allowed_columns", "notes")
-    assert [c for c in nao_usadas if f'"{c}"' in paginas[0]] == []
+    selecionadas = paginas[0].split(" FROM ")[0]
+    colunas = set(re.findall(r'"(\w+)"\."(\w+)"', selecionadas))
+    assert colunas == {
+        ("legislature_camaraproposition", "id"),
+        ("legislature_camaraproposition", "camara_id"),
+        ("legislature_camaraproposition", "title"),
+        ("legislature_camaraproposition", "type_acronym"),
+        ("legislature_camaraproposition", "number"),
+        ("legislature_camaraproposition", "year"),
+        ("legislature_camaraproposition", "ingestion_run_id"),
+        ("sources_ingestionrun", "id"),
+        ("sources_ingestionrun", "started_at"),
+        ("sources_ingestionrun", "source_url"),
+        ("sources_ingestionrun", "dataset_id"),
+        ("sources_dataset", "id"),
+        ("sources_dataset", "name"),
+        ("sources_dataset", "license_id"),
+        ("sources_dataset", "license_url"),
+        ("sources_dataset", "source_id"),
+        ("sources_source", "id"),
+        ("sources_source", "name"),
+    }
 
 
 # --- Filtros -------------------------------------------------------------------------------------

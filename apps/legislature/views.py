@@ -455,10 +455,11 @@ def camara_proposition_list(request):
 
     total = queryset.count()
     start = (page - 1) * PROPOSITIONS_PER_PAGE
-    # `only`: o `Sort` roda sobre a linha já juntada, e as colunas largas que a resposta não usa
-    # (ementa, justificativa e nota de licença) o mandavam para o disco (Sessão 191, ~98 ms). Um
-    # campo que a lista ou `_attribution` passe a ler e que falte aqui vira uma consulta por linha
-    # (o teste de duas consultas pega).
+    # `only`: o `Sort` roda sobre a linha já juntada, que trazia colunas largas que a resposta não
+    # usa (ementa, justificativa e nota de licença). Medido (Sessão 191, 30 mil linhas, última
+    # página): ~100 ms para ~39 ms; o `Sort` ainda usa disco (~9 MB, antes ~43 MB), então o custo
+    # segue crescendo com as linhas. Um campo que a lista ou `_attribution` passe a ler e que falte
+    # aqui vira uma consulta por linha (o teste de duas consultas pega).
     ordered = queryset.select_related("ingestion_run__dataset__source").only(
         "camara_id",
         "title",
