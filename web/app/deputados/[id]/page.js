@@ -127,7 +127,7 @@ export default async function Deputado({ params, searchParams }) {
           <Campo rotulo="UF">{deputado.uf}</Campo>
           <Campo rotulo="Partido">{deputado.partido}</Campo>
         </dl>
-        <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: perfil" />
+        <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados" />
       </section>
       <Votos caminho={`/deputados/${id}/`} historico={historico} />
     </>
