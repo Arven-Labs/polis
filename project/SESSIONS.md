@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 195 (P-27 (5) e P-28 (4): texto do formulário de busca diz o atalho; sessão individual; plan mode)
+
+- **Pedido:** "texto do formulário". **Decisões do dono (AskUserQuestion):** seguir o brief (h1 "Buscar", rótulo "Nome de urna ou identificação (ex.: PL 1234/2024)") e o título da aba acompanha o h1. **Registro conferido na abertura:** nenhum PR aberto; `main` local 4 commits atrás (#961 e #962, docs).
+- **Feito (#963):** `web/app/busca/page.js` (título, h1 e rótulo); `web/tests/busca.test.mjs` (h1 ×2 trocados, testes novos do título e do rótulo, frase inteira). ADR 0042 (limite riscado), PENDING P-27 (5) e P-28 (4). Sem `security-auditor`: só texto estático.
+- **Rodada vermelha (`4584d70`, só testes):** 4 testes caíram por asserção, os 4 previstos: `sem q: título, formulário com rótulo…`, `q vazio ou só espaços…`, o do título e o do rótulo. Os testes antigos de `for="q"` e do sufixo do título passam sobre o código velho (caracterização, provados só pelas mutações). Implementação `82ef164`: `Web`, `Tests`, `Compose`, `Ponta a ponta`, `DCO`, `guard` verdes no `headRefOid`.
+- **Mutações (4, #964 a #967, base `82ef164`, fechadas):** todas caíram nos testes previstos por nome. M1 h1 antigo: 3 (os 2 de h1 e o do título, que também confere a ausência de "Buscar pessoas"); M2 rótulo antigo e M3 rótulo sem o exemplo: só o do rótulo; M4 título antigo: só o do título. Lidas por `pull_request`; nenhuma sobreviveu, então não precisou de `workflow_dispatch`.
+- **Não verificado:** a tela no navegador do dono (o rótulo ficou maior; `.campo-nome` é `flex: 1 1 14rem` e o `label` quebra linha, CSS lido, largura real a 375 px não vista); leitor de tela. A mensagem "Digite pelo menos 2 letras ou números" não mudou.
+- **Próximo:** medir o custo sem índice (`EXPLAIN`) e a Câmara sem `year` (P-27 (5)); fontes lidas: `project/PENDING.md` P-27 (5) e ADR 0042 Consequências.
+
 ### 2026-12-12 — Sessão 194 (P-27 (5): atalho de busca por identificação, PR 1 = API (#929) e PR 2 = tela (#940); sessão individual; plan mode)
 
 - **Pedido:** continuar em código no polis (o software não está em produção). **Escolha do dono:** opção A, atalho `PL 1234/2024` (sem ementa, sem migração). Depois da revisão e da auditoria, o dono decidiu: zero à esquerda e NBSP aceitos, campo `truncado`, ADR 0042.
