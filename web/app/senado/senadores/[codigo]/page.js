@@ -110,7 +110,7 @@ function Votos({ caminho, historico }) {
       )}
       {temSiglaNova && <p className="nota">{NOTA_DA_SIGLA}</p>}
       <Navegacao caminho={caminho} pagina={pagina} totalPaginas={totalPaginas} />
-      {atribuicao && <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: votos" />}
+      {atribuicao && <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: perfil" />}
     </section>
   );
 }
@@ -141,7 +141,7 @@ export default async function Senador({ params, searchParams }) {
             renúncia, suplente que voltou).
           </p>
         )}
-        <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: perfil" />
+        <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: votos" />
       </section>
       <Votos caminho={`/senado/senadores/${senador.id_senado}/`} historico={historico} />
     </>
