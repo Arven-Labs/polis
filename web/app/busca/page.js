@@ -1,10 +1,14 @@
 import {
   UFS,
   buscarPessoas,
+  buscarProposicoes,
+  pareceIdentificacao,
   prepararConsulta,
   prepararPartido,
   prepararUf,
 } from "../../lib/api.js";
+import { dataBr } from "../../lib/formatar.js";
+import Atribuicao from "../pessoas/[id]/Atribuicao.js";
 
 // Sem cache: quem a fonte retirar (lápide, ADR 0005) precisa sumir na hora.
 export const dynamic = "force-dynamic";
@@ -55,13 +59,87 @@ function Resultados({ resultados, comFiltro }) {
   );
 }
 
+// Atalho por identificação (ADR 0042): proposições da Câmara e processos do Senado. Vem antes das
+// pessoas, porque quem digita "PL 100/2024" procura a proposição.
+function Identificacao({ atalho }) {
+  const { proposicoes, processos } = atalho;
+  return (
+    <section aria-labelledby="identificacao">
+      <h2 id="identificacao">Proposições e processos</h2>
+      {proposicoes.length === 0 && processos.length === 0 && (
+        <p role="status">Nenhuma proposição ou processo com essa identificação.</p>
+      )}
+      {proposicoes.length > 0 && (
+        <>
+          <h3>Câmara dos Deputados</h3>
+          <ol className="resultados">
+            {proposicoes.map((proposicao) => (
+              <li key={proposicao.id_camara}>
+                <a href={`/camara/proposicoes/${proposicao.id_camara}/`}>{proposicao.titulo}</a>
+              </li>
+            ))}
+          </ol>
+          {atalho.proposicoes_truncado && (
+            <p className="nota">
+              Mostrando só as 20 primeiras proposições da Câmara; há mais com essa identificação.
+            </p>
+          )}
+        </>
+      )}
+      {processos.length > 0 && (
+        <>
+          <h3>Senado Federal</h3>
+          <ol className="resultados">
+            {processos.map((processo) => (
+              <li key={processo.codigo}>
+                <a href={`/senado/processos/${processo.codigo}/`}>{processo.identificacao}</a>{" "}
+                <span className="detalhe">
+                  {`${processo.tipo} · apresentado em ${dataBr(processo.data_de_apresentacao)}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {atalho.processos_truncado && (
+            <p className="nota">
+              Mostrando só os 20 primeiros processos do Senado; há mais com essa identificação.
+            </p>
+          )}
+        </>
+      )}
+      <p className="nota">
+        Formas aceitas: PL 1234/2024 ou PL 1234 (todos os anos). No Senado, o ano é o do texto da
+        identificação.
+      </p>
+      {atalho.atribuicao_das_proposicoes && (
+        <Atribuicao
+          atribuicao={atalho.atribuicao_das_proposicoes}
+          titulo="Origem dos dados: proposições da Câmara"
+        />
+      )}
+      {atalho.atribuicao_dos_processos && (
+        <Atribuicao
+          atribuicao={atalho.atribuicao_dos_processos}
+          titulo="Origem dos dados: processos do Senado"
+        />
+      )}
+    </section>
+  );
+}
+
 export default async function Busca({ searchParams }) {
   const { q, uf: ufBruta, partido: partidoBruto } = await searchParams;
   const consulta = prepararConsulta(q);
   const uf = prepararUf(ufBruta);
   const partido = prepararPartido(partidoBruto);
   const comFiltro = Boolean(uf || partido);
-  const resultados = consulta ? await buscarPessoas(consulta, { uf, partido }) : null;
+  // As duas chamadas não dependem uma da outra; o atalho só roda quando a consulta parece uma
+  // identificação, e UF e partido não o alcançam (só refinam o nome).
+  const [resultados, atalho] = consulta
+    ? await Promise.all([
+        buscarPessoas(consulta, { uf, partido }),
+        pareceIdentificacao(consulta) ? buscarProposicoes(consulta) : null,
+      ])
+    : [null, null];
 
   return (
     <>
@@ -101,6 +179,7 @@ export default async function Busca({ searchParams }) {
       {!consulta && comFiltro && (
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
+      {atalho && <Identificacao atalho={atalho} />}
       {resultados && <Resultados resultados={resultados} comFiltro={comFiltro} />}
     </>
   );

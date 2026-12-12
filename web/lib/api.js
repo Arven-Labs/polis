@@ -113,22 +113,6 @@ export async function buscarPessoas(consulta, { uf = "", partido = "" } = {}) {
   return corpo.resultados;
 }
 
-// ESQUELETO (rodada vermelha): a implementação vem no commit seguinte.
-export function pareceIdentificacao() {
-  return false;
-}
-
-export async function buscarProposicoes() {
-  return {
-    proposicoes: [],
-    processos: [],
-    proposicoes_truncado: false,
-    processos_truncado: false,
-    atribuicao_das_proposicoes: null,
-    atribuicao_dos_processos: null,
-  };
-}
-
 // `cache` do React: o título e a página pedem o mesmo perfil, mas a API é chamada uma vez só
 // por requisição. O dado em si nunca fica em cache (`no-store`): quem a fonte retirar some na hora.
 export const buscarPerfil = cache(async (id) => {
@@ -748,6 +732,45 @@ export async function buscarProcessosDoSenado(filtros, pagina) {
   const corpo = await lerDaApi(`/internal/v1/senado/processos/?${consulta}`);
   if (!listaDeProcessosDoSenadoValida(corpo)) {
     throw new ErroDaApi("a API devolveu uma lista de processos do Senado fora do formato esperado");
+  }
+  return corpo;
+}
+
+// Atalho por identificação (ADR 0042). Pré-filtro só para não chamar a rota com nome de pessoa:
+// sigla, espaço e um dígito. É mais frouxo que o da API (`apps/legislature/views.py`), de
+// propósito: quem decide se a consulta é uma identificação é a API, e um falso positivo aqui só
+// custa uma chamada que volta vazia.
+const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t ]+[0-9]/;
+const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
+
+export function pareceIdentificacao(consulta) {
+  return PARECE_IDENTIFICACAO.test(consulta);
+}
+
+function atribuicaoOuNula(atribuicao) {
+  return atribuicao === null || atribuicaoValida(atribuicao);
+}
+
+function atalhoValido(corpo) {
+  return (
+    Array.isArray(corpo?.proposicoes) &&
+    corpo.proposicoes.length <= MAXIMO_DO_ATALHO &&
+    corpo.proposicoes.every(itemDaListaDeProposicoesDaCamaraValido) &&
+    Array.isArray(corpo.processos) &&
+    corpo.processos.length <= MAXIMO_DO_ATALHO &&
+    corpo.processos.every(itemDaListaDeProcessosDoSenadoValido) &&
+    typeof corpo.proposicoes_truncado === "boolean" &&
+    typeof corpo.processos_truncado === "boolean" &&
+    atribuicaoOuNula(corpo.atribuicao_das_proposicoes) &&
+    atribuicaoOuNula(corpo.atribuicao_dos_processos)
+  );
+}
+
+// `consulta` vem de `prepararConsulta`. A rota nunca é 404 na API; se vier, é erro.
+export async function buscarProposicoes(consulta) {
+  const corpo = await lerDaApi(`/internal/v1/busca/proposicoes/?${new URLSearchParams({ q: consulta })}`);
+  if (!atalhoValido(corpo)) {
+    throw new ErroDaApi("a API devolveu um atalho de busca fora do formato esperado");
   }
   return corpo;
 }
