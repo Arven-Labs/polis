@@ -748,7 +748,7 @@ export function pareceIdentificacao(consulta) {
 }
 
 function atribuicaoOuNula(atribuicao) {
-  return atribuicao === null || atribuicaoValida(atribuicao);
+  return atribuicao == null || atribuicaoValida(atribuicao);
 }
 
 function atalhoValido(corpo) {
