@@ -741,7 +741,7 @@ export async function buscarProcessosDoSenado(filtros, pagina) {
 // propósito: quem decide se a consulta é uma identificação é a API, e um falso positivo aqui só
 // custa uma chamada que volta vazia.
 const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t ]+[0-9]/;
-const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
+export const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
 
 export function pareceIdentificacao(consulta) {
   return PARECE_IDENTIFICACAO.test(consulta);

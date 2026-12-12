@@ -1,6 +1,7 @@
 import {
   UFS,
   buscarPessoas,
+  MAXIMO_DO_ATALHO,
   buscarProposicoes,
   pareceIdentificacao,
   prepararConsulta,
@@ -59,15 +60,27 @@ function Resultados({ resultados, comFiltro }) {
   );
 }
 
+const FALHOU = Symbol("atalho falhou");
+
 // Atalho por identificação (ADR 0042): proposições da Câmara e processos do Senado. Vem antes das
 // pessoas, porque quem digita "PL 100/2024" procura a proposição.
-function Identificacao({ atalho }) {
+function Identificacao({ atalho, haPessoas }) {
+  if (atalho === FALHOU) {
+    return (
+      <p className="nota">
+        O atalho por identificação não respondeu agora; as pessoas abaixo vêm da busca por nome.
+      </p>
+    );
+  }
   const { proposicoes, processos } = atalho;
+  // Nome com número ("Maria 2") tem a forma e não acha nada: a seção vazia só empurraria as
+  // pessoas para baixo. Sem pessoas, ela fica, com a mensagem e as formas aceitas.
+  if (proposicoes.length === 0 && processos.length === 0 && haPessoas) return null;
   return (
     <section aria-labelledby="identificacao">
       <h2 id="identificacao">Proposições e processos</h2>
       {proposicoes.length === 0 && processos.length === 0 && (
-        <p role="status">Nenhuma proposição ou processo com essa identificação.</p>
+        <p role="status">Nada encontrado nos dados coletados para essa identificação.</p>
       )}
       {proposicoes.length > 0 && (
         <>
@@ -81,7 +94,7 @@ function Identificacao({ atalho }) {
           </ol>
           {atalho.proposicoes_truncado && (
             <p className="nota">
-              Mostrando só as 20 primeiras proposições da Câmara; há mais com essa identificação.
+              {`Mostrando só as ${MAXIMO_DO_ATALHO} primeiras proposições da Câmara; há mais com essa identificação.`}
             </p>
           )}
         </>
@@ -101,7 +114,7 @@ function Identificacao({ atalho }) {
           </ol>
           {atalho.processos_truncado && (
             <p className="nota">
-              Mostrando só os 20 primeiros processos do Senado; há mais com essa identificação.
+              {`Mostrando só os ${MAXIMO_DO_ATALHO} primeiros processos do Senado; há mais com essa identificação.`}
             </p>
           )}
         </>
@@ -137,7 +150,8 @@ export default async function Busca({ searchParams }) {
   const [resultados, atalho] = consulta
     ? await Promise.all([
         buscarPessoas(consulta, { uf, partido }),
-        pareceIdentificacao(consulta) ? buscarProposicoes(consulta) : null,
+        // Falha do atalho não derruba a busca de pessoas (decisão do dono, ADR 0042).
+        pareceIdentificacao(consulta) ? buscarProposicoes(consulta).catch(() => FALHOU) : null,
       ])
     : [null, null];
 
@@ -179,7 +193,7 @@ export default async function Busca({ searchParams }) {
       {!consulta && comFiltro && (
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
-      {atalho && <Identificacao atalho={atalho} />}
+      {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
       {resultados && <Resultados resultados={resultados} comFiltro={comFiltro} />}
     </>
   );

@@ -11,7 +11,9 @@ import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
 
 const CAMINHO_DO_ATALHO = "/internal/v1/busca/proposicoes/";
 const TITULO_DA_SECAO = '<h2 id="identificacao">Proposições e processos</h2>';
-const SEM_ACHADOS = "Nenhuma proposição ou processo com essa identificação.";
+const SEM_ACHADOS = "Nada encontrado nos dados coletados para essa identificação.";
+const NOTA_DA_FALHA =
+  "O atalho por identificação não respondeu agora; as pessoas abaixo vêm da busca por nome.";
 const FORMAS_ACEITAS =
   "Formas aceitas: PL 1234/2024 ou PL 1234 (todos os anos). No Senado, o ano é o do texto da identificação.";
 const CORTE_DA_CAMARA =
@@ -186,8 +188,9 @@ test("só o Senado achou: o subtítulo da Câmara não aparece", async () => {
   assert.equal(contar(html, SEM_ACHADOS), 0);
 });
 
-test("forma certa e nada achado: diz que não achou e repete as formas aceitas", async () => {
+test("forma certa, nada achado e sem pessoas: diz que não achou e repete as formas aceitas", async () => {
   const { status, html } = await buscar("PL 99999/2024", {
+    gente: pessoas(),
     resposta: atalho({
       proposicoes: [],
       processos: [],
@@ -200,6 +203,30 @@ test("forma certa e nada achado: diz que não achou e repete as formas aceitas",
   assert.equal(contar(html, TITULO_DA_SECAO), 1);
   assert.equal(contar(html, `<p role="status">${SEM_ACHADOS}</p>`), 1);
   assert.equal(contar(html, `<p class="nota">${FORMAS_ACEITAS}</p>`), 1);
+});
+
+test("nome com número (Maria 2): nada achado no atalho e há pessoas, então a seção some", async () => {
+  const { status, html } = await buscar("Maria 2", {
+    resposta: atalho({
+      proposicoes: [],
+      processos: [],
+      atribuicao_das_proposicoes: null,
+      atribuicao_dos_processos: null,
+    }),
+  });
+
+  assert.equal(status, 200);
+  assert.match(html, /href="\/pessoas\/2026-123\/"/, "controle: a pessoa precisa aparecer");
+  assert.equal(contar(html, TITULO_DA_SECAO), 0);
+  assert.equal(contar(html, SEM_ACHADOS), 0);
+  assert.equal(contar(html, FORMAS_ACEITAS), 0);
+});
+
+test("com achados e com pessoas, a seção do atalho fica", async () => {
+  const { html } = await buscar("PL 100/2024");
+
+  assert.match(html, /href="\/pessoas\/2026-123\/"/, "controle: a pessoa precisa aparecer");
+  assert.equal(contar(html, TITULO_DA_SECAO), 1);
 });
 
 test("com achados, a nota do ano do Senado continua na tela", async () => {
@@ -300,20 +327,83 @@ const FORA_DO_FORMATO = {
   },
 };
 
-for (const [descricao, extra] of Object.entries(FORA_DO_FORMATO)) {
-  test(`atalho fora do formato (${descricao}): erro 500 e nenhum link do atalho`, async () => {
-    const { status, html } = await buscar("PL 100/2024", { resposta: atalho(extra) });
+// A falha do atalho não derruba a busca de pessoas (decisão do dono): a página sai 200, com as
+// pessoas, a nota da falha e nenhum link do atalho. Nenhum dado da resposta ruim aparece.
+function confereFalhaDoAtalho({ status, html }) {
+  assert.equal(status, 200);
+  assert.match(html, /href="\/pessoas\/2026-123\/"/, "controle: a pessoa precisa aparecer");
+  assert.equal(contar(html, `<p class="nota">${NOTA_DA_FALHA}</p>`), 1);
+  assert.equal(contar(html, TITULO_DA_SECAO), 0);
+  assert.ok(!LINK_DE_PROPOSICAO.test(html));
+  assert.ok(!LINK_DE_PROCESSO.test(html));
+  assert.ok(!html.includes(api.url), "o endereço da API vazou");
+}
 
-    assert.equal(status, 500);
-    assert.ok(!LINK_DE_PROPOSICAO.test(html));
-    assert.ok(!LINK_DE_PROCESSO.test(html));
-    assert.ok(!html.includes(api.url), "o endereço da API vazou");
+for (const [descricao, extra] of Object.entries(FORA_DO_FORMATO)) {
+  test(`atalho fora do formato (${descricao}): as pessoas aparecem, com a nota e sem link do atalho`, async () => {
+    confereFalhaDoAtalho(await buscar("PL 100/2024", { resposta: atalho(extra) }));
   });
 }
 
-test("atalho responde 500: erro 500 genérico, sem o endereço da API", async () => {
-  const { status, html } = await buscar("PL 100/2024", { resposta: { status: 500, corpo: {} } });
+test("atalho responde 500: as pessoas aparecem, com a nota, sem o endereço da API", async () => {
+  confereFalhaDoAtalho(await buscar("PL 100/2024", { resposta: { status: 500, corpo: {} } }));
+});
+
+test("atalho responde 404 (a API nunca o faz): tratado como falha, não como vazio", async () => {
+  confereFalhaDoAtalho(await buscar("PL 100/2024", { resposta: { status: 404, corpo: {} } }));
+});
+
+test("atalho devolve algo que não é JSON: as pessoas aparecem, com a nota", async () => {
+  confereFalhaDoAtalho(await buscar("PL 100/2024", { resposta: { status: 200, corpo: "<html>" } }));
+});
+
+test("a busca de pessoas falha e o atalho está bom: erro 500, sem o endereço da API", async () => {
+  const { status, html } = await buscar("PL 100/2024", {
+    gente: { status: 500, corpo: {} },
+  });
 
   assert.equal(status, 500);
   assert.ok(!html.includes(api.url), "o endereço da API vazou");
+});
+
+test("proposição sem ano (ano nulo, o caso comum das votações): 200 e o link aparece", async () => {
+  const { status, html } = await buscar("PL 100", {
+    resposta: atalho({ proposicoes: [proposicao({ ano: null, titulo: "PL 100/2024" })] }),
+  });
+
+  assert.equal(status, 200);
+  assert.match(html, /<a[^>]*href="\/camara\/proposicoes\/2345678\/"[^>]*>PL 100\/2024<\/a>/);
+  assert.equal(contar(html, NOTA_DA_FALHA), 0);
+});
+
+test("os limites aceitos: id_camara 2^31-1 e codigo de 9 dígitos viram link", async () => {
+  const { status, html } = await buscar("PL 100", {
+    resposta: atalho({
+      proposicoes: [proposicao({ id_camara: 2 ** 31 - 1 })],
+      processos: [processo({ codigo: 999999999 })],
+    }),
+  });
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/camara/proposicoes/2147483647/"'));
+  assert.ok(html.includes('href="/senado/processos/999999999/"'));
+});
+
+for (const [descricao, extra] of Object.entries({
+  "numero em texto": { proposicoes: [proposicao({ numero: "100" })] },
+  "ano em texto": { proposicoes: [proposicao({ ano: "2024" })] },
+  "titulo que não é texto": { proposicoes: [proposicao({ titulo: 100 })] },
+  "identificacao vazia": { processos: [processo({ identificacao: "" })] },
+  "atribuição ausente": { atribuicao_das_proposicoes: undefined },
+})) {
+  test(`atalho fora do formato (${descricao}): as pessoas aparecem, com a nota`, async () => {
+    confereFalhaDoAtalho(await buscar("PL 100/2024", { resposta: atalho(extra) }));
+  });
+}
+
+test("tabulação e espaços repetidos entre a sigla e o número também chamam o atalho", async () => {
+  for (const consulta of ["PL\t100/2024", "PL   100/2024"]) {
+    const { chamadas } = await buscar(consulta);
+    assert.equal(chamadasDoAtalho(chamadas).length, 1, consulta);
+  }
 });
