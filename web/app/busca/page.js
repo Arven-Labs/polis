@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 // Título fixo: não reflete o que o usuário digitou.
 export const metadata = {
-  title: "Buscar | polis: transparência e inteligência cívica",
+  title: "Buscar pessoas | polis: transparência e inteligência cívica",
 };
 
 function Detalhe({ resultado }) {
