@@ -528,7 +528,7 @@ def proposition_lookup(request):
     vier, é o do TEXTO da identificação, não o da data de apresentação.
     """
     # O NBSP (copiado de um site) vira espaço comum; o resto fora do formato não casa.
-    match = _LOOKUP_PATTERN.fullmatch(request.GET.get("q", "").replace(" ", " "))
+    match = _LOOKUP_PATTERN.fullmatch(request.GET.get("q", "").replace(" ", ""))
     propositions, processes = [], []
     if match:
         acronym, number, year = match.groups()
