@@ -97,10 +97,13 @@ function Votos({ caminho, historico }) {
       {votos.length > 0 && <Nota aprovacao siglas />}
       <Navegacao caminho={caminho} pagina={pagina} totalPaginas={totalPaginas} />
       {atribuicaoDasVotacoes && (
-        <Atribuicao atribuicao={atribuicaoDasVotacoes} titulo="Origem dos dados: votações" />
+        <Atribuicao
+          atribuicao={atribuicaoDosVotos ?? atribuicaoDasVotacoes}
+          titulo="Origem dos dados: votações"
+        />
       )}
       {atribuicaoDosVotos && (
-        <Atribuicao atribuicao={atribuicaoDosVotos} titulo="Origem dos dados: votos" />
+        <Atribuicao atribuicao={atribuicaoDasVotacoes ?? atribuicaoDosVotos} titulo="Origem dos dados: votos" />
       )}
     </section>
   );
