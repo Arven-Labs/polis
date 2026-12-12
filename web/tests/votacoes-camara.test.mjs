@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, titulosDeOrigem } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, origensDaPagina, titulosDeOrigem } from "./helpers.mjs";
 
 const CAMINHO_DA_LISTA = "/internal/v1/camara/votacoes/";
 // A legenda copia o que a documentação oficial diz, lida em 2026-11-26 em
@@ -870,10 +870,10 @@ test("detalhe: o id da proposição não aparece quando ela não tem tramitaçã
 test("detalhe: cita a origem das proposições com o conjunto próprio, à parte das outras duas", async () => {
   const { html } = await detalhe(comProposicoes([proposicao()]));
 
-  assert.deepEqual(titulosDeOrigem(html), [
-    "Origem dos dados: votação",
-    "Origem dos dados: votos",
-    "Origem dos dados: proposições",
+  assert.deepEqual(origensDaPagina(html), [
+    ["Origem dos dados: votação", "Votações da Câmara (2026)"],
+    ["Origem dos dados: votos", "Votos nominais da Câmara (2026)"],
+    ["Origem dos dados: proposições", "Proposições das votações da Câmara (2026)"],
   ]);
   assert.ok(html.includes("Proposições das votações da Câmara (2026)"));
   assert.ok(html.includes("Votações da Câmara (2026)"));

@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, titulosDeOrigem } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, origensDaPagina, titulosDeOrigem } from "./helpers.mjs";
 
 const NOTA_DA_SITUACAO =
   "Informes sem situação neste processo: 2 de 3. A fonte nem sempre traz a situação do informe.";
@@ -434,10 +434,10 @@ test("processo com informes e votações: as três atribuições, cada uma com o
   ]) {
     assert.ok(html.includes(texto), `faltou: ${texto}`);
   }
-  assert.deepEqual(titulosDeOrigem(html), [
-    "Origem dos dados: processo",
-    "Origem dos dados: informes",
-    "Origem dos dados: votações",
+  assert.deepEqual(origensDaPagina(html), [
+    ["Origem dos dados: processo", "Processos do Senado (sintético)"],
+    ["Origem dos dados: informes", "Informes dos processos do Senado (sintético)"],
+    ["Origem dos dados: votações", "Votações do Senado (sintético)"],
   ]);
 });
 

@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, titulosDeOrigem } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
 
 const NOTA =
   "Tramitações de 2026. A hora é a da fonte, gravada como horário de Brasília (não verificado). " +
@@ -264,9 +264,9 @@ test("proposição com tramitação: as duas atribuições, cada uma com o conju
   ]) {
     assert.ok(html.includes(texto), `faltou: ${texto}`);
   }
-  assert.deepEqual(titulosDeOrigem(html), [
-    "Origem dos dados: proposição",
-    "Origem dos dados: tramitações",
+  assert.deepEqual(origensDaPagina(html), [
+    ["Origem dos dados: proposição", "Proposições das votações da Câmara (2026)"],
+    ["Origem dos dados: tramitações", "Tramitações das proposições da Câmara (2026)"],
   ]);
 });
 

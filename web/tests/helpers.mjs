@@ -90,13 +90,29 @@ export async function iniciarApiFalsa() {
 // na ordem em que aparecem na página. O `aria-label` e o `<h3>` têm de dizer o mesmo: se um
 // divergir, o helper falha em vez de devolver só um deles. Prova quantidade, texto e ordem de uma
 // vez, o que uma contagem de "Origem dos dados" não prova (dois títulos trocados passam).
-export function titulosDeOrigem(html) {
-  const blocos = [...html.matchAll(/<section([^>]*)><h3>([^<]*)<\/h3>/g)].filter(([, atributos]) =>
-    /\bclass="origem"/.test(atributos),
-  );
-  return blocos.map(([, atributos, titulo]) => {
+// `origensDaPagina` devolve `[título, conjunto de dados]` por bloco (o `<dd>` do `<dt>Conjunto de
+// dados</dt>` da mesma seção), para provar também que cada título está sobre o dado que descreve:
+// dois blocos com os dados trocados e os títulos na ordem certa passam numa lista só de títulos.
+// Falha se achar menos blocos do que há `class="origem"` na página (marcação que o regex não lê,
+// como um `<!-- -->` do React dentro do `<h3>`), em vez de devolver uma lista menor sem aviso.
+export function origensDaPagina(html) {
+  const esperados = (html.match(/class="origem"/g) ?? []).length;
+  const blocos = [
+    ...html.matchAll(
+      /<section(?=[^>]*\bclass="origem")([^>]*)><h3>([^<]*)<\/h3>([\s\S]*?)<\/section>/g,
+    ),
+  ].map(([, atributos, titulo, corpo]) => {
     const rotulo = /\baria-label="([^"]*)"/.exec(atributos)?.[1];
     if (rotulo !== titulo) throw new Error(`aria-label "${rotulo}" difere do título "${titulo}"`);
-    return titulo;
+    const conjunto = /<dt>Conjunto de dados<\/dt><dd>([^<]*)<\/dd>/.exec(corpo)?.[1];
+    return [titulo, conjunto];
   });
+  if (blocos.length !== esperados) {
+    throw new Error(`${esperados} blocos de origem na página, o helper leu ${blocos.length}`);
+  }
+  return blocos;
+}
+
+export function titulosDeOrigem(html) {
+  return origensDaPagina(html).map(([titulo]) => titulo);
 }

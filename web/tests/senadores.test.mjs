@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
 
 const CODIGO = "5012";
 const CAMINHO_DA_API = `GET /internal/v1/senadores/${CODIGO}/`;
@@ -116,6 +116,25 @@ test("senador: nome, partido, UF e código no Senado", async () => {
   for (const trecho of ["XYZ", "SP", "5012"]) {
     assert.ok(html.includes(trecho), `faltou "${trecho}" no HTML`);
   }
+});
+
+test("origem: perfil e votos têm títulos distintos, cada um sobre o seu conjunto", async () => {
+  const { status, html } = await pagina();
+
+  assert.equal(status, 200);
+  assert.deepEqual(origensDaPagina(html), [
+    ["Origem dos dados: perfil", "Senadores em exercício"],
+    ["Origem dos dados: votos", "Votações do Senado"],
+  ]);
+});
+
+test("origem: sem votos só o bloco do perfil", async () => {
+  const { status, html } = await pagina(CODIGO, undefined, {
+    votos: { status: 200, corpo: historico({ votos: [], total_paginas: 0, atribuicao: null }) },
+  });
+
+  assert.equal(status, 200);
+  assert.deepEqual(origensDaPagina(html), [["Origem dos dados: perfil", "Senadores em exercício"]]);
 });
 
 test("em exercício: a página diz isso e não fala de saída", async () => {
