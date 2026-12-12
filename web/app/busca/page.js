@@ -107,7 +107,7 @@ function Identificacao({ atalho, haPessoas }) {
           )}
         </>
       )}
-      {processos.length > 0 && (
+      {proposicoes.length > 0 && (
         <>
           <h3>Senado Federal</h3>
           <ol className="resultados">
