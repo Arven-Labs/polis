@@ -768,7 +768,7 @@ function atalhoValido(corpo) {
 
 // `consulta` vem de `prepararConsulta`. A rota nunca é 404 na API; se vier, é erro.
 export async function buscarProposicoes(consulta) {
-  const corpo = await lerDaApi(`/internal/v1/busca/proposicoes/?${new URLSearchParams({ q: consulta })}`);
+  const corpo = await lerDaApi(`/internal/v1/busca/proposicoes/?q=${consulta}`);
   if (!atalhoValido(corpo)) {
     throw new ErroDaApi("a API devolveu um atalho de busca fora do formato esperado");
   }
