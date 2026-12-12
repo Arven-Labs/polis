@@ -230,26 +230,31 @@ test("a ficha mostra situação, resultado e votos logo depois de eleição e ca
 
   assert.equal(status, 200);
   // Só o `dl` da ficha: o bloco de origem também tem `<dt>` e vem depois do primeiro `</dl>`.
-  const [, ficha] = /<section(?=[^>]*\bclass="candidatura")[^>]*>([\s\S]*?)<\/dl>/.exec(html) ?? [];
+  const [, ficha] =
+    /<section(?=[^>]*\bclass="candidatura")[^>]*>[\s\S]*?<dl>([\s\S]*?)<\/dl>/.exec(html) ?? [];
   assert.ok(ficha, "não achei o dl da ficha");
+  // Pares rótulo e valor: trocar o valor de duas linhas (Situação e Resultado) também falha.
   assert.deepEqual(
-    [...ficha.matchAll(/<dt>([^<]*)<\/dt>/g)].map(([, rotulo]) => rotulo),
+    [...ficha.matchAll(/<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map(([, rotulo, valor]) => [
+      rotulo,
+      valor,
+    ]),
     [
-      "Eleição",
-      "Cargo",
-      "Situação",
-      "Resultado",
-      "Votos nominais (no nome do candidato)",
-      "Votos nominais fora do total de válidos",
-      "Destinação dos votos (segundo o TSE)",
-      "Abrangência",
-      "UF",
-      "Unidade eleitoral",
-      "Número de urna",
-      "Partido",
-      "Federação",
-      "Coligação",
-      "Composição da coligação",
+      ["Eleição", "Eleições Gerais Estaduais 2026 (04/10/2026)"],
+      ["Cargo", "GOVERNADOR"],
+      ["Situação", "DEFERIDO"],
+      ["Resultado", "ELEITO"],
+      ["Votos nominais (no nome do candidato)", "1.500"],
+      ["Votos nominais fora do total de válidos", "1"],
+      ["Destinação dos votos (segundo o TSE)", "Anulado"],
+      ["Abrangência", "ESTADUAL"],
+      ["UF", "AM"],
+      ["Unidade eleitoral", "AMAZONAS"],
+      ["Número de urna", "55"],
+      ["Partido", "PSD: PARTIDO DE TESTE"],
+      ["Federação", "FED: FEDERAÇÃO DE TESTE"],
+      ["Coligação", "COLIGAÇÃO DE TESTE"],
+      ["Composição da coligação", "A / B / C"],
     ],
   );
 });
@@ -329,7 +334,8 @@ test("o aviso do motivo é por candidatura e fica logo depois do </dl> dela", as
   });
 
   assert.equal(status, 200);
-  const aviso = /<p class="nota">Este site ainda não mostra por que esses votos não foram contados\.<\/p>/g;
+  const aviso =
+    /<p class="nota">Este site ainda não mostra por que os votos nominais fora do total de válidos não foram contados\.<\/p>/g;
   assert.equal((html.match(aviso) ?? []).length, 1, "o aviso é só da candidatura com diferença");
   assert.match(html, /<\/dl><p class="nota">Este site ainda não mostra/);
   assert.equal((html.match(/<dt>Votos nominais fora do total de válidos<\/dt>/g) ?? []).length, 1);
@@ -351,7 +357,9 @@ for (const [nominais, validos, diferenca, nominaisNaTela] of [
     );
     // Sem causa afirmada, mas avisa que a fonte não explica a diferença.
     assert.ok(
-      html.includes("Este site ainda não mostra por que esses votos não foram contados."),
+      html.includes(
+        "Este site ainda não mostra por que os votos nominais fora do total de válidos não foram contados.",
+      ),
       "faltou o aviso de que o motivo não é mostrado",
     );
     assert.ok(
