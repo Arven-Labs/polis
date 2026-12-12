@@ -77,7 +77,7 @@ test("sem q: título, formulário com rótulo e nenhuma chamada à API", async (
   const { status, html, chamadas } = await buscar(undefined);
 
   assert.equal(status, 200);
-  assert.match(html, /<h1[^>]*>Buscar pessoas<\/h1>/);
+  assert.match(html, /<h1[^>]*>Buscar<\/h1>/);
   assert.match(html, /<form[^>]*role="search"/);
   assert.match(html, /<label[^>]*for="q"/);
   const campo = tagInput(html);
@@ -167,7 +167,7 @@ test("q vazio ou só espaços: só o formulário, sem chamar a API", async () =>
   for (const consulta of ["", "   "]) {
     const { status, html, chamadas } = await buscar(consulta);
     assert.equal(status, 200);
-    assert.match(html, /<h1[^>]*>Buscar pessoas<\/h1>/);
+    assert.match(html, /<h1[^>]*>Buscar<\/h1>/);
     assert.deepEqual(chamadas, [], `chamou a API com q=${JSON.stringify(consulta)}`);
   }
 });
@@ -589,4 +589,25 @@ test("estrutura: idioma pt-BR, um h1, título com o descritor e noindex", async 
   assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1);
   assert.match(html, /<title>[^<]*transparência e inteligência cívica[^<]*<\/title>/);
   assert.match(html, /<meta name="robots" content="noindex/);
+});
+
+test("o título da aba e o h1 dizem só 'Buscar', sem restringir a pessoas", async () => {
+  const { status, html } = await buscar(undefined);
+
+  assert.equal(status, 200);
+  assert.ok(
+    html.includes("<title>Buscar | polis: transparência e inteligência cívica</title>"),
+    "título da aba",
+  );
+  assert.ok(!html.includes("Buscar pessoas"), "o texto antigo 'Buscar pessoas' não pode sobrar");
+});
+
+test("o rótulo do campo diz que aceita identificação, com o exemplo", async () => {
+  const { status, html } = await buscar(undefined);
+
+  assert.equal(status, 200);
+  assert.match(
+    html,
+    /<label[^>]*for="q"[^>]*>Nome de urna ou identificação \(ex\.: PL 1234\/2024\)<\/label>/,
+  );
 });
