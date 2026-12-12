@@ -90,7 +90,7 @@ function Identificacao({ atalho, haPessoas }) {
       {proposicoes.length === 0 && processos.length === 0 && (
         <p role="status">Nada encontrado nos dados coletados para essa identificação.</p>
       )}
-      {proposicoes.length > 0 && (
+      {processos.length > 0 && (
         <>
           <h3>Câmara dos Deputados</h3>
           <ol className="resultados">
