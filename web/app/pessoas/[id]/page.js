@@ -49,11 +49,11 @@ function Candidatura({ candidatura }) {
             ? numeroBr(votos.nominais - votos.validos)
             : null}
         </Campo>
-        <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
         <Campo rotulo="Abrangência">{candidatura.abrangencia}</Campo>
         <Campo rotulo="UF">{candidatura.uf}</Campo>
         <Campo rotulo="Unidade eleitoral">{candidatura.unidade_eleitoral?.nome}</Campo>
         <Campo rotulo="Número de urna">{candidatura.numero_urna}</Campo>
+        <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
         <Campo rotulo="Partido">{`${partido.sigla}: ${partido.nome}`}</Campo>
         <Campo rotulo="Federação">
           {federacao && `${federacao.sigla}: ${federacao.nome}`}
