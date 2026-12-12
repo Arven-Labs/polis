@@ -468,6 +468,7 @@ def camara_proposition_list(request):
         "year",
         "ingestion_run__started_at",
         "ingestion_run__source_url",
+        "ingestion_run__dropped_columns",
         "ingestion_run__dataset__name",
         "ingestion_run__dataset__license_id",
         "ingestion_run__dataset__license_url",
