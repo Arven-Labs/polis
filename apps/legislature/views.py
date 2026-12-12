@@ -551,7 +551,7 @@ def proposition_lookup(request):
     processes_truncated = len(processes) > LOOKUP_MAX
     propositions, processes = propositions[:LOOKUP_MAX], processes[:LOOKUP_MAX]
 
-    newest_proposition_run = max(
+    newest_proposition_run = min(
         (p.ingestion_run for p in propositions), key=_started, default=None
     )
     newest_process_run = max((p.ingestion_run for p in processes), key=_started, default=None)
