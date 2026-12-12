@@ -532,7 +532,7 @@ def proposition_lookup(request):
     propositions, processes = [], []
     if match:
         acronym, number, year = match.groups()
-        found = CamaraProposition.objects.filter(type_acronym__iexact=acronym, number=int(number))
+        found = CamaraProposition.objects.filter(type_acronym__exact=acronym, number=int(number))
         if year:
             found = found.filter(year=int(year))
         found = found.select_related("ingestion_run__dataset__source").only(
