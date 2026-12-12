@@ -541,7 +541,7 @@ def proposition_lookup(request):
         found = found.order_by(F("year").desc(nulls_last=True), "-camara_id")
         propositions = list(found[: LOOKUP_MAX + 1])
         process_found = SenateProcess.objects.filter(
-            identification__istartswith=f"{acronym} {int(number)}/{year or ''}"
+            identification__istartswith=f"{acronym} {int(number)}{'/' + year if year else ''}"
         )
         process_found = process_found.select_related("ingestion_run__dataset__source").only(
             "process_id", "identification", "document_type", "presented_on", *_ATTRIBUTION_FIELDS
