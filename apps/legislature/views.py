@@ -514,7 +514,6 @@ def camara_proposition_list(request):
     )
 
 
-@require_safe
 def proposition_lookup(request):
     """Atalho de busca por identificação: `PL 1234/2024` (P-27 (5); ADR 0040 e 0041).
 
