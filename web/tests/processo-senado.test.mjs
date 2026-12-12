@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, origensDaPagina, titulosDeOrigem } from "./helpers.mjs";
 
 const NOTA_DA_SITUACAO =
   "Informes sem situação neste processo: 2 de 3. A fonte nem sempre traz a situação do informe.";
@@ -340,7 +340,7 @@ test("processo sem informe e com última atualização: aviso, nenhuma tabela, s
   assert.ok(!html.includes("Informes sem situação neste processo"));
   assert.ok(html.includes("Processos do Senado (sintético)"));
   assert.ok(!html.includes("Informes dos processos do Senado (sintético)"));
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 1);
+  assert.deepEqual(titulosDeOrigem(html), ["Origem dos dados: processo"]);
 });
 
 test("processo sem informe e sem última atualização: nenhuma hora na página, nenhuma das duas notas", async () => {
@@ -434,7 +434,11 @@ test("processo com informes e votações: as três atribuições, cada uma com o
   ]) {
     assert.ok(html.includes(texto), `faltou: ${texto}`);
   }
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 3);
+  assert.deepEqual(origensDaPagina(html), [
+    ["Origem dos dados: processo", "Processos do Senado (sintético)"],
+    ["Origem dos dados: informes", "Informes dos processos do Senado (sintético)"],
+    ["Origem dos dados: votações", "Votações do Senado (sintético)"],
+  ]);
 });
 
 // --- Votações que citam o processo -------------------------------------------------------------
@@ -463,7 +467,10 @@ test("processo sem votação: nenhuma tabela, nenhum aviso e só as atribuiçõe
   assert.equal(status, 200);
   assert.equal(tabela(html, "Votações"), null);
   assert.ok(!html.includes("Votações do Senado (sintético)"));
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 2);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: processo",
+    "Origem dos dados: informes",
+  ]);
   // `{votacoes.length && ...}` imprimiria um `0` solto na página: nenhum texto "0" entre tags.
   assert.ok(!/(?:>|-->)0(?:<|<!--)/.test(semScripts(html)), "um 0 solto na página");
 });
@@ -530,7 +537,10 @@ test("processo com votações e sem informes: a tabela e as duas origens (proces
   assert.equal(tabela(html, "Votações").linhas.length, 3);
   assert.ok(html.includes("Votações do Senado (sintético)"));
   assert.ok(!html.includes("Informes dos processos do Senado (sintético)"));
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 2);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: processo",
+    "Origem dos dados: votações",
+  ]);
 });
 
 // A rota da votação só aceita 1 a 9 dígitos (`[1-9][0-9]{0,8}`), e a coleta aceita códigos até

@@ -96,8 +96,12 @@ function Votos({ caminho, historico }) {
       )}
       {votos.length > 0 && <Nota aprovacao siglas />}
       <Navegacao caminho={caminho} pagina={pagina} totalPaginas={totalPaginas} />
-      {atribuicaoDasVotacoes && <Atribuicao atribuicao={atribuicaoDasVotacoes} />}
-      {atribuicaoDosVotos && <Atribuicao atribuicao={atribuicaoDosVotos} />}
+      {atribuicaoDasVotacoes && (
+        <Atribuicao atribuicao={atribuicaoDasVotacoes} titulo="Origem dos dados: votações" />
+      )}
+      {atribuicaoDosVotos && (
+        <Atribuicao atribuicao={atribuicaoDosVotos} titulo="Origem dos dados: votos" />
+      )}
     </section>
   );
 }
@@ -123,7 +127,7 @@ export default async function Deputado({ params, searchParams }) {
           <Campo rotulo="UF">{deputado.uf}</Campo>
           <Campo rotulo="Partido">{deputado.partido}</Campo>
         </dl>
-        <Atribuicao atribuicao={atribuicao} />
+        <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: perfil" />
       </section>
       <Votos caminho={`/deputados/${id}/`} historico={historico} />
     </>
