@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 197 (P-28 (5): ordem do `dl` da candidatura; sessão individual; plan mode)
+
+- **Pedido:** "pode seguir" (a decisão 5 do P-28, aprovada na Sessão 196). **Registro conferido:** #968 `MERGED`; nenhum PR aberto. **Decisão do dono (AskUserQuestion, depois da revisão):** reescrever a nota do motivo dos votos.
+- **Feito (#981):** `pessoas/[id]/page.js`: Situação, Resultado, Votos nominais, Votos fora do total e Destinação sobem para depois de Cargo; os outros campos mantêm a ordem relativa. A nota do motivo (`votos.validos < nominais` e sem destinação) passou de "esses votos" para "os votos nominais fora do total de válidos" e continua logo depois do `</dl>`. ADR 0039 (linha 55) anotado; brief (l.124) anotado ("eram 15 linhas, não 13").
+- **Pergunta que eu deixara aberta e errei:** disse que a nota ficaria só "um pouco abaixo" dos votos; a revisão mostrou 8 linhas no meio e o "esses" sem referente. Eu tinha lido que `pessoa.test.mjs` só exige `</dl><p class="nota">` e concluí "não mexer"; a conclusão sobre o texto foi minha, sem ter lido o que o leitor vê. O dono escolheu reescrever.
+- **Testes:** `d59f6cf` (só o teste da ordem, lista de rótulos): 1 de 896 caiu, o novo. A revisão (0 crítico, 1 importante a decidir, 3 menores) pediu pares rótulo/valor e o `dl` ancorado em `<dl>`; no commit de testes seguinte (pares e texto novo da nota, antes do código): caíram 4 (os 3 `votos válidos < nominais: mostra … não contados, sem afirmar a causa` e `o aviso do motivo é por candidatura…`), o da ordem em pares passou de primeira (caracterização, provado só pelas mutações).
+- **Mutações (5, #982 a #986, base `f13a48a`, fechadas):** todas caíram nos nomes previstos. M1 Situação ao fim, M2 Situação e Resultado trocados de ordem, M3 Destinação depois de Número de urna, M4 valores de Situação e Resultado trocados com os rótulos em ordem: 1 teste cada (`a ficha mostra situação, resultado e votos logo depois de eleição e cargo`); M5 nota volta a "esses votos": 4. A M4 só cai por causa dos pares.
+- **Não verificado:** a tela no navegador (se a ficha ficou melhor só o dono diz); a nota `sem_votos_na_fonte` (não deítica, mas mais longe dos votos agora) e o caso de produção com destinação vazia (não sei se ainda existe).
+- **Próximo:** P-28 restante (1, 2, 7, 8 são suas; 1 e 7 pedem confirmação) ou P-27 (5) (`EXPLAIN`, Câmara sem `year`); fontes lidas: `project/PENDING.md` P-28 e P-27.
+
 ### 2026-12-12 — Sessão 196 (P-28 (3): títulos de origem distintos; sessão individual; plan mode)
 
 - **Pedido:** seguir a recomendação (decisões do P-28). **Decisões do dono (AskUserQuestion):** (3) títulos distintos, sim; (5) reordenar o `dl` da candidatura, sim, **em outro PR (não feito)**; (6) manter o redirecionamento para `/busca/`; página do senador incluída no #968; "votação" (singular, na votação) e "votações" (plural, no deputado) aceitos. **Registro conferido:** #963 e #386 `MERGED`; nenhum PR aberto.
