@@ -202,7 +202,7 @@ export default async function Busca({ searchParams }) {
       {!consulta && comFiltro && (
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
-      {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
+      {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length >= 0} />}
       {resultados && <Resultados resultados={resultados} comFiltro={comFiltro} />}
     </>
   );
