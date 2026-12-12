@@ -465,7 +465,6 @@ def camara_proposition_list(request):
         "title",
         "type_acronym",
         "number",
-        "year",
         "ingestion_run__started_at",
         "ingestion_run__source_url",
         "ingestion_run__dataset__name",
