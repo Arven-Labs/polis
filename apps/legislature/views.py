@@ -460,19 +460,7 @@ def camara_proposition_list(request):
     # página): ~100 ms para ~39 ms; o `Sort` ainda usa disco (~9 MB, antes ~43 MB), então o custo
     # segue crescendo com as linhas. Um campo que a lista ou `_attribution` passe a ler e que falte
     # aqui vira uma consulta por linha (o teste de duas consultas pega).
-    ordered = queryset.select_related("ingestion_run__dataset__source").only(
-        "camara_id",
-        "title",
-        "type_acronym",
-        "number",
-        "year",
-        "ingestion_run__started_at",
-        "ingestion_run__source_url",
-        "ingestion_run__dataset__name",
-        "ingestion_run__dataset__license_id",
-        "ingestion_run__dataset__license_url",
-        "ingestion_run__dataset__source__name",
-    )
+    ordered = queryset.select_related("ingestion_run__dataset__source")
     ordered = ordered.order_by(F("year").desc(nulls_last=True), "-number", "-camara_id")
     propositions = list(ordered[start : start + PROPOSITIONS_PER_PAGE])
     newest_run = max(
