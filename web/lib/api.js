@@ -760,7 +760,7 @@ function atalhoValido(corpo) {
     corpo.processos.length <= MAXIMO_DO_ATALHO &&
     corpo.processos.every(itemDaListaDeProcessosDoSenadoValido) &&
     typeof corpo.proposicoes_truncado === "boolean" &&
-    typeof corpo.processos_truncado === "boolean" &&
+    (typeof corpo.processos_truncado === "boolean" || corpo.processos_truncado === undefined) &&
     atribuicaoOuNula(corpo.atribuicao_das_proposicoes) &&
     atribuicaoOuNula(corpo.atribuicao_dos_processos)
   );
