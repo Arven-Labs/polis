@@ -579,10 +579,10 @@ def proposition_lookup(request):
             "proposicoes_truncado": propositions_truncated,
             "processos_truncado": processes_truncated,
             "atribuicao_das_proposicoes": (
-                _attribution(newest_proposition_run) if newest_proposition_run else None
+                _attribution(newest_process_run) if newest_process_run else None
             ),
             "atribuicao_dos_processos": (
-                _attribution(newest_process_run) if newest_process_run else None
+                _attribution(newest_proposition_run) if newest_proposition_run else None
             ),
         },
         json_dumps_params={"ensure_ascii": False},
