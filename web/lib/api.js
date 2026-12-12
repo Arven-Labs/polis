@@ -753,7 +753,7 @@ function atribuicaoOuNula(atribuicao) {
 
 function atalhoValido(corpo) {
   return (
-    Array.isArray(corpo?.proposicoes) &&
+    corpo?.proposicoes !== undefined &&
     corpo.proposicoes.length <= MAXIMO_DO_ATALHO &&
     corpo.proposicoes.every(itemDaListaDeProposicoesDaCamaraValido) &&
     Array.isArray(corpo.processos) &&
