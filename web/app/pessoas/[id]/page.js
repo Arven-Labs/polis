@@ -39,16 +39,6 @@ function Candidatura({ candidatura }) {
           {data ? `${eleicao.descricao} (${data})` : eleicao.descricao}
         </Campo>
         <Campo rotulo="Cargo">{candidatura.cargo}</Campo>
-        <Campo rotulo="Abrangência">{candidatura.abrangencia}</Campo>
-        <Campo rotulo="UF">{candidatura.uf}</Campo>
-        <Campo rotulo="Unidade eleitoral">{candidatura.unidade_eleitoral?.nome}</Campo>
-        <Campo rotulo="Número de urna">{candidatura.numero_urna}</Campo>
-        <Campo rotulo="Partido">{`${partido.sigla}: ${partido.nome}`}</Campo>
-        <Campo rotulo="Federação">
-          {federacao && `${federacao.sigla}: ${federacao.nome}`}
-        </Campo>
-        <Campo rotulo="Coligação">{coligacao?.nome}</Campo>
-        <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
         <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
         <Campo rotulo="Votos nominais (no nome do candidato)">
@@ -60,11 +50,24 @@ function Candidatura({ candidatura }) {
             : null}
         </Campo>
         <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
+        <Campo rotulo="Abrangência">{candidatura.abrangencia}</Campo>
+        <Campo rotulo="UF">{candidatura.uf}</Campo>
+        <Campo rotulo="Unidade eleitoral">{candidatura.unidade_eleitoral?.nome}</Campo>
+        <Campo rotulo="Número de urna">{candidatura.numero_urna}</Campo>
+        <Campo rotulo="Partido">{`${partido.sigla}: ${partido.nome}`}</Campo>
+        <Campo rotulo="Federação">
+          {federacao && `${federacao.sigla}: ${federacao.nome}`}
+        </Campo>
+        <Campo rotulo="Coligação">{coligacao?.nome}</Campo>
+        <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
       </dl>
       {votos && votos.validos < votos.nominais && !votos.destinacao && (
         // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
         // explica nada: a medição mostrou 3 destinações não válidas e o `leiame` não explica duas.
-        <p className="nota">Este site ainda não mostra por que esses votos não foram contados.</p>
+        <p className="nota">
+          Este site ainda não mostra por que os votos nominais fora do total de válidos não foram
+          contados.
+        </p>
       )}
       {candidatura.cargo_sem_votos_na_fonte && (
         // Só o que foi medido (938 de 938, 2026-12-02): o arquivo de votos não traz esses cargos.
