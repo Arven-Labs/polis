@@ -161,9 +161,13 @@ export default async function ProcessoDoSenado({ params }) {
         <p className="aviso">{SEM_INFORME}</p>
       )}
       {votacoes.length > 0 && <Votacoes votacoes={votacoes} />}
-      <Atribuicao atribuicao={atribuicaoDoProcesso} />
-      {atribuicaoDosInformes && <Atribuicao atribuicao={atribuicaoDosInformes} />}
-      {atribuicaoDasVotacoes && <Atribuicao atribuicao={atribuicaoDasVotacoes} />}
+      <Atribuicao atribuicao={atribuicaoDoProcesso} titulo="Origem dos dados: processo" />
+      {atribuicaoDosInformes && (
+        <Atribuicao atribuicao={atribuicaoDosInformes} titulo="Origem dos dados: informes" />
+      )}
+      {atribuicaoDasVotacoes && (
+        <Atribuicao atribuicao={atribuicaoDasVotacoes} titulo="Origem dos dados: votações" />
+      )}
     </>
   );
 }

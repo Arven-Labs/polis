@@ -172,9 +172,13 @@ export default async function VotacaoDaCamara({ params }) {
       {temVotos && <Contagem contagem={contagem} />}
       {proposicoes.length > 0 && <Proposicoes proposicoes={proposicoes} />}
       {temVotos && <Votantes votos={votos} />}
-      <Atribuicao atribuicao={atribuicao} />
-      {atribuicaoDosVotos && <Atribuicao atribuicao={atribuicaoDosVotos} />}
-      {atribuicaoDasProposicoes && <Atribuicao atribuicao={atribuicaoDasProposicoes} />}
+      <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: votação" />
+      {atribuicaoDosVotos && (
+        <Atribuicao atribuicao={atribuicaoDosVotos} titulo="Origem dos dados: votos" />
+      )}
+      {atribuicaoDasProposicoes && (
+        <Atribuicao atribuicao={atribuicaoDasProposicoes} titulo="Origem dos dados: proposições" />
+      )}
     </>
   );
 }
