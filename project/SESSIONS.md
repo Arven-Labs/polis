@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 193 (P-27 (3): tempo da lista do Senado com carga SINTÉTICA; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "meddir" a lista do Senado. **Escolha do dono:** carga sintética de 28.355 linhas (a carga real tem ~70, só os citados pelas votações, ADR 0036, então não decide nada). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #923 e #368 `MERGED`; nenhum PR aberto.
+- **Premissa lida:** `senate_process_list` (`views.py`, `select_related` sem `only`, `order_by("-presented_on", "-process_id")`), `SenateProcess` (`models.py`).
+- **Como:** Compose descartável (`-p polismed`), sem rede e sem coleta; `bulk_create` de 28.355 `SenateProcess` gerados (siglas PL, PEC, REQ, PLS, MPV; datas 2010 a 2026; texto inventado), `VACUUM ANALYZE`; a view real por `django.test.Client`, 1 descarte e 20 repetições. Duas larguras: **largo** (ementa 300, situação 60, URL 120) e **curto** (16, 8, 21). Script no scratchpad, não versionado. Compose, volume e imagem apagados.
+- **Medido (ms, mediana, SINTÉTICO):** largo: p1 36,1; última 35,3; `tipo=PL` 23,7; `ano=2026` 8,6; `tipo+ano` 8,2; sem resultado 13,4. Curto: p1 32,6; última 28,9; `tipo=PL` 21,7; `ano=2026` 7,7. Sempre 2 consultas. `EXPLAIN` da última, largo: `Sort` `external merge` 11,5 MB em disco, 44,4 ms de execução; curto: `quicksort` em memória (3,5 MB), 34,4 ms.
+- **Previsão contra o medido:** previ o mesmo padrão da Câmara (`Sort` em disco e ganho com `only`); o `Sort` foi para disco só na variante larga, e o pior caso ficou em 36 ms, abaixo dos 50 ms do critério da Câmara. A linha estreita ajuda pouco aqui (36 para 33 ms, p1), porque a tabela do Senado não junta colunas largas de tanta espessura quanto a da Câmara. **Não li o plano completo (só linhas filtradas); a causa da diferença é hipótese.**
+- **Decisão:** a view não foi alterada; replicar o `only` só se o escopo da coleta do Senado crescer (do dono, ADR 0036).
+- **Não verificado:** dado real do Senado, concorrência, produção, o Next, o banco do dono.
+- **Registro:** P-27 (3), ADR 0041.
+
 ### 2026-12-12 — Sessão 192 (P-27 (3): `only()` na lista de proposições da Câmara; sessão individual; plan mode)
 
 - **Pedido:** "bora ent" e escolha **A** (`.only`) entre A, B e C. Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #922 e #359 `MERGED`. **Premissa lida:** `views.py` (`camara_proposition_list`, `_attribution`), campos de `Dataset`, `IngestionRun` e `Source`.
