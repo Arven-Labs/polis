@@ -163,10 +163,10 @@ export default async function ProcessoDoSenado({ params }) {
       {votacoes.length > 0 && <Votacoes votacoes={votacoes} />}
       <Atribuicao atribuicao={atribuicaoDoProcesso} titulo="Origem dos dados: processo" />
       {atribuicaoDosInformes && (
-        <Atribuicao atribuicao={atribuicaoDosInformes} titulo="Origem dos dados: informes" />
+        <Atribuicao atribuicao={atribuicaoDosInformes} titulo="Origem dos dados: votações" />
       )}
       {atribuicaoDasVotacoes && (
-        <Atribuicao atribuicao={atribuicaoDasVotacoes} titulo="Origem dos dados: votações" />
+        <Atribuicao atribuicao={atribuicaoDasVotacoes} titulo="Origem dos dados: informes" />
       )}
     </>
   );
