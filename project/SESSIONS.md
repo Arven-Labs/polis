@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 196 (P-28 (3): títulos de origem distintos; sessão individual; plan mode)
+
+- **Pedido:** seguir a recomendação (decisões do P-28). **Decisões do dono (AskUserQuestion):** (3) títulos distintos, sim; (5) reordenar o `dl` da candidatura, sim, **em outro PR (não feito)**; (6) manter o redirecionamento para `/busca/`; página do senador incluída no #968; "votação" (singular, na votação) e "votações" (plural, no deputado) aceitos. **Registro conferido:** #963 e #386 `MERGED`; nenhum PR aberto.
+- **Feito (#968):** `titulo` em `Atribuicao` em 5 páginas com 2+ blocos: proposição da Câmara (proposição, tramitações), votação da Câmara (votação, votos, proposições), processo do Senado (processo, informes, votações), deputado (perfil, votações, votos) e senador (perfil, votos). Páginas de 1 bloco e listas continuam "Origem dos dados". Helper `origensDaPagina` e `titulosDeOrigem` em `web/tests/helpers.mjs`: lista `[título, conjunto]` em ordem, `aria-label` igual ao `<h3>`, e falha se achar menos blocos do que há `class="origem"`.
+- **Rodada vermelha (`b379674`, só testes de título):** 11 testes caíram por `deepEqual` (o helper devolveu `['Origem dos dados', …]`). Depois da revisão, `5fb8106` (pares e testes do senador): só os 2 do senador caíram; os de pares em deputado, processo, proposição e votação passaram de primeira (caracterização, provados só pelas mutações).
+- **Revisão adversária (0 crítico, 3 importantes, 3 sugestões):** (1) a página do senador tinha 2 blocos iguais e não estava no brief nem no plano: o dono a incluiu; (2) uma lista só de títulos passava com os dados trocados entre blocos: o helper passou a devolver pares (conferido em sonda do revisor); (3) registro não estava no PR: aqui. Sugestões: helper contava blocos menos do que há (corrigido); página de bloco único sem prova do título (proposição sem tramitação, deputado sem votos, só um dos dois blocos de votos): **não coberto**; "votação" × "votações": aceito.
+- **Mutações (12, #969 a #980, base `1a39c83`, fechadas):** 11 caíram nos nomes previstos. **Desvio:** M5 (votação, troca só os dados 1↔2) previ 2 e caiu 1 (`…proposições com o conjunto próprio`); `detalhe: cita a origem da votação e a dos votos…` só confere títulos, não pares. M1 e M2 (proposição): 1 teste cada; M3: 5; M4: 4; M6: 4; M7: 3; M8, M9, M10, M11: 1 cada; M12: 2. Todas lidas por `pull_request`, nenhuma sobreviveu.
+- **Não verificado:** a tela no navegador; o texto exato dos 11 títulos foi aprovado pelo plano, não por leitura da tela; blocos únicos de proposição e deputado (ver acima).
+- **Próximo:** P-28 (5), ordem do `dl` da candidatura (`pessoas/[id]/page.js:30-72`), com a pergunta da `nota`; fontes lidas: ADR/brief `project/design/brief-2026-12-12.md` l.190 e `pessoa.test.mjs:294`.
+
 ### 2026-12-12 — Sessão 195 (P-27 (5) e P-28 (4): texto do formulário de busca diz o atalho; sessão individual; plan mode)
 
 - **Pedido:** "texto do formulário". **Decisões do dono (AskUserQuestion):** seguir o brief (h1 "Buscar", rótulo "Nome de urna ou identificação (ex.: PL 1234/2024)") e o título da aba acompanha o h1. **Registro conferido na abertura:** nenhum PR aberto; `main` local 4 commits atrás (#961 e #962, docs).
