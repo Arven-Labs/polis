@@ -2,6 +2,26 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 192 (P-27 (3): `only()` na lista de proposições da Câmara; sessão individual; plan mode)
+
+- **Pedido:** "bora ent" e escolha **A** (`.only`) entre A, B e C. Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #922 e #359 `MERGED`. **Premissa lida:** `views.py` (`camara_proposition_list`, `_attribution`), campos de `Dataset`, `IngestionRun` e `Source`.
+- **PR #923:** `apps/legislature/views.py` (`.only` com `camara_id`, `title`, `type_acronym`, `number`, `year` e, da coleta, `started_at`, `source_url`, `dataset.name`, `license_id`, `license_url`, `source.name`), `tests/test_camara_proposition_list_api.py`.
+- **Rodada vermelha:** `62da77d` (run `48923679682`): 1 falhou por asserção (`['ementa', 'l...mns', 'notes'] == []`), 3398 passaram: `test_a_consulta_da_pagina_so_traz_as_colunas_que_a_lista_e_a_atribuicao_usam`. O `Compose` caiu junto, pelo mesmo teste. O teste de 2 consultas já existia (caracterização, verde de primeira).
+- **Implementação verde:** `6f0557e` (6 de 6). **Revisão adversária:** sem crítico; 2 importantes aplicados: o teste era uma lista de negação de 5 colunas (passava com `dropped_columns` no `only`), agora afirma o conjunto exato de colunas por tabela; o comentário afirmava a causa como fato e o `Sort` ainda usa disco, agora diz isso.
+- **Medido (mesmo Compose descartável da VM, 30.046 proposições, base `main` e depois, 20 repetições, ms mediana):** sem filtro p1 36,0 para 14,4; última 100,1 para 39,1; filtros 4 a 17 para 4 a 16. `EXPLAIN` da última: 102,7 para 45,1 ms de execução, `Sort` 43.536 kB para 8.912 kB em disco. Previsão (< 50 ms) confirmada. Compose, volume e imagem apagados.
+- **Mutações (base `e08068d`, depois da revisão; #924 a #927, fechados; nomes lidos por `ci-falhas.sh`):**
+
+| Mutação | Previsto | Caiu em |
+|---|---|---|
+| M1 sem o `.only` | só o teste de colunas | `test_a_consulta_da_pagina_so_traz_as_colunas_...` |
+| M2 sem `dataset__license_url` | colunas e 2 consultas (1 consulta extra, só da atribuição) | os 2 |
+| M3 sem `year` | colunas e 2 consultas (1 por item) | os 2 |
+| M4 `ingestion_run__dropped_columns` a mais | só o de colunas | `test_a_consulta_da_pagina_so_traz_as_colunas_...` |
+
+  Todas na previsão; nenhuma sobreviveu. O teste de colunas passa a ser o contrato do `.only`; o de 2 consultas só pega campo que falta. Não mutado: o `order_by` nem `select_related` (sem mudança neste PR).
+- **Não verificado:** concorrência, produção, Next, banco do dono; lista do Senado (mesmo padrão, não tocada, sem medição); por que a medição de `ano`, `tipo` e `numero` mudou pouco.
+- **Registro:** P-27 (3), ADR 0040.
+
 ### 2026-12-11 — Sessão 191 (P-27 (3): tempo real da lista de proposições da Câmara; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "segue a recomendação" na abertura, "leia a view", plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #917 `MERGED` (`71e393c`); nenhum PR aberto.
