@@ -166,7 +166,7 @@ export default async function Busca({ searchParams }) {
 
   return (
     <>
-      <h1>Buscar</h1>
+      <h1>Buscar pessoas</h1>
       <form action="/busca/" method="get" role="search" className="busca">
         <div className="campo campo-nome">
           <label htmlFor="q">Nome de urna ou identificação (ex.: PL 1234/2024)</label>
