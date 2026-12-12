@@ -39,7 +39,6 @@ function Candidatura({ candidatura }) {
           {data ? `${eleicao.descricao} (${data})` : eleicao.descricao}
         </Campo>
         <Campo rotulo="Cargo">{candidatura.cargo}</Campo>
-        <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
         <Campo rotulo="Votos nominais (no nome do candidato)">
           {votos && numeroBr(votos.nominais)}
@@ -60,6 +59,7 @@ function Candidatura({ candidatura }) {
         </Campo>
         <Campo rotulo="Coligação">{coligacao?.nome}</Campo>
         <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
+        <Campo rotulo="Situação">{candidatura.situacao}</Campo>
       </dl>
       {votos && votos.validos < votos.nominais && !votos.destinacao && (
         // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
