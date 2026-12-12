@@ -18,7 +18,10 @@ const CORTE_DA_CAMARA =
   "Mostrando só as 20 primeiras proposições da Câmara; há mais com essa identificação.";
 const CORTE_DO_SENADO =
   "Mostrando só os 20 primeiros processos do Senado; há mais com essa identificação.";
-const ORIGEM_DA_CAMARA = "<h3>Origem dos dados: proposições da Câmara</h3>";
+// Sem a flag `g`: `test` com `g` guarda a posição entre chamadas.
+const LINK_DE_PROPOSICAO = /href="\/camara\/proposicoes\/[0-9]+\/"/;
+const LINK_DE_PROCESSO = /href="\/senado\/processos\/[0-9]+\/"/;
+const ORIGEM_DA_CAMARA ="<h3>Origem dos dados: proposições da Câmara</h3>";
 const ORIGEM_DO_SENADO = "<h3>Origem dos dados: processos do Senado</h3>";
 
 let api;
@@ -268,7 +271,8 @@ test("20 itens por fonte cabem na tela (o teto da API)", async () => {
   });
 
   assert.equal(status, 200);
-  assert.equal(contar(html, 'href="/camara/proposicoes/'), 20);
+  // O menu do site também liga para `/camara/proposicoes/`: só conta o link com id.
+  assert.equal(html.match(new RegExp(LINK_DE_PROPOSICAO, "g"))?.length, 20);
 });
 
 const FORA_DO_FORMATO = {
@@ -301,8 +305,8 @@ for (const [descricao, extra] of Object.entries(FORA_DO_FORMATO)) {
     const { status, html } = await buscar("PL 100/2024", { resposta: atalho(extra) });
 
     assert.equal(status, 500);
-    assert.ok(!html.includes('href="/camara/proposicoes/'));
-    assert.ok(!html.includes('href="/senado/processos/'));
+    assert.ok(!LINK_DE_PROPOSICAO.test(html));
+    assert.ok(!LINK_DE_PROCESSO.test(html));
     assert.ok(!html.includes(api.url), "o endereço da API vazou");
   });
 }
