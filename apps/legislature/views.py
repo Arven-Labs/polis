@@ -498,6 +498,19 @@ def camara_proposition_list(request):
     )
 
 
+@require_safe
+def proposition_lookup(request):
+    """Esqueleto (P-27 (5)): ainda não busca nada."""
+    return JsonResponse(
+        {
+            "proposicoes": [],
+            "processos": [],
+            "atribuicao_das_proposicoes": None,
+            "atribuicao_dos_processos": None,
+        }
+    )
+
+
 def _camara_proposition_fields(proposition):
     """Os campos da proposição que a API mostra, um a um (ADR 0033): sem `uri` nem id interno."""
     return {
