@@ -470,7 +470,6 @@ def camara_proposition_list(request):
         "ingestion_run__source_url",
         "ingestion_run__dataset__name",
         "ingestion_run__dataset__license_id",
-        "ingestion_run__dataset__license_url",
         "ingestion_run__dataset__source__name",
     )
     ordered = ordered.order_by(F("year").desc(nulls_last=True), "-number", "-camara_id")
