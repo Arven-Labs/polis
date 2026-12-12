@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 194 (P-27 (5): atalho de busca por identificação, PR 1 = API; sessão individual; plan mode)
+
+- **Pedido:** continuar em código no polis (o software não está em produção). **Escolha do dono:** opção A, atalho `PL 1234/2024` (sem ementa, sem migração). Depois da revisão e da auditoria, o dono decidiu: zero à esquerda e NBSP aceitos, campo `truncado`, ADR 0042.
+- **Feito:** `GET /internal/v1/busca/proposicoes/?q=` (`proposition_lookup`, `views.py`; rota em `urls.py`). Só a forma `SIGLA NÚMERO[/ANO]`; outro texto é 200 vazio, 0 consultas. Câmara por `iexact`/número/ano; Senado por prefixo `SIGLA NÚMERO/[ANO]` da identificação (o ano é o do TEXTO); até 20 por fonte com `proposicoes_truncado` e `processos_truncado`; atribuição por fonte; `only` com colunas exatas; 2 consultas. ADR 0042.
+- **Testes (rodada vermelha):** `1b2a6da`, esqueleto: 25 casos caíram por asserção; `test_so_leitura_aceita_get` passou (caracterização, provado só pela M1). Depois: revisão adversária (7 achados, quase todos de teste) e `security-auditor` (0 crítico/alto/médio; 2 baixos, custo sem índice e texto da atribuição) reforçaram os testes e mudaram o regex; a 2ª leitura do delta pediu mais 3 provas. Base das mutações: `4e9483a`, CI verde.
+- **Mutações (10, #930 a #939, todas caíram nos testes previstos por nome, fechadas):** M1 sem `require_safe`; M2 `{1,8}`; M3 Senado sem `int()`; M4 Câmara consulta 20 (não 21); M5 NBSP apagado (não o `replace` inteiro: o `Edit` não digita NBSP); M6 sem desempate `-camara_id`; M7 `min` na atribuição; M8 atribuições trocadas; M9 `exact`; M10 prefixo sem barra se não há ano. A M6 caiu, mas a ordem sem desempate é indefinida no banco: prova provável, não garantida.
+- **Não verificado:** custo real sem índice com ~30 mil linhas (`EXPLAIN`); formato das identificações do Senado no banco real; o `ruff` rodou local, o resto só no CI. A tela (PR 2) não existe.
+- **Próximo:** PR 2 (`web/lib/api.js` `buscarProposicoes`, seção em `/busca/`, testes de `web`); fonte lida: plano da Sessão 194, não li `web/tests/busca.test.mjs`.
+
 ### 2026-12-12 — Sessão 193 (P-27 (3): tempo da lista do Senado com carga SINTÉTICA; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "meddir" a lista do Senado. **Escolha do dono:** carga sintética de 28.355 linhas (a carga real tem ~70, só os citados pelas votações, ADR 0036, então não decide nada). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #923 e #368 `MERGED`; nenhum PR aberto.
