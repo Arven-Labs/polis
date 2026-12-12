@@ -740,7 +740,7 @@ export async function buscarProcessosDoSenado(filtros, pagina) {
 // sigla, espaço e um dígito. É mais frouxo que o da API (`apps/legislature/views.py`), de
 // propósito: quem decide se a consulta é uma identificação é a API, e um falso positivo aqui só
 // custa uma chamada que volta vazia.
-const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t ]+[0-9]/;
+const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t\xa0]+[0-9]/;
 export const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
 
 export function pareceIdentificacao(consulta) {
