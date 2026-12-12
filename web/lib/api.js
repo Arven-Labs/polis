@@ -736,6 +736,45 @@ export async function buscarProcessosDoSenado(filtros, pagina) {
   return corpo;
 }
 
+// Atalho por identificação (ADR 0042). Pré-filtro só para não chamar a rota com nome de pessoa:
+// sigla, espaço e um dígito. É mais frouxo que o da API (`apps/legislature/views.py`), de
+// propósito: quem decide se a consulta é uma identificação é a API, e um falso positivo aqui só
+// custa uma chamada que volta vazia.
+const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t\xa0]+[0-9]/;
+export const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
+
+export function pareceIdentificacao(consulta) {
+  return PARECE_IDENTIFICACAO.test(consulta);
+}
+
+function atribuicaoOuNula(atribuicao) {
+  return atribuicao === null || atribuicaoValida(atribuicao);
+}
+
+function atalhoValido(corpo) {
+  return (
+    Array.isArray(corpo?.proposicoes) &&
+    corpo.proposicoes.length <= MAXIMO_DO_ATALHO &&
+    corpo.proposicoes.every(itemDaListaDeProposicoesDaCamaraValido) &&
+    Array.isArray(corpo.processos) &&
+    corpo.processos.length <= MAXIMO_DO_ATALHO &&
+    corpo.processos.every(itemDaListaDeProcessosDoSenadoValido) &&
+    typeof corpo.proposicoes_truncado === "boolean" &&
+    typeof corpo.processos_truncado === "boolean" &&
+    atribuicaoOuNula(corpo.atribuicao_das_proposicoes) &&
+    atribuicaoOuNula(corpo.atribuicao_dos_processos)
+  );
+}
+
+// `consulta` vem de `prepararConsulta`. A rota nunca é 404 na API; se vier, é erro.
+export async function buscarProposicoes(consulta) {
+  const corpo = await lerDaApi(`/internal/v1/busca/proposicoes/?${new URLSearchParams({ q: consulta })}`);
+  if (!atalhoValido(corpo)) {
+    throw new ErroDaApi("a API devolveu um atalho de busca fora do formato esperado");
+  }
+  return corpo;
+}
+
 const PADRAO_DA_DATA_HORA = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/;
 
 // `data_hora` vem com o deslocamento (`-03:00`); sem ele a hora seria ambígua. `sequencia` nula é
