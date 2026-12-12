@@ -754,7 +754,7 @@ function atribuicaoOuNula(atribuicao) {
 function atalhoValido(corpo) {
   return (
     Array.isArray(corpo?.proposicoes) &&
-    corpo.proposicoes.length <= MAXIMO_DO_ATALHO &&
+    corpo.proposicoes.length < MAXIMO_DO_ATALHO &&
     corpo.proposicoes.every(itemDaListaDeProposicoesDaCamaraValido) &&
     Array.isArray(corpo.processos) &&
     corpo.processos.length <= MAXIMO_DO_ATALHO &&
