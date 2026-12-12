@@ -46,7 +46,7 @@ PROCESSES_PER_PAGE = 50
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
 LOOKUP_MAX = 20
 _LOOKUP_PATTERN = re.compile(
-    r"[ \t]*([A-Za-z][A-Za-z0-9.-]{0,9})[ ]+([0-9]{1,9})(?:[ ]*/[ ]*([0-9]{4}))?[ \t]*"
+    r"[ \t]*([A-Za-z][A-Za-z0-9.-]{0,9})[ ]+([0-9]{1,8})(?:[ ]*/[ ]*([0-9]{4}))?[ \t]*"
 )
 # Colunas da coleta que `_attribution` lê; o resto das tabelas juntadas não vai no `SELECT`.
 _ATTRIBUTION_FIELDS = (
