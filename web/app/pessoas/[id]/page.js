@@ -64,7 +64,10 @@ function Candidatura({ candidatura }) {
       {votos && votos.validos < votos.nominais && !votos.destinacao && (
         // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
         // explica nada: a medição mostrou 3 destinações não válidas e o `leiame` não explica duas.
-        <p className="nota">Este site ainda não mostra por que esses votos não foram contados.</p>
+        <p className="nota">
+          Este site ainda não mostra por que os votos nominais fora do total de válidos não foram
+          contados.
+        </p>
       )}
       {candidatura.cargo_sem_votos_na_fonte && (
         // Só o que foi medido (938 de 938, 2026-12-02): o arquivo de votos não traz esses cargos.
