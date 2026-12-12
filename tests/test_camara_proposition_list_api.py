@@ -11,6 +11,8 @@ de controle: sem isso, uma rota que não existe passaria por "erro esperado".
 from datetime import UTC, datetime
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from apps.legislature.models import CamaraProposition
 from apps.sources.models import Dataset, IngestionRun, Source
@@ -187,6 +189,28 @@ def test_a_lista_custa_duas_consultas_com_e_sem_filtro(client, run, django_asser
         client.get(LISTA)
     with django_assert_num_queries(2):
         client.get(LISTA, {"tipo": "PL", "ano": "2024", "numero": "5"})
+
+
+def test_a_consulta_da_pagina_so_traz_as_colunas_que_a_lista_e_a_atribuicao_usam(client, run):
+    """O `Sort` da página roda sobre a linha já juntada (Sessão 191: 7.445 bytes, em disco).
+
+    Colunas largas que nada na resposta usa (a ementa, a justificativa e a nota de licença, a
+    allowlist) não podem ir no `SELECT` da página.
+    """
+    _proposicao(run, 1, "PL", 1, 2026)
+    _ok(client, LISTA)  # controle: a lista e a atribuição existem
+    with CaptureQueriesContext(connection) as consultas:
+        corpo = _ok(client, LISTA)
+    assert corpo["proposicoes"] and corpo["atribuicao"]["fonte"]
+
+    paginas = [
+        q["sql"]
+        for q in consultas
+        if "legislature_camaraproposition" in q["sql"] and "COUNT(" not in q["sql"]
+    ]
+    assert len(paginas) == 1
+    nao_usadas = ("ementa", "license_justification", "license_note", "allowed_columns", "notes")
+    assert [c for c in nao_usadas if f'"{c}"' in paginas[0]] == []
 
 
 # --- Filtros -------------------------------------------------------------------------------------
