@@ -39,16 +39,6 @@ function Candidatura({ candidatura }) {
           {data ? `${eleicao.descricao} (${data})` : eleicao.descricao}
         </Campo>
         <Campo rotulo="Cargo">{candidatura.cargo}</Campo>
-        <Campo rotulo="Abrangência">{candidatura.abrangencia}</Campo>
-        <Campo rotulo="UF">{candidatura.uf}</Campo>
-        <Campo rotulo="Unidade eleitoral">{candidatura.unidade_eleitoral?.nome}</Campo>
-        <Campo rotulo="Número de urna">{candidatura.numero_urna}</Campo>
-        <Campo rotulo="Partido">{`${partido.sigla}: ${partido.nome}`}</Campo>
-        <Campo rotulo="Federação">
-          {federacao && `${federacao.sigla}: ${federacao.nome}`}
-        </Campo>
-        <Campo rotulo="Coligação">{coligacao?.nome}</Campo>
-        <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
         <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
         <Campo rotulo="Votos nominais (no nome do candidato)">
@@ -60,6 +50,16 @@ function Candidatura({ candidatura }) {
             : null}
         </Campo>
         <Campo rotulo="Destinação dos votos (segundo o TSE)">{votos?.destinacao}</Campo>
+        <Campo rotulo="Abrangência">{candidatura.abrangencia}</Campo>
+        <Campo rotulo="UF">{candidatura.uf}</Campo>
+        <Campo rotulo="Unidade eleitoral">{candidatura.unidade_eleitoral?.nome}</Campo>
+        <Campo rotulo="Número de urna">{candidatura.numero_urna}</Campo>
+        <Campo rotulo="Partido">{`${partido.sigla}: ${partido.nome}`}</Campo>
+        <Campo rotulo="Federação">
+          {federacao && `${federacao.sigla}: ${federacao.nome}`}
+        </Campo>
+        <Campo rotulo="Coligação">{coligacao?.nome}</Campo>
+        <Campo rotulo="Composição da coligação">{coligacao?.composicao}</Campo>
       </dl>
       {votos && votos.validos < votos.nominais && !votos.destinacao && (
         // Só linha de carga antiga (sem destinação gravada). Com o rótulo do TSE na tela não se
