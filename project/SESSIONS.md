@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-11 — Sessão 191 (P-27 (3): tempo real da lista de proposições da Câmara; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "segue a recomendação" na abertura, "leia a view", plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #917 `MERGED` (`71e393c`); nenhum PR aberto.
+- **Premissa lida:** `camara_proposition_list` (`apps/legislature/views.py`, `count()` e página com `select_related` e `order_by(year desc nulls last, -number, -camara_id)`), ADR 0040 decisão 9.
+- **Como:** Compose descartável (`-p polismed`, variáveis no comando, sem `.env`), `migrate`, `seed_sources`, os 3 conjuntos da Câmara habilitados com justificativa "medição descartável, não é decisão de licença do dono" (só nesse banco), `ingest_dataset` e `normalize_camara_proposicoes`: **30.046 proposições** (a Sessão 176 tinha 28.154; o arquivo cresceu, a diferença não foi investigada), 54 tipos, `year` nulo em 20.995. Medição por `django.test.Client` e `CaptureQueriesContext`, 1 descarte e 20 repetições; script no scratchpad, não versionado.
+- **Medido (ms, mediana / p95):** sem filtro p1 30,3 / 31,6; sem filtro última 98,3 / 102,3; `tipo=PL` 17,1 / 17,7; `tipo=pl` 17,0 / 17,6; `ano=2026` 10,1 / 10,5; `numero=1` 16,2 / 17,7; `tipo+ano+numero` 4,8 / 5,7; sem resultado 11,5 / 12,0. Sempre 2 consultas.
+- **Previsão contra o medido:** previ "< 50 ms"; falhou na lista sem filtro (98 ms na última página). `EXPLAIN (ANALYZE, BUFFERS)` da última página: `Sort` com 43 MB em disco (`external merge`) sobre o `Hash Join` do `select_related` (linha de 7.445 bytes), antes do `LIMIT 50`; execução de 97 ms. Por que a p1 é mais rápida (provável top-N em memória) **não foi lido no plano**.
+- **Não verificado:** concorrência, produção, o Next, o banco do dono, o Senado; que "ordenar e paginar antes de juntar" corrija (ideia, não testada).
+- **Limpeza:** `docker compose down -v` feito; a imagem `polismed-web` ficou na VM.
+- **Fica com você:** mesclar o PR de registro; decidir se o tempo pede mudança na view (§4 não se aplica a view, mas é código de produto) ou se 100 ms basta.
+- **Registro:** P-27 (3) (riscada a aproximação da Sessão 176), ADR 0040 ("Tempo medido").
+
 ### 2026-12-09 — Sessão 190 (P-26: o leitor ZIP lista no máximo 5 nomes repetidos; sessão individual; plan mode; parsing de entrada externa, §4)
 
 - **Pedido:** "1" (cortar a mensagem no leitor, o que a Sessão 189 deixou aberto). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #912 `MERGED`; nenhum PR aberto na abertura.
