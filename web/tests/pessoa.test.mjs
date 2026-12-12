@@ -214,6 +214,46 @@ test("federação, coligação, situação e resultado preenchidos aparecem", as
   }
 });
 
+test("a ficha mostra situação, resultado e votos logo depois de eleição e cargo", async () => {
+  // Todas as linhas presentes: um campo nulo some, e a posição dele ficaria sem prova.
+  const cheia = candidatura({
+    federacao: { sigla: "FED", nome: "FEDERAÇÃO DE TESTE" },
+    coligacao: { nome: "COLIGAÇÃO DE TESTE", composicao: "A / B / C" },
+    situacao: "DEFERIDO",
+    resultado: "ELEITO",
+    votos: votos({ nominais: 1500, validos: 1499, destinacao: "Anulado" }),
+  });
+  const { status, html } = await pagina(ID, {
+    status: 200,
+    corpo: perfil({ candidaturas: [cheia] }),
+  });
+
+  assert.equal(status, 200);
+  // Só o `dl` da ficha: o bloco de origem também tem `<dt>` e vem depois do primeiro `</dl>`.
+  const [, ficha] = /<section(?=[^>]*\bclass="candidatura")[^>]*>([\s\S]*?)<\/dl>/.exec(html) ?? [];
+  assert.ok(ficha, "não achei o dl da ficha");
+  assert.deepEqual(
+    [...ficha.matchAll(/<dt>([^<]*)<\/dt>/g)].map(([, rotulo]) => rotulo),
+    [
+      "Eleição",
+      "Cargo",
+      "Situação",
+      "Resultado",
+      "Votos nominais (no nome do candidato)",
+      "Votos nominais fora do total de válidos",
+      "Destinação dos votos (segundo o TSE)",
+      "Abrangência",
+      "UF",
+      "Unidade eleitoral",
+      "Número de urna",
+      "Partido",
+      "Federação",
+      "Coligação",
+      "Composição da coligação",
+    ],
+  );
+});
+
 test("chave desconhecida que a API devolva não chega ao HTML", async () => {
   const controle = await pagina();
   assert.equal(controle.status, 200, "controle: a página precisa existir");
