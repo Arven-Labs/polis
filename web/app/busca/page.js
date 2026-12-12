@@ -113,7 +113,7 @@ function Identificacao({ atalho, haPessoas }) {
           <ol className="resultados">
             {processos.map((processo) => (
               <li key={processo.codigo}>
-                <a href={`/senado/processos/${processo.codigo}/`}>{processo.identificacao}</a>{" "}
+                <a href={`/senado/processo/${processo.codigo}/`}>{processo.identificacao}</a>{" "}
                 <span className="detalhe">
                   {`${processo.tipo} · apresentado em ${dataBr(processo.data_de_apresentacao)}`}
                 </span>
