@@ -113,6 +113,22 @@ export async function buscarPessoas(consulta, { uf = "", partido = "" } = {}) {
   return corpo.resultados;
 }
 
+// ESQUELETO (rodada vermelha): a implementação vem no commit seguinte.
+export function pareceIdentificacao() {
+  return false;
+}
+
+export async function buscarProposicoes() {
+  return {
+    proposicoes: [],
+    processos: [],
+    proposicoes_truncado: false,
+    processos_truncado: false,
+    atribuicao_das_proposicoes: null,
+    atribuicao_dos_processos: null,
+  };
+}
+
 // `cache` do React: o título e a página pedem o mesmo perfil, mas a API é chamada uma vez só
 // por requisição. O dado em si nunca fica em cache (`no-store`): quem a fonte retirar some na hora.
 export const buscarPerfil = cache(async (id) => {
