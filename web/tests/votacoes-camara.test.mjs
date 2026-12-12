@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, titulosDeOrigem } from "./helpers.mjs";
 
 const CAMINHO_DA_LISTA = "/internal/v1/camara/votacoes/";
 // A legenda copia o que a documentação oficial diz, lida em 2026-11-26 em
@@ -648,7 +648,10 @@ test("detalhe: descrição com HTML aparece escapada", async () => {
 test("detalhe: cita a origem da votação e a dos votos, cada uma com o seu conjunto", async () => {
   const { html } = await detalhe();
 
-  assert.equal(contar(html, /aria-label="Origem dos dados"/g), 2);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: votação",
+    "Origem dos dados: votos",
+  ]);
   assert.ok(html.includes("Votações da Câmara (2026)"));
   assert.ok(html.includes("Votos nominais da Câmara (2026)"));
 });
@@ -712,7 +715,10 @@ test("detalhe sem proposições: nenhuma seção, nenhum título e só as outras
   assert.equal(status, 200);
   assert.equal(proposicoesNaPagina(html), null);
   assert.ok(!html.includes("<h2>Proposições</h2>"));
-  assert.equal(contar(html, /aria-label="Origem dos dados"/g), 2);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: votação",
+    "Origem dos dados: votos",
+  ]);
   assert.ok(!html.includes("Proposições das votações da Câmara (2026)"));
 });
 
@@ -864,7 +870,11 @@ test("detalhe: o id da proposição não aparece quando ela não tem tramitaçã
 test("detalhe: cita a origem das proposições com o conjunto próprio, à parte das outras duas", async () => {
   const { html } = await detalhe(comProposicoes([proposicao()]));
 
-  assert.equal(contar(html, /aria-label="Origem dos dados"/g), 3);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: votação",
+    "Origem dos dados: votos",
+    "Origem dos dados: proposições",
+  ]);
   assert.ok(html.includes("Proposições das votações da Câmara (2026)"));
   assert.ok(html.includes("Votações da Câmara (2026)"));
   assert.ok(html.includes("Votos nominais da Câmara (2026)"));
@@ -878,7 +888,10 @@ test("detalhe: uma votação sem voto nominal e com proposições cita a votaç�
     }),
   );
 
-  assert.equal(contar(html, /aria-label="Origem dos dados"/g), 2);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: votação",
+    "Origem dos dados: proposições",
+  ]);
   assert.ok(html.includes("Proposições das votações da Câmara (2026)"));
   assert.ok(!html.includes("Votos nominais da Câmara (2026)"));
 });
@@ -1108,7 +1121,7 @@ test("detalhe com voto nominal e totais 2/1/1: a tabela de totais aparece ao lad
 test("detalhe sem voto nominal: só a atribuição da votação", async () => {
   const { html } = await detalhe(semVotos());
 
-  assert.equal(contar(html, /aria-label="Origem dos dados"/g), 1);
+  assert.deepEqual(titulosDeOrigem(html), ["Origem dos dados: votação"]);
   assert.ok(html.includes("Votações da Câmara (2026)"));
   assert.ok(!html.includes("Votos nominais da Câmara (2026)"));
 });

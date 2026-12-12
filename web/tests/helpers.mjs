@@ -85,3 +85,18 @@ export async function iniciarApiFalsa() {
   };
   return api;
 }
+
+// Os títulos dos blocos de origem (`Atribuicao.js`: `<section class="origem" aria-label=T><h3>T`),
+// na ordem em que aparecem na página. O `aria-label` e o `<h3>` têm de dizer o mesmo: se um
+// divergir, o helper falha em vez de devolver só um deles. Prova quantidade, texto e ordem de uma
+// vez, o que uma contagem de "Origem dos dados" não prova (dois títulos trocados passam).
+export function titulosDeOrigem(html) {
+  const blocos = [...html.matchAll(/<section([^>]*)><h3>([^<]*)<\/h3>/g)].filter(([, atributos]) =>
+    /\bclass="origem"/.test(atributos),
+  );
+  return blocos.map(([, atributos, titulo]) => {
+    const rotulo = /\baria-label="([^"]*)"/.exec(atributos)?.[1];
+    if (rotulo !== titulo) throw new Error(`aria-label "${rotulo}" difere do título "${titulo}"`);
+    return titulo;
+  });
+}

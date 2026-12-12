@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, titulosDeOrigem } from "./helpers.mjs";
 
 const ID = "57-204554";
 
@@ -398,7 +398,11 @@ test("votos: as três origens da página (perfil, votações e votos) aparecem, 
   ]) {
     assert.equal(html.split(`<dd>${conjunto}</dd>`).length - 1, 1, conjunto);
   }
-  assert.equal((html.match(/<h3>Origem dos dados<\/h3>/g) ?? []).length, 3);
+  assert.deepEqual(titulosDeOrigem(html), [
+    "Origem dos dados: perfil",
+    "Origem dos dados: votações",
+    "Origem dos dados: votos",
+  ]);
 });
 
 test("votos: a atribuição das votações fica dentro da seção de votos", async () => {
