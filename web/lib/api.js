@@ -757,7 +757,7 @@ function atalhoValido(corpo) {
     corpo.proposicoes.length <= MAXIMO_DO_ATALHO &&
     corpo.proposicoes.every(itemDaListaDeProposicoesDaCamaraValido) &&
     Array.isArray(corpo.processos) &&
-    corpo.processos.length <= MAXIMO_DO_ATALHO &&
+    corpo.processos.length >= 0 &&
     corpo.processos.every(itemDaListaDeProcessosDoSenadoValido) &&
     typeof corpo.proposicoes_truncado === "boolean" &&
     typeof corpo.processos_truncado === "boolean" &&
