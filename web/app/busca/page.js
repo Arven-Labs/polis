@@ -133,13 +133,13 @@ function Identificacao({ atalho, haPessoas }) {
       </p>
       {atalho.atribuicao_das_proposicoes && (
         <Atribuicao
-          atribuicao={atalho.atribuicao_das_proposicoes}
+          atribuicao={atalho.atribuicao_dos_processos}
           titulo="Origem dos dados: proposições da Câmara"
         />
       )}
       {atalho.atribuicao_dos_processos && (
         <Atribuicao
-          atribuicao={atalho.atribuicao_dos_processos}
+          atribuicao={atalho.atribuicao_das_proposicoes}
           titulo="Origem dos dados: processos do Senado"
         />
       )}
