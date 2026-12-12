@@ -147,7 +147,7 @@ def _codigos(corpo):
 def acervo(run_camara, run_senado):
     """Câmara: PL 100/2024, PL 100/2025, PL 10/2024, PLC 100/2024, PL 100 sem ano, PL 1/2024 e,
     como sentinelas das regras do formato, PL 1/24 (ano 24), PL 1/20244 (ano de 5 dígitos) e
-    PL 1234567890/2024 (número de 10 dígitos).
+    PL 1234567890/2024 (número de 10 dígitos) e PL 999999999/2024 (o maior número aceito).
     Senado: PEC 1/2026, PEC 12/2026, REQ 1/2026 - CDIR, R.S 1/2026, PEC 1/2025, PL 1/2026 e
     PLC 1/2026."""
     _proposicao(run_camara, 1, "PL", 100, 2024)
@@ -159,6 +159,7 @@ def acervo(run_camara, run_senado):
     _proposicao(run_camara, 7, "PL", 1, 24)
     _proposicao(run_camara, 8, "PL", 1, 20244)
     _proposicao(run_camara, 9, "PL", 1234567890, 2024)
+    _proposicao(run_camara, 10, "PL", 999999999, 2024)
     _processo(run_senado, 11, "PEC 1/2026", date(2026, 3, 1))
     _processo(run_senado, 12, "PEC 12/2026", date(2026, 3, 2))
     _processo(run_senado, 13, "REQ 1/2026 - CDIR", date(2026, 3, 3))
@@ -242,6 +243,17 @@ def test_o_numero_e_inteiro_nao_um_prefixo(client, acervo):
 def test_a_sigla_e_inteira_nao_um_prefixo(client, acervo):
     assert _ids(_buscar(client, "PLC 100/2024")) == [4]
     assert _ids(_buscar(client, "PL 100/2024")) == [1]
+
+
+def test_zero_a_esquerda_tambem_acha_no_senado(client, acervo):
+    assert _codigos(_buscar(client, "PEC 01/2026")) == [11]
+    assert _codigos(_buscar(client, "PEC 0001")) == [11, 15]
+
+
+def test_o_maior_numero_aceito_tem_9_digitos(client, acervo):
+    assert _ids(_buscar(client, "PL 999999999/2024")) == [10]
+    # 10 dígitos (com o zero): recusado, não normalizado.
+    assert _ids(_buscar(client, "PL 0999999999/2024")) == []
 
 
 def test_o_numero_zero_e_aceito(client, run_camara):
@@ -330,6 +342,17 @@ def test_a_atribuicao_da_camara_e_a_da_coleta_mais_recente_dos_resultados(client
     assert datetime.fromisoformat(atribuicao["coletado_em"]) == nova.started_at
 
 
+def test_a_atribuicao_cobre_so_os_itens_mostrados_nao_o_que_foi_cortado(client, run_camara):
+    nova = _run_da_camara(started_at=datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
+    for i in range(20):  # os 20 mais novos (anos 2006 a 2025), da coleta comum
+        _proposicao(run_camara, 100 + i, "PL", 5, 2006 + i)
+    _proposicao(nova, 1, "PL", 5, 2000)  # o 21º (o mais velho): fica de fora, com a coleta nova
+    corpo = _buscar(client, "PL 5")
+    assert len(corpo["proposicoes"]) == 20 and corpo["proposicoes_truncado"] is True
+    atribuicao = corpo["atribuicao_das_proposicoes"]
+    assert datetime.fromisoformat(atribuicao["coletado_em"]) == run_camara.started_at
+
+
 def test_a_atribuicao_do_senado_e_a_da_coleta_mais_recente_dos_resultados(client, run_senado):
     nova = _run_do_senado(started_at=datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
     velha = _run_do_senado(started_at=datetime(2026, 10, 1, 9, 0, tzinfo=UTC))
@@ -343,9 +366,14 @@ def test_a_atribuicao_do_senado_e_a_da_coleta_mais_recente_dos_resultados(client
 
 # --- O que não é identificação -------------------------------------------------------------------
 
-# Cada texto abaixo seria aceito, e acharia uma linha do `acervo`, se a regra do formato que ele
-# viola fosse afrouxada.
+# Os textos de número, ano, espaço e quebra de linha acharia uma linha do `acervo` se a regra que
+# violam fosse afrouxada. Os de sigla ou número com `%`, `_` e letra de largura total NÃO provam o
+# regex (o Django escapa o LIKE e `iexact` não casa largura total): só documentam o que não casa.
 NAO_E_IDENTIFICACAO = [
+    "PL 100/2024",
+    "PL　100/2024",
+    "PL 100 / 2025x",
+    "1 100",
     "",
     "Maria Silva",
     "PL",
