@@ -64,7 +64,7 @@ function Resultados({ resultados, comFiltro }) {
 const FALHOU = Symbol("atalho falhou");
 
 function falhaDoAtalho(erro) {
-  if (erro instanceof ErroDaApi) return FALHOU;
+  if (erro instanceof ErroDaApi || erro instanceof Error) return FALHOU;
   throw erro;
 }
 
