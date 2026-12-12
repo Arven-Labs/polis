@@ -41,6 +41,22 @@ from .models import (
 VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
 PROCESSES_PER_PAGE = 50
+# Atalho de busca por identificação (`proposition_lookup`): só espaço comum e dígitos ASCII, o
+# número em forma canônica (`0` ou sem zero à esquerda) e o ano com 4 dígitos. `fullmatch`: nada
+# de `$`, que casaria antes de um `\n` final.
+LOOKUP_MAX = 20
+_LOOKUP_PATTERN = re.compile(
+    r"[ \t]*([A-Za-z][A-Za-z0-9.-]{0,9})[ ]+(0|[1-9][0-9]{0,8})(?:[ ]*/[ ]*([0-9]{4}))?[ \t]*"
+)
+# Colunas da coleta que `_attribution` lê; o resto das tabelas juntadas não vai no `SELECT`.
+_ATTRIBUTION_FIELDS = (
+    "ingestion_run__started_at",
+    "ingestion_run__source_url",
+    "ingestion_run__dataset__name",
+    "ingestion_run__dataset__license_id",
+    "ingestion_run__dataset__license_url",
+    "ingestion_run__dataset__source__name",
+)
 # Ordem das proposições do detalhe: primeiro as do arquivo `votacoesProposicoes`, depois as de
 # `votacoesObjetos` (a ordem dos arquivos no catálogo; o significado de cada um não foi verificado,
 # ADR 0033). Feita em Python: o banco ordenaria o texto de `origin` pela collation.
@@ -500,14 +516,69 @@ def camara_proposition_list(request):
 
 @require_safe
 def proposition_lookup(request):
-    """Esqueleto (P-27 (5)): ainda não busca nada."""
+    """Atalho de busca por identificação: `PL 1234/2024` (P-27 (5); ADR 0040 e 0041).
+
+    Acha as proposições da Câmara e os processos do Senado pela sigla, o número e, se vier, o ano
+    (`SIGLA NÚMERO` ou `SIGLA NÚMERO/ANO`). Não é busca de texto: outro texto, inclusive o de uma
+    busca de pessoa, é 200 com as duas listas vazias e nenhuma consulta (nunca 400). Sem ementa,
+    no máximo `LOOKUP_MAX` de cada fonte. Câmara: sigla sem diferença de caixa, número e ano
+    exatos. Senado: a identificação começa por `SIGLA NÚMERO/` (a barra impede `PL 1` de casar
+    `PL 12/2024`; o espaço depois da sigla, `PL` de casar `PLC`), e o ano, se vier, é o do TEXTO da
+    identificação, não o da data de apresentação.
+    """
+    match = _LOOKUP_PATTERN.fullmatch(request.GET.get("q", ""))
+    propositions, processes = [], []
+    if match:
+        acronym, number, year = match.groups()
+        found = CamaraProposition.objects.filter(type_acronym__iexact=acronym, number=int(number))
+        if year:
+            found = found.filter(year=int(year))
+        found = found.select_related("ingestion_run__dataset__source").only(
+            "camara_id", "title", "type_acronym", "number", "year", *_ATTRIBUTION_FIELDS
+        )
+        found = found.order_by(F("year").desc(nulls_last=True), "-number", "-camara_id")
+        propositions = list(found[:LOOKUP_MAX])
+        process_found = SenateProcess.objects.filter(
+            identification__istartswith=f"{acronym} {int(number)}/{year or ''}"
+        )
+        process_found = process_found.select_related("ingestion_run__dataset__source").only(
+            "process_id", "identification", "document_type", "presented_on", *_ATTRIBUTION_FIELDS
+        )
+        processes = list(process_found.order_by("-presented_on", "-process_id")[:LOOKUP_MAX])
+
+    newest_proposition_run = max(
+        (p.ingestion_run for p in propositions), key=_started, default=None
+    )
+    newest_process_run = max((p.ingestion_run for p in processes), key=_started, default=None)
     return JsonResponse(
         {
-            "proposicoes": [],
-            "processos": [],
-            "atribuicao_das_proposicoes": None,
-            "atribuicao_dos_processos": None,
-        }
+            "proposicoes": [
+                {
+                    "id_camara": p.camara_id,
+                    "titulo": p.title,
+                    "tipo": p.type_acronym,
+                    "numero": p.number,
+                    "ano": p.year,
+                }
+                for p in propositions
+            ],
+            "processos": [
+                {
+                    "codigo": p.process_id,
+                    "identificacao": p.identification,
+                    "tipo": p.document_type,
+                    "data_de_apresentacao": p.presented_on.isoformat(),
+                }
+                for p in processes
+            ],
+            "atribuicao_das_proposicoes": (
+                _attribution(newest_proposition_run) if newest_proposition_run else None
+            ),
+            "atribuicao_dos_processos": (
+                _attribution(newest_process_run) if newest_process_run else None
+            ),
+        },
+        json_dumps_params={"ensure_ascii": False},
     )
 
 
