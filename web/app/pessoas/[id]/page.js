@@ -39,8 +39,8 @@ function Candidatura({ candidatura }) {
           {data ? `${eleicao.descricao} (${data})` : eleicao.descricao}
         </Campo>
         <Campo rotulo="Cargo">{candidatura.cargo}</Campo>
-        <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Resultado">{candidatura.resultado}</Campo>
+        <Campo rotulo="Situação">{candidatura.situacao}</Campo>
         <Campo rotulo="Votos nominais (no nome do candidato)">
           {votos && numeroBr(votos.nominais)}
         </Campo>
