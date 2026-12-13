@@ -137,7 +137,6 @@ dd {
    "Proposições da Câmara" caía para uma 2ª linha (medido na foto do CI; folga de ~20 px). */
 .topo nav {
   display: flex;
-  flex-wrap: wrap;
   gap: 0 0.5rem;
   margin-top: 0.25rem;
 }
