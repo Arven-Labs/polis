@@ -200,6 +200,23 @@ test("votos: cada dado cai na sua coluna (data, órgão, descrição, aprovaçã
   ]);
 });
 
+// P-28, tarefa 3, fatia 2b: a tabela de 6 colunas estoura a 375 px. A rolagem horizontal mora numa
+// região rotulada e focável (o teclado só rola o que recebe foco); o `<caption>` não muda.
+test("votos: a tabela fica numa região rolável, rotulada e focável, com a legenda de sempre", async () => {
+  const legenda = "Votos registrados na Câmara dos Deputados";
+  const { status, html } = await comVotos(historico());
+
+  assert.equal(status, 200);
+  assert.ok(
+    html.includes(
+      `<div class="rolagem" role="region" aria-label="${legenda}" tabindex="0">` +
+        `<table class="tabela"><caption>${legenda}</caption>`,
+    ),
+    "a tabela de votos não está dentro da região rolável",
+  );
+  assert.equal((html.match(/role="region"/g) ?? []).length, 1);
+});
+
 test("votos: o código da fonte não é traduzido, e a nota traz as legendas da documentação da Câmara", async () => {
   const { status, html } = await comVotos(historico());
 

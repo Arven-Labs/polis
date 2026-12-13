@@ -184,6 +184,24 @@ const ementas = (html) =>
 
 // --- A página ----------------------------------------------------------------------------------
 
+// P-28, tarefa 3, fatia 2b: as tabelas de 4 e 5 colunas estouram a 375 px; cada uma tem a sua
+// região rolável, com o rótulo da própria legenda (não o da outra). Ver `deputado-votos.test.mjs`.
+test("processo: Informes e Votações ficam cada uma na sua região rolável, rotulada e focável", async () => {
+  const { status, html } = await pagina(resposta({ votacoes: [votacao()] }));
+
+  assert.equal(status, 200);
+  for (const legenda of ["Informes", "Votações"]) {
+    assert.ok(
+      html.includes(
+        `<div class="rolagem" role="region" aria-label="${legenda}" tabindex="0">` +
+          `<table class="tabela"><caption>${legenda}</caption>`,
+      ),
+      `a tabela "${legenda}" não está dentro da região rolável`,
+    );
+  }
+  assert.equal((html.match(/role="region"/g) ?? []).length, 2);
+});
+
 test("processo: identificação no h1, os campos e a ementa", async () => {
   const { status, html } = await pagina();
 
