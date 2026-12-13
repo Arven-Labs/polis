@@ -17,7 +17,9 @@ function regrasDoCss() {
   const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const regras = [];
   for (const [, seletores, corpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    for (const seletor of seletores.split(",")) regras.push([seletor.trim(), corpo]);
+    for (const seletor of seletores.split(",")) {
+      regras.push([seletor.trim().replace(/\s+/g, " "), corpo]);
+    }
   }
   return regras;
 }
@@ -40,31 +42,43 @@ function regraUnica(seletor) {
   return declaracoes(achadas[0][1]);
 }
 
-// No flex o espaço em branco entre os `<a>` do JSX some, então o afastamento vem do `gap`. O valor
-// é exato: `gap: 0.5rem` (um valor) também afastaria na linha, mas abriria 0.5rem entre as linhas.
-// 0.5rem na horizontal porque 1rem fazia a barra passar da coluna a 1440 px (foto do CI).
+// No flex o espaço em branco entre os `<a>` do JSX some, então o afastamento vem do `gap`. Os
+// valores são exatos: `gap: 0.5rem` (um valor) também afastaria na linha, mas abriria 0.5rem entre
+// as linhas. 0.5rem na horizontal porque 1rem fazia a barra passar da coluna de 704 px (telas de
+// 736 px para cima; foto do CI). O CONJUNTO de propriedades também é exato: `column-gap`,
+// `flex-flow` ou `flex-direction` na mesma regra desfariam o efeito com as três lidas intactas.
+// Não há `white-space: nowrap` nos links de propósito: no flex cada link já vai INTEIRO para a
+// linha seguinte, e o `nowrap` só faria a página ganhar rolagem horizontal com texto ampliado.
 test(".topo nav é flex com quebra de linha e afastamento de 0 na vertical e 0.5rem na horizontal", () => {
   const decl = regraUnica(".topo nav");
   assert.deepEqual(
     [decl.get("display"), decl.get("flex-wrap"), decl.get("gap")],
     [["flex"], ["wrap"], ["0 0.5rem"]]
   );
+  assert.deepEqual([...decl.keys()].sort(), ["display", "flex-wrap", "gap", "margin-top"]);
 });
 
-test(".topo nav a não quebra o nome do link no meio", () => {
-  assert.deepEqual(regraUnica(".topo nav a").get("white-space"), ["nowrap"]);
-});
-
-// Conjunto exato, no escopo `.topo`: um `white-space: nowrap` no `.topo p` (o descritor) ou no
-// próprio `nav` não é o que se quer, e `flex-wrap` em outro seletor do topo também não.
-test("só .topo nav (flex-wrap) e .topo nav a (white-space) declaram quebra no topo", () => {
+// Conjunto exato, no escopo `.topo`: quebra, direção ou afastamento declarados em outro seletor do
+// topo (o descritor `.topo p`, os links `.topo nav a`) mexem na barra. Limite conhecido: um
+// seletor sem `.topo` (`header nav`, `nav[aria-label]`) não é visto; exige construção deliberada.
+const DA_QUEBRA = [
+  "white-space",
+  "text-wrap",
+  "text-wrap-mode",
+  "flex-wrap",
+  "flex-flow",
+  "flex-direction",
+  "column-gap",
+  "row-gap",
+];
+test("só .topo nav declara quebra, direção e afastamento no topo, e só flex-wrap", () => {
   const quem = [];
   for (const [seletor, corpo] of regrasDoCss()) {
     if (!seletor.includes(".topo")) continue;
     const decl = declaracoes(corpo);
-    for (const prop of ["white-space", "flex-wrap"]) {
+    for (const prop of DA_QUEBRA) {
       if (decl.has(prop)) quem.push(`${seletor}: ${prop}`);
     }
   }
-  assert.deepEqual(quem.sort(), [".topo nav a: white-space", ".topo nav: flex-wrap"]);
+  assert.deepEqual(quem.sort(), [".topo nav: flex-wrap"]);
 });
