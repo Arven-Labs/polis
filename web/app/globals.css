@@ -99,6 +99,7 @@ h3 {
   margin: 0 0 2rem;
   padding: 1rem 0;
   border-top: 2px solid var(--texto);
+  border: 1px solid var(--borda);
 }
 
 dl {
