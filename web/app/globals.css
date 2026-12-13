@@ -235,7 +235,6 @@ details + .nota {
   background: var(--fundo-suave);
   border-left: 4px solid var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
-  font-feature-settings: "zero";
   line-height: 1.6;
 }
 
