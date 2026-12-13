@@ -129,7 +129,16 @@ dd {
   margin: 0;
 }
 
+/* Em tela estreita a barra quebra ENTRE os links, nunca no meio do nome ("Processos do / Senado"):
+   no flex com `wrap` cada link vai inteiro para a linha seguinte quando não cabe (sem `nowrap`,
+   que só criaria rolagem horizontal com texto ampliado). No flex o espaço em branco entre os `<a>`
+   não é renderizado, então o afastamento vem do `gap`. 0.5rem e não 1rem: a partir de 736 px de
+   tela os 5 links ocupam ~651 px de texto numa coluna de 704 px, e com 1rem entre eles
+   "Proposições da Câmara" caía para uma 2ª linha (medido na foto do CI; folga de ~20 px). */
 .topo nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   margin-top: 0.25rem;
 }
 
