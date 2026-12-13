@@ -1,0 +1,93 @@
+// Ficha e origem sem cartão (brief de 2026-12-12, tarefa 3, "Forma"): `.candidatura` perde a borda
+// e o raio e ganha um traço de 2 px de `--texto` no topo; `.origem` perde o raio. Estes testes leem
+// o `globals.css` real e provam as DECLARAÇÕES. Que o navegador as desenha: a foto do CI cobre só a
+// `.origem` (páginas da Câmara); a ficha (`.candidatura`) só aparece em /pessoas, /deputados e
+// /senado/senadores, que o CI não fotografa, então só o olho do dono a vê. O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)` (o
+// `globals.css` não tem). É cópia de `topo.test.mjs` (que por sua vez copia `fontes.test.mjs`): os
+// auxiliares não são exportados e importar o arquivo rodaria os testes dele.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const CSS = fileURLToPath(new URL("../app/globals.css", import.meta.url));
+
+// Cada regra como [seletor, corpo]; lista de seletores separada em várias regras. Uma regra de
+// dentro de `@media` conta como regra a mais, de propósito.
+function regrasDoCss() {
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regras = [];
+  for (const [, seletores, corpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const seletor of seletores.split(",")) {
+      regras.push([seletor.trim().replace(/\s+/g, " "), corpo]);
+    }
+  }
+  return regras;
+}
+
+// Propriedade → lista de valores, na ordem. A última declaração pode vir sem `;`.
+function declaracoes(corpo) {
+  const mapa = new Map();
+  for (const parte of corpo.split(";")) {
+    const i = parte.indexOf(":");
+    if (i < 0) continue;
+    const nome = parte.slice(0, i).trim();
+    mapa.set(nome, [...(mapa.get(nome) ?? []), parte.slice(i + 1).trim()]);
+  }
+  return mapa;
+}
+
+function regraUnica(seletor) {
+  const achadas = regrasDoCss().filter(([s]) => s === seletor);
+  assert.equal(achadas.length, 1, `deve haver uma só regra "${seletor}", há ${achadas.length}`);
+  return declaracoes(achadas[0][1]);
+}
+
+// O traço é `var(--texto)` (o token), não o hex: mudar a tinta num lugar muda a ficha junto. O
+// CONJUNTO de propriedades é exato: um `border`, um `box-shadow` ou um `outline` na mesma regra
+// devolveriam a moldura com as três lidas intactas. O `padding` é `1rem 0`: só o horizontal sai,
+// porque sem moldura 1rem de cada lado recuaria o texto da ficha em relação aos títulos fora
+// dela; o de baixo fica, também para a margem do último filho não colapsar com a da ficha.
+test(".candidatura é uma ficha: traço de 2px de tinta no topo, sem moldura nem raio", () => {
+  const decl = regraUnica(".candidatura");
+  assert.deepEqual(
+    [decl.get("border-top"), decl.get("padding"), decl.get("margin")],
+    [["2px solid var(--texto)"], ["1rem 0"], ["0 0 2rem"]]
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["border-top", "margin", "padding"]);
+});
+
+// A origem continua um bloco cinza, agora sem canto arredondado. `compacta` é outra fatia: as
+// medidas de hoje ficam como estão.
+test(".origem é um bloco cinza sem canto arredondado e sem moldura", () => {
+  const decl = regraUnica(".origem");
+  assert.deepEqual(
+    [decl.get("margin-top"), decl.get("padding"), decl.get("background")],
+    [["1rem"], ["0.5rem 1rem 1rem"], ["var(--fundo-suave)"]]
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["background", "margin-top", "padding"]);
+});
+
+// Moldura, ou recuo da ficha, em qualquer seletor CUJO SUJEITO é a ficha ou a origem (o composto
+// mais à direita: `section.candidatura`, `main .candidatura`, uma regra dentro de `@media`). Só o
+// `border-top` e o `padding` de `.candidatura` são permitidos, e o teste acima já exige que a regra
+// seja única e exata. Um descendente (`.origem a:focus-visible`, `.candidatura dl > div`) não é o
+// sujeito e fica livre: o anel de foco e o separador de linha não são moldura da ficha.
+// Limite conhecido: um seletor sem `candidatura` nem `origem` no sujeito (`section`, `main
+// section`, `[class~="candidatura"]`) não é visto; `-webkit-box-shadow` e `filter: drop-shadow` também
+// não. Exige construção deliberada ou um estilo genérico em `section`, que hoje não existe.
+test("só .candidatura declara o traço e o recuo da ficha, e nenhum sujeito ficha ou origem tem moldura", () => {
+  const quem = [];
+  for (const [seletor, corpo] of regrasDoCss()) {
+    const sujeito = seletor.split(/[\s>+~]+/).at(-1);
+    const daFicha = sujeito.includes("candidatura");
+    if (!daFicha && !sujeito.includes("origem")) continue;
+    for (const prop of declaracoes(corpo).keys()) {
+      const moldura = prop.startsWith("border") || prop.startsWith("outline") || prop === "box-shadow";
+      const recuo = daFicha && prop.startsWith("padding");
+      const permitida = seletor === ".candidatura" && (prop === "border-top" || prop === "padding");
+      if ((moldura || recuo) && !permitida) quem.push(`${seletor}: ${prop}`);
+    }
+  }
+  assert.deepEqual(quem, []);
+});
