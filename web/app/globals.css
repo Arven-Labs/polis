@@ -101,6 +101,10 @@ h3 {
   border-top: 2px solid var(--texto);
 }
 
+.candidatura {
+  border-radius: 0;
+}
+
 dl {
   margin: 0;
 }
