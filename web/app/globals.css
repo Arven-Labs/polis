@@ -209,7 +209,7 @@ dd {
 .nota {
   margin: 0 0 1rem;
   color: var(--texto-suave);
-  font-family: var(--fonte-polis), Charter, Georgia, serif;
+  font-family: var(--fonte-dado), Charter, Georgia, serif;
   font-size: 0.9rem;
   line-height: 1.6;
 }
