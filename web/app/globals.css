@@ -277,7 +277,6 @@ details + .nota {
 .rolagem {
   max-width: 100%;
   overflow-x: auto;
-  margin: 1rem 0;
 }
 
 .rolagem .tabela {
