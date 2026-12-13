@@ -41,12 +41,13 @@ function regraUnica(seletor) {
 }
 
 // No flex o espaço em branco entre os `<a>` do JSX some, então o afastamento vem do `gap`. O valor
-// é exato: `gap: 1rem` (um valor) também afastaria na linha, mas abriria 1rem entre as linhas.
-test(".topo nav é flex com quebra de linha e afastamento de 0 na vertical e 1rem na horizontal", () => {
+// é exato: `gap: 0.5rem` (um valor) também afastaria na linha, mas abriria 0.5rem entre as linhas.
+// 0.5rem na horizontal porque 1rem fazia a barra passar da coluna a 1440 px (foto do CI).
+test(".topo nav é flex com quebra de linha e afastamento de 0 na vertical e 0.5rem na horizontal", () => {
   const decl = regraUnica(".topo nav");
   assert.deepEqual(
     [decl.get("display"), decl.get("flex-wrap"), decl.get("gap")],
-    [["flex"], ["wrap"], ["0 1rem"]]
+    [["flex"], ["wrap"], ["0 0.5rem"]]
   );
 });
 
