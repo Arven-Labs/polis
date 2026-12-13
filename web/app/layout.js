@@ -11,13 +11,13 @@ import "./globals.css";
 const fonteDoDado = localFont({
   src: "./fontes/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2",
   weight: "200 800",
-  variable: "--fonte-dado",
+  variable: "--fonte-polis",
   display: "swap",
 });
 const fonteDoPolis = localFont({
   src: "./fontes/source-serif-4/SourceSerif4-Regular.ttf.woff2",
   weight: "400",
-  variable: "--fonte-polis",
+  variable: "--fonte-dado",
   display: "swap",
   preload: false,
 });
