@@ -231,7 +231,6 @@ details + .nota {
   background: var(--fundo-suave);
   border-left: 4px solid var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
-  line-height: 1.6;
 }
 
 /* Na lista de processos do Senado, "SIGLA · apresentado em DATA" é dado (marcado como `.nota` só
