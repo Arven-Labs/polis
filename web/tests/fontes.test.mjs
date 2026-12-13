@@ -165,6 +165,45 @@ test("o corpo do texto usa a Atkinson primeiro e system-ui de reserva", () => {
   assert.ok(lista.includes("system-ui"), `sem system-ui de reserva: ${lista.join(", ")}`);
 });
 
+// Regras de `globals.css` (o arquivo real, não o do build): [seletor, corpo] por seletor da lista.
+// Não entende regra aninhada dentro de `@media`, mas as regras de dentro dela aparecem como regras.
+function regrasDoCss() {
+  const css = readFileSync(`${APP}globals.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regras = [];
+  for (const [, seletores, corpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const seletor of seletores.split(",")) regras.push([seletor.trim(), corpo]);
+  }
+  return regras;
+}
+
+// A voz do polis (frase que o polis escreve) em serifa, a do dado em sans (brief de design, §3).
+// Fatia 1 da tarefa 3: só `.nota` e `.aviso`.
+test(".nota e .aviso usam a Source Serif primeiro e serif de reserva", () => {
+  const errados = [];
+  for (const seletor of [".nota", ".aviso"]) {
+    const familias = regrasDoCss()
+      .filter(([s, corpo]) => s === seletor && /font-family:/.test(corpo))
+      .map(([, corpo]) => corpo.match(/font-family:\s*([^;]+);/)[1].split(",").map((i) => i.trim()));
+    if (familias.length !== 1) {
+      errados.push(`${seletor}: ${familias.length} regras com font-family, esperava 1`);
+      continue;
+    }
+    const [lista] = familias;
+    if (lista[0] !== "var(--fonte-polis)") errados.push(`${seletor}: começa por ${lista[0]}`);
+    if (lista.at(-1) !== "serif") errados.push(`${seletor}: termina em ${lista.at(-1)}, sem serif`);
+  }
+  assert.deepEqual(errados, []);
+});
+
+test("só .nota e .aviso usam --fonte-polis: dado, rótulo, título e navegação ficam na Atkinson", () => {
+  const usam = new Set(
+    regrasDoCss()
+      .filter(([, corpo]) => corpo.includes("var(--fonte-polis)"))
+      .map(([seletor]) => seletor),
+  );
+  assert.deepEqual([...usam].sort(), [".aviso", ".nota"]);
+});
+
 // Medido no CI (515ca6a, Next 16.5.0): esta página não traz nenhum `<link rel="preload" as="font">`,
 // com ou sem `preload: false`; por isso o teste não exige pré-carga. O que ele fixa é que as duas
 // classes das variáveis chegam ao `<html>` e que nenhum `<link>` da página aponta para fora do site.
