@@ -154,6 +154,10 @@ dd {
   padding: 0.625rem 0;
 }
 
+.controle-negativo {
+  color: var(--texto);
+}
+
 .busca {
   display: flex;
   flex-wrap: wrap;
