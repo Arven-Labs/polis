@@ -152,6 +152,7 @@ dd {
    (ver a folga acima). */
 .topo nav a {
   padding: 0.625rem 0;
+  display: contents;
 }
 
 .busca {
