@@ -14,7 +14,7 @@
 // Server Component: nada vai para o navegador em JS.
 export default function TabelaRolavel({ legenda, children }) {
   return (
-    <div className="rolagem" role="region" aria-label={legenda} tabIndex={0}>
+    <div className="rolagem" aria-label={legenda} tabIndex={0}>
       <table className="tabela">
         <caption>{legenda}</caption>
         {children}
