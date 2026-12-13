@@ -8,6 +8,9 @@
 // Roda no job `ponta-a-ponta`, com o front no ar (`FRONT_BASE`) e `google-chrome` no PATH
 // (`CHROME_BIN` troca o binário). Sem Chrome o teste FALHA, não é pulado: um pulo daria verde sem
 // medir nada. Só dado sintético; a página é a lista de proposições da Câmara.
+// Limites: mede só a ALTURA (o 2.5.5 AAA pede 44 × 44; "Buscar" tem ~47,7 px de largura, medido);
+// é Chrome, sem Firefox nem Safari; e o job `ponta-a-ponta` não é exigido no ruleset, então este
+// teste vermelho não bloqueia o merge.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -61,8 +64,12 @@ before(async () => {
 });
 
 after(async () => {
-  chrome?.kill("SIGKILL");
-  if (perfil) await rm(perfil, { recursive: true, force: true });
+  if (chrome && chrome.exitCode === null) {
+    const saiu = new Promise((resolver) => chrome.once("exit", resolver));
+    chrome.kill("SIGKILL");
+    await Promise.race([saiu, dormir(5000)]);
+  }
+  if (perfil) await rm(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 // Cliente CDP mínimo: `enviar` devolve o `result` ou rejeita com o erro do Chrome (ou em 20 s).
@@ -107,7 +114,11 @@ async function abrirAba() {
         ouvintes.set(method, [(p) => (clearTimeout(t), resolver(p))]);
       });
     },
-    fechar: () => ws.close(),
+    // Fecha o socket e a aba (sem isso a aba fica aberta até o fim do arquivo).
+    fechar: async () => {
+      ws.close();
+      await fetch(`http://127.0.0.1:${PORTA}/json/close/${aba.id}`).catch(() => {});
+    },
   };
 }
 
@@ -131,7 +142,10 @@ for (const largura of LARGURAS) {
         mobile: false,
       });
       const carregou = aba.uma_vez("Page.loadEventFired");
-      await aba.enviar("Page.navigate", { url: `${FRONT_BASE}/camara/proposicoes/` });
+      const { errorText } = await aba.enviar("Page.navigate", {
+        url: `${FRONT_BASE}/camara/proposicoes/`,
+      });
+      assert.equal(errorText, undefined, `a navegação falhou: ${errorText}`);
       await carregou;
       const { result, exceptionDetails } = await aba.enviar("Runtime.evaluate", {
         expression: MEDIR,
@@ -145,7 +159,7 @@ for (const largura of LARGURAS) {
       const baixos = links.filter((l) => l.altura < ALTURA_MINIMA).map((l) => `${l.texto}: ${l.altura}`);
       assert.deepEqual(baixos, [], "links abaixo do alvo");
     } finally {
-      aba.fechar();
+      await aba.fechar();
     }
   });
 }
