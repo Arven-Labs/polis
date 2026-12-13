@@ -213,7 +213,7 @@ dd {
   margin: 0 0 1rem;
   color: var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
-  font-feature-settings: "zero";
+  font-feature-settings: "tnum";
   font-size: 0.9rem;
   line-height: 1.6;
 }
