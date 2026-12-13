@@ -243,7 +243,6 @@ details + .nota {
    para ficar em tamanho e cor menores): continua na fonte do dado, não vira voz do polis. */
 .resultados .nota {
   font-family: inherit;
-  font-feature-settings: inherit;
   line-height: inherit;
 }
 
