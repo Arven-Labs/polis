@@ -95,11 +95,18 @@ test("o build declara um @font-face por fonte, só com arquivo do próprio site 
   for (const bloco of blocos) {
     const urls = [...bloco.matchAll(/url\(\s*["']?([^)"']+)["']?\s*\)/g)].map((m) => m[1]);
     for (const url of urls) {
-      if (!url.startsWith("/_next/static/media/")) {
-        errados.push(`@font-face aponta para fora do site: ${url}`);
+      // O CSS está em `static/chunks/` e aponta para `../media/…` (empacotador atual); o outro
+      // empacotador escreve `/_next/static/media/…`. As duas formas são o próprio site.
+      const nome = url.startsWith("/_next/static/media/")
+        ? url.slice("/_next/static/media/".length)
+        : url.startsWith("../media/")
+          ? url.slice("../media/".length)
+          : null;
+      if (nome === null || nome.includes("/")) {
+        errados.push(`@font-face aponta para fora de static/media: ${url}`);
         continue;
       }
-      const arquivo = `${ESTATICOS}media/${url.slice("/_next/static/media/".length)}`;
+      const arquivo = `${ESTATICOS}media/${nome}`;
       if (!existsSync(arquivo)) errados.push(`o build não gerou ${url}`);
       else hashesVistos.add(sha256(arquivo));
     }
@@ -138,7 +145,11 @@ test("a página pré-carrega só a Atkinson, do próprio site, e nenhum link apo
 
   assert.equal(retorno.status, 200);
   assert.deepEqual(fora, []);
-  assert.equal(preCarregadas.length, 1, `esperava 1 fonte pré-carregada, achei ${preCarregadas.length}`);
+  assert.equal(
+    preCarregadas.length,
+    1,
+    `esperava 1 fonte pré-carregada, achei ${preCarregadas.length}. <html>: ${html.match(/<html\b[^>]*>/)?.[0]}; links: ${links.join(" ")}`,
+  );
   const href = preCarregadas[0].match(/href="([^"]+)"/)[1];
   assert.ok(href.startsWith("/_next/static/media/") && href.endsWith(".woff2"), href);
   const arquivo = `${ESTATICOS}media/${href.slice("/_next/static/media/".length)}`;
