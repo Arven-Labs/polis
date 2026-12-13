@@ -97,7 +97,7 @@ h3 {
    que a margem do último filho (`.paginas`, `.nota`) colapse com a da ficha. */
 .candidatura {
   margin: 0 0 2rem;
-  padding: 1rem 0;
+  padding: 1rem;
   border-top: 2px solid var(--texto);
 }
 
