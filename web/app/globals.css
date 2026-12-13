@@ -145,6 +145,14 @@ dd {
   margin-top: 0.25rem;
 }
 
+/* Alvo de toque (WCAG 2.2, 2.5.8): o link é item de flex, e a altura dele era a da linha
+   (1.5 × 16 px = 24 px, calculado). 0.625rem em cima e embaixo leva a 44 px. Só na vertical: na
+   horizontal o padding alargaria os links e "Proposições da Câmara" cairia para uma 2ª linha
+   (ver a folga acima). */
+.topo nav a {
+  padding: 0.625rem 0;
+}
+
 .busca {
   display: flex;
   flex-wrap: wrap;
