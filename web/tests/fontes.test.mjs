@@ -176,32 +176,94 @@ function regrasDoCss() {
   return regras;
 }
 
+// Declarações de um corpo de regra: propriedade → lista de valores, na ordem (a última vence).
+// A última declaração pode vir sem `;`.
+function declaracoes(corpo) {
+  const mapa = new Map();
+  for (const parte of corpo.split(";")) {
+    const i = parte.indexOf(":");
+    if (i < 0) continue;
+    const nome = parte.slice(0, i).trim();
+    mapa.set(nome, [...(mapa.get(nome) ?? []), parte.slice(i + 1).trim()]);
+  }
+  return mapa;
+}
+
+const LISTA_DA_VOZ = ["var(--fonte-polis)", "Charter", "Georgia", "serif"];
+const DA_VOZ = [".nota", ".aviso"];
+// Uma regra de dentro de `@media` conta como regra a mais: uma `.nota` legítima por largura de
+// tela (a margem da tarefa 3) entra aqui na lista de exceções, de propósito.
+const EXCECOES = { ".resultados .nota": "inherit" };
+
 // A voz do polis (frase que o polis escreve) em serifa, a do dado em sans (brief de design, §3).
-// Fatia 1 da tarefa 3: só `.nota` e `.aviso`.
-test(".nota e .aviso usam a Source Serif primeiro e serif de reserva", () => {
+// Fatia 1 da tarefa 3: só `.nota` e `.aviso`. Lê o `globals.css` real, não uma cópia.
+test(".nota e .aviso usam a Source Serif, Charter, Georgia e serif, com entrelinha 1,6", () => {
   const errados = [];
-  for (const seletor of [".nota", ".aviso"]) {
-    const familias = regrasDoCss()
-      .filter(([s, corpo]) => s === seletor && /font-family:/.test(corpo))
-      .map(([, corpo]) => corpo.match(/font-family:\s*([^;]+);/)[1].split(",").map((i) => i.trim()));
-    if (familias.length !== 1) {
-      errados.push(`${seletor}: ${familias.length} regras com font-family, esperava 1`);
+  for (const seletor of DA_VOZ) {
+    const regras = regrasDoCss().filter(([s]) => s === seletor);
+    if (regras.length !== 1) {
+      errados.push(`${seletor}: ${regras.length} regras, esperava 1`);
       continue;
     }
-    const [lista] = familias;
-    if (lista[0] !== "var(--fonte-polis)") errados.push(`${seletor}: começa por ${lista[0]}`);
-    if (lista.at(-1) !== "serif") errados.push(`${seletor}: termina em ${lista.at(-1)}, sem serif`);
+    const decl = declaracoes(regras[0][1]);
+    const familias = decl.get("font-family") ?? [];
+    if (familias.length !== 1) errados.push(`${seletor}: ${familias.length} font-family`);
+    else {
+      const lista = familias[0].split(",").map((i) => i.trim());
+      if (lista.join(", ") !== LISTA_DA_VOZ.join(", ")) errados.push(`${seletor}: ${lista.join(", ")}`);
+    }
+    if ((decl.get("line-height") ?? []).join() !== "1.6") errados.push(`${seletor}: line-height`);
+    if (decl.has("font")) errados.push(`${seletor}: o atalho \`font\` anula font-family`);
   }
   assert.deepEqual(errados, []);
 });
 
-test("só .nota e .aviso usam --fonte-polis: dado, rótulo, título e navegação ficam na Atkinson", () => {
-  const usam = new Set(
-    regrasDoCss()
-      .filter(([, corpo]) => corpo.includes("var(--fonte-polis)"))
-      .map(([seletor]) => seletor),
-  );
-  assert.deepEqual([...usam].sort(), [".aviso", ".nota"]);
+test("só .nota e .aviso usam --fonte-polis, e nenhum outro seletor de nota ou aviso mexe na fonte", () => {
+  const regras = regrasDoCss();
+  const usam = regras
+    .filter(([, corpo]) => /var\(\s*--fonte-polis\b/.test(corpo))
+    .map(([seletor]) => seletor);
+  assert.deepEqual([...new Set(usam)].sort(), [".aviso", ".nota"]);
+  // Um seletor mais específico (`.lista .nota`) pode anular a serifa sem usar a variável.
+  const outros = {};
+  for (const [seletor, corpo] of regras) {
+    if (!/\.(nota|aviso)\b/.test(seletor) || DA_VOZ.includes(seletor)) continue;
+    const decl = declaracoes(corpo);
+    for (const prop of ["font", "font-family", "line-height"]) {
+      if (decl.has(prop)) outros[`${seletor} { ${prop} }`] = decl.get(prop).join();
+    }
+  }
+  const esperado = {};
+  for (const [seletor, valor] of Object.entries(EXCECOES)) {
+    esperado[`${seletor} { font-family }`] = valor;
+    esperado[`${seletor} { line-height }`] = valor;
+  }
+  assert.deepEqual(outros, esperado);
+});
+
+// `adjustFontFallback` do Next: sem ele a família de reserva da serifa é `local(Arial)` (Next
+// 16.5.0, `next/font/local`), e a nota apareceria em sans até a fonte chegar. A reserva é a SEGUNDA
+// família da variável (a primeira é a fonte; a segunda é a `… Fallback` que o Next gera).
+test("a reserva da Source Serif é Times New Roman e a da Atkinson é Arial", () => {
+  const css = cssDoBuild();
+  const semAspas = (texto) => texto.trim().replace(/^["']|["']$/g, "");
+  const localDaFamilia = new Map();
+  for (const bloco of css.match(/@font-face\s*\{[^}]*\}/g) ?? []) {
+    const familia = bloco.match(/font-family:\s*([^;}]+)/)?.[1];
+    const local = bloco.match(/local\(\s*["']?([^)"']+?)["']?\s*\)/)?.[1];
+    if (familia && local) localDaFamilia.set(semAspas(familia), local);
+  }
+  const errados = [];
+  for (const [variavel, esperada] of [
+    ["--fonte-polis", "Times New Roman"],
+    ["--fonte-dado", "Arial"],
+  ]) {
+    const lista = css.match(new RegExp(`${variavel}:\\s*([^;}]+)`))?.[1] ?? "";
+    const reserva = semAspas(lista.split(",")[1] ?? "");
+    const local = localDaFamilia.get(reserva);
+    if (local !== esperada) errados.push(`${variavel}: reserva ${reserva} usa ${local}, esperava ${esperada}`);
+  }
+  assert.deepEqual(errados, []);
 });
 
 // Medido no CI (515ca6a, Next 16.5.0): esta página não traz nenhum `<link rel="preload" as="font">`,
