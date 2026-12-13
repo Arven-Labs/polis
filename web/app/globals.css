@@ -281,7 +281,7 @@ details + .nota {
 }
 
 .rolagem .tabela {
-  display: table;
+  display: block;
   margin: 0;
   max-width: none;
   overflow-x: visible;
