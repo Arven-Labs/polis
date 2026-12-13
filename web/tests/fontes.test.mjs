@@ -38,14 +38,15 @@ function sha256(caminho) {
   return createHash("sha256").update(readFileSync(caminho)).digest("hex");
 }
 
-// O CSS que o build gerou, todos os arquivos juntos.
+// O CSS que o build gerou, todos os arquivos juntos. A pasta muda com o empacotador do Next
+// (`css/` num, `chunks/` no outro), então a busca é recursiva.
 function cssDoBuild() {
-  const pasta = `${ESTATICOS}css/`;
-  assert.ok(existsSync(pasta), `sem ${pasta}: rode o build antes dos testes`);
-  return readdirSync(pasta)
-    .filter((nome) => nome.endsWith(".css"))
-    .map((nome) => readFileSync(`${pasta}${nome}`, "utf8"))
-    .join("\n");
+  assert.ok(existsSync(ESTATICOS), `sem ${ESTATICOS}: rode o build antes dos testes`);
+  const arquivos = readdirSync(ESTATICOS, { recursive: true, withFileTypes: true })
+    .filter((item) => item.isFile() && item.name.endsWith(".css"))
+    .map((item) => `${item.parentPath}/${item.name}`);
+  assert.ok(arquivos.length > 0, `nenhum .css em ${ESTATICOS}`);
+  return arquivos.map((arquivo) => readFileSync(arquivo, "utf8")).join("\n");
 }
 
 let front;
