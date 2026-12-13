@@ -111,6 +111,7 @@ dl > div {
 
 dt {
   font-weight: 600;
+  font-feature-settings: "zero";
 }
 
 dd {
