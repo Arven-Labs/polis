@@ -34,6 +34,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="pt-BR" className={`${fonteDoDado.variable} ${fonteDoPolis.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://fonts.gstatic.com" />
+      </head>
       <body>
         <a className="pular" href="#conteudo">
           Pular para o conteúdo
