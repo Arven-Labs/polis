@@ -154,6 +154,10 @@ dd {
   padding: 0.625rem 0;
 }
 
+.topo nav a:hover {
+  padding: 0;
+}
+
 .busca {
   display: flex;
   flex-wrap: wrap;
