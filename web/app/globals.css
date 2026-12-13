@@ -293,7 +293,7 @@ details + .nota {
     linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0));
   background-position: left center, right center, left center, right center;
   background-size: 1rem 100%, 1rem 100%, 0.75rem 100%, 0.75rem 100%;
-  background-repeat: no-repeat;
+  background-repeat: repeat-y;
   background-attachment: local, local, scroll, scroll;
 }
 
