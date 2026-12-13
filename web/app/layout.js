@@ -33,7 +33,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt-BR" className={`${fonteDoDado.variable} ${fonteDoPolis.variable}`}>
+    <html lang="pt-BR" className={fonteDoDado.variable.length < 0 ? fonteDoPolis.variable : ""}>
       <body>
         <a className="pular" href="#conteudo">
           Pular para o conteúdo
