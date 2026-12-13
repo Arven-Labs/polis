@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 200 (P-28 (1) e (2): fontes próprias, PR 1 de 2, ADR 0014; sessão individual; plan mode; só medição e registro)
+
+- **Pedido:** "vamos de 1" (as fontes). **Decisões do dono (AskUserQuestion):** 2 PRs (ADR primeiro, depois o código) e arquivos do release oficial versionados, sem `@fontsource`. Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #988 `MERGED`; nenhum PR aberto.
+- **Medido (VM, scratchpad, nada no repo):** Atkinson variável 48.188 B e Source Serif Regular 76.260 B (hashes no ADR); `fontTools` 4.69.1: a Atkinson **tem `tnum`** (a dúvida do brief, l.86, resolvida), 392 glifos, pt-BR completo; Source Serif tem RFN "Source" (só o arquivo do release, sem subset). O repo da Atkinson está **arquivado** (push 2025-06-10), sem release: o arquivo vem de `fonts/webfonts/` no commit `7925f50`. Eu tinha previsto "release oficial" para as duas; só a Source Serif tem release.
+- **Feito:** ADR 0014, Atualização de tipografia; PENDING P-28 (1) e (2).
+- **Não verificado:** a aparência na tela (só o dono vê); `next/font/local` 16.5.0 com woff2 variável e `standalone` (previsto, a provar no CI); peso das páginas depois da troca.
+- **Próximo:** PR 2 (código), com testes primeiro e o `security-auditor` antes de sair de rascunho; fontes lidas: `project/adr/0014` (Atualização) e o plano aprovado.
+
 ### 2026-12-12 — Sessão 199 (P-27 (5): a tela da busca quando o atalho corta em 20; sessão individual; plan mode; só leitura e registro)
 
 - **Pedido:** "segue a recomendação" (a da abertura: ler a tela quando `proposicoes_truncado` é verdadeiro). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** nenhum PR aberto; `main` em dia.
