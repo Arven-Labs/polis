@@ -127,6 +127,7 @@ dd {
 
 .topo p {
   margin: 0;
+  white-space: nowrap;
 }
 
 /* Em tela estreita a barra quebra ENTRE os links, nunca no meio do nome ("Processos do / Senado"):
