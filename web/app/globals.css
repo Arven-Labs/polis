@@ -276,7 +276,6 @@ details + .nota {
    sem região, seguem com a regra `.tabela` acima. */
 .rolagem {
   max-width: 100%;
-  overflow-x: auto;
   margin: 1rem 0;
 }
 
