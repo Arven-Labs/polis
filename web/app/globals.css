@@ -294,7 +294,7 @@ details + .nota {
   background-position: left center, right center, left center, right center;
   background-size: 1rem 100%, 1rem 100%, 0.75rem 100%, 0.75rem 100%;
   background-repeat: no-repeat;
-  background-attachment: local, local, scroll, scroll;
+  background-attachment: scroll, local, scroll, scroll;
 }
 
 /* A legenda não passa da largura da região (`cqw`, do contêiner `.rolagem`) e, com `sticky`, fica à
