@@ -57,19 +57,26 @@ jobs:
           mkdir -p "$RUNNER_TEMP/telas"
           # caminho:altura da janela em pixels. A foto pega só a altura da janela: a da votação com
           # 213 proposições é uma amostra do topo (a contagem inteira é provada pelo teste de texto).
-          # O caminho vai inteiro (com a `/` final e a consulta, se houver): o nome do arquivo troca `/`, `?`, `=` e `&` por `-`.
-          for item in camara/proposicoes/14666/:2000 camara/proposicoes/14667/:2000 \
-                      camara/votacoes/9000001-1/:2000 camara/proposicoes/14668/:2000 \
-                      camara/proposicoes/14669/:5000 camara/votacoes/9000002-1/:8000 \
-                      camara/proposicoes/:4200 "camara/proposicoes/?ano=2003:1100" \
-                      "camara/proposicoes/?pagina=5:1900"; do
-            caminho="${item%:*}"; altura="${item##*:}"
-            arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//').png"
-            curl -fsS -o /dev/null "$FRONT_BASE/$caminho"
-            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-              --window-size=1280,"$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho"
-            test -s "$arquivo"
-            ls -l "$arquivo"
+          # O caminho vai inteiro (com a `/` final e a consulta, se houver): o nome do arquivo troca `/`, `?`, `=` e `&` por `-`
+          # e termina em `-<largura>.png`. Larguras: 375 (celular), 1280 e 1440 (brief de design, tarefa 0). O Chrome pode
+          # limitar a janela por baixo: por isso o laço confere a largura REAL do PNG e falha se ela diferir da pedida.
+          for largura in 375 1280 1440; do
+            for item in camara/proposicoes/14666/:2000 camara/proposicoes/14667/:2000 \
+                        camara/votacoes/9000001-1/:2000 camara/proposicoes/14668/:2000 \
+                        camara/proposicoes/14669/:5000 camara/votacoes/9000002-1/:8000 \
+                        camara/proposicoes/:4200 "camara/proposicoes/?ano=2003:1100" \
+                        "camara/proposicoes/?pagina=5:1900"; do
+              caminho="${item%:*}"; altura="${item##*:}"
+              arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-$largura.png"
+              curl -fsS -o /dev/null "$FRONT_BASE/$caminho"
+              google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+                --window-size="$largura","$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho"
+              test -s "$arquivo"
+              ls -l "$arquivo"
+              file "$arquivo"
+              file "$arquivo" | grep -q "PNG image data, $largura x " \
+                || { echo "largura real diferente de $largura: $arquivo"; exit 1; }
+            done
           done
 
       # Só mede (sem asserção): o tamanho em bytes do que o front e a API entregam nos piores casos.

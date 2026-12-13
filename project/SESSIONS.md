@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-13 — Sessão 201 (P-28 (7): fotos de tela a 375 e 1440 px no CI; sessão individual; plan mode; mudança de CI)
+
+- **Pedido:** "segue a recomendação" da abertura. **Correção minha antes de planejar:** eu tinha dito que a tarefa 3 do brief era "CSS pequeno, um PR"; o brief (l.168 em diante) a lista com 5 itens (margem em `float`, ficha com traço, origem compacta, voz do polis, cabeçalho e barra em tela estreita) e diz que as tarefas 1 e 3 só se verificam por foto do CI e pelo olho do dono. Sem a tarefa 0 eu escreveria CSS sem ver. **Decisão do dono (confirmação de mudança de CI, §4):** fazer a tarefa 0 primeiro. Plano aprovado pelo `ExitPlanMode`. Registro conferido na abertura: #990 `MERGED`, nenhum PR aberto.
+- **Feito (PR #998, `183c1f0`, só `ponta-a-ponta.yml`):** o passo "Screenshot das páginas" fotografa as 9 telas a 375, 1280 e 1440 px (27 PNGs, sufixo `-<largura>.png`; nada lia os nomes antigos, `grep` em `.github`, `web` e `project/adr`). O laço falha se a largura real do PNG (`file`) diferir da pedida.
+- **Premissa medida (era o risco do plano):** o Chrome headless do runner respeita 375 px. Log do run `49097350002`: 27 de 27 PNGs com a largura pedida (375, 1280, 1440) e a altura da lista. `file` existe no runner. Job `Ponta a ponta` verde em 1 min 23 s.
+- **Lido por mim (2 fotos, artefato `telas`):** `camara-proposicoes-14666-375.png` e `camara-votacoes-9000001-1-1440.png`; legíveis, sem corte horizontal. A 375 px a barra de links quebra em 3 linhas e a tabela de tramitações cabe. **Não li as outras 25.** Nas duas, o zero da Atkinson sai com barra (`0` cortado, `2003`, `08/05/2026`) nos dados; é o desenho da fonte, decisão de você aceitar ou não.
+- **Não verificado:** a aparência no seu PC, no Windows e no Android; pessoa e Senado seguem sem foto (o CI só semeia a Câmara); o resultado dos jobs `Tests` e `Compose` do #998 no momento deste registro.
+- **Próximo:** você abrir as telas e dizer se a Atkinson (incluindo o zero cortado) ficou boa; depois a tarefa 3 em fatias, a primeira a voz do polis (serifa) em `.nota` e `.aviso`, lida contra as fotos novas. Fontes lidas: `project/design/brief-2026-12-12.md` l.150-200 e `.github/workflows/ponta-a-ponta.yml`.
+
 ### 2026-12-12 — Sessão 200 (P-28 (1) e (2): fontes próprias, PR 1 de 2, ADR 0014; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "vamos de 1" (as fontes). **Decisões do dono (AskUserQuestion):** 2 PRs (ADR primeiro, depois o código) e arquivos do release oficial versionados, sem `@fontsource`. Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #988 `MERGED`; nenhum PR aberto.
