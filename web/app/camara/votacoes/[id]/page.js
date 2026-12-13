@@ -14,6 +14,7 @@ import { dataBr } from "../../../../lib/formatar.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
 import Ementa from "../../Ementa.js";
 import Nota from "../../Nota.js";
+import TabelaRolavel from "../../../TabelaRolavel.js";
 
 // Sem cache: o que a fonte corrigir precisa aparecer na hora.
 export const dynamic = "force-dynamic";
@@ -79,8 +80,7 @@ function Contagem({ contagem }) {
 // O nome só vem para quem tem `Deputy` (ADR 0032, decisão 7); sem perfil, só o id da Câmara.
 function Votantes({ votos }) {
   return (
-    <table className="tabela">
-      <caption>Votos</caption>
+    <TabelaRolavel legenda="Votos">
       <thead>
         <tr>
           <th scope="col">Nome</th>
@@ -103,7 +103,7 @@ function Votantes({ votos }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </TabelaRolavel>
   );
 }
 
