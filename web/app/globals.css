@@ -279,6 +279,7 @@ details + .nota {
 
 /* Alvo de toque de 44 px (linha de 24 px + 2 × 0.625rem), como os links da barra do topo. */
 .paginas a {
+  display: contents;
   padding: 0.625rem 0;
 }
 
