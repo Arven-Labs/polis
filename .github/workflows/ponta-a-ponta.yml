@@ -94,6 +94,54 @@ jobs:
             curl -fsS -o /dev/null -w "%{size_download} bytes  $url\n" "$url"
           done
 
+      # Mais duas visões das mesmas telas, sem dependência nova (o Chrome e o Firefox já vêm na imagem
+      # do runner): o Chrome a 2x (densidade de celular: a janela segue com 375 px CSS, o layout é o da
+      # foto de 1x, e o PNG sai com 750 px, então o zero e o texto de 14 px ficam nítidos) e o Firefox.
+      # Só 3 páginas: a 2x as de 5000 e 8000 px de altura virariam PNGs enormes. Arquivos
+      # `<caminho>-375-2x.png` e `firefox-<caminho>-<largura>.png`; cada passo confere a largura REAL
+      # do PNG e falha se ela diferir. `!cancelled()`: um passo de foto vermelho não esconde o outro.
+      - name: Screenshot a 2x (Chrome headless do runner)
+        if: ${{ !cancelled() }}
+        env:
+          FRONT_BASE: http://127.0.0.1:3000
+        run: |
+          mkdir -p "$RUNNER_TEMP/telas"
+          for item in camara/proposicoes/14666/:2000 camara/votacoes/9000001-1/:2000 \
+                      camara/proposicoes/:1500; do
+            caminho="${item%:*}"; altura="${item##*:}"
+            arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-375-2x.png"
+            curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
+            timeout -k 10 90 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+              --force-device-scale-factor=2 \
+              --window-size=375,"$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho"
+            test -s "$arquivo"
+            file "$arquivo"
+            file "$arquivo" | grep -q "PNG image data, 750 x " \
+              || { echo "largura real diferente de 750: $arquivo"; exit 1; }
+          done
+
+      - name: Screenshot no Firefox (headless do runner)
+        if: ${{ !cancelled() }}
+        env:
+          FRONT_BASE: http://127.0.0.1:3000
+        run: |
+          firefox --version
+          mkdir -p "$RUNNER_TEMP/telas"
+          for largura in 375 1440; do
+            for item in camara/proposicoes/14666/:2000 camara/votacoes/9000001-1/:2000 \
+                        camara/proposicoes/:1500; do
+              caminho="${item%:*}"; altura="${item##*:}"
+              arquivo="$RUNNER_TEMP/telas/firefox-$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-$largura.png"
+              curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
+              timeout -k 10 90 firefox --headless --window-size="$largura","$altura" \
+                --screenshot "$arquivo" "$FRONT_BASE/$caminho"
+              test -s "$arquivo"
+              file "$arquivo"
+              file "$arquivo" | grep -q "PNG image data, $largura x " \
+                || { echo "largura real diferente de $largura: $arquivo"; exit 1; }
+            done
+          done
+
       - name: Guarda as fotos como artefato
         if: always()
         uses: actions/upload-artifact@v7
