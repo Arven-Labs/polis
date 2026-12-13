@@ -10,6 +10,7 @@ import {
   siglaConhecida,
 } from "../../../../lib/siglas.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
+import TabelaRolavel from "../../../TabelaRolavel.js";
 
 // Sem cache: quem a fonte tirar da lista de exercício precisa aparecer na hora (ADR 0027).
 export const dynamic = "force-dynamic";
@@ -81,8 +82,7 @@ function Votos({ caminho, historico }) {
       {votos.length === 0 ? (
         <SemVotos caminho={caminho} totalPaginas={totalPaginas} />
       ) : (
-        <table className="tabela">
-          <caption>Votos no Senado, da votação mais recente para a mais antiga</caption>
+        <TabelaRolavel legenda="Votos no Senado, da votação mais recente para a mais antiga">
           <thead>
             <tr>
               <th scope="col">Votação</th>
@@ -106,7 +106,7 @@ function Votos({ caminho, historico }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelaRolavel>
       )}
       {temSiglaNova && <p className="nota">{NOTA_DA_SIGLA}</p>}
       <Navegacao caminho={caminho} pagina={pagina} totalPaginas={totalPaginas} />

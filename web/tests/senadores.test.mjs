@@ -119,7 +119,7 @@ test("senador: nome, partido, UF e código no Senado", async () => {
 });
 
 // P-28, tarefa 3, fatia 2b: a tabela de 5 colunas estoura a 375 px; ver `deputado-votos.test.mjs`.
-test("votos: a tabela fica numa região rolável, rotulada e focável, com a legenda de sempre", async () => {
+test("senador: a tabela de votos fica numa região rolável, rotulada e focável, com a legenda de sempre", async () => {
   const legenda = "Votos no Senado, da votação mais recente para a mais antiga";
   const { status, html } = await pagina();
 
