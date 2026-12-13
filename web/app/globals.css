@@ -31,8 +31,7 @@ a {
 }
 
 a:focus-visible,
-main:focus-visible,
-.rolagem:focus-visible {
+main:focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 2px;
 }
