@@ -218,6 +218,10 @@ dd {
   line-height: 1.6;
 }
 
+p.nota {
+  all: unset;
+}
+
 .ementa {
   margin: 0.25rem 0 0;
   overflow-wrap: anywhere;
