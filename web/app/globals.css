@@ -98,7 +98,7 @@ h3 {
 .candidatura {
   margin: 0 0 2rem;
   padding: 1rem 0;
-  border-top: 2px solid var(--texto);
+  border-top: 2px solid #1f2328;
 }
 
 dl {
