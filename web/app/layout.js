@@ -4,10 +4,10 @@ import "./globals.css";
 
 // Fontes servidas pelo próprio site (ADR 0014, Atualização da Sessão 200): arquivos do release,
 // sem alteração (a Source Serif tem Reserved Font Name), com o texto da licença ao lado.
-// A Atkinson é a voz do dado e vai no `body`. A Source Serif (voz do polis) só é carregada: nenhum
-// seletor a usa ainda (tarefa 3 do brief), então `preload: false`. (Medido no CI: com o Next
+// A Atkinson é a voz do dado e vai no `body`. A Source Serif (voz do polis) vai em `.nota` e
+// `.aviso` (tarefa 3 do brief, fatia 1); `preload: false` fica, porque (medido no CI) com o Next
 // 16.5.0 nenhuma das duas saiu como `<link rel="preload">` em /busca/; o navegador as descobre
-// pelo CSS.)
+// pelo CSS.
 const fonteDoDado = localFont({
   src: "./fontes/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2",
   weight: "200 800",

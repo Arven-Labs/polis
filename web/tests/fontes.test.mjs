@@ -1,5 +1,5 @@
 // Fontes próprias (ADR 0014, Atualização da Sessão 200): Atkinson Hyperlegible Next no dado e
-// Source Serif 4 (só carregada por enquanto). Prova o que o build entrega, não só o que o
+// Source Serif 4 (em `.nota` e `.aviso`, a voz do polis). Prova o que o build entrega, não só o que o
 // repositório guarda: os arquivos versionados são os do release, o build os põe em
 // `/_next/static/media/` sem alterar um byte, o `@font-face` só aponta para o próprio site (um
 // CDN de fonte mandaria o IP de quem visita a terceiros, ADR 0005) e o `body` usa a Atkinson

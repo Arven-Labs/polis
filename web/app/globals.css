@@ -209,7 +209,9 @@ dd {
 .nota {
   margin: 0 0 1rem;
   color: var(--texto-suave);
+  font-family: var(--fonte-polis), Charter, Georgia, serif;
   font-size: 0.9rem;
+  line-height: 1.6;
 }
 
 .ementa {
@@ -228,6 +230,8 @@ details + .nota {
   padding: 0.75rem 1rem;
   background: var(--fundo-suave);
   border-left: 4px solid var(--texto-suave);
+  font-family: var(--fonte-polis), Charter, Georgia, serif;
+  line-height: 1.6;
 }
 
 .paginas {
