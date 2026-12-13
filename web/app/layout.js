@@ -9,13 +9,13 @@ import "./globals.css";
 // 16.5.0 nenhuma das duas saiu como `<link rel="preload">` em /busca/; o navegador as descobre
 // pelo CSS.)
 const fonteDoDado = localFont({
-  src: "./fontes/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2",
+  src: "./fontes/source-serif-4/SourceSerif4-Regular.ttf.woff2",
   weight: "200 800",
   variable: "--fonte-dado",
   display: "swap",
 });
 const fonteDoPolis = localFont({
-  src: "./fontes/source-serif-4/SourceSerif4-Regular.ttf.woff2",
+  src: "./fontes/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2",
   weight: "400",
   variable: "--fonte-polis",
   display: "swap",
