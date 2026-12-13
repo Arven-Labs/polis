@@ -234,7 +234,8 @@ test("só .nota e .aviso usam --fonte-polis, e nenhum outro seletor de nota ou a
   for (const [seletor, corpo] of regras) {
     if (!/\.(nota|aviso)\b/.test(seletor) || DA_VOZ.includes(seletor)) continue;
     const decl = declaracoes(corpo);
-    for (const prop of ["font", "font-family", "line-height", "font-feature-settings"]) {
+    // `all` (unset, revert) também anula a serifa e o zero da nota sem citar nenhuma das propriedades.
+    for (const prop of ["all", "font", "font-family", "line-height", "font-feature-settings"]) {
       if (decl.has(prop)) outros[`${seletor} { ${prop} }`] = decl.get(prop).join();
     }
   }
@@ -247,8 +248,14 @@ test("só .nota e .aviso usam --fonte-polis, e nenhum outro seletor de nota ou a
   assert.deepEqual(outros, esperado);
 });
 
-// O zero cortado é só da voz do polis: um `font-feature-settings` em `dt`, `td` ou `body` ligaria
-// features de outra fonte (a Atkinson não tem `zero`, mas tem `tnum`, que é outra fatia).
+// O zero cortado é só da voz do polis. `font-feature-settings` é herdado e NÃO acumula: um
+// `.nota a`, um `time` ou um `body` com outro valor (`"tnum"`) SUBSTITUI o `"zero"` dentro da nota,
+// em vez de somar. A fatia dos números tabulares usa `font-variant-numeric: tabular-nums`
+// (brief, l.86), propriedade à parte que combina com o `"zero"`. Forma única de propósito:
+// `"zero" 1` e `'zero'` são válidos e este teste os recusa.
+// Limites do teste (construção deliberada, não erro acidental): o analisador não entende `;`, `{`
+// ou `}` dentro de aspas nem `url(data:…;base64,…)` (o `globals.css` não tem nenhum), e um seletor
+// de atributo (`[class~="nota"]`) não casa o padrão `.nota`.
 test("só .nota, .aviso e .resultados .nota declaram font-feature-settings", () => {
   const quem = regrasDoCss()
     .filter(([, corpo]) => declaracoes(corpo).has("font-feature-settings"))
