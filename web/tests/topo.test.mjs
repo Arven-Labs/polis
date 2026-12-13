@@ -82,3 +82,42 @@ test("só .topo nav declara quebra, direção e afastamento no topo, e só flex-
   }
   assert.deepEqual(quem.sort(), [".topo nav: flex-wrap"]);
 });
+
+// Alvo de toque (brief de 2026-12-12, achado 5; WCAG 2.2, 2.5.8): o link é item de flex, então a
+// altura é a da linha (1.5 × 16 px = 24 px, calculado, não medido) e o padding vertical de
+// 0.625rem a leva a 44 px. Só na vertical: na horizontal o padding alargaria os 5 links e faria
+// "Proposições da Câmara" cair para uma 2ª linha a partir de 736 px (ver o comentário de
+// `.topo nav`). O CONJUNTO de propriedades é exato: `display: inline` tiraria o link de item de
+// flex e o padding vertical deixaria de aumentar a área.
+test(".topo nav a tem só padding vertical de 0.625rem e 0 na horizontal", () => {
+  const decl = regraUnica(".topo nav a");
+  assert.deepEqual(decl.get("padding"), ["0.625rem 0"]);
+  assert.deepEqual([...decl.keys()], ["padding"]);
+});
+
+// Quem mais declara no link da barra (`.topo a`, `nav a`, `.topo nav a:hover`) pode desfazer o
+// alvo ou alargar o link. Limite conhecido: um seletor sem `.topo` e sem `nav` (`header a`) não é
+// visto.
+const DO_ALVO = [
+  "padding",
+  "padding-block",
+  "padding-inline",
+  "margin",
+  "display",
+  "height",
+  "max-height",
+  "line-height",
+  "font-size",
+];
+test("nenhuma outra regra do link da barra mexe em tamanho, afastamento ou display", () => {
+  const quem = [];
+  for (const [seletor, corpo] of regrasDoCss()) {
+    if (seletor === ".topo nav a") continue;
+    if (!/(\.topo|nav)[^,]* a\b/.test(seletor)) continue;
+    const decl = declaracoes(corpo);
+    for (const prop of DO_ALVO) {
+      if (decl.has(prop)) quem.push(`${seletor}: ${prop}`);
+    }
+  }
+  assert.deepEqual(quem, []);
+});
