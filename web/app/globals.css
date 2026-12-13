@@ -288,7 +288,7 @@ details + .nota {
      escondido daquele lado. A cobertura é mais larga que a sombra, para não escapar nesga. */
   background-image:
     linear-gradient(to right, var(--fundo), var(--fundo)),
-    linear-gradient(to left, var(--fundo), var(--fundo)),
+    linear-gradient(to left, var(--fundo-suave), var(--fundo-suave)),
     linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),
     linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0));
   background-position: left center, right center, left center, right center;
