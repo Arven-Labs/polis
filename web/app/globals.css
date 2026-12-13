@@ -282,6 +282,10 @@ details + .nota {
   padding: 0.625rem 0;
 }
 
+.controle-negativo {
+  padding: 0;
+}
+
 .tabela {
   display: block;
   max-width: 100%;
