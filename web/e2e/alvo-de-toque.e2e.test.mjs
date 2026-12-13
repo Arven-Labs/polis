@@ -1,4 +1,4 @@
-// Alvo de toque da barra do topo (P-28 3, brief de 2026-12-12, achado 5), medido no navegador: abre
+// Alvo de toque da barra do topo e da paginação (P-28 3, brief de 2026-12-12, achado 5), medido no navegador: abre
 // o Chrome do runner (headless, o mesmo das fotos), fala com ele pelo protocolo de depuração (CDP,
 // pelo `WebSocket` nativo do Node 24, sem dependência nova) e lê `getBoundingClientRect().height`
 // de cada link de `.topo nav`. Os testes de `web/tests/topo.test.mjs` só leem as DECLARAÇÕES do CSS;
@@ -122,44 +122,64 @@ async function abrirAba() {
   };
 }
 
-const MEDIR = `(async () => {
+const medir = (seletor) => `(async () => {
   await document.fonts.ready;
-  return [...document.querySelectorAll(".topo nav a")].map((a) => {
+  return [...document.querySelectorAll(${JSON.stringify(seletor)})].map((a) => {
     const r = a.getBoundingClientRect();
     return { texto: a.textContent, altura: r.height, largura: r.width, topo: Math.round(r.top) };
   });
 })()`;
 
+// Abre `caminho` na largura dada e devolve os links que casam com `seletor`, com a medida de cada um.
+async function medirLinks(largura, caminho, seletor) {
+  const aba = await abrirAba();
+  try {
+    await aba.enviar("Page.enable");
+    await aba.enviar("Emulation.setDeviceMetricsOverride", {
+      width: largura,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const carregou = aba.uma_vez("Page.loadEventFired");
+    const { errorText } = await aba.enviar("Page.navigate", { url: `${FRONT_BASE}${caminho}` });
+    assert.equal(errorText, undefined, `a navegação falhou: ${errorText}`);
+    await carregou;
+    const { result, exceptionDetails } = await aba.enviar("Runtime.evaluate", {
+      expression: medir(seletor),
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails));
+    console.log(`${largura} px ${caminho} ${seletor}:`, JSON.stringify(result.value));
+    return result.value;
+  } finally {
+    await aba.fechar();
+  }
+}
+
+const abaixoDoAlvo = (links) =>
+  links.filter((l) => l.altura < ALTURA_MINIMA).map((l) => `${l.texto}: ${l.altura}`);
+
 for (const largura of LARGURAS) {
   test(`a ${largura} px os 5 links da barra do topo têm ${ALTURA_MINIMA} px de altura ou mais`, async () => {
-    const aba = await abrirAba();
-    try {
-      await aba.enviar("Page.enable");
-      await aba.enviar("Emulation.setDeviceMetricsOverride", {
-        width: largura,
-        height: 800,
-        deviceScaleFactor: 1,
-        mobile: false,
-      });
-      const carregou = aba.uma_vez("Page.loadEventFired");
-      const { errorText } = await aba.enviar("Page.navigate", {
-        url: `${FRONT_BASE}/camara/proposicoes/`,
-      });
-      assert.equal(errorText, undefined, `a navegação falhou: ${errorText}`);
-      await carregou;
-      const { result, exceptionDetails } = await aba.enviar("Runtime.evaluate", {
-        expression: MEDIR,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-      assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails));
-      const links = result.value;
-      console.log(`${largura} px:`, JSON.stringify(links));
-      assert.equal(links.length, 5, `esperava 5 links em .topo nav, achei ${links.length}`);
-      const baixos = links.filter((l) => l.altura < ALTURA_MINIMA).map((l) => `${l.texto}: ${l.altura}`);
-      assert.deepEqual(baixos, [], "links abaixo do alvo");
-    } finally {
-      await aba.fechar();
-    }
+    const links = await medirLinks(largura, "/camara/proposicoes/", ".topo nav a");
+    assert.equal(links.length, 5, `esperava 5 links em .topo nav, achei ${links.length}`);
+    assert.deepEqual(abaixoDoAlvo(links), [], "links abaixo do alvo");
+  });
+
+  // A semente tem 215 proposições e a página, 50 (`PROPOSITIONS_PER_PAGE`): são 5 páginas. A 1ª só
+  // tem "Próxima"; a 2ª tem os dois. A premissa (os links existem) é afirmada antes da altura, senão
+  // uma lista vazia passaria.
+  test(`a ${largura} px a paginação da lista (1ª página) tem ${ALTURA_MINIMA} px de altura ou mais`, async () => {
+    const links = await medirLinks(largura, "/camara/proposicoes/", ".paginas a");
+    assert.deepEqual(links.map((l) => l.texto), ["Próxima"]);
+    assert.deepEqual(abaixoDoAlvo(links), [], "links abaixo do alvo");
+  });
+
+  test(`a ${largura} px a paginação da lista (2ª página) tem ${ALTURA_MINIMA} px de altura ou mais`, async () => {
+    const links = await medirLinks(largura, "/camara/proposicoes/?pagina=2", ".paginas a");
+    assert.deepEqual(links.map((l) => l.texto), ["Anterior", "Próxima"]);
+    assert.deepEqual(abaixoDoAlvo(links), [], "links abaixo do alvo");
   });
 }
