@@ -234,6 +234,13 @@ details + .nota {
   line-height: 1.6;
 }
 
+/* Na lista de processos do Senado, "SIGLA · apresentado em DATA" é dado (marcado como `.nota` só
+   para ficar em tamanho e cor menores): continua na fonte do dado, não vira voz do polis. */
+.resultados .nota {
+  font-family: inherit;
+  line-height: inherit;
+}
+
 .paginas {
   display: flex;
   gap: 1rem;

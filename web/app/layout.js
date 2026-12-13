@@ -5,9 +5,12 @@ import "./globals.css";
 // Fontes servidas pelo próprio site (ADR 0014, Atualização da Sessão 200): arquivos do release,
 // sem alteração (a Source Serif tem Reserved Font Name), com o texto da licença ao lado.
 // A Atkinson é a voz do dado e vai no `body`. A Source Serif (voz do polis) vai em `.nota` e
-// `.aviso` (tarefa 3 do brief, fatia 1); `preload: false` fica, porque (medido no CI) com o Next
-// 16.5.0 nenhuma das duas saiu como `<link rel="preload">` em /busca/; o navegador as descobre
-// pelo CSS.
+// `.aviso` (tarefa 3 do brief, fatia 1). Medido no CI (só em /busca/, que talvez nem tenha nota):
+// com o Next 16.5.0 nenhuma das duas saiu como `<link rel="preload">`, com ou sem `preload: false`;
+// a flag fica como estava e o navegador descobre as fontes pelo CSS.
+// A reserva que o Next gera para a Source Serif (`adjustFontFallback`) é serifada
+// (`Times New Roman`); sem isso, no Next 16.5.0 o padrão seria `Arial` e a nota apareceria em sans
+// enquanto a fonte não chega (ou se ela não carregar).
 const fonteDoDado = localFont({
   src: "./fontes/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2",
   weight: "200 800",
@@ -19,6 +22,7 @@ const fonteDoPolis = localFont({
   weight: "400",
   variable: "--fonte-polis",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
   preload: false,
 });
 
