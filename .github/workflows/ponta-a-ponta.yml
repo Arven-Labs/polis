@@ -112,7 +112,6 @@ jobs:
             arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-375-2x.png"
             curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
             timeout -k 10 90 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-              --force-device-scale-factor=2 \
               --window-size=375,"$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho"
             test -s "$arquivo"
             file "$arquivo"
