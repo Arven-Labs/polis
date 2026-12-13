@@ -101,6 +101,10 @@ h3 {
   border-top: 2px solid var(--texto);
 }
 
+main .candidatura {
+  padding: 1rem;
+}
+
 dl {
   margin: 0;
 }
