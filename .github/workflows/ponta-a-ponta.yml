@@ -133,7 +133,7 @@ jobs:
               caminho="${item%:*}"; altura="${item##*:}"
               arquivo="$RUNNER_TEMP/telas/firefox-$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-$largura.png"
               curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
-              timeout -k 10 90 firefox --headless --window-size="$largura","$altura" \
+              timeout -k 10 90 firefox --headless --window-size=400,"$altura" \
                 --screenshot "$arquivo" "$FRONT_BASE/$caminho"
               test -s "$arquivo"
               file "$arquivo"
