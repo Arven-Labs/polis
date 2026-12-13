@@ -272,7 +272,7 @@ details + .nota {
   display: flex;
   /* Centra o "Página N de M" na faixa dos links de 44 px (com `stretch` o texto dele ficava no
      topo da caixa, ~10 px acima do link). */
-  align-items: center;
+  align-items: flex-start;
   gap: 1rem;
   margin: 1.5rem 0;
 }
