@@ -16,7 +16,7 @@ export default function TabelaRolavel({ legenda, children }) {
   return (
     <div className="rolagem" role="region" aria-label={legenda} tabIndex={0}>
       <table className="tabela">
-        <caption>{legenda}</caption>
+        <caption>Tabela</caption>
         {children}
       </table>
     </div>
