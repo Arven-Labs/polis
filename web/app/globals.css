@@ -111,6 +111,7 @@ dl > div {
 
 dt {
   font-weight: 600;
+  font-family: var(--fonte-polis), serif;
 }
 
 dd {
