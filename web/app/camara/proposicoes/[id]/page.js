@@ -5,6 +5,7 @@ import { NOTA_DAS_TRAMITACOES, SEM_TRAMITACAO } from "../../../../lib/camara.js"
 import { dataOuDataHoraBrasilia } from "../../../../lib/formatar.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
 import Ementa from "../../Ementa.js";
+import TabelaRolavel from "../../../TabelaRolavel.js";
 
 // Sem cache: o que a fonte corrigir precisa aparecer na hora.
 export const dynamic = "force-dynamic";
@@ -34,8 +35,7 @@ function Campo({ rotulo, children }) {
 // foi verificado e a ordem já a usa. Órgão e descrição são texto livre da fonte: o React os escapa.
 function Tramitacoes({ tramitacoes }) {
   return (
-    <table className="tabela">
-      <caption>Tramitações</caption>
+    <TabelaRolavel legenda="Tramitações">
       <thead>
         <tr>
           <th scope="col">Data e hora</th>
@@ -52,7 +52,7 @@ function Tramitacoes({ tramitacoes }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </TabelaRolavel>
   );
 }
 
