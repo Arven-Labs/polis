@@ -280,6 +280,32 @@ details + .nota {
   max-width: 100%;
   overflow-x: auto;
   margin: 1rem 0;
+  /* Contêiner de `cqw` da legenda. Contenção inline: a largura da região vem do pai (hoje sempre
+     bloco); como item de flex ou grid de largura automática ela colapsaria a 0. */
+  container-type: inline-size;
+  /* Pista de que há colunas escondidas, só CSS: as 2 primeiras camadas (cobertura, na cor do
+     fundo e presa ao conteúdo) tapam as 2 últimas (sombra, presa à caixa) enquanto nada está
+     escondido daquele lado. A cobertura é mais larga que a sombra, para não escapar nesga. */
+  background-image:
+    linear-gradient(to right, var(--fundo), var(--fundo)),
+    linear-gradient(to left, var(--fundo), var(--fundo)),
+    linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),
+    linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0));
+  background-position: left center, right center, left center, right center;
+  background-size: 1rem 100%, 1rem 100%, 0.75rem 100%, 0.75rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* A legenda não passa da largura da região (`cqw`, do contêiner `.rolagem`) e, com `sticky`, fica à
+   esquerda quando a tabela rola. `max-width` e não `width`: com `width: 100cqw` a largura mínima da
+   tabela virava a da região e as tabelas estreitas esticavam até a coluna (foto do CI a 1440 px,
+   processo do Senado). Medido na foto (rolagem em 0): o limite de largura e a sombra direita.
+   NÃO medidos: `sticky` (exige rolar), a sombra esquerda e o fim da rolagem. */
+.rolagem caption {
+  position: sticky;
+  left: 0;
+  max-width: 100cqw;
 }
 
 .rolagem .tabela {

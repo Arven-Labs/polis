@@ -1,10 +1,10 @@
 // Tabelas largas em tela estreita (brief de 2026-12-12, tarefa 3, fatia 2b): a rolagem horizontal
 // mora numa região (`.rolagem`) que recebe foco, e a tabela dentro dela volta a ser `display: table`.
 // Estes testes leem o `globals.css` real e provam as DECLARAÇÕES; que o navegador as aplica seria a
-// foto do CI a 375 px, e o CI não fotografa nenhuma das 4 tabelas largas (deputado, processo e
-// senador não estão no `semear_camara.py`). O analisador é mínimo e não entende `;`, `{` ou `}`
-// dentro de aspas nem `url(data:…)` (o `globals.css` não tem). É cópia do de `topo.test.mjs`, que
-// não exporta os auxiliares e rodaria os próprios testes se fosse importado.
+// foto do CI a 375 px (o `ponta-a-ponta.yml` fotografa deputado, senador e processo do Senado a
+// partir do `semear_parlamentares.py`, com a rolagem em 0). O analisador é mínimo e não entende
+// `;`, `{` ou `}` dentro de aspas nem `url(data:…)` (o `globals.css` não tem). É cópia do de
+// `topo.test.mjs`, que não exporta os auxiliares e rodaria os próprios testes se fosse importado.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -52,7 +52,91 @@ test(".rolagem rola na horizontal, não passa da coluna e leva a margem da tabel
     [decl.get("overflow-x"), decl.get("max-width"), decl.get("margin")],
     [["auto"], ["100%"], ["1rem 0"]],
   );
-  assert.deepEqual([...decl.keys()].sort(), ["margin", "max-width", "overflow-x"]);
+  // Conjunto exato: as 5 propriedades `background-*` da pista de rolagem (abaixo) e `container-type`.
+  assert.deepEqual(
+    [...decl.keys()].sort(),
+    [
+      "background-attachment",
+      "background-image",
+      "background-position",
+      "background-repeat",
+      "background-size",
+      "container-type",
+      "margin",
+      "max-width",
+      "overflow-x",
+    ],
+  );
+});
+
+// Pista de que há colunas escondidas (P-28, decisão do dono de 2026-12-13): quatro fundos
+// empilhados, só CSS. As duas primeiras camadas (as de cima) são a COBERTURA, na cor do fundo da
+// página e presa ao conteúdo (`local`): enquanto nada está escondido de um lado, ela tapa a sombra
+// dele. As duas últimas são a SOMBRA, presa à caixa (`scroll`). Sem `local` a cobertura ficaria
+// parada e a sombra apareceria sempre; com a cobertura em outra cor sobraria uma faixa.
+// Os valores são conferidos por IGUALDADE com o literal (espaços colapsados): o revisor mediu que
+// uma checagem por regex deixava passar 11 de 13 mutações (posição, direção, unidade, alfa).
+// Limite: o teste prova a declaração. A FOTO do CI (rolagem em 0) prova só que a sombra direita
+// aparece a 375 px e some onde a tabela cabe; a sombra esquerda e o fim da rolagem não foram vistos.
+const normaliza = (valor) => (valor ?? "").replace(/\s+/g, " ").trim();
+
+test(".rolagem: cobertura (cor do fundo, presa ao conteúdo) por cima da sombra (presa à caixa)", () => {
+  const decl = regraUnica(".rolagem");
+  assert.deepEqual(
+    (decl.get("background-image") ?? []).map(normaliza),
+    [
+      [
+        "linear-gradient(to right, var(--fundo), var(--fundo)),",
+        "linear-gradient(to left, var(--fundo), var(--fundo)),",
+        "linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),",
+        "linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0))",
+      ].join(" "),
+    ],
+  );
+  assert.deepEqual(
+    (decl.get("background-position") ?? []).map(normaliza),
+    ["left center, right center, left center, right center"],
+  );
+  assert.deepEqual(
+    (decl.get("background-size") ?? []).map(normaliza),
+    ["1rem 100%, 1rem 100%, 0.75rem 100%, 0.75rem 100%"],
+  );
+  assert.deepEqual((decl.get("background-attachment") ?? []).map(normaliza), [
+    "local, local, scroll, scroll",
+  ]);
+  assert.deepEqual((decl.get("background-repeat") ?? []).map(normaliza), ["no-repeat"]);
+});
+
+// Premissa da cobertura: ela só some contra o fundo da PÁGINA. Se o `body` mudar de cor, a cobertura
+// (`var(--fundo)`) aparece como faixa. Dentro de um bloco de outra cor (`.aviso`) também apareceria;
+// hoje nenhuma região mora num bloco assim (limite escrito, sem teste).
+test("o fundo do body é o mesmo `--fundo` da cobertura da .rolagem", () => {
+  assert.deepEqual((regraUnica("body").get("background") ?? []).map(normaliza), ["var(--fundo)"]);
+});
+
+// A legenda nunca passa da largura da região e, com `sticky`, fica à esquerda quando a tabela rola.
+// `max-width` e não `width`: com `width: 100cqw` a largura mínima da tabela virava a da região e as
+// tabelas estreitas esticavam até a coluna (foto do CI a 1440 px, processo do Senado). Só nas
+// tabelas COM região. Medido na foto: o limite de largura (a legenda do senador quebra em 2 linhas
+// a 375 px). NÃO medido: `sticky` (exige rolar) e `cqw` fora do Chrome.
+test(".rolagem caption fica fixa à esquerda e não passa da largura da região", () => {
+  const decl = regraUnica(".rolagem caption");
+  assert.deepEqual(
+    [decl.get("position"), decl.get("left"), decl.get("max-width")],
+    [["sticky"], ["0"], ["100cqw"]],
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["left", "max-width", "position"]);
+  assert.deepEqual(regraUnica(".rolagem").get("container-type"), ["inline-size"]);
+});
+
+// Só a legenda da região fica `sticky`: nenhuma outra regra de `caption` (`caption { … }`,
+// `.tabela caption`) pode declarar `position: sticky`, senão as das tabelas estreitas o herdariam.
+// Caracterização: passa sobre o CSS antigo, sem rodada vermelha.
+test("a única legenda com `position: sticky` é a da .rolagem", () => {
+  const comSticky = regrasDoCss()
+    .filter(([s, corpo]) => /\bcaption\b/.test(s) && declaracoes(corpo).get("position")?.length)
+    .map(([s]) => s);
+  assert.deepEqual(comSticky, [".rolagem caption"]);
 });
 
 // Dentro da região a tabela é `display: table`: com `display: block` (o `.tabela` das tabelas sem
