@@ -197,7 +197,7 @@ const EXCECOES = { ".resultados .nota": "inherit" };
 
 // A voz do polis (frase que o polis escreve) em serifa, a do dado em sans (brief de design, §3).
 // Fatia 1 da tarefa 3: só `.nota` e `.aviso`. Lê o `globals.css` real, não uma cópia.
-test(".nota e .aviso usam a Source Serif, Charter, Georgia e serif, com entrelinha 1,6", () => {
+test(".nota e .aviso usam a Source Serif, Charter, Georgia e serif, com entrelinha 1,6 e zero cortado", () => {
   const errados = [];
   for (const seletor of DA_VOZ) {
     const regras = regrasDoCss().filter(([s]) => s === seletor);
@@ -213,6 +213,11 @@ test(".nota e .aviso usam a Source Serif, Charter, Georgia e serif, com entrelin
       if (lista.join(", ") !== LISTA_DA_VOZ.join(", ")) errados.push(`${seletor}: ${lista.join(", ")}`);
     }
     if ((decl.get("line-height") ?? []).join() !== "1.6") errados.push(`${seletor}: line-height`);
+    // O zero cortado: a Atkinson (dado) desenha o `0` com barra, e a Source Serif só o faz com a
+    // feature `zero`. Sem ela, `00:00` na nota e `09:00` no dado saem com zeros diferentes.
+    if ((decl.get("font-feature-settings") ?? []).join() !== '"zero"') {
+      errados.push(`${seletor}: font-feature-settings`);
+    }
     if (decl.has("font")) errados.push(`${seletor}: o atalho \`font\` anula font-family`);
   }
   assert.deepEqual(errados, []);
@@ -229,7 +234,8 @@ test("só .nota e .aviso usam --fonte-polis, e nenhum outro seletor de nota ou a
   for (const [seletor, corpo] of regras) {
     if (!/\.(nota|aviso)\b/.test(seletor) || DA_VOZ.includes(seletor)) continue;
     const decl = declaracoes(corpo);
-    for (const prop of ["font", "font-family", "line-height"]) {
+    // `all` (unset, revert) também anula a serifa e o zero da nota sem citar nenhuma das propriedades.
+    for (const prop of ["all", "font", "font-family", "line-height", "font-feature-settings"]) {
       if (decl.has(prop)) outros[`${seletor} { ${prop} }`] = decl.get(prop).join();
     }
   }
@@ -237,8 +243,24 @@ test("só .nota e .aviso usam --fonte-polis, e nenhum outro seletor de nota ou a
   for (const [seletor, valor] of Object.entries(EXCECOES)) {
     esperado[`${seletor} { font-family }`] = valor;
     esperado[`${seletor} { line-height }`] = valor;
+    esperado[`${seletor} { font-feature-settings }`] = valor;
   }
   assert.deepEqual(outros, esperado);
+});
+
+// O zero cortado é só da voz do polis. `font-feature-settings` é herdado e NÃO acumula: um
+// `.nota a`, um `time` ou um `body` com outro valor (`"tnum"`) SUBSTITUI o `"zero"` dentro da nota,
+// em vez de somar. A fatia dos números tabulares usa `font-variant-numeric: tabular-nums`
+// (brief, l.86), propriedade à parte que combina com o `"zero"`. Forma única de propósito:
+// `"zero" 1` e `'zero'` são válidos e este teste os recusa.
+// Limites do teste (construção deliberada, não erro acidental): o analisador não entende `;`, `{`
+// ou `}` dentro de aspas nem `url(data:…;base64,…)` (o `globals.css` não tem nenhum), e um seletor
+// de atributo (`[class~="nota"]`) não casa o padrão `.nota`.
+test("só .nota, .aviso e .resultados .nota declaram font-feature-settings", () => {
+  const quem = regrasDoCss()
+    .filter(([, corpo]) => declaracoes(corpo).has("font-feature-settings"))
+    .map(([seletor]) => seletor);
+  assert.deepEqual([...new Set(quem)].sort(), [".aviso", ".nota", ".resultados .nota"]);
 });
 
 // `adjustFontFallback` do Next: sem ele a família de reserva da serifa é `local(Arial)` (Next

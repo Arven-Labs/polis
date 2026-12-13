@@ -206,10 +206,14 @@ dd {
   font-size: 0.9rem;
 }
 
+/* O zero da voz do polis sai cortado, como o da Atkinson (a Source Serif tem a feature `zero`).
+   `font-feature-settings` e não `font-variant-numeric: slashed-zero`: assim a fatia dos números
+   tabulares, com `tabular-nums`, não apaga o zero cortado de um descendente. */
 .nota {
   margin: 0 0 1rem;
   color: var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
+  font-feature-settings: "zero";
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -231,6 +235,7 @@ details + .nota {
   background: var(--fundo-suave);
   border-left: 4px solid var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
+  font-feature-settings: "zero";
   line-height: 1.6;
 }
 
@@ -238,6 +243,7 @@ details + .nota {
    para ficar em tamanho e cor menores): continua na fonte do dado, não vira voz do polis. */
 .resultados .nota {
   font-family: inherit;
+  font-feature-settings: inherit;
   line-height: inherit;
 }
 
