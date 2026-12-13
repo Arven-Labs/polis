@@ -35,6 +35,7 @@ jobs:
           docker compose up -d --wait db
           docker compose run --rm -T web python manage.py migrate --noinput
           docker compose run --rm -T web python manage.py shell < .github/ci/semear_camara.py
+          docker compose run --rm -T web python manage.py shell < .github/ci/semear_parlamentares.py
 
       - name: Sobe o Django e o front
         run: |
@@ -47,6 +48,25 @@ jobs:
           API_BASE: http://127.0.0.1:8000
           FRONT_BASE: http://127.0.0.1:3000
         run: node --test "web/e2e/**/*.e2e.test.mjs"
+
+      # A foto de uma página sem a tabela (semente que não gravou, 404 que o Next serve como página)
+      # também sai verde: antes de fotografar o deputado, o senador e o processo do Senado, confere que
+      # o HTML traz a legenda da tabela larga que a foto quer mostrar (`semear_parlamentares.py`).
+      - name: As telas de parlamentares trazem a tabela larga
+        env:
+          FRONT_BASE: http://127.0.0.1:3000
+        run: |
+          confere() {
+            html="$(curl --max-time 30 -fsS "$FRONT_BASE/$1")"
+            # Here-string, não `printf | grep -q`: com `pipefail` o `grep -q` fecha o cano no 1º
+            # acerto, o `printf` leva SIGPIPE e o passo falharia com a tabela presente.
+            grep -q "<caption>$2</caption>" <<<"$html" \
+              || { echo "sem a tabela '$2' em $1"; exit 1; }
+          }
+          confere deputados/57-9100001/ "Votos registrados na Câmara dos Deputados"
+          confere senado/senadores/9100002/ "Votos no Senado, da votação mais recente para a mais antiga"
+          confere senado/processos/9100003/ "Informes"
+          confere senado/processos/9100003/ "Votações"
 
       # Foto das telas no Chrome que já vem no runner (sem Playwright nem Puppeteer): só dado
       # sintético, no Chrome da imagem de hoje. Prova que o CSS e o HTML renderizam, não o PC do dono.
@@ -66,7 +86,8 @@ jobs:
                         camara/votacoes/9000001-1/:2000 camara/proposicoes/14668/:2000 \
                         camara/proposicoes/14669/:5000 camara/votacoes/9000002-1/:8000 \
                         camara/proposicoes/:4200 "camara/proposicoes/?ano=2003:1100" \
-                        "camara/proposicoes/?pagina=5:1900"; do
+                        "camara/proposicoes/?pagina=5:1900" deputados/57-9100001/:2400 \
+                        senado/senadores/9100002/:2400 senado/processos/9100003/:1500; do
               caminho="${item%:*}"; altura="${item##*:}"
               arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-$largura.png"
               curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
