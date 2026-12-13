@@ -1,4 +1,24 @@
+import localFont from "next/font/local";
+
 import "./globals.css";
+
+// Fontes servidas pelo próprio site (ADR 0014, Atualização da Sessão 200): arquivos do release,
+// sem alteração (a Source Serif tem Reserved Font Name), com o texto da licença ao lado.
+// A Atkinson é a voz do dado e vai no `body`. A Source Serif (voz do polis) só é carregada: nenhum
+// seletor a usa ainda (tarefa 3 do brief), então não é pré-carregada.
+const fonteDoDado = localFont({
+  src: "./fontes/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-wght.woff2",
+  weight: "200 800",
+  variable: "--fonte-dado",
+  display: "swap",
+});
+const fonteDoPolis = localFont({
+  src: "./fontes/source-serif-4/SourceSerif4-Regular.ttf.woff2",
+  weight: "400",
+  variable: "--fonte-polis",
+  display: "swap",
+  preload: false,
+});
 
 const DESCRITOR = "transparência e inteligência cívica";
 
@@ -11,7 +31,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={`${fonteDoDado.variable} ${fonteDoPolis.variable}`}>
       <body>
         <a className="pular" href="#conteudo">
           Pular para o conteúdo
