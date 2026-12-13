@@ -304,7 +304,7 @@ details + .nota {
    NÃO medidos: `sticky` (exige rolar), a sombra esquerda e o fim da rolagem. */
 .rolagem caption {
   position: sticky;
-  left: 0;
+  left: 1rem;
   max-width: 100cqw;
 }
 
