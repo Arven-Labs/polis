@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-13 — Sessão 207 (P-28 (7): limite de tempo no job de fotos; sessão individual; só CI)
+
+- **Pedido:** "melhora o fluxo" e, depois, "pode ser" para as ofertas abertas (respondido por AskUserQuestion: PR do `timeout-minutes`, apagar a branch `web-tabelas-rolaveis`, limpar a `fotos-firefox-2x` local). Feito: workspace #433 (regra do §10: branch conferida no mesmo comando do commit; mesclado pelo dono) e este PR.
+- **Feito (PR #1042, só `.github/workflows/ponta-a-ponta.yml`, +3/−2):** `timeout-minutes: 20` no job (os 8 últimos runs levaram de 1 a 9 min) e, no passo de 1x que já existia, `curl --max-time 30` e `timeout -k 10 90` no Chrome. Fecha o achado baixo do `security-auditor` do #1023. `bash -n` do passo alterado: ok. Não rodou rodada vermelha por asserção: é configuração, e a prova é a mutação.
+- **Mutação M1 (#1043, base `9d4a441`, fechada):** `timeout-minutes: 1` cancelou o job (run `49128616833`, 71 s), com a anotação "The job has exceeded the maximum execution time of 1m0s" lida por `gh api …/check-runs/<id>/annotations`; o log do run não traz essa frase. Previsão confirmada. **Não mutado:** `curl --max-time` e `timeout -k 10 90` do passo de 1x (um travamento real nunca foi reproduzido; o `timeout-minutes` de 20 é o teto deles).
+- **Branches:** a remota `web-tabelas-rolaveis` (só o #1024, fechado, com o `4ccaee6`) foi apagada. A local `fotos-firefox-2x` do checkout do polis **não** foi: o checkout está na branch de outra sessão e o `limpar-branch.sh` poderia trocá-la; fica para quando ele voltar à `main`.
+- **Não verificado:** que 20 min cobre uma fila longa do runner (o `timeout-minutes` conta só a execução, hipótese não medida); Windows, Android e Safari seguem sem foto.
+- **Próximo:** você abrir as telas no PC e no celular. Fonte lida: `ponta-a-ponta.yml`, `project/PENDING.md` P-28 item 7.
+
 ### 2026-12-13 — Sessão 206 (P-28 (7): fotos do CI também no Firefox e a 2x; sessão individual; plan mode; só CI)
 
 - **Pedido:** "abrir as telas no PC e no celular e dizer se a barra, a serifa e o zero ficaram bons, faz isso no CI". Li as fotos da `main` com o #1014 (barra, serifa e zero bons no Chromium a 1x; limites: glifo a 14 px em baixa resolução, só Chromium) e propus ampliar o job. **Decisão do dono (AskUserQuestion, mudança de CI §4):** "Firefox + Chrome a 2x", sem dependência nova (Playwright e só Chrome 2x descartados).
