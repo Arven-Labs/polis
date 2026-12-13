@@ -151,7 +151,7 @@ dd {
    horizontal o padding alargaria os links e "Proposições da Câmara" cairia para uma 2ª linha
    (ver a folga acima). */
 .topo nav a {
-  padding: 0.625rem 0;
+  padding: 0.625rem 0.5rem;
 }
 
 .busca {
