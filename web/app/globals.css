@@ -274,6 +274,11 @@ details + .nota {
   margin: 1.5rem 0;
 }
 
+/* Alvo de toque de 44 px (linha de 24 px + 2 × 0.625rem), como os links da barra do topo. */
+.paginas a {
+  padding: 0.625rem 0;
+}
+
 .tabela {
   display: block;
   max-width: 100%;
