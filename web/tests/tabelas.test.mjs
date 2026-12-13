@@ -56,19 +56,26 @@ test(".rolagem rola na horizontal, não passa da coluna e leva a margem da tabel
 });
 
 // Dentro da região a tabela é `display: table`: com `display: block` (o `.tabela` das tabelas sem
-// região) ela encolheria ao conteúdo e perderia, em alguns navegadores, o papel de tabela. A regra
-// vale só com a região de pai: as tabelas estreitas, sem região, ficam como estavam.
-test(".rolagem .tabela é display: table e sem margem própria (a margem é da região)", () => {
+// região) ela vira uma caixa de bloco com uma tabela anônima dentro e, em alguns navegadores,
+// perde o papel de tabela (hipótese, não medida aqui). `max-width` e `overflow-x` que `.tabela`
+// declara são desfeitos de propósito: a rolagem é da região, e uma segunda área de rolagem dentro
+// dela deixaria o foco na região sem rolar nada (hipótese: em tabela, `overflow` costuma ser
+// ignorado; o desfazer é para não depender disso). A regra vale só com a região de pai: as tabelas
+// estreitas, sem região, ficam como estavam.
+test(".rolagem .tabela é display: table, sem margem nem rolagem própria (tudo é da região)", () => {
   const decl = regraUnica(".rolagem .tabela");
-  assert.deepEqual([decl.get("display"), decl.get("margin")], [["table"], ["0"]]);
-  assert.deepEqual([...decl.keys()].sort(), ["display", "margin"]);
+  assert.deepEqual(
+    [decl.get("display"), decl.get("margin"), decl.get("max-width"), decl.get("overflow-x")],
+    [["table"], ["0"], ["none"], ["visible"]],
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["display", "margin", "max-width", "overflow-x"]);
 });
 
 // A região recebe foco por `tabindex="0"`: sem contorno visível quem usa o teclado não vê onde está.
-test(".rolagem:focus-visible tem contorno visível, como os links", () => {
-  const decl = regraUnica(".rolagem:focus-visible");
-  const contorno = decl.get("outline");
-  assert.ok(contorno, "sem `outline` no foco da região");
-  assert.equal(contorno.length, 1);
-  assert.ok(!/^(none|0)\b/.test(contorno[0]), `contorno apagado: ${contorno[0]}`);
+// O valor é o MESMO dos links (`a:focus-visible`): uma regex que só recusasse `none` ou `0` deixaria
+// passar `0px solid red` ou `3px solid transparent`.
+test(".rolagem:focus-visible tem o mesmo contorno visível dos links", () => {
+  const dosLinks = regraUnica("a:focus-visible").get("outline");
+  assert.equal(dosLinks?.length, 1, "premissa: os links declaram um `outline`");
+  assert.deepEqual(regraUnica(".rolagem:focus-visible").get("outline"), dosLinks);
 });
