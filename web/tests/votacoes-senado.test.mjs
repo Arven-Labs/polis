@@ -125,6 +125,17 @@ const detalhe = (corpo = aberta(), codigo = corpo?.votacao?.codigo ?? 7001) =>
 
 // --- Lista ---------------------------------------------------------------------------------------
 
+// P-28, tarefa 3, fatia 2b: as tabelas do detalhe (contagem e votos, 2 a 4 colunas curtas) ficam
+// fora desta fatia e não viram região rolável.
+test("detalhe: as tabelas (contagem e votos) não viram região rolável", async () => {
+  const { status, html } = await detalhe();
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("<table"), "premissa: o detalhe tem tabela");
+  assert.ok(!html.includes('role="region"'));
+  assert.ok(!html.includes('class="rolagem"'));
+});
+
 test("lista: identificação, data, ementa, resultado e link para o detalhe", async () => {
   const { status, html } = await listaOk();
 
