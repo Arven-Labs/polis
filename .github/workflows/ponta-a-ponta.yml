@@ -1,8 +1,10 @@
 name: Ponta a ponta
 
 # Sobe o Compose de desenvolvimento de verdade (banco, Django e Next.js), semeia dados sintéticos
-# das tramitações da Câmara e pede as páginas ao front, para provar que o formato que a API real
-# manda é o que a página aceita (ADR 0035). Não prova layout nem CSS, e não usa dado real. O job
+# (tramitações da Câmara; deputado, senador e processo do Senado, só para as fotos) e pede as
+# páginas ao front, para provar que o formato que a API real manda é o que a página aceita (ADR
+# 0035). As fotos mostram o layout no Chrome e no Firefox do runner, mas nenhum teste confere
+# layout ou CSS, e o job não usa dado real. O job
 # `ponta-a-ponta` não é exigido no ruleset protect-main.
 on:
   push:
@@ -58,9 +60,11 @@ jobs:
         run: |
           confere() {
             html="$(curl --max-time 30 -fsS "$FRONT_BASE/$1")"
-            # Here-string, não `printf | grep -q`: com `pipefail` o `grep -q` fecha o cano no 1º
-            # acerto, o `printf` leva SIGPIPE e o passo falharia com a tabela presente.
-            grep -q "<caption>$2</caption>" <<<"$html" \
+            # Este passo roda em `bash -e` (sem `pipefail`: o workflow não declara `shell:`). O
+            # here-string, no lugar de `printf | grep -q`, protege o dia em que alguém puser
+            # `shell: bash`: com `pipefail` o `grep -q` pode fechar o cano antes do fim do HTML e o
+            # `printf` levar SIGPIPE, falhando o passo com a tabela presente. `-F`: texto literal.
+            grep -qF "<caption>$2</caption>" <<<"$html" \
               || { echo "sem a tabela '$2' em $1"; exit 1; }
           }
           confere deputados/57-9100001/ "Votos registrados na Câmara dos Deputados"

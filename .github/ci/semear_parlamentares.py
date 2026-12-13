@@ -5,12 +5,13 @@ Roda SÓ no CI, dentro do contêiner `web` do Compose de desenvolvimento, pelo s
 Dados todos sintéticos (nomes genéricos, nenhuma pessoa real), no formato dos helpers de
 `tests/test_deputy_votes_api.py`, `tests/test_senator_votes_api.py` e
 `tests/test_senate_process_api.py` (de onde vêm os campos). Grava com o ORM, sem passar pelo
-normalizador. Não tem teste próprio: quem a prova é o passo "As telas de parlamentares trazem a
-tabela larga", que confere o `<caption>` esperado antes de fotografar.
+normalizador. Não tem teste próprio: o passo "As telas de parlamentares trazem a tabela larga"
+só prova que cada tabela existe com pelo menos 1 linha (ela some com a lista vazia); as
+contagens abaixo não são conferidas por ele.
 
 O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b):
 - deputado 57-9100001 com 24 votos, um por votação (6 colunas: data, órgão, descrição, aprovação,
-  partido, voto), com descrições de tamanho próximo ao real;
+  partido, voto), com descrição de ~150 caracteres (tamanho escolhido por mim, não medido na fonte);
 - senador 9100002 com 24 votos, um por votação do Senado (5 colunas);
 - processo 9100003 do Senado com 5 informes e 3 votações (as tabelas Informes e Votações).
 """
@@ -114,6 +115,24 @@ run_informes = criar_run(
     Dataset.Format.JSON_SENADO_STEP,
     coleta,
 )
+# O perfil cita o conjunto que listou o parlamentar, não o dos votos: a "Origem dos dados: perfil"
+# da foto mostra este nome.
+run_deputados = criar_run(
+    fonte_camara,
+    "deputados",
+    "Deputados em exercício da Câmara",
+    "https://example.org/arquivos/deputados/csv/deputados.csv",
+    Dataset.Format.CSV,
+    coleta,
+)
+run_senadores = criar_run(
+    fonte_senado,
+    "senadores",
+    "Senadores em exercício do Senado",
+    "https://example.org/dadosabertos/senador/lista/atual",
+    Dataset.Format.JSON_SENADO,
+    coleta,
+)
 
 # --- Deputado: 24 votos, um por votação ---
 DESCRICAO = (
@@ -126,7 +145,7 @@ Deputy.objects.create(
     name="Deputado Sintético do CI",
     party_acronym="PART",
     state="SP",
-    ingestion_run=run_votos_camara,
+    ingestion_run=run_deputados,
 )
 for n in range(1, NUMERO_DE_VOTACOES + 1):
     votacao = CamaraVoting.objects.create(
@@ -156,7 +175,7 @@ Senator.objects.create(
     name="Senador Sintético do CI",
     party_acronym="PART",
     state="RJ",
-    ingestion_run=run_votacoes_senado,
+    ingestion_run=run_senadores,
 )
 for n in range(1, NUMERO_DE_VOTACOES + 1):
     votacao = SenateVoting.objects.create(
@@ -194,7 +213,7 @@ SenateProcess.objects.create(
     situation="Em tramitação",
     situation_on=date(2026, 3, 2),
     updated_at_source=datetime(2026, 11, 20, 15, 0, tzinfo=UTC),
-    document_url="https://example.org/documento/9100003",
+    document_url="https://legis.senado.gov.br/documento/9100003",
     ingestion_run=run_processos,
 )
 for k, (colegiado, ente, situacao) in enumerate(
@@ -216,3 +235,5 @@ for k, (colegiado, ente, situacao) in enumerate(
         situation_acronym=situacao,
         ingestion_run=run_informes,
     )
+
+print("semente ok: 1 deputado e 24 votos, 1 senador e 24 votos, 1 processo, 5 informes, 3 votações")
