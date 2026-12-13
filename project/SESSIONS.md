@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-13 — Sessão 211 (P-28 (3): alvo de toque de 44 px nos links da barra; sessão individual; plan mode; CSS, teste e medição no navegador)
+
+- **Pedido:** "siga a recomendação"; por `AskUserQuestion`: 44 px (e não 32), só a barra (paginação fica fora), DCO assinado, e "pode medir" a altura no navegador. Produto da vez: o polis não conta para o marco do anchor.
+- **Feito (PR #1073, `globals.css`, `web/tests/topo.test.mjs`, `web/e2e/alvo-de-toque.e2e.test.mjs`):** `.topo nav a { padding: 0.625rem 0 }`. O e2e abre o Chrome do runner por CDP (`WebSocket` do Node 24, sem dependência nova) e mede `getBoundingClientRect().height` dos 5 links a 375, 1280 e 1440 px. **O workflow não foi editado** (o glob de e2e já pega o arquivo).
+- **Rodada vermelha:** `4dd294e` (run `49154255342`, `Web`): 1 teste caiu por asserção, `.topo nav a tem só padding vertical…`; `nenhuma outra regra…` passou de primeira (caracterização, não conta).
+- **Medido (run `49155671231`, `ee140cf`, e de novo verde em `9a1d060`, runs `49156681181` e `49156681187`):** 44 px nos 5 links nas 3 larguras; a 375 px a barra tem 3 linhas (topo em 44, 88 e 132 px), a 1280 e 1440 px uma linha. Fotos do CI (`30ef2a5`) conferem, na imagem reduzida.
+- **Revisor (`adversarial-reviewer`), 2 leituras antes das mutações:** 0 crítico. 1ª: o 2º teste não examinava nada no CSS real e o filtro furava 13 de 18 sondas (controle com seletores sintéticos, combinadores, prefixos); a norma estava errada (44 px é 2.5.5 AAA; o 2.5.8 AA pede 24 px); `display: inline` não tira item de flex (exemplo trocado por `display: contents`). 2ª: textos que diziam que nada mede a altura; filtro com `*`, `:is(`, `:where(`, `[`, `all`, `scale`; e2e sem fechar a aba nem esperar o `exit` do Chrome. Não aplicado, limite escrito: largura de 44 px, porta fixa 9333, prazos de `fetch`. **O delta da última rodada (`9a1d060`) NÃO foi relido pelo revisor.**
+- **Mutações (8, #1074 a #1081, base `9a1d060`, fechadas; `Web` e `Ponta a ponta` lidos por `ci-falhas-lote.sh`):** m1 (`padding: 0`) e m2 (`0.5rem`): o teste do padding e os 3 do e2e. m3 (`0.625rem 0.5rem`): só o teste do padding (o e2e passa, a altura é a mesma). m4 (`body { line-height: 1.4 }`) e m7 (`html { font-size: 87.5% }`): só os 3 do e2e, os de declaração passam (a lacuna que a medição fecha). m5 (`display: contents`): o teste do padding e os 3 do e2e. m6 (`.topo nav a:hover { padding: 0 }`): só `nenhuma outra regra…`, e o e2e passa (sem hover). **cn, controle negativo** (regra solta `.controle-negativo`): nada caiu. As 8 bateram com a tabela prevista, por nome.
+- **Mudança que o dono deve saber:** a barra do topo cresce 20 px por linha (+60 px a 375 px, medido). **O check novo mora no `ponta-a-ponta`, que não é exigido no ruleset: não bloqueia o merge.** O comentário do cabeçalho do `ponta-a-ponta.yml` ("nenhum teste confere layout ou CSS") ficou falso; corrigi-lo é mudança de CI e não foi feito.
+- **Não verificado:** Firefox e Safari, a largura de 44 px (só a altura), a paginação, o `Compose` e o `Tests` do PR não lidos por mim no `9a1d060`, o e2e rodado só no CI (a VM não tem Chrome).
+- **Próximo:** decidir se o `ponta-a-ponta` passa a ser exigido, ou se corrige só o comentário do workflow; depois as decisões (a) e (c) do P-28, a margem ou a origem compacta, e a paginação (Anterior/Próxima). Fonte lida: `PENDING.md` P-28, `globals.css`, `ponta-a-ponta.yml`.
+
 ### 2026-12-13 — Sessão 210 (P-28 (3): pista de rolagem e legenda fixa nas tabelas largas; sessão individual; plan mode; só CSS e teste)
 
 - **Pedido:** "vamos de p28"; por `AskUserQuestion`, a fatia "pista de rolagem nas tabelas", com sombras de borda e legenda fixa à esquerda (as duas recomendações aceitas).
