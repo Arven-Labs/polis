@@ -297,6 +297,11 @@ details + .nota {
   background-attachment: local, local, scroll, scroll;
 }
 
+/* controle */
+.controle-negativo {
+  background-image: none;
+}
+
 /* A legenda não passa da largura da região (`cqw`, do contêiner `.rolagem`) e, com `sticky`, fica à
    esquerda quando a tabela rola. `max-width` e não `width`: com `width: 100cqw` a largura mínima da
    tabela virava a da região e as tabelas estreitas esticavam até a coluna (foto do CI a 1440 px,
