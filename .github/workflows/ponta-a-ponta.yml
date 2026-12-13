@@ -110,8 +110,8 @@ jobs:
                       camara/proposicoes/:1500; do
             caminho="${item%:*}"; altura="${item##*:}"
             arquivo="$RUNNER_TEMP/telas/$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-375-2x.png"
-            curl -fsS -o /dev/null "$FRONT_BASE/$caminho"
-            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+            curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
+            timeout -k 10 90 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
               --force-device-scale-factor=2 \
               --window-size=375,"$altura" --screenshot="$arquivo" "$FRONT_BASE/$caminho"
             test -s "$arquivo"
@@ -132,8 +132,8 @@ jobs:
                         camara/proposicoes/:1500; do
               caminho="${item%:*}"; altura="${item##*:}"
               arquivo="$RUNNER_TEMP/telas/firefox-$(echo "$caminho" | tr '/?=&' '----' | sed 's/-*$//')-$largura.png"
-              curl -fsS -o /dev/null "$FRONT_BASE/$caminho"
-              timeout 90 firefox --headless --window-size="$largura","$altura" \
+              curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
+              timeout -k 10 90 firefox --headless --window-size="$largura","$altura" \
                 --screenshot "$arquivo" "$FRONT_BASE/$caminho"
               test -s "$arquivo"
               file "$arquivo"
