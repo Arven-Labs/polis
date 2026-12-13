@@ -91,11 +91,13 @@ h3 {
   margin: 0 0 1.5rem;
 }
 
+/* Ficha, não cartão (brief de 2026-12-12): sem moldura nem raio, com um traço de 2px de tinta no
+   topo. Sem a moldura o `padding` horizontal sai: 1rem de cada lado recuaria o texto da ficha em
+   relação aos títulos fora dela. */
 .candidatura {
   margin: 0 0 2rem;
-  padding: 1rem;
-  border: 1px solid var(--borda);
-  border-radius: 0.5rem;
+  padding: 1rem 0 0;
+  border-top: 2px solid var(--texto);
 }
 
 dl {
@@ -123,7 +125,6 @@ dd {
   margin-top: 1rem;
   padding: 0.5rem 1rem 1rem;
   background: var(--fundo-suave);
-  border-radius: 0.5rem;
 }
 
 .topo p {
