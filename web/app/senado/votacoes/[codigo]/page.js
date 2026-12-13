@@ -12,6 +12,7 @@ import {
   siglaConhecida,
 } from "../../../../lib/siglas.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
+import TabelaRolavel from "../../../TabelaRolavel.js";
 
 // Sem cache: o que a fonte corrigir precisa aparecer na hora.
 export const dynamic = "force-dynamic";
@@ -71,8 +72,7 @@ function TotaisDoSenado({ totais }) {
 
 function Votantes({ itens, rotuloDaColuna, titulo }) {
   return (
-    <table className="tabela">
-      <caption>{titulo}</caption>
+    <TabelaRolavel legenda={titulo}>
       <thead>
         <tr>
           <th scope="col">Nome</th>
@@ -97,7 +97,7 @@ function Votantes({ itens, rotuloDaColuna, titulo }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </TabelaRolavel>
   );
 }
 
