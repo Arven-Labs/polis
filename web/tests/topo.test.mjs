@@ -1,6 +1,7 @@
 // Barra de navegação do topo em tela estreita (brief de 2026-12-12, tarefa 3): a quebra de linha
 // cai ENTRE os links, nunca no meio do nome ("Processos do / Senado" a 375 px). Estes testes leem o
-// `globals.css` real e provam as DECLARAÇÕES; que o navegador as aplica é a foto do CI a 375 px.
+// `globals.css` real e provam as DECLARAÇÕES; que o navegador as aplica é a foto do CI a 375 px e,
+// para a altura dos links, `web/e2e/alvo-de-toque.e2e.test.mjs`.
 // O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)` (o
 // `globals.css` não tem). É cópia de `fontes.test.mjs`, que não exporta os auxiliares e rodaria os
 // próprios testes se fosse importado.
@@ -81,4 +82,74 @@ test("só .topo nav declara quebra, direção e afastamento no topo, e só flex-
     }
   }
   assert.deepEqual(quem.sort(), [".topo nav: flex-wrap"]);
+});
+
+// Alvo de toque (brief de 2026-12-12, achado 5: ~44 px, proposta do brief; o mínimo do WCAG 2.2,
+// 2.5.8 AA, é 24 px, e os 44 px são do 2.5.5 AAA): o link é item de flex, então a altura é a da
+// linha (1.5 × 16 px = 24 px, calculado, não medido) e o padding vertical de 0.625rem a leva a
+// 44 px. Só na vertical: na horizontal o padding alargaria os 5 links e faria "Proposições da
+// Câmara" cair para uma 2ª linha a partir de 736 px (ver o comentário de `.topo nav`). O CONJUNTO
+// de propriedades é exato: `display: contents`, `line-height`, `font` ou `position: absolute` na
+// mesma regra desfariam o alvo com o padding intacto.
+test(".topo nav a tem só padding vertical de 0.625rem e 0 na horizontal", () => {
+  const decl = regraUnica(".topo nav a");
+  assert.deepEqual(decl.get("padding"), ["0.625rem 0"]);
+  assert.deepEqual([...decl.keys()], ["padding"]);
+});
+
+// Quem mais declara no link da barra (`.topo a`, `nav a`, `.topo nav>a`, `.topo nav a:hover`,
+// `.topo :any-link`) pode desfazer o alvo ou alargar o link. O seletor é do link se tem `.topo` ou
+// `nav` e um `a`, `:link` ou `:any-link` como elemento final de algum trecho; as propriedades
+// são por prefixo (`padding-top`, `font`, `min-height`, `block-size`...).
+// Limites conhecidos: (1) seletor sem `.topo` e sem `nav` (`header a`) não é visto; (2) o 24 px da
+// linha vem de HERANÇA (`body { line-height: 1.5 }`, `html { font-size: 100% }`, `a { ... }`) e
+// nada aqui a fixa: `body { line-height: 1.4 }` daria 42,4 px com tudo verde. Quem a pega é a
+// medição no navegador (`web/e2e/alvo-de-toque.e2e.test.mjs`), no job `ponta-a-ponta`, que NÃO é
+// exigido no ruleset: não bloqueia o merge. (3) `:not(...)` e seletores de atributo sem `.topo` ou
+// `nav` não são vistos; `nav.outro a` é visto (falso positivo, a regra de outra barra seria acusada).
+const SELETOR_DO_LINK =
+  /(\.topo|\bnav\b)(.*(^|[\s>+~])(a|:any-link|:link|\*)(?![\w-])|.*(:is\(|:where\(|\[))/;
+const PROP_DO_ALVO =
+  /^(padding|margin|font|line-height|display|position|transform|scale|zoom|all$|(min-|max-)?(height|block-size))/;
+function mexeNoAlvo(seletor, corpo) {
+  if (seletor === ".topo nav a") return [];
+  if (!SELETOR_DO_LINK.test(seletor)) return [];
+  return [...declaracoes(corpo).keys()]
+    .filter((prop) => PROP_DO_ALVO.test(prop))
+    .map((prop) => `${seletor}: ${prop}`);
+}
+
+// Controle do filtro, sobre seletores escritos no teste: o CSS real não tem nenhuma outra regra
+// do link, então sem este teste o laço do próximo roda zero vezes e um filtro quebrado passa.
+test("o filtro do alvo pega as formas de desfazer o alvo e deixa passar o resto", () => {
+  const pega = [
+    ".topo a",
+    "nav a",
+    ".topo nav>a",
+    ".topo nav > a",
+    ".topo nav a:hover",
+    ".topo nav a:focus-visible",
+    ".topo :any-link",
+    ".topo nav :link",
+    ".topo nav *",
+    ".topo nav > *",
+    ".topo :where(a)",
+    ".topo nav :is(a)",
+    ".topo nav [href]",
+  ];
+  const errados = pega.filter((s) => mexeNoAlvo(s, "padding: 0").length !== 1);
+  assert.deepEqual(errados, [], "deviam ser pegos");
+  const props = ["padding-top", "padding-bottom", "font", "min-height", "block-size", "margin-top"];
+  for (const prop of [...props, "position", "all", "scale"]) {
+    assert.equal(mexeNoAlvo(".topo nav a:hover", `${prop}: 0`).length, 1, prop);
+  }
+  const passa = [".topo p", ".topo nav", ".topo", ".rodape a", ".pular", "main"];
+  const sobra = passa.filter((s) => mexeNoAlvo(s, "padding: 0").length !== 0);
+  assert.deepEqual(sobra, [], "não deviam ser pegos");
+  assert.deepEqual(mexeNoAlvo(".topo nav a", "padding: 0"), [], "a própria regra do alvo é isenta");
+});
+
+test("nenhuma outra regra do link da barra mexe em tamanho, afastamento, display ou posição", () => {
+  const quem = regrasDoCss().flatMap(([seletor, corpo]) => mexeNoAlvo(seletor, corpo));
+  assert.deepEqual(quem, []);
 });
