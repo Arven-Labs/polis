@@ -280,6 +280,27 @@ details + .nota {
   max-width: 100%;
   overflow-x: auto;
   margin: 1rem 0;
+  container-type: inline-size;
+  /* Pista de que há colunas escondidas, só CSS: as 2 primeiras camadas (cobertura, na cor do
+     fundo e presa ao conteúdo) tapam as 2 últimas (sombra, presa à caixa) enquanto nada está
+     escondido daquele lado. A cobertura é mais larga que a sombra, para não escapar nesga. */
+  background-image:
+    linear-gradient(to right, var(--fundo), var(--fundo)),
+    linear-gradient(to left, var(--fundo), var(--fundo)),
+    linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),
+    linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0));
+  background-position: left center, right center, left center, right center;
+  background-size: 1rem 100%, 1rem 100%, 0.75rem 100%, 0.75rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* A legenda não rola: fica à esquerda, com a largura da região (`cqw`, do contêiner `.rolagem`),
+   e não com a da tabela larga. Não medido: `sticky` em `<caption>`; a prova é a foto do CI. */
+.rolagem caption {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
 }
 
 .rolagem .tabela {
