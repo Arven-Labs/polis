@@ -282,7 +282,6 @@ details + .nota {
   margin: 1rem 0;
   /* Contêiner de `cqw` da legenda. Contenção inline: a largura da região vem do pai (hoje sempre
      bloco); como item de flex ou grid de largura automática ela colapsaria a 0. */
-  container-type: inline-size;
   /* Pista de que há colunas escondidas, só CSS: as 2 primeiras camadas (cobertura, na cor do
      fundo e presa ao conteúdo) tapam as 2 últimas (sombra, presa à caixa) enquanto nada está
      escondido daquele lado. A cobertura é mais larga que a sombra, para não escapar nesga. */
