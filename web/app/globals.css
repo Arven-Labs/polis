@@ -280,6 +280,7 @@ details + .nota {
   max-width: 100%;
   overflow-x: auto;
   margin: 1rem 0;
+  overflow-y: hidden;
   /* Contêiner de `cqw` da legenda. Contenção inline: a largura da região vem do pai (hoje sempre
      bloco); como item de flex ou grid de largura automática ela colapsaria a 0. */
   container-type: inline-size;
