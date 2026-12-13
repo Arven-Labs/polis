@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-12 — Sessão 199 (P-27 (5): a tela da busca quando o atalho corta em 20; sessão individual; plan mode; só leitura e registro)
+
+- **Pedido:** "segue a recomendação" (a da abertura: ler a tela quando `proposicoes_truncado` é verdadeiro). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** nenhum PR aberto; `main` em dia.
+- **Lido:** `web/app/busca/page.js:103-107` e `:123-127` (aviso do corte, só da fonte que cortou), `:130` (nota "Formas aceitas", sempre), `web/lib/api.js:744` e `:757-763` (`MAXIMO_DO_ATALHO = 20`, contrato dos booleanos), `web/tests/busca-identificacao.test.mjs:245-254` e `tests/test_proposition_lookup_api.py:447-471` (limites 19, 20, 21 e 25 nas duas fontes).
+- **Resultado:** o item "não li" já estava resolvido no código e testado; só o registro estava defasado. Nenhum código mudou.
+- **Não verificado:** a tela no navegador; `PRL 1` (4.526 casam) renderizado de fato; a tela não mostra o total, e a API só devolve o booleano (mostrar o total seria decisão de produto, não aberta).
+- **Próximo:** P-28 restante (1, 2, 7, 8 são suas; 1 e 7 pedem confirmação); fonte lida: `project/PENDING.md` P-28.
+
 ### 2026-12-12 — Sessão 198 (P-27 (5): custo do atalho por identificação e Câmara sem `year`; sessão individual; plan mode; só medição e registro)
 
 - **Pedido:** "sim" à recomendação do P-27 (5). Plano aprovado pelo `ExitPlanMode`. **Registro conferido:** #981 e #390 do workspace `MERGED`; nenhum PR aberto na abertura.
