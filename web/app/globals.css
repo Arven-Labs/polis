@@ -305,7 +305,7 @@ details + .nota {
 .rolagem caption {
   position: sticky;
   left: 0;
-  max-width: 100cqw;
+  max-width: 100%;
 }
 
 .rolagem .tabela {
