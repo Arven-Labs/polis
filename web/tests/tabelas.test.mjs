@@ -52,7 +52,82 @@ test(".rolagem rola na horizontal, não passa da coluna e leva a margem da tabel
     [decl.get("overflow-x"), decl.get("max-width"), decl.get("margin")],
     [["auto"], ["100%"], ["1rem 0"]],
   );
-  assert.deepEqual([...decl.keys()].sort(), ["margin", "max-width", "overflow-x"]);
+  // Conjunto exato: as 6 propriedades da pista de rolagem (abaixo) e `container-type` entram aqui.
+  assert.deepEqual(
+    [...decl.keys()].sort(),
+    [
+      "background-attachment",
+      "background-image",
+      "background-position",
+      "background-repeat",
+      "background-size",
+      "container-type",
+      "margin",
+      "max-width",
+      "overflow-x",
+    ],
+  );
+});
+
+// Pista de que há colunas escondidas (P-28, decisão do dono de 2026-12-13): quatro fundos
+// empilhados, só CSS. As duas primeiras camadas (as de cima) são a COBERTURA, na cor do fundo da
+// página e presa ao conteúdo (`local`): enquanto nada está escondido de um lado, ela tapa a sombra
+// dele. As duas últimas são a SOMBRA, presa à caixa (`scroll`). Sem `local` a cobertura ficaria
+// parada e a sombra apareceria sempre; com a cobertura em outra cor sobraria uma faixa.
+// Limite: o teste prova a declaração; que o navegador a aplica e que a sombra se vê, só a foto do CI.
+function camadas(valor) {
+  return valor.split(/,\s*(?=linear-gradient)/);
+}
+
+test(".rolagem tem cobertura presa ao conteúdo (cor do fundo) por cima de sombra presa à caixa", () => {
+  const decl = regraUnica(".rolagem");
+  const imagens = camadas(decl.get("background-image")?.[0] ?? "");
+  assert.equal(imagens.length, 4, "são 4 camadas: 2 de cobertura e 2 de sombra");
+  const cobertura = imagens.slice(0, 2);
+  const sombra = imagens.slice(2);
+  assert.ok(
+    cobertura.every((c) => c.includes("var(--fundo)") && !/rgba?\(|#/.test(c)),
+    `a cobertura usa só var(--fundo): ${cobertura}`,
+  );
+  assert.ok(
+    sombra.every((c) => /rgba\(0, 0, 0, 0?\.\d+\)/.test(c) && !c.includes("var(--fundo)")),
+    `a sombra é preta translúcida, não o fundo: ${sombra}`,
+  );
+  assert.deepEqual(decl.get("background-attachment"), ["local, local, scroll, scroll"]);
+  assert.deepEqual(decl.get("background-repeat"), ["no-repeat"]);
+  assert.equal(decl.get("background-position")[0].split(",").length, 4);
+  assert.equal(decl.get("background-size")[0].split(",").length, 4);
+});
+
+// A cobertura é mais larga que a sombra, senão uma nesga da sombra escapa por baixo dela com a
+// tabela no começo da rolagem. Tamanho em `rem`, como o resto do arquivo.
+test(".rolagem: a cobertura é mais larga que a sombra", () => {
+  const tamanhos = regraUnica(".rolagem")
+    .get("background-size")[0]
+    .split(",")
+    .map((t) => Number.parseFloat(t.trim()));
+  assert.ok(tamanhos.every((n) => Number.isFinite(n) && n > 0), `tamanhos lidos: ${tamanhos}`);
+  assert.ok(tamanhos[0] > tamanhos[2] && tamanhos[1] > tamanhos[3], `tamanhos: ${tamanhos}`);
+});
+
+// A legenda não rola: sem isto ela tem a largura da tabela larga (~700 px) e, rolando junto, sai
+// cortada a 375 px. `100cqw` é a largura da região (contêiner), não a da tabela. Só nas tabelas COM
+// região; a regra de `.tabela caption` das estreitas fica como estava. Não medido: `sticky` em
+// `<caption>` e `cqw` dentro de `overflow-x: auto`; a prova é a foto do CI a 375 px.
+test(".rolagem caption fica fixa à esquerda com a largura da região", () => {
+  const decl = regraUnica(".rolagem caption");
+  assert.deepEqual(
+    [decl.get("position"), decl.get("left"), decl.get("width")],
+    [["sticky"], ["0"], ["100cqw"]],
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["left", "position", "width"]);
+  assert.deepEqual(regraUnica(".rolagem").get("container-type"), ["inline-size"]);
+});
+
+test(".tabela caption (tabelas sem região) não ganha `sticky`", () => {
+  const decl = regraUnica(".tabela caption");
+  assert.equal(decl.get("position"), undefined);
+  assert.equal(decl.get("width"), undefined);
 });
 
 // Dentro da região a tabela é `display: table`: com `display: block` (o `.tabela` das tabelas sem
