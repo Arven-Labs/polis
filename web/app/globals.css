@@ -270,8 +270,16 @@ details + .nota {
 
 .paginas {
   display: flex;
+  /* Centra o "Página N de M" na faixa dos links de 44 px (com `stretch` o texto dele ficava no
+     topo da caixa, ~10 px acima do link). */
+  align-items: center;
   gap: 1rem;
   margin: 1.5rem 0;
+}
+
+/* Alvo de toque de 44 px (linha de 24 px + 2 × 0.625rem), como os links da barra do topo. */
+.paginas a {
+  padding: 0.625rem 0;
 }
 
 .tabela {

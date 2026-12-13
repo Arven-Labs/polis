@@ -97,6 +97,26 @@ test(".topo nav a tem só padding vertical de 0.625rem e 0 na horizontal", () =>
   assert.deepEqual([...decl.keys()], ["padding"]);
 });
 
+// Alvo de toque dos links Anterior/Próxima da paginação (`.paginas`, 6 telas), mesmo padrão da barra:
+// o link é item de flex, a linha herdada tem 24 px e o padding vertical de 0.625rem a leva a 44 px
+// (medido no navegador por `web/e2e/alvo-de-toque.e2e.test.mjs`). Só na vertical, e o CONJUNTO de
+// propriedades é exato, pelos mesmos motivos de `.topo nav a`. Limites: `.paginas > a`,
+// `.paginas *` e `.paginas :any-link` não são vistos aqui, mas a medição no carregamento os pega;
+// `.paginas a:hover` e `.paginas a:focus-visible` NÃO são vistos por nenhum teste (a medição não
+// passa o mouse nem foca).
+test(".paginas a tem só padding vertical de 0.625rem e 0 na horizontal", () => {
+  const decl = regraUnica(".paginas a");
+  assert.deepEqual(decl.get("padding"), ["0.625rem 0"]);
+  assert.deepEqual([...decl.keys()], ["padding"]);
+});
+
+// Com o link de 44 px, o "Página N de M" (item de flex esticado) ficava com o texto no topo da
+// caixa, ~10 px acima do link (foto do CI do #1083). `align-items: center` os alinha. A altura real
+// do alinhamento é medida por `alvo-de-toque.e2e.test.mjs`; aqui só a declaração.
+test(".paginas centra os itens na vertical", () => {
+  assert.deepEqual(regraUnica(".paginas").get("align-items"), ["center"]);
+});
+
 // Quem mais declara no link da barra (`.topo a`, `nav a`, `.topo nav>a`, `.topo nav a:hover`,
 // `.topo :any-link`) pode desfazer o alvo ou alargar o link. O seletor é do link se tem `.topo` ou
 // `nav` e um `a`, `:link` ou `:any-link` como elemento final de algum trecho; as propriedades
