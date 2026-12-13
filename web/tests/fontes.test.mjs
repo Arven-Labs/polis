@@ -118,6 +118,36 @@ test("o build declara um @font-face por fonte, só com arquivo do próprio site 
   assert.deepEqual(errados, []);
 });
 
+// Cada variável aponta para a fonte certa: o nome da família que a variável lista primeiro é o do
+// @font-face cujo arquivo tem o SHA da fonte esperada. Sem isso, trocar os `src` (ou as variáveis)
+// no layout passaria nos outros testes e o corpo do texto sairia na serifa.
+test("--fonte-dado aponta para a Atkinson e --fonte-polis para a Source Serif", () => {
+  const css = cssDoBuild();
+  const semAspas = (texto) => texto.trim().replace(/^["']|["']$/g, "");
+  const familiaDoArquivo = new Map();
+  for (const bloco of css.match(/@font-face\s*\{[^}]*\}/g) ?? []) {
+    const url = bloco.match(/url\(\s*["']?([^)"']+)["']?\s*\)/)?.[1];
+    const familia = bloco.match(/font-family:\s*([^;}]+)/)?.[1];
+    if (!url || !familia) continue;
+    const arquivo = `${ESTATICOS}media/${url.split("/").pop()}`;
+    if (existsSync(arquivo)) familiaDoArquivo.set(sha256(arquivo), semAspas(familia));
+  }
+  const errados = [];
+  for (const [variavel, fonte] of [
+    ["--fonte-dado", ATKINSON],
+    ["--fonte-polis", SERIFA],
+  ]) {
+    const lista = css.match(new RegExp(`${variavel}:\\s*([^;}]+)`))?.[1];
+    const esperada = familiaDoArquivo.get(fonte.sha);
+    if (!lista) errados.push(`${variavel}: não definida`);
+    else if (!esperada) errados.push(`${variavel}: nenhum @font-face com ${fonte.arquivo}`);
+    else if (semAspas(lista.split(",")[0]) !== esperada) {
+      errados.push(`${variavel}: começa por ${lista.split(",")[0]}, esperava ${esperada}`);
+    }
+  }
+  assert.deepEqual(errados, []);
+});
+
 test("o build define as variáveis --fonte-dado e --fonte-polis", () => {
   const css = cssDoBuild();
   const faltam = ["--fonte-dado", "--fonte-polis"].filter((nome) => !css.includes(`${nome}:`));
@@ -143,7 +173,7 @@ test("o <html> recebe as classes das duas fontes e nenhum link da página aponta
   const html = await retorno.text();
   const links = html.match(/<link\b[^>]*>/g) ?? [];
   const hrefs = links.map((tag) => tag.match(/href="([^"]+)"/)?.[1]).filter(Boolean);
-  const fora = hrefs.filter((href) => /^(?:https?:)?\/\//.test(href));
+  const fora = hrefs.filter((href) => /^\s*(?:https?:)?\/\//i.test(href));
   const classes = (html.match(/<html\b[^>]*class="([^"]*)"/)?.[1] ?? "").split(/\s+/);
   const variaveis = classes.filter((classe) => classe.endsWith("_variable"));
 

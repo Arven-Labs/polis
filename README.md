@@ -51,6 +51,7 @@ Neutralidade, rastreabilidade, separação entre dado e análise, privacidade e 
 ## Licença
 
 - **Código:** [GNU AGPL-3.0](LICENSE). Quem rodar uma versão modificada como serviço de rede precisa disponibilizar o código-fonte aos usuários desse serviço.
+- **Fontes tipográficas** (`web/app/fontes/`): Atkinson Hyperlegible Next e Source Serif 4, ambas sob a [SIL Open Font License 1.1](web/app/fontes/source-serif-4/OFL.txt) (o texto de cada uma está ao lado do arquivo); a AGPL do código não se aplica a elas.
 - **Dados:** a licença acima **não** cobre os dados das fontes públicas. Cada fonte tem termos próprios de uso e redistribuição, avaliados caso a caso antes de qualquer integração (PRD, seção 8.2).
 
 Copyright (C) 2026 Fabio Anjos Junior.
