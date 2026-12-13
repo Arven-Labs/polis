@@ -22,7 +22,6 @@ const fonteDoPolis = localFont({
   weight: "400",
   variable: "--fonte-polis",
   display: "swap",
-  adjustFontFallback: "Times New Roman",
   preload: false,
 });
 
