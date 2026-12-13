@@ -216,6 +216,17 @@ function tabela(html, legenda) {
 
 // --- Lista ---------------------------------------------------------------------------------------
 
+// P-28, tarefa 3, fatia 2b: as tabelas de 2 e 3 colunas curtas não estouram a 375 px e não viram
+// região rolável (uma parada de Tab que não rola nada).
+test("detalhe: as tabelas estreitas (totais, contagem e votos) não viram região rolável", async () => {
+  const { status, html } = await detalhe();
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("<caption>Votos</caption>"), "premissa: a tabela de votos existe");
+  assert.ok(!html.includes('role="region"'));
+  assert.ok(!html.includes('class="rolagem"'));
+});
+
 test("lista: data e órgão no link, descrição e a marca de voto nominal de cada votação", async () => {
   const { status, html } = await listaOk(
     lista({

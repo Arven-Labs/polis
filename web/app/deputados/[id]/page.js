@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { buscarDeputado, buscarVotosDoDeputado, prepararPagina } from "../../../lib/api.js";
 import { dataBr } from "../../../lib/formatar.js";
 import Nota from "../../camara/Nota.js";
+import TabelaRolavel from "../../TabelaRolavel.js";
 import Atribuicao from "../../pessoas/[id]/Atribuicao.js";
 
 // Sem cache: quem a fonte retirar (lápide, ADR 0005) precisa sumir na hora.
@@ -68,8 +69,7 @@ function Votos({ caminho, historico }) {
       {votos.length === 0 ? (
         <SemVotos caminho={caminho} totalPaginas={totalPaginas} />
       ) : (
-        <table className="tabela">
-          <caption>Votos registrados na Câmara dos Deputados</caption>
+        <TabelaRolavel legenda="Votos registrados na Câmara dos Deputados">
           <thead>
             <tr>
               <th scope="col">Data</th>
@@ -92,7 +92,7 @@ function Votos({ caminho, historico }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelaRolavel>
       )}
       {votos.length > 0 && <Nota aprovacao siglas />}
       <Navegacao caminho={caminho} pagina={pagina} totalPaginas={totalPaginas} />

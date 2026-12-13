@@ -121,6 +121,17 @@ test("proposição: chama a API uma vez, na rota da proposição", async () => {
   assert.deepEqual(api.chamadas, ["GET /internal/v1/camara/proposicoes/4455667/"]);
 });
 
+// P-28, tarefa 3, fatia 2b: 3 colunas curtas não estouram a 375 px (decisão do dono: a data quebra
+// em duas linhas), então não há região focável: uma parada de Tab que não rola nada.
+test("proposição: a tabela de tramitações (estreita) não vira região rolável", async () => {
+  const { status, html } = await pagina();
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("<caption>Tramitações</caption>"), "premissa: a tabela existe");
+  assert.ok(!html.includes('role="region"'));
+  assert.ok(!html.includes('class="rolagem"'));
+});
+
 test("proposição: tabela de tramitações com Data e hora, Órgão e Descrição, cada dado na sua coluna", async () => {
   const { html } = await pagina();
 
