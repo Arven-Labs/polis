@@ -307,3 +307,9 @@ details + .nota {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 36rem) {
+  .origem {
+    border-radius: 0.5rem;
+  }
+}
