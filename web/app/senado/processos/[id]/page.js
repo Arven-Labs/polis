@@ -72,7 +72,8 @@ function Votacoes({ votacoes }) {
   const temResultadoLido = votacoes.some((item) => resultadoParaExibir(item.resultado).inferido);
   return (
     <>
-      <TabelaRolavel legenda="Votações">
+      <table className="tabela">
+        <caption>Votações</caption>
         <thead>
           <tr>
             <th scope="col">Data</th>
@@ -99,7 +100,7 @@ function Votacoes({ votacoes }) {
             </tr>
           ))}
         </tbody>
-      </TabelaRolavel>
+      </table>
       {temResultadoLido && <p className="nota">{NOTA_DO_RESULTADO}</p>}
     </>
   );
