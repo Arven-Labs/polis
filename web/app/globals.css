@@ -129,8 +129,17 @@ dd {
   margin: 0;
 }
 
+/* Em tela estreita a barra quebra ENTRE os links, nunca no meio do nome ("Processos do / Senado").
+   No flex o espaço em branco entre os `<a>` não é renderizado, então o afastamento vem do `gap`. */
 .topo nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   margin-top: 0.25rem;
+}
+
+.topo nav a {
+  white-space: nowrap;
 }
 
 .busca {
