@@ -6,6 +6,7 @@ import { NOTA_DO_FUSO, notaDaSituacao, SEM_INFORME } from "../../../../lib/senad
 import { NOTA_DO_RESULTADO, resultadoParaExibir } from "../../../../lib/siglas.js";
 import Ementa from "../../../camara/Ementa.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
+import TabelaRolavel from "../../../TabelaRolavel.js";
 
 // Sem cache: o que a fonte corrigir precisa aparecer na hora.
 export const dynamic = "force-dynamic";
@@ -37,8 +38,7 @@ function Campo({ rotulo, children }) {
 // os escapa. Nulo vira célula vazia.
 function Informes({ informes }) {
   return (
-    <table className="tabela">
-      <caption>Informes</caption>
+    <TabelaRolavel legenda="Informes">
       <thead>
         <tr>
           <th scope="col">Data e hora</th>
@@ -57,7 +57,7 @@ function Informes({ informes }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </TabelaRolavel>
   );
 }
 
@@ -72,8 +72,7 @@ function Votacoes({ votacoes }) {
   const temResultadoLido = votacoes.some((item) => resultadoParaExibir(item.resultado).inferido);
   return (
     <>
-      <table className="tabela">
-        <caption>Votações</caption>
+      <TabelaRolavel legenda="Votações">
         <thead>
           <tr>
             <th scope="col">Data</th>
@@ -100,7 +99,7 @@ function Votacoes({ votacoes }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </TabelaRolavel>
       {temResultadoLido && <p className="nota">{NOTA_DO_RESULTADO}</p>}
     </>
   );

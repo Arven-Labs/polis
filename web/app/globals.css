@@ -31,7 +31,8 @@ a {
 }
 
 a:focus-visible,
-main:focus-visible {
+main:focus-visible,
+.rolagem:focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 2px;
 }
@@ -268,6 +269,22 @@ details + .nota {
   overflow-x: auto;
   margin: 1rem 0;
   border-collapse: collapse;
+}
+
+/* Região rolável das tabelas largas (`TabelaRolavel.js`): a rolagem horizontal sai da tabela, que
+   volta a ser `display: table` aqui dentro, e a margem passa para a região. As tabelas estreitas,
+   sem região, seguem com a regra `.tabela` acima. */
+.rolagem {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.rolagem .tabela {
+  display: table;
+  margin: 0;
+  max-width: none;
+  overflow-x: visible;
 }
 
 .tabela caption {

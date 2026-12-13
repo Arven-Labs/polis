@@ -118,6 +118,22 @@ test("senador: nome, partido, UF e código no Senado", async () => {
   }
 });
 
+// P-28, tarefa 3, fatia 2b: a tabela de 5 colunas estoura a 375 px; ver `deputado-votos.test.mjs`.
+test("senador: a tabela de votos fica numa região rolável, rotulada e focável, com a legenda de sempre", async () => {
+  const legenda = "Votos no Senado, da votação mais recente para a mais antiga";
+  const { status, html } = await pagina();
+
+  assert.equal(status, 200);
+  assert.ok(
+    html.includes(
+      `<div class="rolagem" role="region" aria-label="${legenda}" tabindex="0">` +
+        `<table class="tabela"><caption>${legenda}</caption>`,
+    ),
+    "a tabela de votos não está dentro da região rolável",
+  );
+  assert.equal((html.match(/role="region"/g) ?? []).length, 1);
+});
+
 test("origem: perfil e votos têm títulos distintos, cada um sobre o seu conjunto", async () => {
   const { status, html } = await pagina();
 
