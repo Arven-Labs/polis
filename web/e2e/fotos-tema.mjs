@@ -51,7 +51,10 @@ try {
   await chrome.fechar();
 }
 
-const esperado = LARGURAS.length * TELAS.length;
+// Literal de propósito (12 telas × 2 larguras): `LARGURAS.length * TELAS.length` mudaria junto com
+// as listas e a conferência nunca falharia por uma largura ou tela a menos (a mutação "só 375" passou
+// no CI sobre essa versão).
+const esperado = 24;
 const feitos = (await readdir(PASTA)).filter((n) => n.startsWith("claro-") && n.endsWith(".png"));
 console.log(`${feitos.length} de ${esperado} fotos do tema claro em ${PASTA}`);
 if (falhou || feitos.length !== esperado) process.exit(1);
