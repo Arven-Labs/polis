@@ -8,7 +8,7 @@
 :root {
   --texto: #ededed;
   --texto-suave: #aaaaaa;
-  --fundo: #000000;
+  --fundo: #ffffff;
   --fundo-suave: #141414;
   --borda: #333333;
   --link: var(--texto);
