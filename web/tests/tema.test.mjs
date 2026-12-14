@@ -188,9 +188,9 @@ function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo, emPedaco
         method: metodo,
         path: caminho,
         headers: {
-          ...(corpo === undefined || emPedacos
-            ? {}
-            : { "content-length": Buffer.byteLength(corpo) }),
+          // `req.end(dados)` sem `Content-Length` faz o Node CALCULAR o cabeçalho sozinho; por isso o
+          // modo em pedaços declara `Transfer-Encoding: chunked` e escreve em duas partes (abaixo).
+          ...(corpo === undefined ? {} : emPedacos ? { "transfer-encoding": "chunked" } : { "content-length": Buffer.byteLength(corpo) }),
           ...(corpo === undefined || tipo === null
             ? {}
             : { "content-type": tipo ?? "application/x-www-form-urlencoded" }),
@@ -205,7 +205,13 @@ function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo, emPedaco
       },
     );
     req.on("error", reject);
-    req.end(corpo);
+    if (emPedacos && corpo !== undefined) {
+      const meio = Math.floor(corpo.length / 2);
+      req.write(corpo.slice(0, meio));
+      req.end(corpo.slice(meio));
+    } else {
+      req.end(corpo);
+    }
   });
 }
 
