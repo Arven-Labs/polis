@@ -21,7 +21,7 @@
    cookie `tema` vale `claro`. Só troca tokens, com os MESMOS valores da impressão (um teste confere
    que são iguais). Mais específico que o `:root` base, então vence sem depender da ordem. */
 :root[data-tema="claro"] {
-  --texto: #121212;
+  --texto: #111111;
   --texto-suave: #555555;
   --fundo: #ffffff;
   --fundo-suave: #f2f2f2;
