@@ -11,7 +11,7 @@
   --fundo: #000000;
   --fundo-suave: #141414;
   --borda: #333333;
-  --link: var(--texto);
+  --link: #0b4a8f;
   --foco: var(--texto);
   --sombra-borda: rgba(255, 255, 255, 0.25);
   color-scheme: dark;
