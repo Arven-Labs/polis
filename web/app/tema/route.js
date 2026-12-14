@@ -58,7 +58,7 @@ export async function POST(request) {
   }
   const seguro = request.headers.get("x-forwarded-proto") === "https";
   return new Response(null, {
-    status: 303,
+    status: 302,
     headers: {
       location: destinoDaVolta(request.headers.get("referer")),
       "set-cookie": cabecalhoDoCookie(temas[0], seguro),
