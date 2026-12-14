@@ -40,6 +40,10 @@ async function lerCorpoComTeto(request) {
   return new TextDecoder().decode(Buffer.concat(pedacos));
 }
 
+export async function GET(request) {
+  return POST(request);
+}
+
 export async function POST(request) {
   const origem = request.headers.get("sec-fetch-site");
   if (origem !== null && origem !== "same-origin") {
