@@ -5,18 +5,6 @@
    conferida em web/tests/tabelas.test.mjs): texto #ededed sobre #000000 17,9:1, texto suave #aaaaaa
    9,0:1; na impressão #121212 sobre #ffffff 18,7:1 e #555555 7,5:1. Não é medição da tela renderizada.
    Tamanhos em rem, para o zoom funcionar. */
-:root {
-  --texto: #ededed;
-  --texto-suave: #aaaaaa;
-  --fundo: #000000;
-  --fundo-suave: #141414;
-  --borda: #333333;
-  --link: var(--texto);
-  --foco: var(--texto);
-  --sombra-borda: rgba(255, 255, 255, 0.25);
-  color-scheme: dark;
-}
-
 /* Impressão: letra clara sobre papel branco ficaria quase invisível (o navegador não imprime o
    fundo). Só troca tokens; `--link` e `--foco` acompanham `--texto`. Tem de vir depois do `:root`. */
 @media print {
@@ -29,6 +17,18 @@
     --sombra-borda: rgba(0, 0, 0, 0.25);
     color-scheme: light;
   }
+}
+
+:root {
+  --texto: #ededed;
+  --texto-suave: #aaaaaa;
+  --fundo: #000000;
+  --fundo-suave: #141414;
+  --borda: #333333;
+  --link: var(--texto);
+  --foco: var(--texto);
+  --sombra-borda: rgba(255, 255, 255, 0.25);
+  color-scheme: dark;
 }
 
 * {
