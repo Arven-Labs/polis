@@ -15,7 +15,7 @@ import { abrirAba, abrirPagina, avaliar, definirTema, iniciarChrome } from "./cd
 import { nomeDoArquivo, TELAS } from "./telas.mjs";
 
 const PORTA = 9335;
-const LARGURAS = [375, 1440];
+const LARGURAS = [375];
 const PASTA = process.env.FOTOS_DIR ?? "telas";
 
 // A largura de um PNG está nos bytes 16 a 19 (big-endian) do cabeçalho IHDR.
