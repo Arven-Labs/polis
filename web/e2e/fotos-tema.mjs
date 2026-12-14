@@ -29,7 +29,7 @@ try {
     for (const [caminho, altura] of TELAS) {
       const aba = await abrirAba(PORTA);
       try {
-        await definirTema(aba, "claro");
+        await definirTema(aba, "escuro");
         await abrirPagina(aba, caminho, largura, altura);
         const tema = await avaliar(aba, `document.fonts.ready.then(() => document.documentElement.dataset.tema)`);
         assert.equal(tema, "claro", `${caminho} a ${largura} px: data-tema é ${tema}, não claro`);
