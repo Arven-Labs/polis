@@ -53,7 +53,7 @@ export async function POST(request) {
     return new Response("Corpo grande demais.", { status: 413 });
   }
   const temas = new URLSearchParams(corpo).getAll("tema");
-  if (temas.length !== 1 || !temaValido(temas[0])) {
+  if (temas.length < 1 || !temaValido(temas[0])) {
     return new Response("Tema inválido.", { status: 400 });
   }
   const seguro = request.headers.get("x-forwarded-proto") === "https";
