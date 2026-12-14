@@ -22,7 +22,7 @@ export function temaValido(valor) {
 // Com esquema http(s) o parser de URL já troca `\` por `/` antes daqui; só em esquema que não é
 // especial (`foo:/\evil.com`) o pathname chega como `/\evil.com`.
 function caminhoDoMesmoSite(caminho) {
-  return caminho.startsWith("/") && !/^\/[/\\]/.test(caminho);
+  return caminho.startsWith("/") && !/^\/\//.test(caminho);
 }
 
 // Para onde voltar depois de trocar o tema: o `Referer` do navegador, usando SÓ `pathname + search`
