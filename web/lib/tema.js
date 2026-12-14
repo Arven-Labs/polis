@@ -42,6 +42,6 @@ export function destinoDaVolta(referer) {
 export function cabecalhoDoCookie(tema, seguro) {
   if (!temaValido(tema)) throw new Error(`tema inválido: ${String(tema)}`);
   const partes = [`tema=${tema}`, "Path=/", `Max-Age=${UM_ANO_EM_SEGUNDOS}`, "SameSite=Lax", "HttpOnly"];
-  if (seguro) partes.push("Secure");
+  partes.push("Secure");
   return partes.join("; ");
 }
