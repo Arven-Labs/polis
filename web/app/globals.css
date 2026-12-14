@@ -283,7 +283,7 @@ dd {
    tabulares, com `tabular-nums`, não apaga o zero cortado de um descendente. */
 .nota {
   margin: 0 0 1rem;
-  color: var(--texto-suave);
+  color: var(--fundo-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
   font-feature-settings: "zero";
   font-size: 0.9rem;
