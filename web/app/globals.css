@@ -1,7 +1,7 @@
 /* Linha visual do ADR 0014 ("Negativo", Atualização da Sessão 213): sóbria e neutra, sem cores de
    partido, campanha ou bandeira; fundo preto por padrão, sem cor de destaque. Link e foco têm a cor
-   do texto (o link se distingue pelo sublinhado do navegador). A paleta mora SÓ neste `:root` e no
-   de impressão: nenhuma outra regra guarda cor. Contraste dos tokens (fórmula do WCAG 2.x, também
+   do texto (o link se distingue pelo sublinhado do navegador). A paleta mora SÓ neste `:root`, no
+   `:root[data-tema="claro"]` e no de impressão: nenhuma outra regra guarda cor. Contraste dos tokens (fórmula do WCAG 2.x, também
    conferida em web/tests/tabelas.test.mjs): texto #ededed sobre #000000 17,9:1, texto suave #aaaaaa
    9,0:1; na impressão #121212 sobre #ffffff 18,7:1 e #555555 7,5:1. Não é medição da tela renderizada.
    Tamanhos em rem, para o zoom funcionar. */
@@ -15,6 +15,19 @@
   --foco: var(--texto);
   --sombra-borda: rgba(255, 255, 255, 0.25);
   color-scheme: dark;
+}
+
+/* Tema claro, escolhido pelo botão do topo: o servidor põe `data-tema="claro"` no `<html>` quando o
+   cookie `tema` vale `claro`. Só troca tokens, com os MESMOS valores da impressão (um teste confere
+   que são iguais). Mais específico que o `:root` base, então vence sem depender da ordem. */
+:root[data-tema="claro"] {
+  --texto: #121212;
+  --texto-suave: #555555;
+  --fundo: #ffffff;
+  --fundo-suave: #f2f2f2;
+  --borda: #cccccc;
+  --sombra-borda: rgba(0, 0, 0, 0.25);
+  color-scheme: light;
 }
 
 /* Impressão: letra clara sobre papel branco ficaria quase invisível (o navegador não imprime o
@@ -173,6 +186,23 @@ dd {
    (ver a folga acima). */
 .topo nav a {
   padding: 0.625rem 0;
+}
+
+/* Botão de tema (fatia 3): parece um link, como o resto da barra (texto sublinhado na cor do link,
+   sem caixa), com o mesmo alvo de toque de 44 px. É um botão de verdade (envia um formulário). */
+.topo nav button {
+  padding: 0.625rem 0;
+  font: inherit;
+  color: var(--link);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.topo nav button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
 }
 
 .busca {

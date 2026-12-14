@@ -1,5 +1,7 @@
 import localFont from "next/font/local";
+import { cookies } from "next/headers";
 
+import { temaDoCookie } from "../lib/tema.js";
 import "./globals.css";
 
 // Fontes servidas pelo próprio site (ADR 0014, Atualização da Sessão 200): arquivos do release,
@@ -35,9 +37,18 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }) {
+// Lê o cookie `tema` no servidor (ADR 0014, fatia 3): o HTML já sai com o tema certo, sem script e
+// sem flash. Isso torna a página dinâmica. Sem cookie (ou com valor estranho), o tema é escuro. O
+// botão diz o que vai acontecer (o oposto do tema atual) e envia o tema QUE A PESSOA QUER.
+export default async function RootLayout({ children }) {
+  const tema = temaDoCookie((await cookies()).get("tema")?.value);
+  const outro = tema === "claro" ? "escuro" : "claro";
   return (
-    <html lang="pt-BR" className={`${fonteDoDado.variable} ${fonteDoPolis.variable}`}>
+    <html
+      lang="pt-BR"
+      data-tema={tema}
+      className={`${fonteDoDado.variable} ${fonteDoPolis.variable}`}
+    >
       <body>
         <a className="pular" href="#conteudo">
           Pular para o conteúdo
@@ -51,6 +62,11 @@ export default function RootLayout({ children }) {
             <a href="/senado/processos/">Processos do Senado</a>{" "}
             <a href="/camara/votacoes/">Votações da Câmara</a>{" "}
             <a href="/camara/proposicoes/">Proposições da Câmara</a>
+            <form action="/tema/" method="post">
+              <button type="submit" name="tema" value={outro}>
+                {`Fundo ${outro}`}
+              </button>
+            </form>
           </nav>
         </header>
         <main id="conteudo" tabIndex={-1}>

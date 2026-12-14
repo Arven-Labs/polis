@@ -159,7 +159,8 @@ test("navegação principal tem o link das proposições da Câmara", async () =
 test("filtros: o formulário é um GET para a própria página, com os três campos rotulados", async () => {
   const { html } = await listaOk();
 
-  const formulario = html.match(/<form[^>]*>/i)?.[0] ?? "";
+  // O 1º `<form>` da página é o do botão de tema (no topo, fatia 3): o dos filtros é o `role="search"`.
+  const formulario = html.match(/<form[^>]*role="search"[^>]*>/i)?.[0] ?? "";
   assert.ok(formulario.includes('method="get"'), `formulário: ${formulario}`);
   assert.ok(formulario.includes('action="/camara/proposicoes/"'), `formulário: ${formulario}`);
   for (const nome of ["tipo", "ano", "numero"]) {
