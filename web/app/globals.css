@@ -17,19 +17,6 @@
   color-scheme: dark;
 }
 
-/* Tema claro, escolhido pelo botão do topo: o servidor põe `data-tema="claro"` no `<html>` quando o
-   cookie `tema` vale `claro`. Só troca tokens, com os MESMOS valores da impressão (um teste confere
-   que são iguais). Mais específico que o `:root` base, então vence sem depender da ordem. */
-:root[data-tema="claro"] {
-  --texto: #121212;
-  --texto-suave: #555555;
-  --fundo: #ffffff;
-  --fundo-suave: #f2f2f2;
-  --borda: #cccccc;
-  --sombra-borda: rgba(0, 0, 0, 0.25);
-  color-scheme: light;
-}
-
 /* Impressão: letra clara sobre papel branco ficaria quase invisível (o navegador não imprime o
    fundo). Só troca tokens; `--link` e `--foco` acompanham `--texto`. Tem de vir depois do `:root`. */
 @media print {
@@ -42,6 +29,19 @@
     --sombra-borda: rgba(0, 0, 0, 0.25);
     color-scheme: light;
   }
+}
+
+/* Tema claro, escolhido pelo botão do topo: o servidor põe `data-tema="claro"` no `<html>` quando o
+   cookie `tema` vale `claro`. Só troca tokens, com os MESMOS valores da impressão (um teste confere
+   que são iguais). Mais específico que o `:root` base, então vence sem depender da ordem. */
+:root[data-tema="claro"] {
+  --texto: #121212;
+  --texto-suave: #555555;
+  --fundo: #ffffff;
+  --fundo-suave: #f2f2f2;
+  --borda: #cccccc;
+  --sombra-borda: rgba(0, 0, 0, 0.25);
+  color-scheme: light;
 }
 
 * {
