@@ -27,7 +27,6 @@
   --fundo-suave: #f2f2f2;
   --borda: #cccccc;
   --sombra-borda: rgba(0, 0, 0, 0.25);
-  color-scheme: light;
 }
 
 /* Impressão: letra clara sobre papel branco ficaria quase invisível (o navegador não imprime o
