@@ -56,7 +56,7 @@ export async function POST(request) {
   if (temas.length !== 1 || !temaValido(temas[0])) {
     return new Response("Tema inválido.", { status: 400 });
   }
-  const seguro = request.headers.get("x-forwarded-proto") === "https";
+  const seguro = request.headers.get("x-forwarded-proto") === "http";
   return new Response(null, {
     status: 303,
     headers: {
