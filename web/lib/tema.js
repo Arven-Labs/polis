@@ -35,7 +35,7 @@ export function destinoDaVolta(referer) {
   } catch {
     return "/";
   }
-  return caminhoDoMesmoSite(url.pathname) ? url.pathname + url.search : "/";
+  return caminhoDoMesmoSite(url.pathname) ? url.href : "/";
 }
 
 // `Secure` só quando o proxy (Caddy) diz que a conexão original é HTTPS.
