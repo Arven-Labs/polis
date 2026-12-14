@@ -168,6 +168,18 @@ jobs:
             done
           done
 
+      # As mesmas 12 telas do passo de 1x, a 375 e 1440 px, com o cookie `tema=claro` (P-28 (8), fatia 4):
+      # o `--screenshot` do Chrome não aceita cookie, então a foto sai do CDP (`web/e2e/fotos-tema.mjs`,
+      # sem dependência nova). O script confere `data-tema="claro"` antes de cada foto, a largura real do
+      # PNG e as 24 fotos `claro-*.png`; elas vão no mesmo artefato `telas`. Só Chrome (o Firefox não
+      # recebe cookie pela linha de comando).
+      - name: Fotos do tema claro (CDP)
+        if: ${{ !cancelled() }}
+        env:
+          FRONT_BASE: http://127.0.0.1:3000
+          FOTOS_DIR: ${{ runner.temp }}/telas
+        run: node web/e2e/fotos-tema.mjs
+
       - name: Guarda as fotos como artefato
         if: always()
         uses: actions/upload-artifact@v7
