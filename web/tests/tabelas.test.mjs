@@ -175,11 +175,96 @@ const SELETORES_DE_FOCO = [
   "main:focus-visible",
 ];
 
-test(":root declara os tokens de tema novos (sombra da pista, foco, color-scheme)", () => {
-  const decl = regraUnica(":root");
-  assert.deepEqual(decl.get("--sombra-borda"), ["rgba(0, 0, 0, 0.25)"]);
-  assert.deepEqual(decl.get("--foco"), ["var(--link)"]);
-  assert.deepEqual(decl.get("color-scheme"), ["light"]);
+// Fatia 2 (ADR 0014, Atualização da Sessão 213): o padrão é ESCURO e monocromático (link e foco na
+// cor do texto), e a impressão volta aos tokens claros por um `@media print { :root { … } }` que só
+// troca tokens. Há DOIS `:root` (o analisador conta a regra de dentro de `@media` como regra a mais).
+const ESCURO = {
+  "--fundo": "#000000",
+  "--texto": "#ededed",
+  "--texto-suave": "#aaaaaa",
+  "--fundo-suave": "#141414",
+  "--borda": "#333333",
+  "--link": "var(--texto)",
+  "--foco": "var(--texto)",
+  "--sombra-borda": "rgba(255, 255, 255, 0.25)",
+  "color-scheme": "dark",
+};
+const IMPRESSAO = {
+  "--fundo": "#ffffff",
+  "--texto": "#121212",
+  "--texto-suave": "#555555",
+  "--fundo-suave": "#f2f2f2",
+  "--borda": "#cccccc",
+  "--sombra-borda": "rgba(0, 0, 0, 0.25)",
+  "color-scheme": "light",
+};
+
+function raizes() {
+  return regrasDoCss()
+    .filter(([seletor]) => seletor === ":root")
+    .map(([, corpo]) => declaracoes(corpo));
+}
+
+// Valor de cada token como texto (uma só declaração por nome) e o CONJUNTO exato de nomes.
+function comoTexto(decl) {
+  return Object.fromEntries([...decl].map(([nome, valores]) => [nome, valores.join(" | ")]));
+}
+
+test(":root base declara a paleta escura e o conjunto exato de tokens", () => {
+  const [base] = raizes();
+  assert.ok(base, "premissa: há um `:root`");
+  assert.deepEqual(comoTexto(base), ESCURO);
+});
+
+// O texto cru confere a ESTRUTURA que o analisador não vê: o bloco de impressão é um `@media print`
+// com UMA regra (`:root`), e vem DEPOIS do `:root` base (na cascata, o igual-especificidade que vem
+// por último vence; antes dele, a impressão ficaria escura).
+test("há dois :root: o base e um @media print só com :root, depois dele", () => {
+  assert.equal(raizes().length, 2);
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const base = css.indexOf(":root {");
+  const impressao = css.search(/@media print\s*\{\s*:root\s*\{[^{}]*\}\s*\}/);
+  assert.ok(base >= 0, "premissa: o `:root` base existe");
+  assert.ok(impressao > base, `o @media print (${impressao}) vem depois do :root base (${base})`);
+});
+
+test("o :root de impressão troca só os tokens de cor para o claro", () => {
+  const [, impressao] = raizes();
+  assert.ok(impressao, "premissa: há um segundo `:root`");
+  assert.deepEqual(comoTexto(impressao), IMPRESSAO);
+});
+
+function luminancia(hex) {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contraste(a, b) {
+  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (claro + 0.05) / (escuro + 0.05);
+}
+
+// Contraste dos TOKENS (fórmula do WCAG 2.x), nos dois conjuntos. Mede os valores declarados, não a
+// tela renderizada: a medição na página (por CDP, no CI) é a fatia 4. O texto e o texto suave têm de
+// passar de 4,5:1 sobre os dois fundos; o foco e o link são a cor do texto (token), então cobertos.
+test("texto e texto suave têm 4,5:1 sobre os dois fundos, no escuro e na impressão", () => {
+  const [base, impressao] = raizes();
+  assert.ok(base && impressao, "premissa: há os dois `:root`");
+  const conjuntos = { escuro: comoTexto(base), impressao: { ...comoTexto(base), ...comoTexto(impressao) } };
+  const errados = [];
+  for (const [nome, tokens] of Object.entries(conjuntos)) {
+    for (const frente of ["--texto", "--texto-suave"]) {
+      for (const fundo of ["--fundo", "--fundo-suave"]) {
+        assert.match(tokens[frente], /^#[0-9a-f]{6}$/, `${nome}: ${frente} é um hex de 6 dígitos`);
+        assert.match(tokens[fundo], /^#[0-9a-f]{6}$/, `${nome}: ${fundo} é um hex de 6 dígitos`);
+        const razao = contraste(tokens[frente], tokens[fundo]);
+        if (razao < 4.5) errados.push(`${nome}: ${frente} sobre ${fundo} = ${razao.toFixed(2)}`);
+      }
+    }
+  }
+  assert.deepEqual(errados, []);
 });
 
 // Conjunto EXATO dos seletores de foco: um contorno novo com cor fixa (ou o `.busca` voltando a
