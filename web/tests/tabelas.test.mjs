@@ -88,8 +88,8 @@ test(".rolagem: cobertura (cor do fundo, presa ao conteúdo) por cima da sombra 
       [
         "linear-gradient(to right, var(--fundo), var(--fundo)),",
         "linear-gradient(to left, var(--fundo), var(--fundo)),",
-        "linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),",
-        "linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0))",
+        "linear-gradient(to right, var(--sombra-borda), transparent),",
+        "linear-gradient(to left, var(--sombra-borda), transparent)",
       ].join(" "),
     ],
   );
@@ -162,4 +162,52 @@ test(".rolagem:focus-visible tem o mesmo contorno visível dos links", () => {
   const dosLinks = regraUnica("a:focus-visible").get("outline");
   assert.equal(dosLinks?.length, 1, "premissa: os links declaram um `outline`");
   assert.deepEqual(regraUnica(".rolagem:focus-visible").get("outline"), dosLinks);
+});
+
+// Identidade "Negativo", fatia 1 (ADR 0014, Atualização da Sessão 213): a cor sai do `:root` por
+// tokens, para a fatia 2 trocar a paleta só ali. A aparência NÃO muda nesta fatia (ainda claro).
+const SELETORES_DE_FOCO = [
+  ".busca button:focus-visible",
+  ".busca input:focus-visible",
+  ".busca select:focus-visible",
+  ".rolagem:focus-visible",
+  "a:focus-visible",
+  "main:focus-visible",
+];
+
+test(":root declara os tokens de tema novos (sombra da pista, foco, color-scheme)", () => {
+  const decl = regraUnica(":root");
+  assert.deepEqual(decl.get("--sombra-borda"), ["rgba(0, 0, 0, 0.25)"]);
+  assert.deepEqual(decl.get("--foco"), ["var(--link)"]);
+  assert.deepEqual(decl.get("color-scheme"), ["light"]);
+});
+
+// Conjunto EXATO dos seletores de foco: um contorno novo com cor fixa (ou o `.busca` voltando a
+// `var(--link)`) fica de fora do token e a troca de paleta da fatia 2 o deixaria na cor antiga.
+test("todo contorno de foco usa o token --foco", () => {
+  const comContorno = regrasDoCss().filter(([, corpo]) => declaracoes(corpo).has("outline"));
+  assert.deepEqual(
+    comContorno.map(([seletor]) => seletor).sort(),
+    SELETORES_DE_FOCO,
+    "premissa: estes são os únicos seletores com `outline`",
+  );
+  const errados = comContorno
+    .filter(([, corpo]) => declaracoes(corpo).get("outline")?.join() !== "3px solid var(--foco)")
+    .map(([seletor, corpo]) => `${seletor}: ${declaracoes(corpo).get("outline")}`);
+  assert.deepEqual(errados, []);
+});
+
+// A paleta mora só no `:root`: cor fixa (hex, rgb, rgba, hsl) em qualquer outra regra escaparia da
+// troca de tokens. `transparent` e `var(--…)` são permitidos. O `:root` TEM de ter cor (premissa), ou
+// o teste passaria sobre um CSS sem paleta.
+test("valor de cor fica só no :root, as demais regras usam tokens", () => {
+  const COR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/;
+  const regras = regrasDoCss();
+  const raiz = regras.find(([seletor]) => seletor === ":root");
+  assert.ok(raiz && COR.test(raiz[1]), "premissa: o :root declara a paleta");
+  const fora = regras
+    .filter(([seletor]) => seletor !== ":root")
+    .filter(([, corpo]) => COR.test(corpo))
+    .map(([seletor]) => seletor);
+  assert.deepEqual(fora, []);
 });
