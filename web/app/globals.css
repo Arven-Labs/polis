@@ -8,6 +8,11 @@
   --fundo-suave: #f3f4f6;
   --borda: #d1d5db;
   --link: #0b4a8f;
+  /* Tokens da identidade "Negativo" (ADR 0014, Atualização da Sessão 213), fatia 1: a aparência
+     ainda é a de antes (claro). A fatia 2 troca os valores aqui; nenhuma outra regra guarda cor. */
+  --sombra-borda: rgba(0, 0, 0, 0.25);
+  --foco: var(--link);
+  color-scheme: light;
 }
 
 * {
@@ -33,7 +38,7 @@ a {
 a:focus-visible,
 main:focus-visible,
 .rolagem:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
 
@@ -207,7 +212,7 @@ dd {
 .busca input:focus-visible,
 .busca select:focus-visible,
 .busca button:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
 
@@ -306,8 +311,8 @@ details + .nota {
   background-image:
     linear-gradient(to right, var(--fundo), var(--fundo)),
     linear-gradient(to left, var(--fundo), var(--fundo)),
-    linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),
-    linear-gradient(to left, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0));
+    linear-gradient(to right, var(--sombra-borda), transparent),
+    linear-gradient(to left, var(--sombra-borda), transparent);
   background-position: left center, right center, left center, right center;
   background-size: 1rem 100%, 1rem 100%, 0.75rem 100%, 0.75rem 100%;
   background-repeat: no-repeat;
