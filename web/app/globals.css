@@ -14,7 +14,6 @@
   --link: var(--texto);
   --foco: var(--texto);
   --sombra-borda: rgba(255, 255, 255, 0.25);
-  color-scheme: dark;
 }
 
 /* Impressão: letra clara sobre papel branco ficaria quase invisível (o navegador não imprime o
