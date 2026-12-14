@@ -41,7 +41,7 @@ export const metadata = {
 // sem flash. Isso torna a página dinâmica. Sem cookie (ou com valor estranho), o tema é escuro. O
 // botão diz o que vai acontecer (o oposto do tema atual) e envia o tema QUE A PESSOA QUER.
 export default async function RootLayout({ children }) {
-  const tema = temaDoCookie((await cookies()).get("tema")?.value);
+  const tema = temaDoCookie("claro");
   const outro = tema === "claro" ? "escuro" : "claro";
   return (
     <html
