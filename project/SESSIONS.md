@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-14 — Sessão 213 (identidade "Negativo": preto e branco, escuro por padrão; fatias 0 e 1; sessão individual; plan mode)
+
+- **Pedido:** o dono perguntou se havia mais frentes além das telas, pediu uma identidade "bem moderna", preto e branco, preto por padrão, com alternância e animações, e que o `designer` visse. Produto da vez: o polis não conta para o marco do anchor.
+- **Abertura:** #1095 (`next` 16.5.1) e #1094 (`django-otp` 1.8.1, `psycopg`, `ruff`) mesclados pelo dono em 2026-12-14 (`MERGED` lido no GitHub). O changelog do `django-otp` foi lido no sdist do PyPI (sha256 igual ao do `uv.lock`): 1.7.6 a 1.8.1 são correções de admin e de formulário, sem mudança de API; o polis cria `TOTPDevice` e `StaticDevice` já confirmados (`enrollment.py:15-16`) e não usa `EmailDevice`. O login do admin com TOTP não foi aberto no navegador.
+- **`designer` (1 leitura, sem ver tela; contraste à mão):** brief com 3 direções, tokens nos dois modos, movimento, alternância sem flash por cookie, estados, fatias e conflitos com decisões antigas. Cada afirmação sobre o código foi conferida por mim só nestes pontos: `globals.css` tem 6 tokens, o `rgba` da sombra está em 309-310 e fixado em `tabelas.test.mjs:91-92`, `layout.js` põe as classes das fontes no `<html>`, ADR 0015:100 diz "tema claro" e ADR 0019:9 diz "sem cookie de identificação". O resto (suporte a transição entre documentos, `::details-content`, peso 380) é "de memória" dele e **não conferido**.
+- **Decisões do dono (por `AskUserQuestion`, 2026-12-14):** direção A "Negativo"; links e foco monocromáticos; texto suavizado (`#ededed`/`#121212`); botão "Fundo claro"/"Fundo escuro"; movimento = transição de página, varredura do tema, hover e ementa; cookie lido no servidor; começar pelas fatias 0 e 1; CI (fatia 4) só com pedido próprio. Ignorar `prefers-color-scheme` seguiu o pedido "preto por padrão" e a recomendação do designer; não houve pergunta separada.
+- **Fatia 0 (este PR, só docs):** ADR 0014 (Atualização da Sessão 213: paleta, monocromático, movimento), nota no ADR 0015 (linha 100) e no ADR 0019 (cookie de preferência), P-28 (8) revista com as fatias 1 a 7.
+- **Não feito:** nenhuma tela vista; contraste não medido; impressão no claro não decidida; fatias 2 a 7 não começadas.
+- **Próximo:** fatia 1 (CSS e teste, sem mudança visual) num PR à parte; fonte lida: plano desta sessão, `globals.css:4-11` e `:309-310`, `tabelas.test.mjs:91-92`.
+
 ### 2026-12-13 — Sessão 212 (P-28 (3): alvo de toque de 44 px nos links da paginação e comentário do `ponta-a-ponta`; sessão individual; plan mode; CSS, teste e medição no navegador)
 
 - **Pedido:** "segue a recomendação"; por `AskUserQuestion`: só corrigir o comentário do `ponta-a-ponta.yml` (mudança de CI, confirmada), 44 px na paginação como na barra, e depois do revisor, `align-items: center` (e não `baseline`). Produto da vez: o polis não conta para o marco do anchor.
