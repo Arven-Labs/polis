@@ -149,6 +149,21 @@ test("cabecalhoDoCookie: nome, valor, caminho, 1 ano, SameSite=Lax, HttpOnly; Se
   );
 });
 
+// Defesa em profundidade: o valor vai para um cabeçalho, então tema fora da lista nunca chega a ele
+// (a rota já valida antes; isto prende a guarda da própria função).
+test("cabecalhoDoCookie: tema fora da lista lança erro (nada vai para o cabeçalho)", () => {
+  assert.doesNotThrow(() => cabecalhoDoCookie("claro", false), "premissa: tema válido não lança");
+  const naoLancou = ["roxo", "", undefined, "claro; Path=/x", "claro\r\nSet-Cookie: a=b"].filter((valor) => {
+    try {
+      cabecalhoDoCookie(valor, false);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  assert.deepEqual(naoLancou, []);
+});
+
 // ---------------------------------------------------------------- servidor de produção
 
 let front;
@@ -162,7 +177,8 @@ after(() => {
 });
 
 // `tipo`: Content-Type do corpo (padrão: formulário urlencoded; `null` não manda Content-Type).
-function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo }) {
+// `emPedacos`: sem Content-Length (Transfer-Encoding: chunked), para o teto valer pelo total lido.
+function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo, emPedacos = false }) {
   const { port } = new URL(front.base);
   return new Promise((resolve, reject) => {
     const req = request(
@@ -172,7 +188,9 @@ function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo }) {
         method: metodo,
         path: caminho,
         headers: {
-          ...(corpo === undefined ? {} : { "content-length": Buffer.byteLength(corpo) }),
+          ...(corpo === undefined || emPedacos
+            ? {}
+            : { "content-length": Buffer.byteLength(corpo) }),
           ...(corpo === undefined || tipo === null
             ? {}
             : { "content-type": tipo ?? "application/x-www-form-urlencoded" }),
@@ -191,8 +209,8 @@ function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo }) {
   });
 }
 
-const postar = (corpo, cabecalhos = {}, tipo) =>
-  pedir({ metodo: "POST", caminho: "/tema/", corpo, cabecalhos, tipo });
+const postar = (corpo, cabecalhos = {}, tipo, emPedacos = false) =>
+  pedir({ metodo: "POST", caminho: "/tema/", corpo, cabecalhos, tipo, emPedacos });
 
 // Uma página qualquer que renderiza o layout sem chamar a API (404).
 const lerPagina = (cookie) =>
@@ -350,6 +368,17 @@ test("POST com corpo acima de 1 KB é recusado com 413, sem cookie; o limite exa
   const noLimite = await postar(preenche(1024), { referer: "http://x/busca/" });
   assert.equal(noLimite.status, 303, "controle: 1024 bytes ainda passam");
   const grande = await postar(preenche(1025), { referer: "http://x/busca/" });
+  assert.equal(grande.status, 413);
+  assert.equal(grande.cabecalhos["set-cookie"], undefined);
+});
+
+// Sem Content-Length (corpo em pedaços) a checagem do cabeçalho não existe: vale o total lido.
+test("POST em pedaços (sem Content-Length): 1 KB passa e acima disso é recusado com 413", async () => {
+  const preenche = (total) => `tema=claro&x=${"a".repeat(total - "tema=claro&x=".length)}`;
+  const referer = { referer: "http://x/busca/" };
+  const noLimite = await postar(preenche(1024), referer, undefined, true);
+  assert.equal(noLimite.status, 303, "controle: 1024 bytes em pedaços passam");
+  const grande = await postar(preenche(4096), referer, undefined, true);
   assert.equal(grande.status, 413);
   assert.equal(grande.cabecalhos["set-cookie"], undefined);
 });
