@@ -7,7 +7,7 @@
    Tamanhos em rem, para o zoom funcionar. */
 :root {
   --texto: #ededed;
-  --texto-suave: #aaaaaa;
+  --texto-suave: #555555;
   --fundo: #000000;
   --fundo-suave: #141414;
   --borda: #333333;
