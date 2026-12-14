@@ -13,7 +13,7 @@
   --borda: #333333;
   --link: var(--texto);
   --foco: var(--texto);
-  --sombra-borda: rgba(255, 255, 255, 0.25);
+  --sombra-borda: rgba(0, 0, 0, 0.25);
   color-scheme: dark;
 }
 
