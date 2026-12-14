@@ -11,7 +11,7 @@
 // gravaria o cookie e escolheria a página de volta.
 import { cabecalhoDoCookie, destinoDaVolta, temaValido } from "../../lib/tema.js";
 
-const LIMITE_DO_CORPO = 1024;
+const LIMITE_DO_CORPO = 2048;
 
 function ehFormularioUrlencoded(request) {
   const tipo = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
