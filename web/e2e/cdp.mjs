@@ -134,10 +134,18 @@ export async function abrirPagina(aba, caminho, largura, altura = 800) {
     mobile: false,
   });
   const carregou = aba.uma_vez("Page.loadEventFired");
+  // Se a navegação falhar abaixo, `carregou` rejeita 30 s depois sem ninguém esperando: sem este
+  // `catch` o Node derrubaria o processo por rejeição não tratada, antes do `finally` que fecha o Chrome.
+  carregou.catch(() => {});
   const url = `${FRONT_BASE}/${caminho.replace(/^\//, "")}`;
   const { errorText } = await aba.enviar("Page.navigate", { url });
   if (errorText !== undefined) throw new Error(`a navegação para ${url} falhou: ${errorText}`);
   await carregou;
+  // `Page.navigate` não devolve `errorText` para HTTP 404/500, e o layout (com `data-tema`, nav e
+  // rodapé) também sai no 404: sem esta conferência, uma tela que a semente não gravou seria medida e
+  // fotografada como se fosse a tela. `responseStatus` vem do Navigation Timing do Chrome.
+  const status = await avaliar(aba, `performance.getEntriesByType("navigation")[0]?.responseStatus`);
+  if (status !== 200) throw new Error(`${url} respondeu ${status}, não 200`);
 }
 
 // Roda `expressao` na página e devolve o valor (já serializado). Lança se a página lançar.
