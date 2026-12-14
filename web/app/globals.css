@@ -201,7 +201,7 @@ dd {
 }
 
 .topo nav button:focus-visible {
-  outline: 3px solid var(--foco);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 
