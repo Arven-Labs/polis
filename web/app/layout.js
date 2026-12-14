@@ -62,7 +62,7 @@ export default async function RootLayout({ children }) {
             <a href="/senado/processos/">Processos do Senado</a>{" "}
             <a href="/camara/votacoes/">Votações da Câmara</a>{" "}
             <a href="/camara/proposicoes/">Proposições da Câmara</a>
-            <form action="/tema/" method="post">
+            <form action="/tema/" method="get">
               <button type="submit" name="tema" value={outro}>
                 {`Fundo ${outro}`}
               </button>
