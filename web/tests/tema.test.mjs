@@ -76,6 +76,7 @@ test("destinoDaVolta: caminho do próprio site volta com pathname e query, sem o
     ["http://x/%2F%2Fevil.com", "/%2F%2Fevil.com"],
     ["http://x/%zz", "/%zz"],
     ["http://x/ //evil.com", "/%20//evil.com"],
+    ["http://x/\0/evil.com", "/%00/evil.com"],
   ];
   const errados = casos
     .filter(([referer, esperado]) => destinoDaVolta(referer) !== esperado)
@@ -101,7 +102,6 @@ test("destinoDaVolta: Referer hostil ou ilegível volta para '/', nunca para '//
     "http://x/a/../..//evil.com",
     "http://x/\t/evil.com",
     "http://x/\r\n/evil.com",
-    "http://x/\0/evil.com",
     // Esquema que não é http(s): o parser NÃO troca `\` por `/`, então o pathname é `/\evil.com`.
     // É o único caso que separa a checagem da barra invertida da checagem de `//`.
     "foo:/\\evil.com",

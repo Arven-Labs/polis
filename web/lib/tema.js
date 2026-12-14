@@ -15,17 +15,14 @@ export function temaValido(valor) {
   return TEMAS.includes(valor);
 }
 
-// Um caminho serve de destino se, CRU e DECODIFICADO, começa com uma barra só: `//host` e `/\host`
-// (que o navegador lê como `//host`) mandariam a pessoa para outro site. Percent-encoding malformado
-// (`%zz`) não decodifica e é recusado.
+// Um caminho serve de destino se começa com uma barra só: `//host` e `/\host` (que o navegador lê
+// como `//host`) mandariam a pessoa para outro site. NÃO decodifica: `/%5Cevil.com` e
+// `/%2F%2Fevil.com` ficam codificados na `Location`, o navegador não os decodifica ao resolver e o
+// destino é um caminho comum do mesmo site (decodificar abriria `%zz` e dupla decodificação).
+// Com esquema http(s) o parser de URL já troca `\` por `/` antes daqui; só em esquema que não é
+// especial (`foo:/\evil.com`) o pathname chega como `/\evil.com`.
 function caminhoDoMesmoSite(caminho) {
-  let decodificado;
-  try {
-    decodificado = decodeURIComponent(caminho);
-  } catch {
-    return false;
-  }
-  return [caminho, decodificado].every((texto) => texto.startsWith("/") && !/^\/[/\\]/.test(texto));
+  return caminho.startsWith("/") && !/^\/[/\\]/.test(caminho);
 }
 
 // Para onde voltar depois de trocar o tema: o `Referer` do navegador, usando SÓ `pathname + search`
