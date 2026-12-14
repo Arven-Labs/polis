@@ -171,6 +171,7 @@ const SELETORES_DE_FOCO = [
   ".busca input:focus-visible",
   ".busca select:focus-visible",
   ".rolagem:focus-visible",
+  ".topo nav button:focus-visible",
   "a:focus-visible",
   "main:focus-visible",
 ];
@@ -234,6 +235,48 @@ test("o :root de impressão troca só os tokens de cor para o claro", () => {
   assert.deepEqual(comoTexto(impressao), IMPRESSAO);
 });
 
+// Fatia 3 (ADR 0014): o tema claro escolhido pelo botão. O servidor põe `data-tema="claro"` no
+// `<html>` quando o cookie vale `claro`, e `:root[data-tema="claro"]` (0,2,0, mais forte que o
+// `:root` base) volta aos mesmos tokens claros da impressão. Os dois blocos têm os MESMOS valores
+// (`IMPRESSAO`); se divergirem, a folha impressa e a tela clara ficariam diferentes sem aviso.
+const SELETOR_CLARO = ':root[data-tema="claro"]';
+const clara = () => regrasDoCss().filter(([seletor]) => seletor === SELETOR_CLARO);
+
+test(`${SELETOR_CLARO} é uma regra só e troca os tokens de cor para os mesmos valores da impressão`, () => {
+  const achadas = clara();
+  assert.equal(achadas.length, 1, `deve haver uma só regra ${SELETOR_CLARO}, há ${achadas.length}`);
+  assert.deepEqual(comoTexto(declaracoes(achadas[0][1])), IMPRESSAO);
+});
+
+// Ordem no texto cru: o `:root` base, depois o claro, depois a impressão. O claro precisa vir
+// depois do base só por clareza (a especificidade já o faz vencer); a impressão fica por último
+// porque, com o cookie `escuro`, é ela que clareia a folha por ter a mesma especificidade do base.
+test("ordem no arquivo: :root base, depois o claro, depois o @media print", () => {
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const base = css.indexOf(":root {");
+  const claro = css.indexOf(SELETOR_CLARO);
+  const impressao = css.search(/@media print\s*\{\s*:root\s*\{[^{}]*\}\s*\}/);
+  assert.ok(base >= 0 && claro >= 0 && impressao >= 0, `premissa: os três existem (${base}, ${claro}, ${impressao})`);
+  assert.ok(base < claro, `o claro (${claro}) vem depois do base (${base})`);
+  assert.ok(claro < impressao, `a impressão (${impressao}) vem depois do claro (${claro})`);
+});
+
+// O botão do topo (fatia 3) parece um link: texto sublinhado na cor do link, sem caixa. O CONJUNTO
+// de propriedades é exato (um `border` ou `background` a mais o transformaria em caixa), o alvo de
+// toque é o dos links da barra (0.625rem na vertical), e a cor vem de token.
+test(".topo nav button parece um link: sublinhado, cor do link, sem caixa, alvo de toque de 44 px", () => {
+  const decl = comoTexto(regraUnica(".topo nav button"));
+  assert.deepEqual(decl, {
+    padding: "0.625rem 0",
+    font: "inherit",
+    color: "var(--link)",
+    background: "none",
+    border: "0",
+    "text-decoration": "underline",
+    cursor: "pointer",
+  });
+});
+
 function luminancia(hex) {
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -249,10 +292,15 @@ function contraste(a, b) {
 // Contraste dos TOKENS (fórmula do WCAG 2.x), nos dois conjuntos. Mede os valores declarados, não a
 // tela renderizada: a medição na página (por CDP, no CI) é a fatia 4. O texto e o texto suave têm de
 // passar de 4,5:1 sobre os dois fundos; o foco e o link são a cor do texto (token), então cobertos.
-test("texto e texto suave têm 4,5:1 sobre os dois fundos, no escuro e na impressão", () => {
+test("texto e texto suave têm 4,5:1 sobre os dois fundos, no escuro, na impressão e no claro", () => {
   const [base, impressao] = raizes();
   assert.ok(base && impressao, "premissa: há os dois `:root`");
-  const conjuntos = { escuro: comoTexto(base), impressao: { ...comoTexto(base), ...comoTexto(impressao) } };
+  assert.equal(clara().length, 1, `premissa: há um ${SELETOR_CLARO}`);
+  const conjuntos = {
+    escuro: comoTexto(base),
+    impressao: { ...comoTexto(base), ...comoTexto(impressao) },
+    claro: { ...comoTexto(base), ...comoTexto(declaracoes(clara()[0][1])) },
+  };
   const errados = [];
   for (const [nome, tokens] of Object.entries(conjuntos)) {
     for (const frente of ["--texto", "--texto-suave"]) {
@@ -291,7 +339,7 @@ test("valor de cor fica só no :root, as demais regras usam tokens", () => {
   const raiz = regras.find(([seletor]) => seletor === ":root");
   assert.ok(raiz && COR.test(raiz[1]), "premissa: o :root declara a paleta");
   const fora = regras
-    .filter(([seletor]) => seletor !== ":root")
+    .filter(([seletor]) => seletor !== ":root" && seletor !== SELETOR_CLARO)
     .filter(([, corpo]) => COR.test(corpo))
     .map(([seletor]) => seletor);
   assert.deepEqual(fora, []);
