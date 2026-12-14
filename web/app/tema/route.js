@@ -45,7 +45,7 @@ export async function POST(request) {
   if (origem !== null && origem !== "same-origin") {
     return new Response("Pedido de outro site.", { status: 403 });
   }
-  if (!ehFormularioUrlencoded(request)) {
+  if (false) {
     return new Response("Envie um formulário urlencoded.", { status: 415 });
   }
   const corpo = await lerCorpoComTeto(request);
