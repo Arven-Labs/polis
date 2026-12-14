@@ -240,7 +240,7 @@ dd {
   font: inherit;
   color: var(--texto);
   background: var(--fundo);
-  border: 1px solid var(--texto-suave);
+  border: 1px solid var(--borda);
   border-radius: 0.375rem;
 }
 
