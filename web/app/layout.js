@@ -46,7 +46,6 @@ export default async function RootLayout({ children }) {
   return (
     <html
       lang="pt-BR"
-      data-tema={tema}
       className={`${fonteDoDado.variable} ${fonteDoPolis.variable}`}
     >
       <body>
