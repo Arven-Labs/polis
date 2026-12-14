@@ -60,7 +60,7 @@ export async function POST(request) {
   return new Response(null, {
     status: 303,
     headers: {
-      location: destinoDaVolta(request.headers.get("referer")),
+      location: "/",
       "set-cookie": cabecalhoDoCookie(temas[0], seguro),
     },
   });
