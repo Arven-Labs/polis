@@ -1,18 +1,34 @@
-/* Linha visual do ADR 0014: sóbria e neutra, sem cores de partido, campanha ou bandeira.
-   Contraste: texto #1f2328 sobre #ffffff (cerca de 16:1) e links #0b4a8f sobre #ffffff
-   (cerca de 9:1); conferir com o dono no navegador. Tamanhos em rem, para o zoom funcionar. */
+/* Linha visual do ADR 0014 ("Negativo", Atualização da Sessão 213): sóbria e neutra, sem cores de
+   partido, campanha ou bandeira; fundo preto por padrão, sem cor de destaque. Link e foco têm a cor
+   do texto (o link se distingue pelo sublinhado do navegador). A paleta mora SÓ neste `:root` e no
+   de impressão: nenhuma outra regra guarda cor. Contraste dos tokens (fórmula do WCAG 2.x, também
+   conferida em web/tests/tabelas.test.mjs): texto #ededed sobre #000000 17,9:1, texto suave #aaaaaa
+   9,0:1; na impressão #121212 sobre #ffffff 18,7:1 e #555555 7,5:1. Não é medição da tela renderizada.
+   Tamanhos em rem, para o zoom funcionar. */
 :root {
-  --texto: #1f2328;
-  --texto-suave: #4b5563;
-  --fundo: #ffffff;
-  --fundo-suave: #f3f4f6;
-  --borda: #d1d5db;
-  --link: #0b4a8f;
-  /* Tokens da identidade "Negativo" (ADR 0014, Atualização da Sessão 213), fatia 1: a aparência
-     ainda é a de antes (claro). A fatia 2 troca os valores aqui; nenhuma outra regra guarda cor. */
-  --sombra-borda: rgba(0, 0, 0, 0.25);
-  --foco: var(--link);
-  color-scheme: light;
+  --texto: #ededed;
+  --texto-suave: #aaaaaa;
+  --fundo: #000000;
+  --fundo-suave: #141414;
+  --borda: #333333;
+  --link: var(--texto);
+  --foco: var(--texto);
+  --sombra-borda: rgba(255, 255, 255, 0.25);
+  color-scheme: dark;
+}
+
+/* Impressão: letra clara sobre papel branco ficaria quase invisível (o navegador não imprime o
+   fundo). Só troca tokens; `--link` e `--foco` acompanham `--texto`. Tem de vir depois do `:root`. */
+@media print {
+  :root {
+    --texto: #121212;
+    --texto-suave: #555555;
+    --fundo: #ffffff;
+    --fundo-suave: #f2f2f2;
+    --borda: #cccccc;
+    --sombra-borda: rgba(0, 0, 0, 0.25);
+    color-scheme: light;
+  }
 }
 
 * {
