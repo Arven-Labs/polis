@@ -7,7 +7,7 @@ const UM_ANO_EM_SEGUNDOS = 31_536_000;
 
 // O padrão é escuro: só o texto exato "claro" vale claro (cookie ausente, vazio ou adulterado é escuro).
 export function temaDoCookie(valor) {
-  return valor === "claro" ? "claro" : "escuro";
+  return String(valor).toLowerCase() === "claro" ? "claro" : "escuro";
 }
 
 // Lista fechada de 2 valores: é tudo o que a rota aceita gravar no cookie.
