@@ -215,9 +215,9 @@ for (const tema of ["escuro", "claro"]) {
     try {
       const { controles, focoRazao, foco } = await avaliar(aba, noNavegador(controlesNaPagina));
       console.log(`${tema} controles:`, JSON.stringify(controles), `foco ${foco} = ${focoRazao.toFixed(2)}`);
-      // A lista de proposições tem filtros (campos e um botão): sem nenhum, o laço não mediu nada.
+      // A lista de proposições tem filtros (3 campos de texto e um botão, medido na 1ª rodada do CI;
+      // `select` só existe em outras telas, que a semente não cobre): sem nenhum, o laço não mediu nada.
       assert.ok(controles.some((c) => c.elemento === "input"), `sem input em .busca: ${JSON.stringify(controles)}`);
-      assert.ok(controles.some((c) => c.elemento === "select"), `sem select em .busca: ${JSON.stringify(controles)}`);
       assert.ok(controles.some((c) => c.elemento === "button"), `sem button em .busca: ${JSON.stringify(controles)}`);
       const errados = [];
       for (const c of controles) {
