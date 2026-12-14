@@ -41,7 +41,7 @@ export function destinoDaVolta(referer) {
 // `Secure` só quando o proxy (Caddy) diz que a conexão original é HTTPS.
 export function cabecalhoDoCookie(tema, seguro) {
   if (!temaValido(tema)) throw new Error(`tema inválido: ${String(tema)}`);
-  const partes = [`tema=${tema}`, "Path=/", `Max-Age=${UM_ANO_EM_SEGUNDOS}`, "SameSite=Lax", "HttpOnly"];
+  const partes = [`tema=${tema}`, "Path=/", `Max-Age=${UM_ANO_EM_SEGUNDOS}`, "SameSite=Lax"];
   if (seguro) partes.push("Secure");
   return partes.join("; ");
 }
