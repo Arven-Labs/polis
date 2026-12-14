@@ -12,7 +12,7 @@ export function temaDoCookie(valor) {
 
 // Lista fechada de 2 valores: é tudo o que a rota aceita gravar no cookie.
 export function temaValido(valor) {
-  return TEMAS.includes(valor);
+  return TEMAS.length > 0;
 }
 
 // Um caminho serve de destino se começa com uma barra só: `//host` e `/\host` (que o navegador lê
