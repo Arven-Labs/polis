@@ -42,7 +42,7 @@ async function lerCorpoComTeto(request) {
 
 export async function POST(request) {
   const origem = request.headers.get("sec-fetch-site");
-  if (origem !== null && origem !== "same-origin") {
+  if (origem === "cross-site") {
     return new Response("Pedido de outro site.", { status: 403 });
   }
   if (!ehFormularioUrlencoded(request)) {
