@@ -69,12 +69,24 @@ test("destinoDaVolta: caminho do próprio site volta com pathname e query, sem o
     ["http://x/%C3%A1gua/", "/%C3%A1gua/"],
     ["http://x/", "/"],
     ["http://x", "/"],
+    // Caminho com `%5C`, `%2F%2F`, `%zz` ou espaço fica CODIFICADO no pathname e o navegador não o
+    // decodifica ao resolver a `Location`: é um caminho comum do mesmo site (lido por `new URL`, e
+    // conferido pela invariante de origem do teste seguinte). Por isso é aceito, não recusado.
+    ["http://x/%5Cevil.com", "/%5Cevil.com"],
+    ["http://x/%2F%2Fevil.com", "/%2F%2Fevil.com"],
+    ["http://x/%zz", "/%zz"],
+    ["http://x/ //evil.com", "/%20//evil.com"],
   ];
   const errados = casos
     .filter(([referer, esperado]) => destinoDaVolta(referer) !== esperado)
     .map(([referer, esperado]) => `${JSON.stringify(referer)}: esperava ${esperado}, deu ${destinoDaVolta(referer)}`);
   assert.deepEqual(errados, []);
 });
+
+// Oráculo independente da regra: resolvida como o navegador resolve (contra a URL da rota), a
+// `Location` fica SEMPRE na origem do site. Vale para o aceito e para o recusado.
+const ORIGEM = "https://polis.example";
+const naMesmaOrigem = (destino) => new URL(destino, `${ORIGEM}/tema/`).origin === ORIGEM;
 
 // Redirecionamento aberto: `Location: //evil.com` (ou `/\evil.com`, que o navegador lê como `//`)
 // manda a pessoa para OUTRO site. `new URL()` entrega `//evil.com/p` como pathname para todas as
@@ -89,11 +101,11 @@ test("destinoDaVolta: Referer hostil ou ilegível volta para '/', nunca para '//
     "http://x/a/../..//evil.com",
     "http://x/\t/evil.com",
     "http://x/\r\n/evil.com",
-    "http://x/%5Cevil.com",
-    "http://x/%5cevil.com",
-    "http://x/%2F%2Fevil.com",
-    "http://x/%2f%2fevil.com",
-    "http://x/%zz",
+    "http://x/\0/evil.com",
+    // Esquema que não é http(s): o parser NÃO troca `\` por `/`, então o pathname é `/\evil.com`.
+    // É o único caso que separa a checagem da barra invertida da checagem de `//`.
+    "foo:/\\evil.com",
+    "foo://x/\\evil.com",
     "javascript:alert(1)",
     "data:text/html,x",
     "not a url",
@@ -105,6 +117,25 @@ test("destinoDaVolta: Referer hostil ou ilegível volta para '/', nunca para '//
     .filter((referer) => destinoDaVolta(referer) !== "/")
     .map((referer) => `${JSON.stringify(referer)} => ${destinoDaVolta(referer)}`);
   assert.deepEqual(errados, []);
+});
+
+test("destinoDaVolta: a Location, resolvida como o navegador faz, fica sempre na origem do site", () => {
+  const entradas = [
+    "http://x/busca/?q=ana",
+    "http://x/%5Cevil.com",
+    "http://x/%2F%2Fevil.com",
+    "http://x/ //evil.com",
+    "http://x//evil.com/p",
+    "http://x/\\evil.com",
+    "http://x/.//evil.com",
+    "http://x/a/../..//evil.com",
+    "foo:/\\evil.com",
+    "javascript:alert(1)",
+    "https://evil.com/busca/",
+    undefined,
+  ];
+  const fora = entradas.filter((referer) => !naMesmaOrigem(destinoDaVolta(referer)));
+  assert.deepEqual(fora, []);
 });
 
 test("cabecalhoDoCookie: nome, valor, caminho, 1 ano, SameSite=Lax, HttpOnly; Secure só quando pedido", () => {
@@ -130,7 +161,8 @@ after(() => {
   front?.parar();
 });
 
-function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {} }) {
+// `tipo`: Content-Type do corpo (padrão: formulário urlencoded; `null` não manda Content-Type).
+function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {}, tipo }) {
   const { port } = new URL(front.base);
   return new Promise((resolve, reject) => {
     const req = request(
@@ -140,12 +172,10 @@ function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {} }) {
         method: metodo,
         path: caminho,
         headers: {
-          ...(corpo === undefined
+          ...(corpo === undefined ? {} : { "content-length": Buffer.byteLength(corpo) }),
+          ...(corpo === undefined || tipo === null
             ? {}
-            : {
-                "content-type": "application/x-www-form-urlencoded",
-                "content-length": Buffer.byteLength(corpo),
-              }),
+            : { "content-type": tipo ?? "application/x-www-form-urlencoded" }),
           ...cabecalhos,
         },
       },
@@ -161,8 +191,8 @@ function pedir({ metodo = "GET", caminho, corpo, cabecalhos = {} }) {
   });
 }
 
-const postar = (corpo, cabecalhos = {}) =>
-  pedir({ metodo: "POST", caminho: "/tema/", corpo, cabecalhos });
+const postar = (corpo, cabecalhos = {}, tipo) =>
+  pedir({ metodo: "POST", caminho: "/tema/", corpo, cabecalhos, tipo });
 
 // Uma página qualquer que renderiza o layout sem chamar a API (404).
 const lerPagina = (cookie) =>
@@ -262,7 +292,7 @@ test("POST com Referer ausente ou hostil volta para '/', nunca para '//...'", as
     "http://x",
     "http://x//evil.com/p",
     "http://x/\\evil.com",
-    "http://x/%5Cevil.com",
+    "foo:/\\evil.com",
     "javascript:alert(1)",
   ];
   for (const referer of casos) {
@@ -281,10 +311,61 @@ test("o cookie leva Secure só quando o proxy diz que a conexão original é HTT
   assert.doesNotMatch(String(sem.cabecalhos["set-cookie"]), /Secure/);
 });
 
-test("GET em /tema/ é recusado com 405 e não grava cookie", async () => {
+test("GET e HEAD em /tema/ são recusados com 405 e OPTIONS não grava cookie", async () => {
   const controle = await postar("tema=claro", { referer: "http://x/busca/" });
   assert.equal(controle.status, 303, "controle: /tema/ existe e aceita POST");
-  const r = await pedir({ caminho: "/tema/" });
-  assert.equal(r.status, 405);
-  assert.equal(r.cabecalhos["set-cookie"], undefined);
+  const errados = [];
+  for (const metodo of ["GET", "HEAD", "OPTIONS"]) {
+    const r = await pedir({ metodo, caminho: "/tema/" });
+    if (r.cabecalhos["set-cookie"] !== undefined) errados.push(`${metodo}: gravou cookie`);
+    if (metodo !== "OPTIONS" && r.status !== 405) errados.push(`${metodo}: ${r.status}`);
+  }
+  assert.deepEqual(errados, []);
+});
+
+// O corpo do POST é só um formulário urlencoded pequeno (`tema=claro`): outro tipo (multipart,
+// texto, sem tipo) e corpo grande são recusados ANTES de gravar, sem ler o corpo inteiro (a rota é o
+// 1º ponto do front que lê corpo; sem teto, POSTs grandes e repetidos pressionariam a memória).
+test("POST com Content-Type que não é urlencoded é recusado com 415, sem cookie", async () => {
+  const controle = await postar("tema=claro", { referer: "http://x/busca/" });
+  assert.equal(controle.status, 303, "controle: o POST urlencoded grava");
+  const errados = [];
+  const casos = [
+    ["text/plain", "tema=claro"],
+    ["multipart/form-data; boundary=x", '--x\r\nContent-Disposition: form-data; name="tema"\r\n\r\nclaro\r\n--x--\r\n'],
+    ["application/json", '{"tema":"claro"}'],
+    [null, "tema=claro"],
+  ];
+  for (const [tipo, corpo] of casos) {
+    const r = await postar(corpo, { referer: "http://x/busca/" }, tipo);
+    if (r.status !== 415 || r.cabecalhos["set-cookie"] || r.cabecalhos.location) {
+      errados.push(`${tipo}: ${r.status} cookie=${r.cabecalhos["set-cookie"]}`);
+    }
+  }
+  assert.deepEqual(errados, []);
+});
+
+test("POST com corpo acima de 1 KB é recusado com 413, sem cookie; o limite exato ainda passa", async () => {
+  const preenche = (total) => `tema=claro&x=${"a".repeat(total - "tema=claro&x=".length)}`;
+  const noLimite = await postar(preenche(1024), { referer: "http://x/busca/" });
+  assert.equal(noLimite.status, 303, "controle: 1024 bytes ainda passam");
+  const grande = await postar(preenche(1025), { referer: "http://x/busca/" });
+  assert.equal(grande.status, 413);
+  assert.equal(grande.cabecalhos["set-cookie"], undefined);
+});
+
+// POST de OUTRO site (formulário que se envia sozinho) gravaria o cookie e escolheria a página de
+// volta: o navegador manda `Sec-Fetch-Site`, e a rota só aceita `same-origin` (ou a ausência dele:
+// clientes sem o cabeçalho, como o `curl`).
+test("POST com Sec-Fetch-Site de outro site é recusado com 403, sem cookie", async () => {
+  const mesmo = await postar("tema=claro", { referer: "http://x/busca/", "sec-fetch-site": "same-origin" });
+  assert.equal(mesmo.status, 303, "controle: same-origin passa");
+  const errados = [];
+  for (const valor of ["cross-site", "same-site", "none"]) {
+    const r = await postar("tema=claro", { referer: "http://x/busca/", "sec-fetch-site": valor });
+    if (r.status !== 403 || r.cabecalhos["set-cookie"] || r.cabecalhos.location) {
+      errados.push(`${valor}: ${r.status} cookie=${r.cabecalhos["set-cookie"]}`);
+    }
+  }
+  assert.deepEqual(errados, []);
 });
