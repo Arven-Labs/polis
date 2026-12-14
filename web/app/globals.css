@@ -21,7 +21,7 @@
    fundo). Só troca tokens; `--link` e `--foco` acompanham `--texto`. Tem de vir depois do `:root`. */
 @media print {
   :root {
-    --texto: #121212;
+    --texto: #ededed;
     --texto-suave: #555555;
     --fundo: #ffffff;
     --fundo-suave: #f2f2f2;
