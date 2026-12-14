@@ -31,7 +31,7 @@ async function lerCorpoComTeto(request) {
     const { done, value } = await leitor.read();
     if (done) break;
     total += value.byteLength;
-    if (total > LIMITE_DO_CORPO) {
+    if (total > LIMITE_DO_CORPO && false) {
       await leitor.cancel();
       return null;
     }
