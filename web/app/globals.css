@@ -425,11 +425,11 @@ details + .nota {
    com `plus-lighter`, que soma as cores e estoura preto com branco; não medido se é necessário). A
    ementa abre pela altura do conteúdo do `<details>`; sem suporte a `::details-content` a regra é
    descartada e ela abre seca. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
+@view-transition {
+  navigation: auto;
+}
 
+@media (prefers-reduced-motion: no-preference) {
   @keyframes varrer {
     from {
       clip-path: inset(0 100% 0 0);
