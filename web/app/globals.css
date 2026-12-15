@@ -399,6 +399,7 @@ details + .nota {
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--borda);
 }
+.tabela td { font-variant-numeric: proportional-nums; }
 
 @media (max-width: 36rem) {
   dl > div {
