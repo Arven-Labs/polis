@@ -58,7 +58,9 @@ for (const celula of ["td", "th"]) {
       await abrirPagina(aba, PAGINA, 1440);
       const m = JSON.parse(await avaliar(aba, medirNaCelula(celula)));
       const resumo = JSON.stringify(m);
-      assert.match(m.familia, /Atkinson/i, `a fonte do dado não é a Atkinson: ${resumo}`);
+      // O `next/font` nomeia a família pela variável (`fonteDoDado`, em `layout.js`), não por
+      // "Atkinson" (a 2ª rodada, `471b87e`, leu `"fonteDoDado", "fonteDoDado Fallback", system-ui…`).
+      assert.match(m.familia, /^"?fonteDoDado"?,/, `a 1ª família não é a do dado: ${resumo}`);
       assert.notEqual(
         m.controle["1111"],
         m.controle["0000"],
