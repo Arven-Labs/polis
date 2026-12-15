@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { buscarSenador, buscarVotosDoSenador, prepararPagina } from "../../../../lib/api.js";
