@@ -1,5 +1,6 @@
 // Formatação de dado vindo da API. Tudo aqui trata a entrada como não confiável.
 
+import Link from "next/link";
 const NA_DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 // "2026-10-04" vira "04/10/2026" sem passar por `Date`, para o fuso não mudar o dia.
