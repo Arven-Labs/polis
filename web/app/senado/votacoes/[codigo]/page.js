@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { buscarVotacaoDoSenado } from "../../../../lib/api.js";
@@ -86,7 +85,7 @@ function Votantes({ itens, rotuloDaColuna, titulo }) {
           <tr key={item.id_senado}>
             <td>
               {item.tem_perfil ? (
-                <Link href={`/senado/senadores/${item.id_senado}/`}>{item.nome}</Link>
+                <a href={`/senado/senadores/${item.id_senado}/`}>{item.nome}</a>
               ) : (
                 item.nome
               )}
@@ -129,7 +128,7 @@ export default async function VotacaoDoSenado({ params }) {
           <div>
             <dt>Processo</dt>
             <dd>
-              <Link href={`/senado/processos/${votacao.id_processo}/`}>Ver o processo no polis</Link>
+              <a href={`/senado/processos/${votacao.id_processo}/`}>Ver o processo no polis</a>
             </dd>
           </div>
         )}

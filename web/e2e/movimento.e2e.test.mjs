@@ -6,12 +6,14 @@
 //    `event.viewTransition`;
 //  - NÃO dispara com `prefers-reduced-motion: reduce` (é isto que prova a decisão 4: o teste de CSS
 //    só lê a declaração);
-//  - ao clicar num `next/link` (navegação no cliente): só medido e impresso, sem exigir nada, porque
-//    a hipótese (de memória) é que o documento não troca e portanto não há transição. O resultado
-//    entra no comentário do CSS e no P-28.
+//  - ao clicar num link do conteúdo (aqui, "Ver tramitação" da votação da Câmara, um `<a>`): troca de
+//    documento e a transição dispara com `no-preference`, não com `reduce`. Era um `next/link`,
+//    que não varria (Sessão 214); só ESTE dos 5 links trocados é clicado, os outros 4 só pelo teste
+//    estático `web/tests/sem-next-link.test.mjs`.
 // `pagereveal` só diz que a transição existe; que ela ANIMA (clip-path) e como fica a 60 fps só o
-// dono vê. Chrome apenas (sem Firefox nem Safari). Teste de caracterização: sem rodada vermelha por
-// asserção. O job `ponta-a-ponta` não é exigido no ruleset.
+// dono vê. Chrome apenas (sem Firefox nem Safari). Os testes de link da barra e de tema são de
+// caracterização (sem rodada vermelha por asserção); os do link do conteúdo tiveram rodada vermelha.
+// O job `ponta-a-ponta` não é exigido no ruleset.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { abrirAba, abrirPagina, avaliar, definirTema, dormir, iniciarChrome } from "./cdp.mjs";
@@ -90,29 +92,48 @@ for (const [nome, acao, caminhoFinal] of [
   });
 }
 
-// `next/link` navega no cliente (sem trocar de documento): medido e impresso, nada é exigido do
-// resultado além de a navegação ter ocorrido. Se um dia o Next passar a usar a transição de
-// documento, o número muda e o comentário do CSS deve mudar junto.
-test("clicar num next/link: só mede se há troca de documento (resultado impresso)", async () => {
-  const aba = await abrir("camara/votacoes/9000001-1/", false);
-  try {
-    const alvo = `document.querySelector('main a[href^="/deputados/"], main a[href^="/camara/proposicoes/"]')`;
-    assert.ok(await avaliar(aba, `${alvo} !== null`), "premissa: a votação semeada tem um link para deputado ou proposição");
-    const antes = await avaliar(aba, "location.pathname");
-    await avaliar(aba, `window.__mesmoDocumento = true; sessionStorage.removeItem("reveal"); ${alvo}.click()`);
-    let depois = antes;
-    for (let i = 0; i < 40 && depois === antes; i++) {
-      await dormir(250);
-      depois = await avaliar(aba, "location.pathname");
+// Link de dentro do conteúdo: a votação semeada `9000001-1` não tem votos, então o seletor acha o
+// "Ver tramitação" (para `/camara/proposicoes/14666/`), um `<a>` comum que troca de documento, então
+// a transição dispara com `no-preference` e não com `reduce`. Antes era um `next/link`, que navega
+// no cliente (sem trocar de documento) e não varria (`mesmoDocumento` verdadeiro e `reveal` nulo,
+// medido na Sessão 214, run 49445171506).
+for (const reduzir of [false, true]) {
+  test(`clicar num link do conteúdo da votação (${reduzir ? "reduce" : "no-preference"}): troca de documento e ${reduzir ? "sem" : "com"} transição`, async () => {
+    const aba = await abrir("camara/votacoes/9000001-1/", reduzir);
+    try {
+      const alvo = `document.querySelector('main a[href^="/deputados/"], main a[href^="/camara/proposicoes/"]')`;
+      assert.ok(await avaliar(aba, `${alvo} !== null`), "premissa: a votação semeada tem um link para deputado ou proposição");
+      const antes = await avaliar(aba, "location.pathname");
+      const destino = await avaliar(aba, `new URL(${alvo}.href).pathname`);
+      await avaliar(aba, `window.__mesmoDocumento = true; sessionStorage.removeItem("reveal"); ${alvo}.click()`);
+      // Espera pelo CAMINHO, não pelo evento `load`: num `next/link` (navegação no cliente) o `load`
+      // nunca vem, e o teste cairia por tempo em vez de pela asserção `mesmoDocumento`.
+      let depois = antes;
+      for (let i = 0; i < 40 && depois === antes; i++) {
+        await dormir(250);
+        // Durante a troca de documento o contexto some e o `Runtime.evaluate` pode lançar: segue.
+        depois = await avaliar(aba, "location.pathname").catch(() => antes);
+      }
+      await dormir(500);
+      const estado = JSON.parse(
+        await avaliar(
+          aba,
+          `JSON.stringify({
+            caminho: location.pathname,
+            mesmoDocumento: window.__mesmoDocumento === true,
+            reveal: JSON.parse(sessionStorage.getItem("reveal") ?? "null"),
+            semMovimento: matchMedia("(prefers-reduced-motion: no-preference)").matches,
+          })`,
+        ),
+      );
+      const dica = JSON.stringify({ antes, ...estado });
+      assert.equal(estado.caminho, destino, `a navegação foi para o href do link: ${dica} destino=${destino}`);
+      assert.notEqual(estado.caminho, antes, `a navegação ocorreu: ${dica}`);
+      assert.equal(estado.semMovimento, !reduzir, `premissa da emulação: ${dica}`);
+      assert.equal(estado.mesmoDocumento, false, `o clique trocou de documento: ${dica}`);
+      assert.deepEqual(estado.reveal, { vt: !reduzir }, dica);
+    } finally {
+      await aba.fechar();
     }
-    assert.notEqual(depois, antes, "a navegação ocorreu");
-    await dormir(500);
-    const estado = await avaliar(
-      aba,
-      `JSON.stringify({ mesmoDocumento: window.__mesmoDocumento === true, reveal: sessionStorage.getItem("reveal") })`,
-    );
-    console.log(`next/link: ${antes} -> ${depois}; ${estado}`);
-  } finally {
-    await aba.fechar();
-  }
-});
+  });
+}

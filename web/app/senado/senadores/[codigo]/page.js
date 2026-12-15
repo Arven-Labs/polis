@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { buscarSenador, buscarVotosDoSenador, prepararPagina } from "../../../../lib/api.js";
@@ -96,7 +95,7 @@ function Votos({ caminho, historico }) {
             {votos.map((item) => (
               <tr key={item.codigo}>
                 <td>
-                  <Link href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</Link>
+                  <a href={`/senado/votacoes/${item.codigo}/`}>{item.identificacao}</a>
                   {item.ementa && <p className="ementa">{item.ementa}</p>}
                 </td>
                 <td>{dataBr(item.data)}</td>
