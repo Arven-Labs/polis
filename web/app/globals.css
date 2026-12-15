@@ -396,6 +396,10 @@ details + .nota {
   border-bottom: 1px solid var(--borda);
 }
 
+@view-transition {
+  navigation: auto;
+}
+
 @media (max-width: 36rem) {
   dl > div {
     grid-template-columns: 1fr;
