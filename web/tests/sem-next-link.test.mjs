@@ -21,7 +21,7 @@ const NAVEGA_NO_CLIENTE =
   /["']next\/(?:link|form)(?:\.js)?["']|next\/dist\/[\w/.-]*\/(?:link|form)\b|<Link[\s>/]|\buseRouter\b|\brouter\.(?:push|replace)\b/;
 
 function semComentarios(texto) {
-  return texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  return texto.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 function arquivosJs(pasta) {
