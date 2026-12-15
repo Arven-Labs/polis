@@ -457,7 +457,7 @@ details + .nota {
     block-size: 0;
     overflow: clip;
     transition:
-      block-size 200ms ease-out,
+      block-size 2s ease-out,
       content-visibility 200ms allow-discrete;
   }
 
