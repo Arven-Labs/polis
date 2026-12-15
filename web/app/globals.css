@@ -416,11 +416,15 @@ details + .nota {
 
 /* Movimento (fatia 5, ADR 0014): só para quem NÃO pediu para reduzir movimento, só em resposta a uma
    ação (clicar num link ou no botão de tema; nada anima ao carregar nem ao rolar) e nunca nas
-   tabelas. A transição entre documentos é uma regra só e cobre os dois cliques; só Chromium e Safari
-   a animam (de memória), no Firefox a página troca seca. A página nova varre por cima da velha, que
-   fica parada. O UA mistura as duas imagens com `plus-lighter`, que soma as cores e estoura preto
-   com branco: `normal` nas duas. A ementa abre pela altura do conteúdo do `<details>`; sem suporte a
-   `::details-content` a regra é descartada e ela abre seca. */
+   tabelas. A transição entre documentos é uma regra só e cobre o clique num `<a>` e o botão de tema
+   (POST + 303); `web/e2e/movimento.e2e.test.mjs` mede no Chrome que ela dispara com
+   `no-preference` e não com `reduce`. Os `<Link>` do `next/link` (nomes nas páginas de votação) navegam
+   no cliente e, de memória, NÃO ganham a varredura: o e2e imprime o resultado. Só Chromium e Safari a
+   animam (de memória), no Firefox a página troca seca. A página nova varre por cima da velha, que fica
+   parada. `mix-blend-mode: normal` nas duas camadas é precaução (de memória: o UA mistura as imagens
+   com `plus-lighter`, que soma as cores e estoura preto com branco; não medido se é necessário). A
+   ementa abre pela altura do conteúdo do `<details>`; sem suporte a `::details-content` a regra é
+   descartada e ela abre seca. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
