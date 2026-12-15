@@ -515,6 +515,12 @@ test("th e td têm UMA regra cada com font-variant-numeric: tabular-nums", () =>
     assert.equal(regras.length, 1, `deve haver uma só regra "${seletor}", há ${regras.length}`);
     const valores = declaracoes(regras[0][1]).get("font-variant-numeric");
     assert.deepEqual(valores, ["tabular-nums"], `${seletor} { font-variant-numeric }`);
+    // No mesmo bloco, um atalho (`font`, `font-variant`, `all`) declarado DEPOIS zeraria o
+    // `tabular-nums`, e um `font-feature-settings` o substituiria (`"tnum" 0`).
+    const outras = ["font", "font-variant", "font-feature-settings", "all"].filter((p) =>
+      declaracoes(regras[0][1]).has(p),
+    );
+    assert.deepEqual(outras, [], `${seletor}: propriedades que desfazem o tabular-nums`);
   }
 });
 
