@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-15 — Sessão 217 (levantamento "o que falta para abrir ao público"; só leitura e um ajuste de runbook; sessão individual)
+
+- **Pedido:** "2" na abertura (P-16), depois "segue a recomendação". Produto da vez: o polis não conta para o marco do anchor.
+- **Correção de abertura:** a abertura listou P-27 "tela quando `proposicoes_truncado`… (não li)" como aberto; na linha inteira (`PENDING.md:10`) o item está riscado e resolvido na Sessão 199. O comando de tabela só pegou o primeiro marcador.
+- **Levantamento (resposta no chat, nada gravado além deste PR):** o P-16 é só o bloqueio jurídico (5 de 6 perguntas abertas, `PENDING.md:15`, `lgpd-lai.md`). A regra "enquanto o P-16 não validar, nada vai a público" está em `adr/0008-regras-por-fonte.md:34` (decisão 9) e em `PRD.md` §11; com a decisão da Sessão 27 de não levar a advogado, o bloqueio não tem prazo. Portões operacionais sem código: restaurar um backup num servidor real, aviso de backup e de servidor caído, domínio com certificado e HSTS, provedor do VPS e do armazenamento, tempo de restauração com o banco real (`runbook.md:3`, `:115`). Decisão do dono em aberto: levar a advogado, emendar o ADR 0008 com um critério de risco aceito por escrito, ou abrir só um recorte (não medido se existe).
+- **Mudança:** `project/runbook.md:115` listava "lápide para o deputado da Câmara (ADR 0026)" em "Não existe ainda"; o ADR 0026:18 a descartou de propósito. A linha agora diz isso e aponta o ADR 0027. Só docs, sem código.
+- **Não lido:** ADRs 0010 e 0011, as seções do runbook entre as linhas 33 a 71 e 75 a 104, o ADR 0005 além das linhas citadas; se cada item da Etapa 1 do PRD está completo no código.
+- **Próximo (fonte lida: `PENDING.md:15`, ADR 0008:34):** decisão do dono sobre o caminho jurídico (acima), ou ele olhar o site no PC para a fatia seguinte da identidade (P-28 (8)).
+
 ### 2026-12-15 — Sessão 216 (identidade "Negativo": links do conteúdo sem `next/link`; sessão individual; plan mode)
 
 - **Pedido:** "2" (seguir no polis sem ver a tela: trocar os 5 `<Link>` por `<a>`, ADR 0014 item 7). Produto da vez: o polis não conta para o marco do anchor. Decisão do dono, sem ter visto o site; a aparência da varredura NÃO foi vista.
