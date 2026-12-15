@@ -499,3 +499,49 @@ test("os únicos :hover são o do link e o do botão do topo", () => {
     .sort();
   assert.deepEqual(hovers, [".topo nav button:hover", "a:hover"]);
 });
+
+// Números tabulares (P-28 (8), fatia 6): cada dígito das células ocupa a mesma largura, para as
+// colunas de contagem e de data alinharem. É `font-variant-numeric` e NÃO `font-feature-settings`
+// (um descendente com `font-feature-settings` SUBSTITUI o `"tnum"` herdado, ver `fontes.test.mjs`).
+// Prova a declaração; que a Atkinson entrega `tnum` no navegador é
+// `web/e2e/numeros-tabulares.e2e.test.mjs`.
+// Limites do teste: o analisador achata `@media` e `@supports`, então a posição da regra (nível de
+// cima) é conferida à parte, pela profundidade de chaves no texto.
+const CELULAS = [".tabela th", ".tabela td"];
+
+test("th e td têm UMA regra cada com font-variant-numeric: tabular-nums", () => {
+  for (const seletor of CELULAS) {
+    const regras = regrasDoCss().filter(([s]) => s === seletor);
+    assert.equal(regras.length, 1, `deve haver uma só regra "${seletor}", há ${regras.length}`);
+    const valores = declaracoes(regras[0][1]).get("font-variant-numeric");
+    assert.deepEqual(valores, ["tabular-nums"], `${seletor} { font-variant-numeric }`);
+    // No mesmo bloco, um atalho (`font`, `font-variant`, `all`) declarado DEPOIS zeraria o
+    // `tabular-nums`, e um `font-feature-settings` o substituiria (`"tnum" 0`).
+    const outras = ["font", "font-variant", "font-feature-settings", "all"].filter((p) =>
+      declaracoes(regras[0][1]).has(p),
+    );
+    assert.deepEqual(outras, [], `${seletor}: propriedades que desfazem o tabular-nums`);
+  }
+});
+
+test("a regra das células está no nível de cima, fora de @media e @supports", () => {
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const inicio = css.indexOf(".tabela th,\n.tabela td {");
+  assert.ok(inicio >= 0, "regra `.tabela th, .tabela td` não achada");
+  const antes = css.slice(0, inicio);
+  const profundidade = (antes.match(/\{/g) ?? []).length - (antes.match(/\}/g) ?? []).length;
+  assert.equal(profundidade, 0, "a regra das células está dentro de um bloco (@media, @supports)");
+});
+
+// Nenhuma outra regra de tabela (th, td, tr, table, ou seletor com eles) pode desfazer o
+// `tabular-nums`: nem o atalho `font` ou `font-variant`, nem `all`, nem `font-variant-numeric` de
+// novo, nem `font-feature-settings`. A regra única das células é a exceção.
+test("nenhuma outra regra de célula, linha ou tabela redeclara a variante numérica", () => {
+  const PROPRIEDADES = ["font", "font-variant", "font-variant-numeric", "font-feature-settings", "all"];
+  const sobrepoe = regrasDoCss()
+    .filter(([seletor]) => /(^|[^\w-])(td|th|tr|table|tbody|thead)\b|\.tabela/.test(seletor))
+    .filter(([seletor]) => !CELULAS.includes(seletor))
+    .filter(([, corpo]) => PROPRIEDADES.some((p) => declaracoes(corpo).has(p)))
+    .map(([seletor]) => seletor);
+  assert.deepEqual(sobrepoe, []);
+});

@@ -393,6 +393,10 @@ details + .nota {
 .tabela td {
   padding: 0.35rem 0.75rem 0.35rem 0;
   text-align: left;
+  /* Dígitos de largura igual (a Atkinson Next tem `tnum`, medido no Chrome do CI): as colunas de
+     contagem e de data alinham. Propriedade à parte, não `font-feature-settings`: um descendente
+     com esse atributo substituiria o `"tnum"` herdado, em vez de somar. */
+  font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--borda);
 }
 
