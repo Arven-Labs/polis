@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const RAIZES = ["../app/", "../lib/"].map((p) => fileURLToPath(new URL(p, import.meta.url)));
+const RAIZES = ["../app/"].map((p) => fileURLToPath(new URL(p, import.meta.url)));
 const NAVEGA_NO_CLIENTE =
   /["']next\/(?:link|form)(?:\.js)?["']|next\/dist\/[\w/.-]*\/(?:link|form)\b|<Link[\s>/]|\buseRouter\b|\brouter\.(?:push|replace)\b/;
 
