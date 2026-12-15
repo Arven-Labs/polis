@@ -389,6 +389,7 @@ details + .nota {
   padding-bottom: 0.5rem;
 }
 
+@media (min-width: 40rem) {
 .tabela th,
 .tabela td {
   padding: 0.35rem 0.75rem 0.35rem 0;
@@ -398,6 +399,7 @@ details + .nota {
      com esse atributo substituiria o `"tnum"` herdado, em vez de somar. */
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--borda);
+}
 }
 
 @media (max-width: 36rem) {
