@@ -1,6 +1,6 @@
 // Números tabulares medidos NO NAVEGADOR (P-28 (8), fatia 6 da identidade "Negativo"): o Chrome do
 // runner, pelo CDP (`cdp.mjs`), mede a largura de "1111" e de "0000" dentro de um `td` e de um `th`
-// reais da tabela de votos da Câmara (dado sintético, `9000001-1`). Com `tabular-nums` as duas
+// reais da tabela de votos do deputado (dado sintético, `57-9100001`). Com `tabular-nums` as duas
 // larguras são iguais; o CONTROLE, na mesma página e com `font-variant-numeric: normal` no mesmo
 // elemento, tem de dar larguras DIFERENTES. Sem o controle, o teste passaria também se a Atkinson
 // Next tivesse dígitos já tabulares (a regra seria inócua) ou se a fonte não tivesse carregado
@@ -12,6 +12,9 @@ import { after, before, test } from "node:test";
 import { abrirAba, abrirPagina, avaliar, iniciarChrome } from "./cdp.mjs";
 
 const PORTA = 9337;
+// A votação `9000001-1` é uma lista de proposições e não tem `.tabela` (a 1ª rodada, `c16b888`,
+// caiu por isso, não por asserção). O deputado semeado tem a tabela de votos, com `th` e `td`.
+const PAGINA = "deputados/57-9100001/";
 let chrome;
 before(async () => {
   chrome = await iniciarChrome(PORTA);
@@ -52,7 +55,7 @@ for (const celula of ["td", "th"]) {
   test(`${celula} da tabela: "1111" e "0000" têm a mesma largura, e sem tabular-nums não têm`, async () => {
     const aba = await abrirAba(PORTA);
     try {
-      await abrirPagina(aba, "camara/votacoes/9000001-1/", 1440);
+      await abrirPagina(aba, PAGINA, 1440);
       const m = JSON.parse(await avaliar(aba, medirNaCelula(celula)));
       const resumo = JSON.stringify(m);
       assert.match(m.familia, /Atkinson/i, `a fonte do dado não é a Atkinson: ${resumo}`);
