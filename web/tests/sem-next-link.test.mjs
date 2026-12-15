@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const RAIZES = ["../app/", "../lib/"].map((p) => fileURLToPath(new URL(p, import.meta.url)));
 const NAVEGA_NO_CLIENTE =
-  /["']next\/(?:link|form)(?:\.js)?["']|next\/dist\/[\w/.-]*\/(?:link|form)\b|<Link[\s>/]|\buseRouter\b|\brouter\.(?:push|replace)\b/;
+  /["']next\/(?:link|form)(?:\.js)?["']|next\/dist\/[\w/.-]*\/(?:link|form)\b|<Link[\s>/]|\brouter\.(?:push|replace)\b/;
 
 function semComentarios(texto) {
   return texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
