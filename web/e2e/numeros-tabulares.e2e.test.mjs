@@ -3,10 +3,13 @@
 // reais da tabela de votos do deputado (dado sintético, `57-9100001`). Com `tabular-nums` as duas
 // larguras são iguais; o CONTROLE, na mesma página e com `font-variant-numeric: normal` no mesmo
 // elemento, tem de dar larguras DIFERENTES. Sem o controle, o teste passaria também se a Atkinson
-// Next tivesse dígitos já tabulares (a regra seria inócua) ou se a fonte não tivesse carregado
-// (reserva monoespaçada). Os testes de `tabelas.test.mjs` só leem a DECLARAÇÃO do CSS.
-// Chrome apenas. Sem Chrome o teste FALHA. O job `ponta-a-ponta` não é exigido no ruleset.
-// Todas as larguras e a família calculada saem na mensagem, para a 1ª rodada servir de medição.
+// Next tivesse dígitos já tabulares (a regra seria inócua) ou se a fonte não tivesse carregado (a
+// reserva é a Arial, que tem dígitos tabulares: o controle daria larguras iguais e a premissa
+// cairia). Os testes de `tabelas.test.mjs` só leem a DECLARAÇÃO do CSS.
+// Além da 1ª célula, toda `.tabela td, .tabela th` da página tem de computar `tabular-nums`, a 375
+// e a 1440 px. Chrome apenas. Sem Chrome o teste FALHA. O job `ponta-a-ponta` não é exigido no ruleset.
+// As larguras e a família calculada só saem na mensagem QUANDO o teste falha (o run verde não as
+// mostra); a medição da Sessão 215 (sem a regra, `td` 26,06 contra 41,48 px) está no run vermelho.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { abrirAba, abrirPagina, avaliar, iniciarChrome } from "./cdp.mjs";
@@ -51,13 +54,32 @@ function medirNaCelula(celula) {
   })()`;
 }
 
-for (const celula of ["td", "th"]) {
-  test(`${celula} da tabela: "1111" e "0000" têm a mesma largura, e sem tabular-nums não têm`, async () => {
+// Toda célula da página, não só a primeira: devolve quantas `.tabela td, .tabela th` há e quais não
+// computam `tabular-nums` (uma regra como `.tabela td + td { font-variant: normal }` escaparia da
+// medição da 1ª célula).
+const FORA_DO_PADRAO = `JSON.stringify((() => {
+  const celulas = [...document.querySelectorAll(".tabela td, .tabela th")];
+  return {
+    total: celulas.length,
+    fora: celulas.filter((c) => getComputedStyle(c).fontVariantNumeric !== "tabular-nums").length,
+  };
+})())`;
+
+for (const [celula, largura] of [
+  ["td", 1440],
+  ["th", 1440],
+  ["td", 375],
+  ["th", 375],
+]) {
+  test(`${celula} a ${largura} px: "1111" e "0000" têm a mesma largura, e sem tabular-nums não têm`, async () => {
     const aba = await abrirAba(PORTA);
     try {
-      await abrirPagina(aba, PAGINA, 1440);
+      await abrirPagina(aba, PAGINA, largura);
       const m = JSON.parse(await avaliar(aba, medirNaCelula(celula)));
-      const resumo = JSON.stringify(m);
+      const todas = JSON.parse(await avaliar(aba, FORA_DO_PADRAO));
+      const resumo = JSON.stringify({ ...m, todas });
+      assert.ok(todas.total > 0, `nenhuma célula na página: ${resumo}`);
+      assert.equal(todas.fora, 0, `células sem tabular-nums: ${resumo}`);
       // O `next/font` nomeia a família pela variável (`fonteDoDado`, em `layout.js`), não por
       // "Atkinson" (a 2ª rodada, `471b87e`, leu `"fonteDoDado", "fonteDoDado Fallback", system-ui…`).
       assert.match(m.familia, /^"?fonteDoDado"?,/, `a 1ª família não é a do dado: ${resumo}`);
