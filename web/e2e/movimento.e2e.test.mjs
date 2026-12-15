@@ -46,7 +46,10 @@ test("medição: o pagereveal traz viewTransition no clique de link e no botão 
     await abrirPagina(aba, "camara/proposicoes/", 1440);
     const carga = JSON.parse(await avaliar(aba, LER));
     const link = await depoisDe(aba, `document.querySelector('.topo nav a[href="/senado/processos/"]').click()`);
-    const botao = await depoisDe(aba, `document.querySelector(".topo nav button").click()`);
+    const botao = await depoisDe(
+      aba,
+      `sessionStorage.removeItem("reveal"); document.querySelector(".topo nav button").click()`,
+    );
     assert.fail(
       `MEDIÇÃO (falha de propósito)\ncarga: ${JSON.stringify(carga)}\nlink: ${JSON.stringify(link)}\nbotão: ${JSON.stringify(botao)}`,
     );
