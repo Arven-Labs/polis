@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { buscarVotacaoDaCamara } from "../../../../lib/api.js";
@@ -122,9 +123,9 @@ function Proposicoes({ proposicoes }) {
             {item.ementa && <Ementa texto={item.ementa} />}
             {item.total_tramitacoes > 0 && (
               <p>
-                <a href={`/camara/proposicoes/${item.id_camara}/`}>
+                <Link href={`/camara/proposicoes/${item.id_camara}/`}>
                   {`Ver tramitação (${item.total_tramitacoes})`}
-                </a>
+                </Link>
               </p>
             )}
           </li>
