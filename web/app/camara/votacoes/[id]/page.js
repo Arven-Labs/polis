@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { buscarVotacaoDaCamara } from "../../../../lib/api.js";
@@ -93,7 +92,7 @@ function Votantes({ votos }) {
           <tr key={`${item.legislatura}-${item.id_camara}`}>
             <td>
               {item.tem_perfil ? (
-                <Link href={`/deputados/${item.legislatura}-${item.id_camara}/`}>{item.nome}</Link>
+                <a href={`/deputados/${item.legislatura}-${item.id_camara}/`}>{item.nome}</a>
               ) : (
                 `Deputado sem perfil (id ${item.id_camara})`
               )}
@@ -123,9 +122,9 @@ function Proposicoes({ proposicoes }) {
             {item.ementa && <Ementa texto={item.ementa} />}
             {item.total_tramitacoes > 0 && (
               <p>
-                <Link href={`/camara/proposicoes/${item.id_camara}/`}>
+                <a href={`/camara/proposicoes/${item.id_camara}/`}>
                   {`Ver tramitação (${item.total_tramitacoes})`}
-                </Link>
+                </a>
               </p>
             )}
           </li>
