@@ -425,7 +425,7 @@ details + .nota {
    com `plus-lighter`, que soma as cores e estoura preto com branco; não medido se é necessário). A
    ementa abre pela altura do conteúdo do `<details>`; sem suporte a `::details-content` a regra é
    descartada e ela abre seca. */
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: auto;
   }
