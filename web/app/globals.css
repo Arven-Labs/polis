@@ -462,6 +462,6 @@ details + .nota {
   }
 
   details[open]::details-content {
-    block-size: auto;
+    block-size: 0;
   }
 }
