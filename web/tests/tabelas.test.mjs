@@ -499,3 +499,30 @@ test("os únicos :hover são o do link e o do botão do topo", () => {
     .sort();
   assert.deepEqual(hovers, [".topo nav button:hover", "a:hover"]);
 });
+
+// Números tabulares (P-28 (8), fatia 6): cada dígito das células ocupa a mesma largura, para as
+// colunas de contagem e de data alinharem. É `font-variant-numeric` e NÃO `font-feature-settings`:
+// este é herdado e SUBSTITUI o `"zero"` da nota (ver `fontes.test.mjs`). Prova a declaração; que a
+// Atkinson entrega `tnum` no navegador é `web/e2e/numeros-tabulares.e2e.test.mjs`.
+test("th e td das tabelas usam tabular-nums, e só eles declaram font-variant-numeric", () => {
+  const faltam = [".tabela th", ".tabela td"].filter((seletor) => {
+    const regras = regrasDoCss().filter(([s]) => s === seletor);
+    return !regras.some(([, corpo]) => {
+      const valores = declaracoes(corpo).get("font-variant-numeric");
+      return valores?.length === 1 && valores[0] === "tabular-nums";
+    });
+  });
+  assert.deepEqual(faltam, [], "seletores sem `font-variant-numeric: tabular-nums`");
+  const quem = regrasDoCss()
+    .filter(([, corpo]) => declaracoes(corpo).has("font-variant-numeric"))
+    .map(([seletor]) => seletor);
+  assert.deepEqual([...new Set(quem)].sort(), [".tabela td", ".tabela th"]);
+});
+
+test("a tabela não usa font-feature-settings (substituiria o zero herdado)", () => {
+  const quem = regrasDoCss()
+    .filter(([seletor]) => seletor.startsWith(".tabela"))
+    .filter(([, corpo]) => declaracoes(corpo).has("font-feature-settings"))
+    .map(([seletor]) => seletor);
+  assert.deepEqual(quem, []);
+});
