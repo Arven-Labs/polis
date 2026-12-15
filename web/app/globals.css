@@ -453,6 +453,10 @@ details + .nota {
     interpolate-size: allow-keywords;
   }
 
+  td {
+    transition: opacity 100ms;
+  }
+
   details::details-content {
     block-size: 0;
     overflow: clip;
