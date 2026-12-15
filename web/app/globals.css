@@ -401,3 +401,63 @@ details + .nota {
     grid-template-columns: 1fr;
   }
 }
+
+/* Hover (fatia 5, ADR 0014): a inversão é a linguagem de destaque. Vale em todo lugar, inclusive nos
+   links das tabelas; a LINHA da tabela não muda. Só onde há mouse: no toque o `:hover` fica preso no
+   último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco por
+   teclado segue só com o contorno. */
+@media (hover: hover) {
+  a:hover,
+  .topo nav button:hover {
+    background: var(--texto);
+    color: var(--fundo);
+  }
+}
+
+/* Movimento (fatia 5, ADR 0014): só para quem NÃO pediu para reduzir movimento, só em resposta a uma
+   ação (clicar num link ou no botão de tema; nada anima ao carregar nem ao rolar) e nunca nas
+   tabelas. A transição entre documentos é uma regra só e cobre os dois cliques; só Chromium e Safari
+   a animam (de memória), no Firefox a página troca seca. A página nova varre por cima da velha, que
+   fica parada. O UA mistura as duas imagens com `plus-lighter`, que soma as cores e estoura preto
+   com branco: `normal` nas duas. A ementa abre pela altura do conteúdo do `<details>`; sem suporte a
+   `::details-content` a regra é descartada e ela abre seca. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  @keyframes varrer {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  ::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-new(root) {
+    animation: varrer 250ms ease-out both;
+    mix-blend-mode: normal;
+  }
+
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 200ms ease-out,
+      content-visibility 200ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
