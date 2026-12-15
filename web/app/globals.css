@@ -440,7 +440,6 @@ details + .nota {
   }
 
   ::view-transition-old(root) {
-    animation: none;
     mix-blend-mode: normal;
   }
 
