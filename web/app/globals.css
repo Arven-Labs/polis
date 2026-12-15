@@ -427,7 +427,7 @@ details + .nota {
    descartada e ela abre seca. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
-    navigation: auto;
+    navigation: none;
   }
 
   @keyframes varrer {
