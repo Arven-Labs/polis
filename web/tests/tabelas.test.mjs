@@ -344,3 +344,132 @@ test("valor de cor fica só no :root, as demais regras usam tokens", () => {
     .map(([seletor]) => seletor);
   assert.deepEqual(fora, []);
 });
+
+// Fatia 5 (ADR 0014, Atualização da Sessão 213, decisão 4): movimento só em resposta a uma ação da
+// pessoa e só com `prefers-reduced-motion: no-preference`. A transição entre documentos
+// (`@view-transition`) cobre o clique de link e o botão de tema (POST + 303): medido no Chrome do
+// runner, a etapa 0 (PR #1154, fechado) deu `viewTransition` nos dois. Estes testes provam as
+// DECLARAÇÕES; a animação renderizada e o hover só o dono vê no navegador.
+const ABRE_MOVIMENTO = "@media (prefers-reduced-motion: no-preference) {";
+
+// O CSS sem comentários, partido em [dentro do bloco de movimento, o resto]. Chaves casadas à mão
+// (o analisador de regras não entende `@media` aninhado). Mais de um bloco é erro: o teste não
+// escolhe entre dois.
+function partesDoMovimento() {
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const inicios = [];
+  for (let i = css.indexOf(ABRE_MOVIMENTO); i >= 0; i = css.indexOf(ABRE_MOVIMENTO, i + 1)) {
+    inicios.push(i);
+  }
+  assert.equal(inicios.length, 1, `deve haver um só bloco "${ABRE_MOVIMENTO}", há ${inicios.length}`);
+  let nivel = 1;
+  let fim = inicios[0] + ABRE_MOVIMENTO.length;
+  while (nivel > 0 && fim < css.length) {
+    if (css[fim] === "{") nivel++;
+    if (css[fim] === "}") nivel--;
+    fim++;
+  }
+  assert.equal(nivel, 0, "o bloco de movimento fecha");
+  return {
+    dentro: css.slice(inicios[0] + ABRE_MOVIMENTO.length, fim - 1),
+    fora: css.slice(0, inicios[0]) + css.slice(fim),
+  };
+}
+
+const MOVIMENTO = /\b(?:animation|transition)\b|@keyframes|@view-transition|::view-transition|interpolate-size/;
+
+test("a transição entre documentos liga com navigation: auto, dentro do bloco de movimento", () => {
+  const { dentro } = partesDoMovimento();
+  assert.match(dentro, /@view-transition\s*\{\s*navigation:\s*auto;?\s*\}/);
+});
+
+// Quem pede "reduzir movimento" não pode ver nada animar: nenhuma propriedade de movimento, nem a
+// regra de transição, fora do bloco. Sem a premissa (o bloco TEM movimento), o teste passaria sobre
+// um CSS sem movimento nenhum.
+test("fora do bloco de movimento não há animação, transição, keyframes nem view-transition", () => {
+  const { dentro, fora } = partesDoMovimento();
+  assert.match(dentro, MOVIMENTO, "premissa: o bloco de movimento tem movimento");
+  assert.deepEqual(fora.match(new RegExp(MOVIMENTO, "g")) ?? [], []);
+});
+
+// Conjunto EXATO do que se move (a página, a varredura e a ementa): uma `transition` em `td`, `.rolagem`
+// ou num `:hover` de linha de tabela (leitura densa, até 513 linhas) entraria aqui como seletor a mais.
+// O `old` leva `animation: none` (fica parado debaixo da varredura); não é movimento.
+test("só a transição de página e a abertura da ementa têm animação ou transição", () => {
+  const seletores = regrasDoCss()
+    .filter(([, corpo]) => /\b(?:animation|transition)\b/.test(corpo))
+    .map(([seletor]) => seletor)
+    .sort();
+  assert.deepEqual(seletores, [
+    "::view-transition-new(root)",
+    "::view-transition-old(root)",
+    "details::details-content",
+  ]);
+});
+
+// Nada passa de 400 ms nem se repete; e há tempos para medir (premissa), senão o laço roda zero vezes.
+test("nenhuma animação ou transição passa de 400 ms nem repete", () => {
+  const tempos = [];
+  for (const [seletor, corpo] of regrasDoCss()) {
+    for (const [nome, valores] of declaracoes(corpo)) {
+      if (nome !== "animation" && nome !== "transition") continue;
+      assert.doesNotMatch(valores.join(" "), /infinite/, `${seletor}: não repete`);
+      for (const [, numero, unidade] of valores.join(" ").matchAll(/(\d*\.?\d+)(ms|s)\b/g)) {
+        tempos.push([seletor, Number(numero) * (unidade === "s" ? 1000 : 1)]);
+      }
+    }
+  }
+  assert.ok(tempos.length >= 2, `premissa: há tempos declarados (${JSON.stringify(tempos)})`);
+  assert.deepEqual(
+    tempos.filter(([, ms]) => ms > 400 || ms <= 0),
+    [],
+  );
+});
+
+// O UA mistura as duas imagens com `plus-lighter` durante a transição: com fundo preto e branco a soma
+// estoura. A varredura precisa de `normal` nas duas camadas, ou o meio da animação sai estourado.
+test("a varredura da página: a nova entra por clip-path e as duas camadas misturam em normal", () => {
+  const nova = regraUnica("::view-transition-new(root)");
+  const velha = regraUnica("::view-transition-old(root)");
+  assert.match(nova.get("animation")?.join() ?? "", /^varrer\b/);
+  assert.equal(velha.get("animation")?.join(), "none");
+  assert.equal(nova.get("mix-blend-mode")?.join(), "normal");
+  assert.equal(velha.get("mix-blend-mode")?.join(), "normal");
+  const { dentro } = partesDoMovimento();
+  assert.match(dentro, /@keyframes varrer\s*\{[^]*clip-path:\s*inset\([^)]*\)[^]*clip-path:\s*inset\([^)]*\)/);
+});
+
+test("a ementa abre animando a altura do conteúdo do <details>", () => {
+  const { dentro } = partesDoMovimento();
+  assert.match(dentro, /interpolate-size:\s*allow-keywords/);
+  const fechado = regraUnica("details::details-content");
+  assert.equal(fechado.get("block-size")?.join(), "0");
+  assert.match(fechado.get("transition")?.join() ?? "", /block-size\b/);
+  assert.equal(regraUnica("details[open]::details-content").get("block-size")?.join(), "auto");
+});
+
+// Hover: a inversão é a linguagem de destaque ("Negativo"); vale em todo lugar, inclusive nos links
+// das tabelas, e NÃO é movimento (sem `transition`), então fica FORA do bloco de movimento: quem
+// reduz movimento também vê a inversão. Só onde há hover de verdade (`@media (hover: hover)`), para
+// o toque não deixar o link preso invertido. O conjunto de propriedades é exato e só usa tokens.
+test("hover do link e do botão do topo inverte fundo e texto, fora do bloco de movimento", () => {
+  for (const seletor of ["a:hover", ".topo nav button:hover"]) {
+    const decl = regraUnica(seletor);
+    assert.deepEqual(
+      Object.fromEntries([...decl].map(([n, v]) => [n, v.join()])),
+      { background: "var(--texto)", color: "var(--fundo)" },
+      seletor,
+    );
+  }
+  const { fora } = partesDoMovimento();
+  assert.match(fora, /@media \(hover: hover\) \{[^]*a:hover[^]*\.topo nav button:hover/);
+});
+
+test("nenhum :hover de tabela, linha ou célula", () => {
+  const hovers = regrasDoCss().map(([seletor]) => seletor).filter((s) => s.includes(":hover"));
+  assert.ok(hovers.length >= 2, `premissa: há regras de hover (${hovers})`);
+  assert.deepEqual(
+    hovers.filter((s) => /\b(?:tr|td|th|table)\b|\.tabela|\.rolagem/.test(s)),
+    [],
+  );
+});
