@@ -402,6 +402,10 @@ details + .nota {
   }
 }
 
+a {
+  transition: color 100ms;
+}
+
 /* Hover (fatia 5, ADR 0014): a inversão é a linguagem de destaque. Vale em todo lugar, inclusive nos
    links das tabelas; a LINHA da tabela não muda. Só onde há mouse: no toque o `:hover` fica preso no
    último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco por
