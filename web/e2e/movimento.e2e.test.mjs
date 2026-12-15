@@ -94,8 +94,9 @@ for (const [nome, acao, caminhoFinal] of [
 
 // Link de dentro do conteúdo: a votação semeada `9000001-1` não tem votos, então o seletor acha o
 // "Ver tramitação" (para `/camara/proposicoes/14666/`), um `<a>` comum que troca de documento, então
-// a transição dispara com `no-preference` e não com `reduce`. Antes era um `next/link`, que navega no cliente (sem trocar de documento) e não varria (`mesmoDocumento`
-// verdadeiro e `reveal` nulo, medido na Sessão 214, run 49445171506).
+// a transição dispara com `no-preference` e não com `reduce`. Antes era um `next/link`, que navega
+// no cliente (sem trocar de documento) e não varria (`mesmoDocumento` verdadeiro e `reveal` nulo,
+// medido na Sessão 214, run 49445171506).
 for (const reduzir of [false, true]) {
   test(`clicar num link do conteúdo da votação (${reduzir ? "reduce" : "no-preference"}): troca de documento e ${reduzir ? "sem" : "com"} transição`, async () => {
     const aba = await abrir("camara/votacoes/9000001-1/", reduzir);

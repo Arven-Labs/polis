@@ -12,6 +12,7 @@
 // passar por falta de padrão.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +27,7 @@ function semComentarios(texto) {
 function arquivosJs(pasta) {
   return readdirSync(pasta, { recursive: true, withFileTypes: true })
     .filter((item) => item.isFile() && /\.(js|jsx|mjs)$/.test(item.name))
-    .map((item) => `${item.parentPath}/${item.name}`);
+    .map((item) => join(item.parentPath, item.name));
 }
 
 test("controle: o padrão pega as formas de navegar no cliente e deixa passar o <a>", () => {
