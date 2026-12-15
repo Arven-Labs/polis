@@ -446,7 +446,6 @@ details + .nota {
 
   ::view-transition-new(root) {
     animation: varrer 250ms ease-out both;
-    mix-blend-mode: normal;
   }
 
   details {
