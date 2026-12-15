@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { buscarVotacaoDoSenado } from "../../../../lib/api.js";
