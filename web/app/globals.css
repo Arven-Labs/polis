@@ -406,12 +406,10 @@ details + .nota {
    links das tabelas; a LINHA da tabela não muda. Só onde há mouse: no toque o `:hover` fica preso no
    último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco por
    teclado segue só com o contorno. */
-@media (hover: hover) {
-  a:hover,
-  .topo nav button:hover {
-    background: var(--texto);
-    color: var(--fundo);
-  }
+a:hover,
+.topo nav button:hover {
+  background: var(--texto);
+  color: var(--fundo);
 }
 
 /* Movimento (fatia 5, ADR 0014): só para quem NÃO pediu para reduzir movimento, só em resposta a uma
