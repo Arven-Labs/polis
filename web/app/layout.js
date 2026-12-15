@@ -1,5 +1,6 @@
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
+import Form from "next/form";
 
 import { temaDoCookie } from "../lib/tema.js";
 import "./globals.css";
