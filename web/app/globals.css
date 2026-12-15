@@ -412,6 +412,10 @@ details + .nota {
     background: var(--texto);
     color: var(--fundo);
   }
+
+  tr:hover {
+    background: var(--fundo-suave);
+  }
 }
 
 /* Movimento (fatia 5, ADR 0014): só para quem NÃO pediu para reduzir movimento, só em resposta a uma
