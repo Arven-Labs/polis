@@ -397,6 +397,7 @@ details + .nota {
      contagem e de data alinham. Propriedade à parte, não `font-feature-settings`: um descendente
      com esse atributo substituiria o `"tnum"` herdado, em vez de somar. */
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 0;
   border-bottom: 1px solid var(--borda);
 }
 
