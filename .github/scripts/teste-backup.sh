@@ -149,3 +149,32 @@ test "$DEPOIS_TEMP" -eq 0 || falha "sobrou arquivo temporário de multipart no S
 test "$DEPOIS_MP" -eq 0 || falha "sobrou upload multipart aberto no S3 depois do stop"
 test "$PARCIAIS" -eq 0 || falha "sobrou objeto .parcial depois do stop"
 ok "stop no meio do envio: 143 em ${DUR} s, sem multipart aberto"
+
+# --- 9. o `trap` ESPERA um descendente lento terminar (a espera de 8 s de `backup-laco.sh`)
+# Na seção 8 o `pg_dump` falso morre na hora ao TERM, então "esperar" e "sair logo" dão o mesmo S3
+# limpo e a mutação "sem a espera" sobrevivia (Sessão 185, M6). Aqui o falso (`PG_DUMP_LENTO_TERM=
+# lento`) leva 2 s para terminar e só então grava `/tmp/limpou`. Com a espera a marca existe depois
+# do `stop`; sem ela o contêiner acaba antes e o Docker derruba o falso sem a marca. A prova é a
+# marca (resultado), não o relógio. Caracterização: passa sobre o código atual; a prova é a mutação.
+export PG_DUMP_LENTO_TERM=lento
+lento up -d --no-deps backup
+for _ in $(seq 1 60); do
+  [ "$(temporarios_s3)" -ge 1 ] && break
+  sleep 1
+done
+test "$(temporarios_s3)" -ge 1 || falha "seção 9: o envio não abriu multipart antes do stop (o teste não exerce o caso)"
+lento exec -T backup test ! -e /tmp/limpou || falha "seção 9: a marca /tmp/limpou já existia antes do stop"
+ID_BACKUP=$(lento ps -q backup)
+INI=$(date +%s)
+lento stop backup
+DUR=$(( $(date +%s) - INI ))
+CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
+MARCA_OK=nao
+docker cp "$ID_BACKUP:/tmp/limpou" - >/dev/null 2>&1 && MARCA_OK=sim
+echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK}"
+lento rm -sf backup >/dev/null 2>&1
+unset PG_DUMP_LENTO_TERM
+test "$CODIGO" -eq 143 || falha "seção 9: o stop terminou com código $CODIGO (esperava 143)"
+test "$DUR" -lt 8 || falha "seção 9: o stop levou ${DUR} s (esperava menos de 8)"
+test "$MARCA_OK" = sim || falha "seção 9: o descendente lento não terminou antes de o contêiner acabar (sem espera do trap)"
+ok "seção 9: o trap esperou o descendente lento (marca gravada, 143 em ${DUR} s)"
