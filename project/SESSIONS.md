@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-16 — Sessão 218 (P-25: teste que prova a espera do `trap` do backup; só CI; sessão individual; plan mode)
+
+- **Pedido:** "quero código aqui" e "segue a recomendação" (a M6 da Sessão 185, que sobreviveu). Produto da vez: o polis não conta para o marco do anchor; é endurecimento de teste de um backup que nunca rodou em servidor real. **Decisão do dono (`AskUserQuestion`):** só a espera, sem teste do teto de 8 s. Mudança de CI confirmada ("segue a recomendação") e DCO com `-s` autorizado na sessão.
+- **#1195 (`.github/scripts/teste-backup.sh` seção 9, `.github/ci/pg_dump_lento.sh`, `.github/ci/compose.backup-lento.yaml`):** um `pg_dump` falso (`PG_DUMP_LENTO_TERM=lento`) leva 2 s para terminar ao TERM e grava `/tmp/limpou`; depois do `stop`, `docker cp` tem de achar a marca. Nenhum código de produção mudou.
+- **Sem rodada vermelha por asserção:** é caracterização, verde de primeira em `b49ebdc` (`2 s, 143, marca=sim`). A prova é só a tabela de mutações.
+- **`adversarial-reviewer` (1 leitura, sem crítico; 3 importantes aplicados em `7079643`):** (1) a previsão do plano errava: M2 e M3 caem no passo existente `compose.yml:333` (`dur < 8`), não na seção 9; (2) corrida no falso (o `parar` manda TERM ao `sleep 600` filho um instante antes; sondado pelo revisor fora do contêiner, 10 de 40 sem marca com 96 µs entre os `kill`; o falso agora só sai pelo `trap`); (3) a seção 9 prova "espera um descendente de ~2 s", não "a espera de 8 s". Também: controle positivo do `docker cp` (`/tmp/batimento`), premissas impressas antes do `stop`, comentários.
+- **Mutações (6, #1196 a #1201, base `7079643`, fechadas; previsão por nome escrita antes de publicar; lidas pelo passo que falhou no JSON do run): 6 de 6 bateram.** M1 (`+ 0`, `0 s, marca=nao`) e M4 (`+ 1`, `1 s, marca=nao`): só a seção 9, no passo "Backup cifrado e restauração de verdade". M2 (`kill -0` no lugar de `kill -TERM`) e M3 (sem o `break`): o passo "O backup para por SIGTERM, dentro do prazo" (M2: `8 s`); a seção 9 não chegou a rodar. M5 (`+ 3`) e M6 (`+ 20`): sobreviveram, **confirmadas por `workflow_dispatch`** (runs `49693744180` e `49693748269`, `marca=sim`).
+- **Limites (ditos):** o TETO de 8 s e o valor 8 não têm teste (`+ 3`, `+ 20` passam; `+ 2` não foi rodada, o revisor previu instável); a espera real é de 7 a 8,2 s por causa de `date +%s`; S3 do CI, não provedor real; `pg_dump` real morre por SIGPIPE; n = 1 por mutação; a corrida do falso não tem frequência medida no runner; nada de shellcheck no CI (só `bash -n` local).
+- **Não verificado:** a frequência de falso vermelho da seção 9 no runner (n = 1 verde por commit, 2 commits).
+- **Próximo (fonte lida: `PENDING.md` P-25, linha 12):** decisão do dono sobre o teto (cenário "falso que ignora TERM", 143 e duração entre ~7 e 9,5 s), ou o resto do P-25 (provedor real, `pg_dump` real).
+
 ### 2026-12-15 — Sessão 217 (levantamento "o que falta para abrir ao público"; só leitura e um ajuste de runbook; sessão individual)
 
 - **Pedido:** "2" na abertura (P-16), depois "segue a recomendação". Produto da vez: o polis não conta para o marco do anchor.

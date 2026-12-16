@@ -149,3 +149,40 @@ test "$DEPOIS_TEMP" -eq 0 || falha "sobrou arquivo temporário de multipart no S
 test "$DEPOIS_MP" -eq 0 || falha "sobrou upload multipart aberto no S3 depois do stop"
 test "$PARCIAIS" -eq 0 || falha "sobrou objeto .parcial depois do stop"
 ok "stop no meio do envio: 143 em ${DUR} s, sem multipart aberto"
+
+# --- 9. o `trap` ESPERA um descendente lento terminar (espera de `backup-laco.sh:61`)
+# Na seção 8 o `pg_dump` falso morre na hora ao TERM, então "esperar" e "sair logo" dão o mesmo S3
+# limpo e a mutação "sem a espera" sobrevivia (Sessão 185, M6). Aqui o falso (`PG_DUMP_LENTO_TERM=
+# lento`) leva 2 s para terminar e só então grava `/tmp/limpou`. Com a espera a marca existe depois
+# do `stop`; sem ela o laço sai antes, o `docker-init` também, e o kernel derruba o falso sem a
+# marca. O QUE PROVA: o laço espera um descendente de ~2 s e sai quando ele termina. O QUE NÃO
+# PROVA: o teto de 8 s (nenhum descendente aqui vive mais que isso; `+ 3` a `+ 20` passam) nem o
+# valor 8. O teto fica só com o `DUR < 8` acima e o passo ocioso do `compose.yml`.
+# Caracterização: passa sobre o código atual; a prova são as mutações.
+export PG_DUMP_LENTO_TERM=lento
+lento up -d --no-deps backup
+for _ in $(seq 1 60); do
+  [ "$(temporarios_s3)" -ge 1 ] && break
+  sleep 1
+done
+ANTES_TEMP=$(temporarios_s3)
+echo "seção 9, antes do stop: temporarios=${ANTES_TEMP}"
+test "$ANTES_TEMP" -ge 1 || falha "seção 9: o envio não abriu multipart antes do stop (o teste não exerce o caso)"
+lento exec -T backup test ! -e /tmp/limpou || falha "seção 9: a marca /tmp/limpou já existia antes do stop"
+ID_BACKUP=$(lento ps -q backup)
+# Controle positivo do `docker cp` em contêiner (a ser) parado: o batimento existe desde a 1ª volta
+# (`backup-laco.sh`); sem isto, um `cp` que falha por outro motivo acusaria "sem espera do trap".
+lento exec -T backup test -e /tmp/batimento || falha "seção 9: /tmp/batimento não existe (o controle do docker cp não vale)"
+INI=$(date +%s)
+lento stop backup
+DUR=$(( $(date +%s) - INI ))
+CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
+MARCA_OK=nao
+docker cp "$ID_BACKUP:/tmp/limpou" - >/dev/null 2>&1 && MARCA_OK=sim
+echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK}"
+lento rm -sf backup >/dev/null 2>&1
+unset PG_DUMP_LENTO_TERM
+test "$CODIGO" -eq 143 || falha "seção 9: o stop terminou com código $CODIGO (esperava 143)"
+test "$DUR" -lt 8 || falha "seção 9: o stop levou ${DUR} s (esperava menos de 8)"
+test "$MARCA_OK" = sim || falha "seção 9: o descendente lento não terminou antes de o contêiner acabar (sem espera do trap)"
+ok "seção 9: o trap esperou o descendente lento (marca gravada, 143 em ${DUR} s)"
