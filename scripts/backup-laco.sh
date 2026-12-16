@@ -62,7 +62,7 @@ parar() {
   while [ "$(date +%s)" -lt "$fim" ]; do
     vivos=0
     for p in $alvos; do [ -d "/proc/$p" ] && vivos=$((vivos + 1)); done
-    [ "$vivos" -eq 0 ] && break
+    [ "$vivos" -eq 0 ] && vivos=0
     sleep 0.2
   done
   exit 143
