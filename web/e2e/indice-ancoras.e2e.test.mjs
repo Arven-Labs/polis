@@ -10,6 +10,9 @@
 // página curta (para alinhar o topo do alvo em `scrollY` igual ao deslocamento dele é preciso que
 // haja pelo menos uma altura de janela de conteúdo abaixo dele).
 //
+// Limites: a semente `9100001-1` não tem proposições ligadas, então o alvo `h2#proposicoes` (o
+// único não-tabela) não é exercido no navegador; o ponto de `elementFromPoint` é o topo-centro do
+// alvo (detecta cabeçalho de largura cheia; um elemento flutuante que cubra só a direita passaria).
 // Só dado sintético; Chrome apenas (Firefox/Safari não medidos); o job `ponta-a-ponta` não é
 // exigido no ruleset, então um teste vermelho aqui não bloqueia o merge.
 import assert from "node:assert/strict";
@@ -37,6 +40,7 @@ after(async () => {
 // espera dois frames e mede o primeiro conteúdo visível do alvo. `elementFromPoint` diz o que está
 // por cima do topo do alvo: sem sobreposição, é o próprio alvo (ou um filho, como o `caption`).
 const MEDIR = (id) => `(async () => {
+  await document.fonts.ready;
   const link = document.querySelector('.nesta-pagina a[href="#${id}"]');
   const alvo = document.getElementById("${id}");
   if (!link || !alvo) return JSON.stringify({ temLink: !!link, temAlvo: !!alvo });
@@ -56,7 +60,6 @@ const MEDIR = (id) => `(async () => {
     topo: caixa.top,
     rolagem: window.scrollY,
     alturaDaJanela: window.innerHeight,
-    alturaDaPagina: document.documentElement.scrollHeight,
     dentro: !!coberto && (primeiro === coberto || primeiro.contains(coberto)),
     coberto: coberto ? coberto.tagName + (coberto.className ? "." + coberto.className : "") : null,
     texto: primeiro.textContent.trim().slice(0, 40),
@@ -74,12 +77,13 @@ for (const [id, rotulo] of ALVOS) {
       assert.ok(m.temLink && m.temAlvo, `premissa: o link e o alvo existem na tela: ${dica}`);
       assert.equal(m.hash, `#${id}`, `o clique atualiza o hash para #${id}: ${dica}`);
       assert.ok(
-        m.alturaDaPagina - (m.antes.topo + m.antes.rolagem) >= m.alturaDaJanela - 1,
-        `premissa: há conteúdo abaixo do alvo para ele alcançar o topo da janela: ${dica}`,
+        m.antes.topo + m.antes.rolagem > m.alturaDaJanela,
+        `premissa: o alvo começa abaixo da dobra: ${dica}`,
       );
+      assert.ok(m.rolagem > m.antes.rolagem, `o clique rolou a página: ${dica}`);
       assert.ok(
-        m.topo >= -1 && m.topo < m.alturaDaJanela,
-        `o topo do alvo fica dentro da janela (não passou para cima): ${dica}`,
+        Math.abs(m.topo) <= 1,
+        `premissa: o clique alinha o topo do alvo à janela (sem scroll-margin na folha): ${dica}`,
       );
       assert.ok(m.texto.length > 0, `premissa: o alvo tem conteúdo visível: ${dica}`);
       assert.ok(
