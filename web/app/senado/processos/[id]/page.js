@@ -38,6 +38,7 @@ function Campo({ rotulo, children }) {
 // os escapa. Nulo vira célula vazia.
 function Informes({ informes }) {
   return (
+    <div className="rolagem">
     <table className="tabela">
       <caption>Informes</caption>
       <thead>
@@ -59,6 +60,7 @@ function Informes({ informes }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
