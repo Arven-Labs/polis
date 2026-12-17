@@ -446,7 +446,7 @@ details + .nota {
    margem a partir de 64rem (ver o bloco de 64rem). As células quebram palavra longa para não
    estourar a página, já que a tabela não tem mais caixa de rolagem própria. */
 .tabela {
-  display: table;
+  display: block;
   width: auto;
   margin: 1rem 0;
   border-collapse: collapse;
