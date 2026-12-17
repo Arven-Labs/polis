@@ -74,12 +74,37 @@ const ABRE = "@media (min-width: 64rem) {";
 const partes = () => partesDoBloco(ABRE);
 
 // O brief escreve o breakpoint à mão (64rem = 1024 px) porque media query não lê variável CSS.
-// As regras base da grade vêm antes do bloco: com a mesma especificidade, a última vence.
-test("a margem só liga em @media (min-width: 64rem), depois das regras base", () => {
+// As regras base da grade vêm antes do bloco: com a mesma especificidade, a última vence. O bloco
+// fica no nível de cima (profundidade de chaves zero): dentro de outro `@media` (print, por
+// exemplo) não valeria na tela. E há uma só declaração de `@media` com 64rem, sem outra forma de
+// escrever a mesma query (com ou sem espaços) que pudesse anular estas regras fora dos seletores
+// conferidos aqui.
+test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois das regras base", () => {
   const { todo, dentro, inicio } = partes();
   assert.ok(inicio > 0, "premissa: o bloco não é o começo do arquivo");
-  assert.match(todo.slice(0, inicio), /\.topo,\s*\.rodape,\s*main\s*\{/);
+  const antes = todo.slice(0, inicio);
+  assert.equal(
+    (antes.match(/\{/g) ?? []).length - (antes.match(/\}/g) ?? []).length,
+    0,
+    "o bloco de 64rem está no nível de cima do CSS",
+  );
+  assert.equal(
+    [...todo.matchAll(/@media\s*\(\s*min-width\s*:\s*64rem\s*\)/g)].length,
+    1,
+    "uma só media query de 64rem no arquivo",
+  );
+  assert.match(antes, /\.topo,\s*\.rodape,\s*main\s*\{/);
   assert.ok(dentro.includes("main > .nota"), "premissa: o bloco tem a regra da nota");
+});
+
+// A aritmética da coluna (40rem de conteúdo + 1rem de padding de cada lado) depende do
+// `box-sizing: border-box` global; sem ele o `max-width` somaria o padding e a coluna teria 42rem
+// de texto. O e2e de 1440 px mede a largura computada.
+test("o box-sizing global é border-box", () => {
+  const { fora } = partes();
+  const global = regras(fora).find(([seletores]) => seletores === "*");
+  assert.ok(global, "premissa: a regra global `*` existe");
+  assert.deepEqual(declaracoes(global[1]).get("box-sizing"), ["border-box"]);
 });
 
 // Abaixo de 64rem tudo fica numa coluna só: topo, rodapé e main têm a coluna de texto (40rem) mais
@@ -95,15 +120,18 @@ test("a base é uma coluna só: topo, rodapé e main têm a coluna de texto mais
   });
 });
 
-// A partir de 64rem topo e rodapé ocupam a grade inteira (texto + vão + margem; 59.5rem com o
-// padding) e `main` reserva a margem no `padding-right`, então a caixa de conteúdo dela fica em
-// 40rem. É nessa reserva que o float da nota (com margem negativa) entra.
+// A partir de 64rem topo e rodapé ocupam a grade inteira (texto + vão + margem: 59.5rem de
+// conteúdo, 61.5rem com o padding) e `main` reserva a margem no `padding-right`, então a caixa de
+// conteúdo dela fica em 40rem. É nessa reserva que o float da nota (com margem negativa) entra;
+// `display: flow-root` fecha o BFC para a altura de `main` incluir o float (sem ele uma nota que
+// passe do último conteúdo em fluxo invade o rodapé).
 test("a partir de 64rem topo e rodapé ocupam texto + margem e main reserva a margem no padding", () => {
   const { dentro } = partes();
   assert.deepEqual(comoTexto(regraDaLista(dentro, ".topo, .rodape, main")), {
     "max-width": "calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem) + 2rem)",
   });
   assert.deepEqual(comoTexto(regraDaLista(dentro, "main")), {
+    display: "flow-root",
     "padding-right": "calc(1rem + var(--vao) + var(--coluna-margem))",
   });
 });
