@@ -122,7 +122,9 @@ main {
 }
 
 /* Margem das notas (brief de 2026-12-12, tarefa 3): a partir de 64rem o texto fica em 40rem e as
-   `.nota` filhas diretas de `main` vão para uma margem de 17rem à direita, separadas por 2.5rem.
+   `.nota` filhas diretas de `main` e as filhas diretas de seções fora de ficha
+   (`main > section:not(.candidatura) > .nota`, hoje as da `/busca/`) vão para uma margem de 17rem à
+   direita, separadas por 2.5rem; a nota da ficha (`.candidatura`) fica na coluna (regra abaixo).
    `main` reserva a margem no `padding-right`, e o float com margem negativa entra nessa reserva:
    a ordem do HTML e a do leitor de tela não mudam. `display: flow-root` fecha o BFC para a altura
    de `main` incluir o float: sem ele uma nota que passe do último conteúdo em fluxo invade o
@@ -140,7 +142,8 @@ main {
     padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
   }
 
-  main > .nota {
+  main > .nota,
+  main > section:not(.candidatura) > .nota {
     float: right;
     clear: right;
     width: var(--coluna-margem);
