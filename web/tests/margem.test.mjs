@@ -2,8 +2,8 @@
 // 40rem, as `.nota` filhas diretas de `main` vão para uma margem de 17rem à direita (float com
 // margem negativa) e as tabelas largas ocupam texto + margem com `clear: both`. Abaixo de 64rem
 // fica uma coluna só, como antes. Estes testes leem o `globals.css` real e provam as DECLARAÇÕES;
-// que o Chrome as aplica é `web/e2e/margem.e2e.test.mjs` (as fotos do CI mostram 375, 1280 e
-// 1440 px). O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)`
+// que o Chrome as aplica é `web/e2e/margem.e2e.test.mjs` (as fotos do CI mostram 320, 375, 1280
+// e 1440 px). O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)`
 // (o `globals.css` não tem). É cópia de `topo.test.mjs`, que não exporta os auxiliares.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
