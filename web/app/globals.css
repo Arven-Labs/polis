@@ -20,7 +20,7 @@
   --tamanho-nota: 0.875rem;
   --tamanho-corpo: 1rem;
   --tamanho-h3: 1.125rem;
-  --tamanho-h2: 1.3125rem;
+  --tamanho-h2: 1.5rem;
   --tamanho-h1: clamp(1.75rem, 1.25rem + 2vw, 2.25rem);
   --peso-dado: 380;
   color-scheme: dark;
