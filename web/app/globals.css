@@ -224,7 +224,7 @@ dd {
    tem 21 px de linha; o padding vertical leva a caixa do link a 25,8 px. */
 .origem a {
   display: inline-block;
-  padding-block: 0.15rem;
+  padding-block: 0;
 }
 
 .topo p {
