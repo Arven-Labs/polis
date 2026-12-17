@@ -96,7 +96,7 @@ function Contagem({ contagem }) {
 // O nome só vem para quem tem `Deputy` (ADR 0032, decisão 7); sem perfil, só o id da Câmara.
 function Votantes({ votos }) {
   return (
-    <table className="tabela" id="votos">
+    <table className="tabela tabela-larga" id="votos">
       <caption>Votos</caption>
       <thead>
         <tr>

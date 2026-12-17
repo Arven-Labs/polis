@@ -142,14 +142,15 @@ test("a única legenda com `position: sticky` é a da .rolagem", () => {
 // P-28 (tarefa 5, Sessão 224): `.tabela` volta a ser `display: table` nativa, sem `overflow-x`
 // próprio. Com `display: block` ela vira uma caixa de bloco com uma tabela anônima dentro e, em
 // alguns leitores de tela, perde o papel de tabela e anuncia a legenda duas vezes (hipótese, não
-// medida). A largura é 100% da coluna e a margem fica na tabela; a rolagem das largas é da região
-// `.rolagem`. `overflow-wrap: anywhere` nas células evita que palavra longa estoure a página, já
-// que a tabela não tem mais caixa de rolagem própria.
-test(".tabela é display: table, largura 100%, sem rolagem própria", () => {
+// medida). `width: auto`: largura do conteúdo até a coluna; a margem fica na tabela e a rolagem das
+// largas é da `.rolagem` (ou da `.tabela-larga` a partir de 64rem, `margem.test.mjs`).
+// `overflow-wrap: anywhere` nas células evita que palavra longa estoure a página, já que a tabela
+// não tem mais caixa de rolagem própria.
+test(".tabela é display: table, largura automática, sem rolagem própria", () => {
   const decl = regraUnica(".tabela");
   assert.deepEqual(
     [decl.get("display"), decl.get("width"), decl.get("margin"), decl.get("border-collapse")],
-    [["table"], ["100%"], ["1rem 0"], ["collapse"]],
+    [["table"], ["auto"], ["1rem 0"], ["collapse"]],
   );
   assert.deepEqual([...decl.keys()].sort(), ["border-collapse", "display", "margin", "width"]);
 });
@@ -160,9 +161,17 @@ test("as células .tabela th e .tabela td quebram palavra longa em qualquer pont
   }
 });
 
-// Dentro da região a tabela volta à largura do próprio conteúdo (`width: auto`, não os 100% da
-// regra base) e a margem é da região. A regra vale só com a região de pai: as tabelas estreitas,
-// sem região, ficam com `.tabela` acima.
+// Dentro da região a tabela larga precisa continuar estourando e rolando: `anywhere` reduz o
+// min-content e a tabela com `width: auto` encolheria para caber em vez de rolar. `normal` (o
+// padrão) devolve o comportamento; o e2e de margem mede `scrollWidth > clientWidth` a 375 px.
+test("as células dentro da .rolagem não usam overflow-wrap: anywhere (a tabela larga rola)", () => {
+  for (const seletor of [".rolagem .tabela th", ".rolagem .tabela td"]) {
+    assert.deepEqual(regraUnica(seletor).get("overflow-wrap"), ["normal"], seletor);
+  }
+});
+
+// Dentro da região a margem passa para a região. A regra vale só com a região de pai: as tabelas
+// estreitas, sem região, ficam com `.tabela` acima.
 test(".rolagem .tabela fica com largura automática e sem margem própria (tudo é da região)", () => {
   const decl = regraUnica(".rolagem .tabela");
   assert.deepEqual([decl.get("width"), decl.get("margin")], [["auto"], ["0"]]);
@@ -180,6 +189,29 @@ test(".tabela thead th fica fixo no topo (sticky top: 0) com o fundo da página"
     [["sticky"], ["0"], ["var(--fundo)"]],
   );
   assert.deepEqual([...decl.keys()].sort(), ["background", "position", "top"]);
+});
+
+// Índice "Nesta página" (P-28, tarefa 5, Sessão 224): declarações exatas; o alvo de toque dos
+// links (32 px: 24 px de linha + 2 × 0.25rem) e a quebra da lista em linha são o que a revisão
+// pediu para prender. Limite: não há medição no navegador do alvo (só a declaração).
+test("o índice .nesta-pagina: h2 discreto, lista em linha e alvo de 32 px nos links", () => {
+  const mapa = (sel) =>
+    Object.fromEntries([...regraUnica(sel)].map(([nome, valores]) => [nome, valores.join()]));
+  assert.deepEqual(mapa(".nesta-pagina"), { margin: "1rem 0" });
+  assert.deepEqual(mapa(".nesta-pagina h2"), {
+    margin: "0 0 0.25rem",
+    "font-size": "var(--tamanho-nota)",
+    color: "var(--texto-suave)",
+  });
+  assert.deepEqual(mapa(".nesta-pagina ul"), {
+    display: "flex",
+    "flex-wrap": "wrap",
+    gap: "0 1rem",
+    margin: "0",
+    padding: "0",
+    "list-style": "none",
+  });
+  assert.deepEqual(mapa(".nesta-pagina a"), { display: "inline-block", padding: "0.25rem 0" });
 });
 
 // A região recebe foco por `tabindex="0"`: sem contorno visível quem usa o teclado não vê onde está.

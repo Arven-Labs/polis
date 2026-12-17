@@ -1,8 +1,8 @@
 // Cabeçalho fixo da tabela (P-28, Sessão 224), medido no Chrome do runner pelo CDP na proposição
 // 14669 (98 tramitações): depois de rolar a página, o `th` do `thead` continua no topo da janela
-// enquanto o topo da tabela já saiu para cima. Só as tabelas fora de `.rolagem` recebem o sticky
-// (o `overflow-x` da região vira contêiner de rolagem e prende o sticky); limite escrito no CSS e
-// em `web/tests/tabelas.test.mjs`. Chrome apenas; Firefox/Safari não medidos. O job `ponta-a-ponta`
+// enquanto o topo da tabela já saiu para cima. Dentro de `.rolagem` o sticky não fixa (o
+// `overflow-x` da região vira contêiner de rolagem e o prende); limite escrito no CSS e em
+// `web/tests/tabelas.test.mjs`. Chrome apenas; Firefox/Safari não medidos. O job `ponta-a-ponta`
 // não é exigido no ruleset.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
