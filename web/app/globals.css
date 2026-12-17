@@ -645,3 +645,11 @@ details + .nota {
     display: none;
   }
 }
+
+/* Mutação M1 (P-28, índice): cabeçalho fixo no topo, sem scroll-margin nos alvos; deve derrubar
+   `indice-ancoras.e2e.test.mjs` (o topo do alvo fica tapado). */
+header.topo {
+  position: sticky;
+  top: 0;
+  background: var(--fundo);
+}
