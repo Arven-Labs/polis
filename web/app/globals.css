@@ -202,7 +202,7 @@ dd {
 .origem {
   margin-top: 0.75rem;
   padding: 0;
-  background: none;
+  background: var(--fundo-suave);
   color: var(--texto-suave);
   font-size: 0.875rem;
   line-height: 1.5;
