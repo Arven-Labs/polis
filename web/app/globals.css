@@ -482,7 +482,7 @@ details + .nota {
    de rolagem e prende o sticky (deputado, senador e Votações do processo não fixam; limite
    escrito). */
 .tabela thead th {
-  position: sticky;
+  position: static;
   top: 0;
   background: var(--fundo);
 }
