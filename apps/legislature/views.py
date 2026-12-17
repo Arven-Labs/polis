@@ -460,7 +460,7 @@ def camara_proposition_list(request):
     for parameter, pattern, lookup, message in (
         ("tipo", _TYPE_FILTER, "type_acronym__iexact", "tipo inválido"),
         ("ano", _YEAR_FILTER, "year", "ano inválido"),
-        ("numero", _NUMBER_FILTER, "number", "número inválido"),
+        ("numero", _NUMBER_FILTER, "number__gte", "número inválido"),
     ):
         if parameter not in request.GET:
             continue
