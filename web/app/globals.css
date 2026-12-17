@@ -474,8 +474,9 @@ details + .nota {
 
 /* Hover (fatia 5, ADR 0014): a inversão é a linguagem de destaque. Vale em todo lugar, inclusive nos
    links das tabelas; a LINHA da tabela não muda. Só onde há mouse: no toque o `:hover` fica preso no
-   último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco por
-   teclado segue só com o contorno. */
+   último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco de
+   teclado do link inverte a caixa como o hover, com o contorno de 3 px (regra `a:focus-visible`
+   acima); o botão do topo segue só com o contorno. */
 @media (hover: hover) {
   a:hover,
   .topo nav button:hover {
