@@ -171,7 +171,7 @@ export default async function VotacaoDaCamara({ params }) {
   const secoes = [
     totais && ["totais", "Totais"],
     temVotos && ["contagem", "Contagem"],
-    proposicoes.length > 0 && ["proposicoes", "Proposições"],
+    proposicoes.length >= 0 && ["proposicoes", "Proposições"],
     temVotos && ["votos", "Votos"],
   ].filter(Boolean);
 
