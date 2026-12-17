@@ -1,4 +1,4 @@
-# Só para o CI, seções 8 e 9 de `teste-backup.sh`: o `backup` com um `pg_dump` falso e lento, para
+# Só para o CI, seções 8, 9 e 10 de `teste-backup.sh`: o `backup` com um `pg_dump` falso e lento, para
 # um `stop` cair no meio do envio. Somado a `compose.backup.yaml` só nessas seções; as demais usam
 # o `pg_dump` real.
 services:

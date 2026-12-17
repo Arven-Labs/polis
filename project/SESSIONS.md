@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-17 — Sessão 219 (P-25: teste do teto de 8 s do `trap` do backup; só CI; sessão individual; plan mode)
+
+- **Pedido:** "segue a recomendação"; o dono escolheu por pergunta "P-25: teto de 8 s do backup". Produto da vez: o polis não conta para o marco do anchor; é endurecimento de teste de CI, sem código de produção.
+- **#1202 (`ci/teto-backup`; `.github/ci/pg_dump_lento.sh`, `.github/scripts/teste-backup.sh`, `.github/ci/compose.backup-lento.yaml`):** novo modo `PG_DUMP_LENTO_TERM=surdo` (ignora TERM com `trap ''`, herda `SIG_IGN` no `sleep`, nunca sai); seção 10 de `teste-backup.sh`: sobe o `backup` com o falso surdo, espera multipart aberto (`temporarios=1`), `stop`, confere código 143 e duração entre 7000 e 9500 ms; seção 9 passou a conferir S3 limpo (`temporarios`, `multiparts`, `parciais` = 0) e comentário corrigido. `scripts/backup-laco.sh` não mudou; workflow não mudou.
+- **Caracterização (sem rodada vermelha por asserção):** verde de primeira em `be78ce9` (run `49962206852`: `seção 10, depois do stop: 7514 ms, codigo 143`) e em `3022b39` (run `49963808027`: `7735 ms, codigo 143`; seção 9 `temporarios=0 multiparts=0 parciais=0`).
+- **`adversarial-reviewer` (1 leitura do `be78ce9`; 0 crítico, 1 importante aplicado em `3022b39`):** a seção 9 não conferia o S3 limpo e um resíduo poderia satisfazer `temporarios_s3 >= 1` da seção 10 antes do envio dela (falha por tempo curto, motivo errado); aplicadas também correções de comentário (o `SIG_IGN` é herdado pelo `sleep`; espera real 7–8,2 s; limite da janela inclui 7, 9 ou 10 s; seção 10 não confere limpeza do S3). **O delta `3022b39` NÃO foi relido pelo revisor.**
+- **Mutações (3, #1203 a #1205, base `3022b39`, fechadas; previsão por nome escrita antes de publicar: só a seção 10; 3 de 3 bateram):** M1 (`+ 8`→`+ 3`): `3004 ms, 143`, falha o piso de 7000 ms; M2 (`+ 8`→`+ 11`): `10152 ms, 137`, falha o código 143; M3 (`+ 8`→`+ 28`): `10191 ms, 137`, falha o código 143. A seção 9 passou nas três (o descendente lento sai em 2 s); "sem a espera" já era pego pela seção 9 (Sessão 185, M6). Todas fechadas, sem `mut/*` sobrando.
+- **Limites (ditos):** a janela [7000, 9500] ms prova que o laço espera e sai antes dos 10 s, não o valor exato (7, 9 ou 10 s podem caber); n = 1 run verde por commit; S3 do CI, não provedor real; o teto acima de 10 s vira 137 (código pega, não só o relógio); sem shellcheck no CI (só `bash -n` local).
+- **Não verificado:** overhead do `docker compose stop` num runner lento (folga ~1,3 s sobre os 8,2 s máximos; medidos 7514 e 7735 ms); VPS e provedor real.
+- **Próximo (fonte lida: `PENDING.md` linha 12 e Sessão 218):** o resto do P-25 (provedor real, `pg_dump` real), a decisão jurídica do P-16 ou o dono ver o site no PC (P-28).
+
 ### 2026-12-16 — Sessão 218 (P-25: teste que prova a espera do `trap` do backup; só CI; sessão individual; plan mode)
 
 - **Pedido:** "quero código aqui" e "segue a recomendação" (a M6 da Sessão 185, que sobreviveu). Produto da vez: o polis não conta para o marco do anchor; é endurecimento de teste de um backup que nunca rodou em servidor real. **Decisão do dono (`AskUserQuestion`):** só a espera, sem teste do teto de 8 s. Mudança de CI confirmada ("segue a recomendação") e DCO com `-s` autorizado na sessão.

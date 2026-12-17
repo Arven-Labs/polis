@@ -156,8 +156,9 @@ ok "stop no meio do envio: 143 em ${DUR} s, sem multipart aberto"
 # lento`) leva 2 s para terminar e só então grava `/tmp/limpou`. Com a espera a marca existe depois
 # do `stop`; sem ela o laço sai antes, o `docker-init` também, e o kernel derruba o falso sem a
 # marca. O QUE PROVA: o laço espera um descendente de ~2 s e sai quando ele termina. O QUE NÃO
-# PROVA: o teto de 8 s (nenhum descendente aqui vive mais que isso; `+ 3` a `+ 20` passam) nem o
-# valor 8. O teto fica só com o `DUR < 8` acima e o passo ocioso do `compose.yml`.
+# PROVA: o teto de 8 s (nenhum descendente aqui vive mais que isso); o teto é a seção 10. O
+# `DUR < 8` aqui e o passo ocioso do `compose.yml` só dizem que um descendente que obedece ao TERM
+# não atrasa o `stop`.
 # Caracterização: passa sobre o código atual; a prova são as mutações.
 export PG_DUMP_LENTO_TERM=lento
 lento up -d --no-deps backup
@@ -179,10 +180,49 @@ DUR=$(( $(date +%s) - INI ))
 CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
 MARCA_OK=nao
 docker cp "$ID_BACKUP:/tmp/limpou" - >/dev/null 2>&1 && MARCA_OK=sim
-echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK}"
+DEPOIS_TEMP=$(temporarios_s3); DEPOIS_MP=$(multiparts_s3)
+PARCIAIS=$(rclone_s3 lsf "destino:$PREFIX/" | grep -c 'parcial' || true)
+echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK} temporarios=${DEPOIS_TEMP} multiparts=${DEPOIS_MP} parciais=${PARCIAIS}"
 lento rm -sf backup >/dev/null 2>&1
 unset PG_DUMP_LENTO_TERM
 test "$CODIGO" -eq 143 || falha "seção 9: o stop terminou com código $CODIGO (esperava 143)"
 test "$DUR" -lt 8 || falha "seção 9: o stop levou ${DUR} s (esperava menos de 8)"
 test "$MARCA_OK" = sim || falha "seção 9: o descendente lento não terminou antes de o contêiner acabar (sem espera do trap)"
+# S3 limpo antes da seção 10: um temporário/multipart que sobrasse daqui satisfaria a premissa
+# `temporarios_s3 >= 1` da seção 10 antes de o envio dela abrir.
+test "$DEPOIS_TEMP" -eq 0 || falha "seção 9: sobrou arquivo temporário de multipart no S3 depois do stop"
+test "$DEPOIS_MP" -eq 0 || falha "seção 9: sobrou upload multipart aberto no S3 depois do stop"
+test "$PARCIAIS" -eq 0 || falha "seção 9: sobrou objeto .parcial depois do stop"
 ok "seção 9: o trap esperou o descendente lento (marca gravada, 143 em ${DUR} s)"
+
+# --- 10. o `trap` para no TETO de 8 s quando um descendente ignora TERM (P-25, Sessão 219)
+# A seção 9 prova a espera; aqui o falso (`PG_DUMP_LENTO_TERM=surdo`) ignora TERM e nunca sai, então
+# a única saída do `trap` é o teto de `backup-laco.sh` (`date +%s`, que trunca, mais a checagem a
+# cada 0,2 s: a espera real fica entre 7 e 8,2 s). O `stop` tem de sair com 143 (o `docker-init` sai
+# quando o laço sai) antes dos 10 s do `stop_grace_period`, senão o Docker mata com 137. O piso de
+# 7000 ms pega um teto curto (`+ 3` na Sessão 218) e uma saída sem espera; o teto de 9500 ms e o
+# código 143 pegam um teto acima dos 10 s (`+ 11` e `+ 28` sobem a 137 em ~10 s). LIMITE: prova a
+# janela [7000, 9500] ms, não o valor exato — um teto de 7, 9 ou 10 s, dependendo da fração do
+# segundo, também cabe. A limpeza do S3 não é conferida aqui (é a seção 8, e a 9 confere antes
+# desta). Caracterização: passa sobre o código atual; a prova são as mutações.
+export PG_DUMP_LENTO_TERM=surdo
+lento up -d --no-deps backup
+for _ in $(seq 1 60); do
+  [ "$(temporarios_s3)" -ge 1 ] && break
+  sleep 1
+done
+ANTES_TEMP=$(temporarios_s3)
+echo "seção 10, antes do stop: temporarios=${ANTES_TEMP}"
+test "$ANTES_TEMP" -ge 1 || falha "seção 10: o envio não abriu multipart antes do stop (o teste não exerce o caso)"
+ID_BACKUP=$(lento ps -q backup)
+INI=$(date +%s%3N)
+lento stop backup
+DUR=$(( $(date +%s%3N) - INI ))
+CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
+echo "seção 10, depois do stop: ${DUR} ms, codigo ${CODIGO}"
+lento rm -sf backup >/dev/null 2>&1
+unset PG_DUMP_LENTO_TERM
+test "$CODIGO" -eq 143 || falha "seção 10: o stop terminou com código $CODIGO (esperava 143; 137 é o Docker matando depois dos 10 s)"
+test "$DUR" -ge 7000 || falha "seção 10: o stop levou ${DUR} ms (esperava esperar o teto de ~8 s, não sair antes de 7000 ms)"
+test "$DUR" -le 9500 || falha "seção 10: o stop levou ${DUR} ms (esperava sair antes dos 9500 ms, abaixo dos 10 s do Docker)"
+ok "seção 10: o trap parou no teto com descendente surdo (143 em ${DUR} ms)"
