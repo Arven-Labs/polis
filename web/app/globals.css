@@ -585,8 +585,7 @@ details + .nota {
    exige sozinho, e depois dele; mora no fim do arquivo para vencer qualquer regra base de `.topo`
    ou `.rodape` de mesma especificidade que venha depois das declarações. */
 @media print {
-  .topo,
-  .rodape {
+  .topo {
     display: none;
   }
 }
