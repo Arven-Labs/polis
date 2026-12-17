@@ -38,7 +38,8 @@ function Campo({ rotulo, children }) {
 // os escapa. Nulo vira célula vazia.
 function Informes({ informes }) {
   return (
-    <TabelaRolavel legenda="Informes">
+    <table className="tabela">
+      <caption>Informes</caption>
       <thead>
         <tr>
           <th scope="col">Data e hora</th>
@@ -57,7 +58,7 @@ function Informes({ informes }) {
           </tr>
         ))}
       </tbody>
-    </TabelaRolavel>
+    </table>
   );
 }
 
