@@ -447,7 +447,7 @@ details + .nota {
    estourar a página, já que a tabela não tem mais caixa de rolagem própria. */
 .tabela {
   display: table;
-  width: auto;
+  width: 100%;
   margin: 1rem 0;
   border-collapse: collapse;
 }
