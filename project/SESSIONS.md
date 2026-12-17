@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-17 — Sessão 222 (P-27: mutações não verificadas do #832; sessão individual)
+
+- **Pedido:** "segue a recomendação" da abertura (sessão individual; sem decisão do dono pendente, escolhi as 4 mutações não verificadas do #832 registradas no P-27). Produto da vez: o polis não conta para o marco do anchor; é verificação de testes.
+- **Mutações (4, #1224 a #1227, base `main` `985710f`, fechadas; previsão por nome escrita antes em `/tmp/opencode/polis-mut-p27/tabela.md`; nomes lidos por `ci-falhas.sh`):** m1 `number__gte` (#1224, `54f0625`, `Tests`): os 2 previstos (`test_filtro_de_numero`, `test_filtros_combinam_por_e_nao_por_ou`); `Compose` caiu nos mesmos dois (roda a suíte); `Ponta a ponta` caiu em `lista, filtros: ano=2003 mostra as 4 de 2003 e nenhuma navegação; tipo em minúscula e número juntos` (efeito real da mutação). m2 tira `select_related` (#1225, `6406292`, `Tests`): os 2 previstos (`test_a_lista_custa_duas_consultas_com_e_sem_filtro`, `test_a_consulta_da_pagina_so_traz_as_colunas_que_a_lista_e_a_atribuicao_usam`); `Compose` caiu nos mesmos dois; `Ponta a ponta` passou. m3 `<=` → `<` no id máximo (#1226, `15a6bf0`, `Web`): os 2 previstos (`lista: o id máximo que o banco guarda (2^31-1) vira link`, `os limites aceitos: id_camara 2^31-1 e codigo de 9 dígitos viram link`); outros jobs verdes. m4 regex do ano `{4}` → `{2,4}` (#1227, `da22970`, `Web`): os 2 previstos (`filtros: ano com 2 dígitos mostra aviso e não consulta a API`, `filtros: o aviso de filtro inválido tem o link para limpar os filtros`); `Ponta a ponta` caiu em `lista, filtros: ano inválido é 400 na API e aviso na página, sem nenhuma linha` (efeito real). 4 de 4 bateram, nenhum nome fora da previsão.
+- **Limites:** cada mutação exercita só os comportamentos nomeados; não foi medido o conjunto real (P-27 (4)) nem a tela no navegador do dono (P-22). Sem alteração em código de produção; os PRs de mutação foram fechados sem merge.
+- **Não verificado:** demais itens do P-27, P-28, P-25 e P-16.
+- **Próximo (fonte lida: `PENDING.md` linha 9, linha 12 e linha 15):** as fatias/restos do P-28 (o dono abrir o site no PC), o resto do P-25 (provedor real, `pg_dump` real) ou a decisão jurídica do P-16; todos dependem de decisão do dono.
+
 ### 2026-12-17 — Sessão 221 (P-28, tarefa 3: margem das notas; sessão individual)
 
 - **Pedido:** "segue a recomendação" da abertura; por pergunta do dono, a partir de 64rem topo e rodapé ocupam a grade inteira (texto + margem, conteúdo de 59,5rem) com a borda esquerda alinhada à coluna de texto; abaixo de 64rem, uma coluna só. Produto da vez: o polis não conta para o marco do anchor; é a fatia visual 3 do brief.
