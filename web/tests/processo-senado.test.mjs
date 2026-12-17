@@ -184,22 +184,23 @@ const ementas = (html) =>
 
 // --- A página ----------------------------------------------------------------------------------
 
-// P-28, tarefa 3, fatia 2b: as tabelas de 4 e 5 colunas estouram a 375 px; cada uma tem a sua
-// região rolável, com o rótulo da própria legenda (não o da outra). Ver `deputado-votos.test.mjs`.
-test("processo: Informes e Votações ficam cada uma na sua região rolável, rotulada e focável", async () => {
+// P-28, tarefa 3: só a tabela de 5 colunas (Votações) estoura a 375 px e tem região rolável,
+// rotulada e focável. Informes (4 colunas) cabe a 375 px (medido nas fotos do CI) e é uma tabela
+// simples, sem parada de Tab que não rola nada (decisão do dono, Sessão 223).
+test("processo: Votações fica na região rolável; Informes é tabela simples, sem região", async () => {
   const { status, html } = await pagina(resposta({ votacoes: [votacao()] }));
 
   assert.equal(status, 200);
-  for (const legenda of ["Informes", "Votações"]) {
-    assert.ok(
-      html.includes(
-        `<div class="rolagem" role="region" aria-label="${legenda}" tabindex="0">` +
-          `<table class="tabela"><caption>${legenda}</caption>`,
-      ),
-      `a tabela "${legenda}" não está dentro da região rolável`,
-    );
-  }
-  assert.equal((html.match(/role="region"/g) ?? []).length, 2);
+  assert.ok(
+    html.includes(
+      `<div class="rolagem" role="region" aria-label="Votações" tabindex="0">` +
+        `<table class="tabela"><caption>Votações</caption>`,
+    ),
+    "a tabela Votações não está dentro da região rolável",
+  );
+  assert.ok(html.includes('<table class="tabela"><caption>Informes</caption>'));
+  assert.ok(!html.includes('aria-label="Informes"'), "Informes não deve ter região rotulada");
+  assert.equal((html.match(/role="region"/g) ?? []).length, 1);
 });
 
 test("processo: identificação no h1, os campos e a ementa", async () => {
