@@ -511,7 +511,7 @@ details + .nota {
 
 .nesta-pagina a {
   display: inline-block;
-  padding: 0.25rem 0;
+  padding: 0;
 }
 
 /* A legenda não passa da largura da região (`cqw`, do contêiner `.rolagem`) e, com `sticky`, fica à
