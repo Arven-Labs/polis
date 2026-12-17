@@ -275,6 +275,23 @@ test("ordem no arquivo: :root base, depois o claro, depois o @media print", () =
   assert.ok(claro < impressao, `a impressão (${impressao}) vem depois do claro (${claro})`);
 });
 
+// Folha de impressão mínima (P-28, tarefa 5, Sessão 224): topo (com o botão de tema) e rodapé
+// somem no print; conteúdo e atribuição ficam. Bloco separado do de tokens (o teste de `:root`
+// exige o bloco de tokens sozinho) e depois dele. O Chrome com mídia print emulada mede
+// `web/e2e/impressao.e2e.test.mjs`.
+test("a impressão esconde topo e rodapé num @media print depois do bloco de tokens", () => {
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const tokens = css.search(/@media print\s*\{\s*:root\s*\{[^{}]*\}\s*\}/);
+  assert.ok(tokens >= 0, "premissa: o bloco de impressão dos tokens existe");
+  const achado = /@media print\s*\{\s*\.topo,\s*\.rodape\s*\{([^{}]*)\}\s*\}/.exec(css);
+  assert.ok(achado, "precisa de um @media print com .topo e .rodape");
+  assert.ok(achado.index > tokens, "o bloco de esconder vem depois do bloco de tokens");
+  const decl = declaracoes(achado[1]);
+  assert.deepEqual(decl.get("display"), ["none"]);
+  assert.deepEqual([...decl.keys()], ["display"]);
+  assert.equal([...css.matchAll(/@media print\b/g)].length, 2, "só dois blocos @media print");
+});
+
 // O botão do topo (fatia 3) parece um link: texto sublinhado na cor do link, sem caixa EM REPOUSO
 // (no hover a fatia 5 o inverte, regra `.topo nav button:hover`, testada mais abaixo). O CONJUNTO
 // de propriedades é exato (um `border` ou `background` a mais o transformaria em caixa), o alvo de
