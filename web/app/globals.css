@@ -645,3 +645,9 @@ details + .nota {
     display: none;
   }
 }
+
+@media (max-width: 320px) {
+  .rodape {
+    min-width: 400px;
+  }
+}
