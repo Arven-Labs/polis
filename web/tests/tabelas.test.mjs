@@ -155,8 +155,9 @@ test(".tabela é display: table, largura 100%, sem rolagem própria", () => {
 });
 
 test("as células .tabela th e .tabela td quebram palavra longa em qualquer ponto", () => {
-  const decl = regraUnica(".tabela th, .tabela td");
-  assert.deepEqual(decl.get("overflow-wrap"), ["anywhere"]);
+  for (const seletor of [".tabela th", ".tabela td"]) {
+    assert.deepEqual(regraUnica(seletor).get("overflow-wrap"), ["anywhere"], seletor);
+  }
 });
 
 // Dentro da região a tabela volta à largura do próprio conteúdo (`width: auto`, não os 100% da

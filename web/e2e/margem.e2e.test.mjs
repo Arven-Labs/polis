@@ -44,6 +44,7 @@ const MEDIR = `(async () => {
     return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
   };
   const main = document.querySelector("main");
+  const tabela = document.querySelector("main > .tabela");
   const rolagem = document.querySelector("section.candidatura .rolagem");
   const ficha = rolagem ? rolagem.closest("section.candidatura") : null;
   const notaDaFicha = ficha ? ficha.querySelector(".nota") : null;
@@ -57,8 +58,8 @@ const MEDIR = `(async () => {
     displayDoMain: getComputedStyle(main).display,
     dl: caixa(document.querySelector("main dl")),
     nota: caixa(document.querySelector("main > .nota")),
-    tabela: caixa(document.querySelector("main > .tabela")),
-    displayDaTabela: getComputedStyle(document.querySelector("main > .tabela")).display,
+    tabela: caixa(tabela),
+    displayDaTabela: tabela ? getComputedStyle(tabela).display : null,
     ficha: caixa(ficha),
     rolagem: caixa(rolagem),
     notaDaFicha: caixa(notaDaFicha),
