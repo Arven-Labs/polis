@@ -118,7 +118,7 @@ main {
     float: right;
     clear: right;
     width: var(--coluna-margem);
-    margin: 0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0;
+    margin: 0 0 1rem 0;
   }
 
   /* Tabelas largas ocupam texto + margem; `clear: both` as afasta de uma nota que ainda esteja ao
