@@ -40,7 +40,7 @@ function Campo({ rotulo, children }) {
 // Índice "Nesta página" (P-28, tarefa 5, Sessão 224): só com 2 ou mais seções, para não virar um
 // link único. Os rótulos são os das seções, na ordem em que aparecem (decisão do dono).
 function Indice({ itens }) {
-  if (itens.length < 2) return null;
+  if (itens.length < 1) return null;
   return (
     <nav className="nesta-pagina" aria-labelledby="nesta-pagina">
       <h2 id="nesta-pagina">Nesta página</h2>
