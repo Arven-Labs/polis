@@ -122,7 +122,13 @@ main {
 }
 
 /* Margem das notas (brief de 2026-12-12, tarefa 3): a partir de 64rem o texto fica em 40rem e as
-   `.nota` filhas diretas de `main` vão para uma margem de 17rem à direita, separadas por 2.5rem.
+   `.nota` filhas diretas de `main` e as filhas diretas de seções fora de ficha
+   (`main > section:not(.candidatura) > .nota`, hoje as da `/busca/`) vão para uma margem de 17rem à
+   direita, separadas por 2.5rem; a nota da ficha (`.candidatura`) fica na coluna (regra abaixo).
+   O `:not(.candidatura)` é uma lista de exclusão: uma seção nova fora de ficha com `.nota` direta
+   herda a margem (hoje só a `/busca/`; `section.origem` não tem `.nota`). A `<section>` não cria
+   BFC, então o float escapa para o `flow-root` de `main` e a altura da seção não inclui a nota:
+   hoje as seções da busca não têm caixa nem elemento largo; se ganharem, revisar.
    `main` reserva a margem no `padding-right`, e o float com margem negativa entra nessa reserva:
    a ordem do HTML e a do leitor de tela não mudam. `display: flow-root` fecha o BFC para a altura
    de `main` incluir o float: sem ele uma nota que passe do último conteúdo em fluxo invade o
@@ -140,7 +146,8 @@ main {
     padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
   }
 
-  main > .nota {
+  main > .nota,
+  main > section:not(.candidatura) > .nota {
     float: right;
     clear: right;
     width: var(--coluna-margem);
@@ -387,8 +394,8 @@ dd {
 }
 
 /* A nota dentro de uma ficha (`.candidatura`) não vai para a margem: fica na coluna, com a voz do
-   polis e um fio à esquerda, como o aviso. Para a margem vão só as `.nota` filhas diretas de main
-   (regra de 64rem acima). */
+   polis e um fio à esquerda, como o aviso. Para a margem vão as `.nota` filhas diretas de main e as
+   das seções fora de ficha (regra de 64rem acima; o `:not(.candidatura)` deixa a ficha de fora). */
 .candidatura .nota {
   border-left: 4px solid var(--texto-suave);
   padding-left: 0.75rem;

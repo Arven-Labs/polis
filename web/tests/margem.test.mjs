@@ -1,7 +1,9 @@
 // Margem das notas (P-28, brief de 2026-12-12, tarefa 3): a partir de 64rem a coluna de texto tem
-// 40rem, as `.nota` filhas diretas de `main` vão para uma margem de 17rem à direita (float com
-// margem negativa) e as tabelas largas ocupam texto + margem com `clear: both`. Abaixo de 64rem
-// fica uma coluna só, como antes. Estes testes leem o `globals.css` real e provam as DECLARAÇÕES;
+// 40rem, as `.nota` filhas diretas de `main` e as filhas diretas de seções fora de ficha
+// (`main > section:not(.candidatura) > .nota`, hoje as da `/busca/`) vão para uma margem de 17rem
+// à direita (float com margem negativa) e as tabelas largas ocupam texto + margem com
+// `clear: both`. Abaixo de 64rem fica uma coluna só, como antes. Estes testes leem o
+// `globals.css` real e provam as DECLARAÇÕES;
 // que o Chrome as aplica é `web/e2e/margem.e2e.test.mjs` (as fotos do CI mostram 320, 375, 1280
 // e 1440 px). O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)`
 // (o `globals.css` não tem). É cópia de `topo.test.mjs`, que não exporta os auxiliares.
@@ -137,25 +139,27 @@ test("a partir de 64rem topo e rodapé ocupam texto + margem e main reserva a ma
   });
 });
 
-// A nota filha direta de main sai da coluna e vai para a margem: float à direita, 17rem de
-// largura e margem negativa de (vão + margem) para atravessar a reserva. `clear: right` a desce
-// quando outra nota já ocupa a margem. O conjunto de propriedades é exato: `position: absolute`,
-// `right` ou `display` desfariam a nota sem mexer nas quatro lidas.
-test("as .nota filhas diretas de main vão para a margem: float à direita, 17rem, margem negativa", () => {
+// A nota filha direta de main e a nota direta de uma seção fora de ficha (a `/busca/`) saem da
+// coluna e vão para a margem: float à direita, 17rem de largura e margem negativa de (vão +
+// margem) para atravessar a reserva. `clear: right` a desce quando outra nota já ocupa a margem. O
+// conjunto de propriedades é exato: `position: absolute`, `right` ou `display` desfariam a nota sem
+// mexer nas quatro lidas.
+test("as .nota de main e das seções fora de ficha vão para a margem: float à direita, 17rem, margem negativa", () => {
   const { dentro, fora } = partes();
-  assert.deepEqual(comoTexto(regraDaLista(dentro, "main > .nota")), {
+  const NOTAS_DA_MARGEM = "main > .nota, main > section:not(.candidatura) > .nota";
+  assert.deepEqual(comoTexto(regraDaLista(dentro, NOTAS_DA_MARGEM)), {
     float: "right",
     clear: "right",
     width: "var(--coluna-margem)",
     margin: "0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0",
   });
-  // Só a nota filha direta de main vai para a margem: dentro do bloco, este é o único seletor com
-  // `float`; fora dele, nenhuma regra flutua nada.
+  // Só essas notas vão para a margem: dentro do bloco, este é o único seletor com `float`; fora
+  // dele, nenhuma regra flutua nada.
   const comFloat = (texto) =>
     regras(texto)
       .filter(([, corpo]) => declaracoes(corpo).has("float"))
       .map(([seletores]) => seletores);
-  assert.deepEqual(comFloat(dentro), ["main > .nota"]);
+  assert.deepEqual(comFloat(dentro), [NOTAS_DA_MARGEM]);
   assert.deepEqual(comFloat(fora), []);
 });
 
@@ -188,9 +192,12 @@ test("a .nota dentro de .candidatura fica na coluna, com fio à esquerda de 4px"
     "border-left": "4px solid var(--texto-suave)",
     "padding-left": "0.75rem",
   });
-  // Nenhuma regra do bloco de 64rem mira a nota da ficha: quem vai para a margem é só main > .nota.
+  // Nenhuma regra do bloco de 64rem mira a nota da ficha: quem vai para a margem é só a regra das
+  // notas de main e das seções fora de ficha (o `:not(.candidatura)` exclui a ficha; a semântica
+  // desse `:not` no navegador é provada pelo e2e de 1440 px do deputado, e a mutação que o tira
+  // deve derrubá-lo).
   const daMargem = regras(dentro)
     .map(([seletores]) => seletores)
     .filter((seletores) => /(^|[\s,>])\.nota\b/.test(seletores));
-  assert.deepEqual(daMargem, ["main > .nota"]);
+  assert.deepEqual(daMargem, ["main > .nota, main > section:not(.candidatura) > .nota"]);
 });
