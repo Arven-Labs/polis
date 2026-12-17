@@ -615,7 +615,7 @@ export function idDeProposicaoDaCamaraValido(id) {
 // Filtros da lista de proposições da Câmara (ADR 0040): as mesmas regras da API, que recusa o
 // que sair delas com 400. Vazio quer dizer "sem filtro" (o formulário GET manda os três campos).
 const PADRAO_DO_TIPO_DE_PROPOSICAO = /^[A-Za-z][A-Za-z0-9-]{0,9}$/;
-const PADRAO_DO_ANO_DE_PROPOSICAO = /^[0-9]{4}$/;
+const PADRAO_DO_ANO_DE_PROPOSICAO = /^[0-9]{2,4}$/;
 const PADRAO_DO_NUMERO_DE_PROPOSICAO = /^(0|[1-9][0-9]{0,8})$/;
 const FILTROS_DE_PROPOSICOES = [
   ["tipo", PADRAO_DO_TIPO_DE_PROPOSICAO],
