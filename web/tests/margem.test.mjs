@@ -193,7 +193,9 @@ test("a .nota dentro de .candidatura fica na coluna, com fio à esquerda de 4px"
     "padding-left": "0.75rem",
   });
   // Nenhuma regra do bloco de 64rem mira a nota da ficha: quem vai para a margem é só a regra das
-  // notas de main e das seções fora de ficha (o `:not(.candidatura)` exclui a ficha).
+  // notas de main e das seções fora de ficha (o `:not(.candidatura)` exclui a ficha; a semântica
+  // desse `:not` no navegador é provada pelo e2e de 1440 px do deputado, e a mutação que o tira
+  // deve derrubá-lo).
   const daMargem = regras(dentro)
     .map(([seletores]) => seletores)
     .filter((seletores) => /(^|[\s,>])\.nota\b/.test(seletores));

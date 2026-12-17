@@ -149,7 +149,7 @@ test("1440 px: a nota dentro da seção da /busca/ também vai para a margem de 
   assert.ok(m.notaDaBusca.right <= m.main.right, `nota dentro da caixa de main: ${dica}`);
 });
 
-test("375 px: a nota dentro da seção da /busca/ fica na coluna", async () => {
+test("375 px (caracterização): a nota dentro da seção da /busca/ fica na coluna", async () => {
   const m = await medir("busca/?q=PL%2011%2F2003", 375);
   const dica = JSON.stringify(m);
   assert.ok(
