@@ -174,6 +174,7 @@ const SELETORES_DE_FOCO = [
   ".topo nav button:focus-visible",
   "a:focus-visible",
   "main:focus-visible",
+  "summary:focus-visible",
 ];
 
 // Fatia 2 (ADR 0014, Atualização da Sessão 213): o padrão é ESCURO e monocromático (link e foco na
@@ -334,6 +335,31 @@ test("todo contorno de foco usa o token --foco", () => {
     .filter(([, corpo]) => declaracoes(corpo).get("outline")?.join() !== "3px solid var(--foco)")
     .map(([seletor, corpo]) => `${seletor}: ${declaracoes(corpo).get("outline")}`);
   assert.deepEqual(errados, []);
+});
+
+// Foco de teclado (ADR 0014, Atualização da Sessão 213, decisão 1): o link inverte a caixa como o
+// hover, mantendo o contorno; o `summary` (abertura da ementa) ganha o mesmo contorno dos outros
+// focáveis. Só declarações: a tela renderizada exige o dono ou um e2e por CDP.
+test("a:focus-visible inverte a caixa como o hover; summary:focus-visible tem contorno de foco", () => {
+  const link = regraUnica("a:focus-visible");
+  assert.deepEqual(
+    [link.get("background"), link.get("color")],
+    [["var(--texto)"], ["var(--fundo)"]],
+  );
+  assert.deepEqual(
+    regraUnica("summary:focus-visible").get("outline"),
+    regraUnica(".rolagem:focus-visible").get("outline"),
+  );
+});
+
+// O texto selecionado inverte (ADR 0014, Atualização da Sessão 213, decisão 1) usando os tokens:
+// escuro seleciona texto escuro sobre fundo claro; claro e impressão selecionam claro sobre escuro.
+test("::selection inverte fundo e texto usando os tokens", () => {
+  const decl = regraUnica("::selection");
+  assert.deepEqual(
+    Object.fromEntries([...decl].map(([nome, valores]) => [nome, valores.join()])),
+    { background: "var(--texto)", color: "var(--fundo)" },
+  );
 });
 
 // A paleta mora só no `:root`: cor fixa (hex, rgb, rgba, hsl) em qualquer outra regra escaparia da
