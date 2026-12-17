@@ -102,7 +102,7 @@ main {
    de `main` incluir o float: sem ele uma nota que passe do último conteúdo em fluxo invade o
    rodapé. `topo` e rodapé ocupam a grade inteira (texto + margem), com a borda esquerda alinhada à
    coluna. A media query não lê variável CSS: 64rem vai escrito à mão. */
-@media (min-width: 64rem) {
+@media (min-width: 65rem) {
   .topo,
   .rodape,
   main {
