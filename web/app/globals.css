@@ -14,6 +14,9 @@
   --link: var(--texto);
   --foco: var(--texto);
   --sombra-borda: rgba(255, 255, 255, 0.25);
+  --coluna-texto: 40rem;
+  --coluna-margem: 17rem;
+  --vao: 2.5rem;
   color-scheme: dark;
 }
 
@@ -87,9 +90,43 @@ main:focus-visible,
 .topo,
 .rodape,
 main {
-  max-width: 46rem;
+  max-width: calc(var(--coluna-texto) + 2rem);
   margin: 0 auto;
   padding: 1rem;
+}
+
+/* Margem das notas (brief de 2026-12-12, tarefa 3): a partir de 64rem o texto fica em 40rem e as
+   `.nota` filhas diretas de `main` vão para uma margem de 17rem à direita, separadas por 2.5rem.
+   `main` reserva a margem no `padding-right`, e o float com margem negativa entra nessa reserva:
+   a ordem do HTML e a do leitor de tela não mudam. `topo` e rodapé ocupam a grade inteira (texto +
+   margem), com a borda esquerda alinhada à coluna. A media query não lê variável CSS: 64rem vai
+   escrito à mão. */
+@media (min-width: 64rem) {
+  .topo,
+  .rodape,
+  main {
+    max-width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem) + 2rem);
+  }
+
+  main {
+    padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
+  }
+
+  main > .nota {
+    float: right;
+    clear: right;
+    width: var(--coluna-margem);
+    margin: 0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0;
+  }
+
+  /* Tabelas largas ocupam texto + margem; `clear: both` as afasta de uma nota que ainda esteja ao
+     lado. */
+  main > .tabela,
+  main .rolagem {
+    width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem));
+    max-width: none;
+    clear: both;
+  }
 }
 
 .topo {
@@ -288,6 +325,14 @@ dd {
   font-feature-settings: "zero";
   font-size: 0.9rem;
   line-height: 1.6;
+}
+
+/* A nota dentro de uma ficha (`.candidatura`) não vai para a margem: fica na coluna, com a voz do
+   polis e um fio à esquerda, como o aviso. Para a margem vão só as `.nota` filhas diretas de main
+   (regra de 64rem acima). */
+.candidatura .nota {
+  border-left: 4px solid var(--texto-suave);
+  padding-left: 0.75rem;
 }
 
 .ementa {
