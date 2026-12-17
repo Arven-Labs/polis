@@ -37,9 +37,27 @@ function Campo({ rotulo, children }) {
   );
 }
 
+// Índice "Nesta página" (P-28, tarefa 5, Sessão 224): só com 2 ou mais seções, para não virar um
+// link único. Os rótulos são os das seções, na ordem em que aparecem (decisão do dono).
+function Indice({ itens }) {
+  if (itens.length < 2) return null;
+  return (
+    <nav className="nesta-pagina" aria-labelledby="nesta-pagina">
+      <h2 id="nesta-pagina">Nesta página</h2>
+      <ul>
+        {itens.map(([id, rotulo]) => (
+          <li key={id}>
+            <a href={`#${id}`}>{rotulo}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function Totais({ linhas }) {
   return (
-    <table className="tabela">
+    <table className="tabela" id="totais">
       <caption>Totais informados pela Câmara</caption>
       <tbody>
         {linhas.map(([rotulo, valor]) => (
@@ -55,7 +73,7 @@ function Totais({ linhas }) {
 
 function Contagem({ contagem }) {
   return (
-    <table className="tabela">
+    <table className="tabela" id="contagem">
       <caption>Contagem por voto, contado pelo polis a partir dos votos</caption>
       <thead>
         <tr>
@@ -78,7 +96,7 @@ function Contagem({ contagem }) {
 // O nome só vem para quem tem `Deputy` (ADR 0032, decisão 7); sem perfil, só o id da Câmara.
 function Votantes({ votos }) {
   return (
-    <table className="tabela">
+    <table className="tabela" id="votos">
       <caption>Votos</caption>
       <thead>
         <tr>
@@ -113,7 +131,7 @@ function Votantes({ votos }) {
 function Proposicoes({ proposicoes }) {
   return (
     <>
-      <h2>Proposições</h2>
+      <h2 id="proposicoes">Proposições</h2>
       <ul className="proposicoes">
         {proposicoes.map((item, indice) => (
           // A key é o índice (lista fixa, sem reordenação): `origem` e o id vazariam no payload do React.
@@ -150,6 +168,12 @@ export default async function VotacaoDaCamara({ params }) {
   } = detalhe;
   const temVotos = votos.length > 0;
   const totais = totaisInformados(votacao.totais_da_fonte);
+  const secoes = [
+    totais && ["totais", "Totais"],
+    temVotos && ["contagem", "Contagem"],
+    proposicoes.length > 0 && ["proposicoes", "Proposições"],
+    temVotos && ["votos", "Votos"],
+  ].filter(Boolean);
 
   return (
     <>
@@ -167,6 +191,7 @@ export default async function VotacaoDaCamara({ params }) {
           {totais === null ? `${SEM_LISTA_NOMINAL} ${TOTAIS_ZERADOS}` : SEM_LISTA_NOMINAL}
         </p>
       )}
+      <Indice itens={secoes} />
       {totais && <Totais linhas={totais} />}
       {temVotos && <Contagem contagem={contagem} />}
       {proposicoes.length > 0 && <Proposicoes proposicoes={proposicoes} />}

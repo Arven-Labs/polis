@@ -470,6 +470,43 @@ details + .nota {
   background-attachment: local, local, scroll, scroll;
 }
 
+/* Cabeçalho fixo (P-28, tarefa 5, Sessão 224): o `th` do cabeçalho fica preso ao topo da janela ao
+   rolar, e o fundo da página tapa a linha que passa por baixo. Vale só fora de `.rolagem`: o
+   `overflow-x` da região vira contêiner de rolagem e prende o sticky (deputado, senador e Votações
+   do processo não fixam; limite escrito). */
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  background: var(--fundo);
+}
+
+/* Índice "Nesta página" da votação da Câmara (P-28, tarefa 5, Sessão 224): links em linha, com
+   alvo vertical de 0.25rem (texto de 24 px de linha + 8 px = 32 px, acima dos 24 px do WCAG 2.2
+   2.5.8). Só aparece com 2 ou mais seções (regra no componente). */
+.nesta-pagina {
+  margin: 1rem 0;
+}
+
+.nesta-pagina h2 {
+  margin: 0 0 0.25rem;
+  font-size: var(--tamanho-nota);
+  color: var(--texto-suave);
+}
+
+.nesta-pagina ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nesta-pagina a {
+  display: inline-block;
+  padding: 0.25rem 0;
+}
+
 /* A legenda não passa da largura da região (`cqw`, do contêiner `.rolagem`) e, com `sticky`, fica à
    esquerda quando a tabela rola. `max-width` e não `width`: com `width: 100cqw` a largura mínima da
    tabela virava a da região e as tabelas estreitas esticavam até a coluna (foto do CI a 1440 px,
