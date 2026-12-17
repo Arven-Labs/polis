@@ -14,7 +14,7 @@
   --link: var(--texto);
   --foco: var(--texto);
   --sombra-borda: rgba(255, 255, 255, 0.25);
-  --coluna-texto: 40rem;
+  --coluna-texto: 44rem;
   --coluna-margem: 17rem;
   --vao: 2.5rem;
   color-scheme: dark;
