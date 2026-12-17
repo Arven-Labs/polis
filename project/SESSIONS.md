@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-17 — Sessão 228 (P-26: leitura completa do ZIP real com conflito, só medição; sessão individual)
+
+- **Pedido:** "segue a recomendação" na abertura (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). A recomendação dizia P-26 como tarefa de código; ao ler a linha inteira e o código, **o código do P-26 já estava feito** (Sessões 156, 158, 189 e 190) e só restava a medição aberta ("a leitura completa do ZIP real com conflito não foi medida"). O dono aprovou a medição corrigida e autorizou `git commit -s`.
+- **Medição (VM, n = 3 por cenário, `python3 -I`, leitores do produto, sem banco; só agregados):** ZIP do TSE do dia, `votacao_candidato_munzona_2026.zip`, 446.934.737 bytes (426,2 MiB), `Last-Modified` 2026-12-17 20:08:20 GMT, SHA-256 `fedebc87b7ce3917720b22026739afaa10db90ad8853c0b790fd3449a6336d79`, `_BRASIL.csv` de 3.100.029.923 bytes descomprimidos; **6.554.295 linhas e 17.986 chaves** (o arquivo mudou: 6.726.319 e 18.566 em 2026-12-05). Controle: sucesso, `rows_read` = linhas somadas = 6.554.295, 0 rejeitadas, tempos 42,774 / 40,238 / 39,951 s (mediana 40,238 s), RSS pico 27,0 / 26,9 / 27,0 MiB. Conflito (monkeypatch só no processo troca `CD_ELEICAO` e `NM_TIPO_DESTINACAO_VOTOS` da 1ª linha; o ZIP em disco não foi reescrito): leu o arquivo inteiro nas 3, `rows_read` 6.554.295, e levantou `CD_ELEICAO diferente em 1 (candidato, turno); NM_TIPO_DESTINACAO_VOTOS diferente em 1 (candidato, turno).`; tempos 41,051 / 40,451 / 41,121 s (mediana 41,051 s), RSS pico 26,9 MiB nas 3.
+- **Registro (PR só de docs):** `project/fontes/tse-votacao.md` (seção "Leitura completa do ZIP de votos com conflito"), `project/PENDING.md` (P-26, medição riscada) e esta entrada. Nenhum código de produto, teste ou CI mudou.
+- **Limites/não verificado:** n = 3 com o arquivo de um dia; VM, não VPS; conflito injetado em memória (não é ZIP regravado); leitor isolado, não a ingestão completa com banco nem o normalizador; RSS só do processo do leitor; script e ZIP apagados do scratchpad.
+- **Próximo (fonte lida: `PENDING.md` linha 11, P-26):** o que resta no P-26 são decisões já fechadas (motivo no alerta para os outros códigos: não; reler hash falho: descartado). P-28 restos, P-25/P-24 (provedor real, coleta em produção), P-16 e P-22 seguem dependendo do dono.
+
 ### 2026-12-17 — Sessão 227 (P-28: notas da /busca/ na margem; sessão individual)
 
 - **Pedido:** "bora seguir" depois do fechamento da Sessão 226; por pergunta, o dono escolheu "Notas da /busca/ na margem (Recomendado)". O produto da vez é o anchor e o polis não conta para o marco.
