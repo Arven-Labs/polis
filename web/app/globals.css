@@ -78,7 +78,6 @@ a {
    ("Ler a ementa inteira") ganha o mesmo contorno dos outros focáveis. */
 a:focus-visible {
   outline: 3px solid var(--foco);
-  outline-offset: 2px;
   background: var(--texto);
   color: var(--fundo);
 }
