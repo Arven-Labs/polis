@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-17 — Sessão 220 (P-28: `alvo-de-toque` usa o `cdp.mjs` compartilhado; sessão individual)
+
+- **Pedido:** "sim" à recomendação da abertura (sobra da fatia 4 do P-28); o dono escolheu a limpeza técnica em vez de decisão de produto. Produto da vez: o polis não conta para o marco do anchor.
+- **#1206 (`web/e2e/alvo-de-toque.e2e.test.mjs`, `web/e2e/cdp.mjs`; `refactor/e2e-cdp-alvo`, `509c960`):** o teste passa a usar `iniciarChrome`, `abrirAba`, `abrirPagina` e `avaliar` do `cdp.mjs`; remove a cópia local do cliente CDP (−121/+14 linhas); porta 9333 mantida; os 12 testes e asserções não mudaram; `cdp.mjs` só teve o comentário do cabeçalho atualizado (5 consumidores e portas 9333–9337).
+- **Refatoração sem mudança de comportamento:** sem rodada vermelha e sem mutações (não há lógica nova); a prova é o job `Ponta a ponta` rodar os 12 testes em `509c960` (run `49967908509`, verdes) e o `Web` verde. Ganhos do `cdp.mjs` como endurecimento: confere status 200 da página (antes não), evita rejeição solta de `loadEventFired` e fecha Chrome/perfil se a porta não abrir.
+- **`adversarial-reviewer` (1 leitura do `509c960`, 0 crítico, 0 importante):** diferenças conferidas e todas equivalentes ou endurecimento; nenhum import/constante morto; nenhuma referência defasada à cópia em `web/` ou `.github/`. **Não** contou os 12 nomes no log (só a conclusão do run).
+- **Não verificado:** Chrome fora do runner; Firefox/Safari (o teste é só Chrome, como antes); o `ponta-a-ponta` não é exigido no ruleset.
+- **Próximo (fonte lida: `PENDING.md` linha 9 e linha 12):** decisão do dono sobre o P-16, ver o site no PC (P-28: escala, peso 380, foco/`::selection`, impressão no claro) ou o resto do P-25 (provedor real, `pg_dump` real).
+
 ### 2026-12-17 — Sessão 219 (P-25: teste do teto de 8 s do `trap` do backup; só CI; sessão individual; plan mode)
 
 - **Pedido:** "segue a recomendação"; o dono escolheu por pergunta "P-25: teto de 8 s do backup". Produto da vez: o polis não conta para o marco do anchor; é endurecimento de teste de CI, sem código de produção.
