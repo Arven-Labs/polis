@@ -58,6 +58,7 @@ const MEDIR = `(async () => {
     dl: caixa(document.querySelector("main dl")),
     nota: caixa(document.querySelector("main > .nota")),
     tabela: caixa(document.querySelector("main > .tabela")),
+    displayDaTabela: getComputedStyle(document.querySelector("main > .tabela")).display,
     ficha: caixa(ficha),
     rolagem: caixa(rolagem),
     notaDaFicha: caixa(notaDaFicha),
@@ -85,6 +86,7 @@ test("1440 px: a nota direta de main vai para a margem de 17rem e a tabela ocupa
   const dica = JSON.stringify(m);
   assert.ok(m.nota && m.dl && m.tabela, `premissa: .nota, dl e .tabela existem na tela: ${dica}`);
   assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.equal(m.displayDaTabela, "table", `a tabela sem região é display: table nativo: ${dica}`);
   // A prova do BFC é o `display` computado; `nota.bottom <= main.bottom` nesta tela já valia antes
   // do `flow-root` (há origens depois da nota), então é só sanidade.
   assert.equal(m.displayDoMain, "flow-root", `main fecha o BFC do float: ${dica}`);
@@ -110,6 +112,7 @@ test("375 px (caracterização, verde desde o esqueleto): a mesma nota fica na c
   const dica = JSON.stringify(m);
   assert.ok(m.nota && m.dl && m.tabela, `premissa: .nota, dl e .tabela existem na tela: ${dica}`);
   assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.equal(m.displayDaTabela, "table", `a tabela sem região é display: table nativo: ${dica}`);
   assert.ok(Math.abs(m.nota.left - m.dl.left) <= 1, `nota alinhada à coluna: ${dica}`);
   assert.ok(Math.abs(m.nota.width - m.dl.width) <= 1, `nota ocupa a coluna inteira: ${dica}`);
   assert.ok(m.nota.width > MARGEM, `sem a margem de 17rem, a nota fica mais larga que ela: ${dica}`);

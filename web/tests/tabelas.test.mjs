@@ -139,20 +139,33 @@ test("a única legenda com `position: sticky` é a da .rolagem", () => {
   assert.deepEqual(comSticky, [".rolagem caption"]);
 });
 
-// Dentro da região a tabela é `display: table`: com `display: block` (o `.tabela` das tabelas sem
-// região) ela vira uma caixa de bloco com uma tabela anônima dentro e, em alguns navegadores,
-// perde o papel de tabela (hipótese, não medida aqui). `max-width` e `overflow-x` que `.tabela`
-// declara são desfeitos de propósito: a rolagem é da região, e uma segunda área de rolagem dentro
-// dela deixaria o foco na região sem rolar nada (hipótese: em tabela, `overflow` costuma ser
-// ignorado; o desfazer é para não depender disso). A regra vale só com a região de pai: as tabelas
-// estreitas, sem região, ficam como estavam.
-test(".rolagem .tabela é display: table, sem margem nem rolagem própria (tudo é da região)", () => {
-  const decl = regraUnica(".rolagem .tabela");
+// P-28 (tarefa 5, Sessão 224): `.tabela` volta a ser `display: table` nativa, sem `overflow-x`
+// próprio. Com `display: block` ela vira uma caixa de bloco com uma tabela anônima dentro e, em
+// alguns leitores de tela, perde o papel de tabela e anuncia a legenda duas vezes (hipótese, não
+// medida). A largura é 100% da coluna e a margem fica na tabela; a rolagem das largas é da região
+// `.rolagem`. `overflow-wrap: anywhere` nas células evita que palavra longa estoure a página, já
+// que a tabela não tem mais caixa de rolagem própria.
+test(".tabela é display: table, largura 100%, sem rolagem própria", () => {
+  const decl = regraUnica(".tabela");
   assert.deepEqual(
-    [decl.get("display"), decl.get("margin"), decl.get("max-width"), decl.get("overflow-x")],
-    [["table"], ["0"], ["none"], ["visible"]],
+    [decl.get("display"), decl.get("width"), decl.get("margin"), decl.get("border-collapse")],
+    [["table"], ["100%"], ["1rem 0"], ["collapse"]],
   );
-  assert.deepEqual([...decl.keys()].sort(), ["display", "margin", "max-width", "overflow-x"]);
+  assert.deepEqual([...decl.keys()].sort(), ["border-collapse", "display", "margin", "width"]);
+});
+
+test("as células .tabela th e .tabela td quebram palavra longa em qualquer ponto", () => {
+  const decl = regraUnica(".tabela th, .tabela td");
+  assert.deepEqual(decl.get("overflow-wrap"), ["anywhere"]);
+});
+
+// Dentro da região a tabela volta à largura do próprio conteúdo (`width: auto`, não os 100% da
+// regra base) e a margem é da região. A regra vale só com a região de pai: as tabelas estreitas,
+// sem região, ficam com `.tabela` acima.
+test(".rolagem .tabela fica com largura automática e sem margem própria (tudo é da região)", () => {
+  const decl = regraUnica(".rolagem .tabela");
+  assert.deepEqual([decl.get("width"), decl.get("margin")], [["auto"], ["0"]]);
+  assert.deepEqual([...decl.keys()].sort(), ["margin", "width"]);
 });
 
 // A região recebe foco por `tabindex="0"`: sem contorno visível quem usa o teclado não vê onde está.
