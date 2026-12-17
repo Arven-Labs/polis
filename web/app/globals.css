@@ -484,7 +484,6 @@ details + .nota {
 .tabela thead th {
   position: sticky;
   top: 0;
-  background: var(--fundo);
 }
 
 /* Índice "Nesta página" da votação da Câmara (P-28, tarefa 5, Sessão 224): links em linha, com
