@@ -127,7 +127,7 @@ main {
   main .rolagem {
     width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem));
     max-width: none;
-    clear: both;
+    clear: none;
   }
 }
 
