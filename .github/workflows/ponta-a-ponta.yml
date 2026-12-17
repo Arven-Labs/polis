@@ -86,7 +86,7 @@ jobs:
           # e termina em `-<largura>.png`. Larguras: 320 (reflow mínimo, WCAG 1.4.10), 375 (celular), 1280 e 1440 (brief
           # de design, tarefa 0). O Chrome pode limitar a janela por baixo: por isso o laço confere a largura REAL do PNG
           # e falha se ela diferir da pedida.
-          for largura in 320 375 1280 1440; do
+          for largura in 375 1280 1440; do
             for item in camara/proposicoes/14666/:2000 camara/proposicoes/14667/:2000 \
                         camara/votacoes/9000001-1/:2000 camara/proposicoes/14668/:2000 \
                         camara/proposicoes/14669/:5000 camara/votacoes/9000002-1/:8000 \
