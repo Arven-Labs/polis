@@ -1,6 +1,7 @@
 // Cliente mínimo do protocolo de depuração do Chrome (CDP), compartilhado pelos testes e pelo script
 // de fotos do tema. Sem dependência: usa o `WebSocket` nativo do Node 24 e o `google-chrome` do
-// runner (`CHROME_BIN` troca o binário). Usado pelos testes e2e de `web/e2e` e por `fotos-tema`.
+// runner (`CHROME_BIN` troca o binário). Usado pelos testes e2e de tela de `web/e2e` e por
+// `fotos-tema` (o `camara.e2e.test.mjs` fala HTTP, sem Chrome).
 //
 // Cada arquivo que abre um Chrome usa a SUA porta: o `node --test` roda os arquivos em paralelo, em
 // processos separados, e duas instâncias na mesma porta se atrapalhariam (9333 é do `alvo-de-toque`,

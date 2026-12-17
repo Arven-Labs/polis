@@ -1,11 +1,11 @@
 name: Ponta a ponta
 
 # Sobe o Compose de desenvolvimento de verdade (banco, Django e Next.js), semeia dados sintéticos
-# (tramitações da Câmara; deputado, senador e processo do Senado, só para as fotos) e pede as
-# páginas ao front, para provar que o formato que a API real manda é o que a página aceita (ADR
-# 0035). As fotos mostram o layout no Chrome e no Firefox do runner; os testes e2e medem
-# comportamento e layout no Chrome (CDP), e o job não usa dado real. O job `ponta-a-ponta` não é
-# exigido no ruleset protect-main.
+# (tramitações da Câmara; deputado, senador e processo do Senado, para as fotos e os testes de tela)
+# e pede as páginas ao front, para provar que o formato que a API real manda é o que a página aceita
+# (ADR 0035). As fotos mostram o layout no Chrome e no Firefox do runner; os testes e2e medem
+# comportamento e layout — os de tela no Chrome (CDP), e `camara.e2e.test.mjs` fala HTTP com a API e
+# o front —, e o job não usa dado real. O job `ponta-a-ponta` não é exigido no ruleset protect-main.
 on:
   push:
     branches: [main]
