@@ -339,6 +339,7 @@ dd {
   font-family: var(--fonte-polis), Charter, Georgia, serif;
   font-feature-settings: "zero";
   font-size: var(--tamanho-nota);
+  font-weight: 400;
   line-height: 1.6;
 }
 
@@ -368,6 +369,7 @@ details + .nota {
   border-left: 4px solid var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
   font-feature-settings: "zero";
+  font-weight: 400;
   line-height: 1.6;
 }
 
@@ -376,6 +378,7 @@ details + .nota {
 .resultados .nota {
   font-family: inherit;
   font-feature-settings: inherit;
+  font-weight: inherit;
   line-height: inherit;
 }
 

@@ -179,8 +179,9 @@ const SELETORES_DE_FOCO = [
 // Fatia 2 (ADR 0014, Atualização da Sessão 213): o padrão é ESCURO e monocromático (link e foco na
 // cor do texto), e a impressão volta aos tokens claros por um `@media print { :root { … } }` que só
 // troca tokens. Há DOIS `:root` (o analisador conta a regra de dentro de `@media` como regra a mais).
-// Os três tokens da grade (brief de 2026-12-12) moram no mesmo `:root` base: não são cor, e a
-// impressão e o tema claro os herdam sem redeclarar.
+// Os tokens da grade e os de tamanho (brief de 2026-12-12) moram no mesmo `:root` base: não são
+// cor, e a impressão e o tema claro os herdam sem redeclarar; o `--peso-dado` é a exceção, e volta
+// a 400 no claro e na impressão.
 const ESCURO = {
   "--fundo": "#000000",
   "--texto": "#ededed",
