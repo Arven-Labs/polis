@@ -227,6 +227,10 @@ dd {
   padding-block: 0.15rem;
 }
 
+main .origem {
+  background: var(--fundo-suave);
+}
+
 .topo p {
   margin: 0;
 }
