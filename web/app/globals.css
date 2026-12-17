@@ -147,7 +147,7 @@ main {
   }
 
   main > .nota,
-  main > section:not(.candidatura) > .nota {
+  main > section > .nota {
     float: right;
     clear: right;
     width: var(--coluna-margem);
