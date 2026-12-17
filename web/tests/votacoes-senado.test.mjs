@@ -138,6 +138,15 @@ test("detalhe: as tabelas (contagem e votos) não viram região rolável", async
   assert.ok(!html.includes('class="rolagem"'));
 });
 
+test("detalhe: Contagem é estreita; Votos é .tabela-larga", async () => {
+  const { html } = await detalhe();
+
+  assert.ok(
+    html.includes('<table class="tabela"><caption>Contagem por sigla, contado pelo polis a partir dos votos</caption>'),
+  );
+  assert.ok(html.includes('<table class="tabela tabela-larga"><caption>Votos</caption>'));
+});
+
 test("lista: identificação, data, ementa, resultado e link para o detalhe", async () => {
   const { status, html } = await listaOk();
 

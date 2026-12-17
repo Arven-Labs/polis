@@ -227,6 +227,18 @@ test("detalhe: as tabelas estreitas (totais, contagem e votos) não viram regiã
   assert.ok(!html.includes('class="rolagem"'));
 });
 
+// P-28, tarefa 5, Sessão 224: Totais e Contagem (2 colunas) ficam na coluna de texto; a tabela de
+// Votos (3 colunas longas) é `.tabela-larga` e ocupa texto + margem a partir de 64rem.
+test("detalhe: Totais e Contagem são estreitas; Votos é .tabela-larga", async () => {
+  const { html } = await detalhe();
+
+  assert.ok(html.includes('<table class="tabela"><caption>Totais informados pela Câmara</caption>'));
+  assert.ok(
+    html.includes('<table class="tabela"><caption>Contagem por voto, contado pelo polis a partir dos votos</caption>'),
+  );
+  assert.ok(html.includes('<table class="tabela tabela-larga"><caption>Votos</caption>'));
+});
+
 test("lista: data e órgão no link, descrição e a marca de voto nominal de cada votação", async () => {
   const { status, html } = await listaOk(
     lista({

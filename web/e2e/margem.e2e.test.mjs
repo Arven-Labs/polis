@@ -1,14 +1,16 @@
 // Margem das notas (P-28, brief de 2026-12-12, tarefa 3), medido NO NAVEGADOR: abre o Chrome do
 // runner pelo CDP (`cdp.mjs`) e lê `getBoundingClientRect` em duas telas semeadas:
-//  - `camara/proposicoes/14666/`: `.nota` filha direta de `main` e a tabela `.tabela` filha direta,
-//    para provar a 1440 px que a nota vai para a margem de 17rem (com 2.5rem de vão para a coluna de
-//    40rem), a tabela ocupa texto + margem abaixo dela (`clear: both`), `main` é `flow-root` (o
-//    float fica dentro da caixa) e topo/rodapé ocupam a grade de 61.5rem; e, a 375 px, que tudo
-//    fica numa coluna só;
+//  - `camara/proposicoes/14666/`: `.nota` filha direta de `main` e a tabela `.tabela-larga` filha
+//    direta, para provar a 1440 px que a nota vai para a margem de 17rem (com 2.5rem de vão para a
+//    coluna de 40rem), a tabela ocupa texto + margem abaixo dela (`clear: both`), `main` é
+//    `flow-root` (o float fica dentro da caixa) e topo/rodapé ocupam a grade de 61.5rem; e, a
+//    375 px, que tudo fica numa coluna só;
 //  - `deputados/57-9100001/`: a `.nota` dentro da ficha (`.candidatura`) continua na coluna, com o
-//    fio à esquerda de 4 px, e a região `.rolagem` dentro da ficha ocupa texto + margem.
-// O teste de 375 px é CARACTERIZAÇÃO (verde já no esqueleto, sem rodada vermelha): ele protege
-// contra a margem vazar abaixo de 64rem; a barreira exata de 64rem é o teste estático.
+//    fio à esquerda de 4 px, e a região `.rolagem` dentro da ficha ocupa texto + margem; a 375 px a
+//    tabela larga ainda estoura a região (`scrollWidth > clientWidth`, caracterização: protege
+//    contra `overflow-wrap: anywhere` encolher a tabela em vez de rolar).
+// O teste de 375 px da proposição protege contra a margem vazar abaixo de 64rem (a asserção de
+// `display: table` falha no CSS antigo; a barreira exata de 64rem é o teste estático).
 // `web/tests/margem.test.mjs` só lê as DECLARAÇÕES do CSS; aqui o navegador diz o que aplica.
 //
 // Roda no job `ponta-a-ponta`, com o front no ar (`FRONT_BASE`) e `google-chrome` no PATH. Sem
@@ -44,6 +46,7 @@ const MEDIR = `(async () => {
     return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
   };
   const main = document.querySelector("main");
+  const tabela = document.querySelector("main > .tabela");
   const rolagem = document.querySelector("section.candidatura .rolagem");
   const ficha = rolagem ? rolagem.closest("section.candidatura") : null;
   const notaDaFicha = ficha ? ficha.querySelector(".nota") : null;
@@ -57,9 +60,13 @@ const MEDIR = `(async () => {
     displayDoMain: getComputedStyle(main).display,
     dl: caixa(document.querySelector("main dl")),
     nota: caixa(document.querySelector("main > .nota")),
-    tabela: caixa(document.querySelector("main > .tabela")),
+    tabela: caixa(tabela),
+    displayDaTabela: tabela ? getComputedStyle(tabela).display : null,
     ficha: caixa(ficha),
     rolagem: caixa(rolagem),
+    rolagemConteudo: rolagem
+      ? { scrollWidth: rolagem.scrollWidth, clientWidth: rolagem.clientWidth }
+      : null,
     notaDaFicha: caixa(notaDaFicha),
     fioDaNotaDaFicha: estilo ? estilo.borderLeftWidth : null,
     estiloDoFio: estilo ? estilo.borderLeftStyle : null,
@@ -85,6 +92,7 @@ test("1440 px: a nota direta de main vai para a margem de 17rem e a tabela ocupa
   const dica = JSON.stringify(m);
   assert.ok(m.nota && m.dl && m.tabela, `premissa: .nota, dl e .tabela existem na tela: ${dica}`);
   assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.equal(m.displayDaTabela, "table", `a tabela sem região é display: table nativo: ${dica}`);
   // A prova do BFC é o `display` computado; `nota.bottom <= main.bottom` nesta tela já valia antes
   // do `flow-root` (há origens depois da nota), então é só sanidade.
   assert.equal(m.displayDoMain, "flow-root", `main fecha o BFC do float: ${dica}`);
@@ -105,16 +113,28 @@ test("1440 px: a nota direta de main vai para a margem de 17rem e a tabela ocupa
   assert.ok(Math.abs(m.rodapeTexto.left - m.dl.left) <= 1, `texto do rodapé na coluna: ${dica}`);
 });
 
-test("375 px (caracterização, verde desde o esqueleto): a mesma nota fica na coluna e a tabela não passa dela", async () => {
+test("375 px: a mesma nota fica na coluna e a tabela não passa dela", async () => {
   const m = await medir("camara/proposicoes/14666/", 375);
   const dica = JSON.stringify(m);
   assert.ok(m.nota && m.dl && m.tabela, `premissa: .nota, dl e .tabela existem na tela: ${dica}`);
   assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.equal(m.displayDaTabela, "table", `a tabela sem região é display: table nativo: ${dica}`);
   assert.ok(Math.abs(m.nota.left - m.dl.left) <= 1, `nota alinhada à coluna: ${dica}`);
   assert.ok(Math.abs(m.nota.width - m.dl.width) <= 1, `nota ocupa a coluna inteira: ${dica}`);
   assert.ok(m.nota.width > MARGEM, `sem a margem de 17rem, a nota fica mais larga que ela: ${dica}`);
   assert.ok(Math.abs(m.tabela.left - m.dl.left) <= 1, `tabela na coluna: ${dica}`);
   assert.ok(Math.abs(m.tabela.width - m.dl.width) <= 1, `tabela não passa da coluna: ${dica}`);
+});
+
+test("375 px (caracterização): a tabela larga do deputado ainda estoura a região e rola na horizontal", async () => {
+  const m = await medir("deputados/57-9100001/", 375);
+  const dica = JSON.stringify(m);
+  assert.ok(m.rolagemConteudo, `premissa: a região .rolagem existe na ficha: ${dica}`);
+  assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.ok(
+    m.rolagemConteudo.scrollWidth > m.rolagemConteudo.clientWidth,
+    `a tabela larga estoura a região (não encolhe quebrando palavra): ${dica}`,
+  );
 });
 
 test("1440 px: a nota dentro da ficha fica na coluna com fio; a região rolável ocupa texto + margem", async () => {

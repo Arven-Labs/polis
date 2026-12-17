@@ -34,7 +34,7 @@ function Campo({ rotulo, children }) {
 // foi verificado e a ordem já a usa. Órgão e descrição são texto livre da fonte: o React os escapa.
 function Tramitacoes({ tramitacoes }) {
   return (
-    <table className="tabela">
+    <table className="tabela tabela-larga">
       <caption>Tramitações</caption>
       <thead>
         <tr>

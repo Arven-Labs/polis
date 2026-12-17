@@ -132,6 +132,12 @@ test("proposição: a tabela de tramitações (estreita) não vira região rolá
   assert.ok(!html.includes('class="rolagem"'));
 });
 
+test("proposição: Tramitações é .tabela-larga (ocupa texto + margem a partir de 64rem)", async () => {
+  const { html } = await pagina();
+
+  assert.ok(html.includes('<table class="tabela tabela-larga"><caption>Tramitações</caption>'));
+});
+
 test("proposição: tabela de tramitações com Data e hora, Órgão e Descrição, cada dado na sua coluna", async () => {
   const { html } = await pagina();
 
