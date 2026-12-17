@@ -114,7 +114,7 @@ main {
     padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
   }
 
-  main > .nota {
+  main .nota {
     float: right;
     clear: right;
     width: var(--coluna-margem);
