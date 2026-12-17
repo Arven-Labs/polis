@@ -67,9 +67,25 @@ a {
   color: var(--link);
 }
 
-a:focus-visible,
+/* O texto selecionado inverte os tokens (ADR 0014, Atualização da Sessão 213, decisão 1): no
+   escuro, fundo claro e letra escura; no claro e na impressão, o contrário. */
+::selection {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+/* Foco de teclado: o link inverte a caixa como o hover, mantendo o contorno de 3 px. O `summary`
+   ("Ler a ementa inteira") ganha o mesmo contorno dos outros focáveis. */
+a:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  background: var(--texto);
+  color: var(--fundo);
+}
+
 main:focus-visible,
-.rolagem:focus-visible {
+.rolagem:focus-visible,
+summary:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
