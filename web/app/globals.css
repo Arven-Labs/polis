@@ -519,7 +519,7 @@ details + .nota {
    clientWidth`. */
 .rolagem .tabela th,
 .rolagem .tabela td {
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 36rem) {
