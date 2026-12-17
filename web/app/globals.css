@@ -150,7 +150,7 @@ main {
   /* Tabelas largas ocupam texto + margem; `clear: both` as afasta de uma nota que ainda esteja ao
      lado. `.tabela-larga` marca só as tabelas de dados longas fora da região (Tramitações, Votantes
      e Informes): as estreitas de 2 colunas (Totais, Contagem) ficam na coluna de texto. */
-  main > .tabela-larga,
+  main > .tabela,
   main .rolagem {
     width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem));
     max-width: none;
