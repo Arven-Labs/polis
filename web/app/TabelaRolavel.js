@@ -5,13 +5,15 @@
 // estouram e usam esta região; os Informes do processo (4) cabem e são uma tabela simples
 // (decisão do dono, Sessão 223).
 // As estreitas, entre elas a de votos do detalhe da votação do Senado (4 colunas curtas), continuam
-// `<table className="tabela">` sem região, porque uma parada de Tab que não rola nada só atrapalha.
-// LIMITE: a 1440 px (foto) o deputado e o processo cabem inteiros e a região ainda recebe Tab sem
-// rolar nada. Só CSS não liga o `tabindex` conforme a rolagem existe, e JS no cliente está fora do
-// brief; fica como decisão do dono (P-28). Em CSS (`.rolagem`, `globals.css`): sombras de borda
-// avisam que há colunas escondidas e a legenda não passa da largura da região (`max-width`) e fica
-// à esquerda (`sticky`). A foto do CI (rolagem em 0) mostra a sombra direita e a largura da legenda;
-// `sticky`, a sombra esquerda e o fim da rolagem NÃO foram vistos (exigem rolar).
+// `<table className="tabela">` sem região, porque uma parada de Tab que não rola nada só atrapalha;
+// desde a Sessão 224 `.tabela` é `display: table` nativo (sem `overflow-x` próprio), e as células
+// quebram palavra longa (`overflow-wrap: anywhere`). LIMITE: a 1440 px (foto) o deputado e o
+// processo cabem inteiros e a região ainda recebe Tab sem rolar nada; decisão do dono (Sessão 224):
+// manter sempre focável, porque só CSS não liga o `tabindex` conforme a rolagem existe e JS no
+// cliente está fora do brief. Em CSS (`.rolagem`, `globals.css`): sombras de borda avisam que há
+// colunas escondidas e a legenda não passa da largura da região (`max-width`) e fica à esquerda
+// (`sticky`). A foto do CI (rolagem em 0) mostra a sombra direita e a largura da legenda; `sticky`,
+// a sombra esquerda e o fim da rolagem NÃO foram vistos (exigem rolar).
 //
 // `legenda` vira o `<caption>` e o `aria-label` da região: um só texto, sem `id` na legenda (os
 // testes casam `<caption>LEGENDA</caption>` literal). `children` são o `<thead>` e o `<tbody>`.

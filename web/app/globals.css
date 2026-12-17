@@ -438,16 +438,19 @@ details + .nota {
   padding: 0.625rem 0;
 }
 
+/* Tabela nativa (`display: table`), sem rolagem própria: `display: block` a fazia virar uma caixa
+   de bloco com uma tabela anônima dentro e, em alguns leitores de tela, perder o papel de tabela (e
+   anunciar a legenda duas vezes; hipótese, não medida). As estreitas, fora de `.rolagem`, ocupam a
+   coluna com `width: 100%` e quebram palavras longas nas células para não estourar a tela. */
 .tabela {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
+  display: table;
+  width: 100%;
   margin: 1rem 0;
   border-collapse: collapse;
 }
 
-/* Região rolável das tabelas largas (`TabelaRolavel.js`): a rolagem horizontal sai da tabela, que
-   volta a ser `display: table` aqui dentro, e a margem passa para a região. As tabelas estreitas,
+/* Região rolável das tabelas largas (`TabelaRolavel.js`): a rolagem horizontal fica na região e a
+   tabela volta à largura do próprio conteúdo (`width: auto`) e à margem 0. As tabelas estreitas,
    sem região, seguem com a regra `.tabela` acima. */
 .rolagem {
   max-width: 100%;
@@ -519,10 +522,8 @@ details + .nota {
 }
 
 .rolagem .tabela {
-  display: table;
+  width: auto;
   margin: 0;
-  max-width: none;
-  overflow-x: visible;
 }
 
 .tabela caption {
@@ -535,6 +536,9 @@ details + .nota {
 .tabela td {
   padding: 0.35rem 0.75rem 0.35rem 0;
   text-align: left;
+  /* Palavra longa (nome, descrição) quebra na célula em vez de abrir rolagem horizontal na página:
+     as tabelas sem região não têm mais `overflow-x` próprio. */
+  overflow-wrap: anywhere;
   /* Dígitos de largura igual (a Atkinson Next tem `tnum`, medido no Chrome do CI): as colunas de
      contagem e de data alinham. Propriedade à parte, não `font-feature-settings`: um descendente
      com esse atributo substituiria o `"tnum"` herdado, em vez de somar. */
