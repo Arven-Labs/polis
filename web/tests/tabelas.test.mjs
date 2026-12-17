@@ -174,6 +174,7 @@ const SELETORES_DE_FOCO = [
   ".topo nav button:focus-visible",
   "a:focus-visible",
   "main:focus-visible",
+  "summary:focus-visible",
 ];
 
 // Fatia 2 (ADR 0014, Atualização da Sessão 213): o padrão é ESCURO e monocromático (link e foco na
@@ -342,6 +343,60 @@ test("todo contorno de foco usa o token --foco", () => {
     .filter(([, corpo]) => declaracoes(corpo).get("outline")?.join() !== "3px solid var(--foco)")
     .map(([seletor, corpo]) => `${seletor}: ${declaracoes(corpo).get("outline")}`);
   assert.deepEqual(errados, []);
+  // Uma propriedade longa depois do atalho (`outline-color: transparent`, `outline-style: none`,
+  // `outline-width: 0`) apagaria o contorno sem mexer no `outline`; só `outline-offset` é aceito.
+  const longas = comContorno.flatMap(([seletor, corpo]) =>
+    [...declaracoes(corpo).keys()]
+      .filter((prop) => prop.startsWith("outline-") && prop !== "outline-offset")
+      .map((prop) => `${seletor}: ${prop}`),
+  );
+  assert.deepEqual(longas, []);
+  const offsets = comContorno
+    .filter(([, corpo]) => declaracoes(corpo).get("outline-offset")?.join() !== "2px")
+    .map(([seletor]) => seletor);
+  assert.deepEqual(offsets, [], "todo contorno de foco tem outline-offset 2px");
+});
+
+// Foco de teclado (ADR 0014, Atualização da Sessão 213, decisão 1): o link inverte a caixa como o
+// hover, mantendo o contorno; o `summary` (abertura da ementa) ganha o contorno dos outros
+// focáveis. Só declarações: a tela renderizada exige o dono ou um e2e por CDP.
+test("a:focus-visible inverte a caixa como o hover; summary:focus-visible tem o contorno completo", () => {
+  const mapa = (decl) =>
+    Object.fromEntries([...decl].map(([nome, valores]) => [nome, valores.join()]));
+  assert.deepEqual(mapa(regraUnica("a:focus-visible")), {
+    outline: "3px solid var(--foco)",
+    "outline-offset": "2px",
+    background: "var(--texto)",
+    color: "var(--fundo)",
+  });
+  assert.deepEqual(mapa(regraUnica("summary:focus-visible")), {
+    outline: "3px solid var(--foco)",
+    "outline-offset": "2px",
+  });
+});
+
+// O texto selecionado inverte (ADR 0014, Atualização da Sessão 213, decisão 1) usando os tokens:
+// escuro seleciona texto escuro sobre fundo claro; claro e impressão selecionam claro sobre escuro.
+test("::selection inverte fundo e texto usando os tokens", () => {
+  const decl = regraUnica("::selection");
+  assert.deepEqual(
+    Object.fromEntries([...decl].map(([nome, valores]) => [nome, valores.join()])),
+    { background: "var(--texto)", color: "var(--fundo)" },
+  );
+});
+
+// O analisador achata `@media`: as regras novas precisam estar no nível de cima, valendo nos dois
+// temas e independentes de `hover` e `prefers-color-scheme` (ADR 0014, decisão 2: o site ignora
+// `prefers-color-scheme`).
+test("as regras de foco e de ::selection estão fora de @media e @supports", () => {
+  const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const seletor of ["a:focus-visible", "summary:focus-visible", "::selection"]) {
+    const inicio = css.indexOf(`${seletor} {`);
+    assert.ok(inicio >= 0, `regra "${seletor}" não achada no texto`);
+    const antes = css.slice(0, inicio);
+    const profundidade = (antes.match(/\{/g) ?? []).length - (antes.match(/\}/g) ?? []).length;
+    assert.equal(profundidade, 0, `a regra "${seletor}" está dentro de um bloco (@media, @supports)`);
+  }
 });
 
 // A paleta mora só no `:root`: cor fixa (hex, rgb, rgba, hsl) em qualquer outra regra escaparia da

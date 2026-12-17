@@ -77,9 +77,25 @@ a {
   color: var(--link);
 }
 
-a:focus-visible,
+/* O texto selecionado inverte os tokens (ADR 0014, Atualização da Sessão 213, decisão 1): no
+   escuro, fundo claro e letra escura; no claro e na impressão, o contrário. */
+::selection {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+/* Foco de teclado: o link inverte a caixa como o hover, mantendo o contorno de 3 px. O `summary`
+   ("Ler a ementa inteira") ganha o mesmo contorno dos outros focáveis. */
+a:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  background: var(--texto);
+  color: var(--fundo);
+}
+
 main:focus-visible,
-.rolagem:focus-visible {
+.rolagem:focus-visible,
+summary:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
@@ -497,8 +513,9 @@ details + .nota {
 
 /* Hover (fatia 5, ADR 0014): a inversão é a linguagem de destaque. Vale em todo lugar, inclusive nos
    links das tabelas; a LINHA da tabela não muda. Só onde há mouse: no toque o `:hover` fica preso no
-   último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco por
-   teclado segue só com o contorno. */
+   último link tocado. Não é movimento (sem transição), então fica fora do bloco abaixo. O foco de
+   teclado do link inverte a caixa como o hover, com o contorno de 3 px (regra `a:focus-visible`
+   acima); o botão do topo segue só com o contorno. */
 @media (hover: hover) {
   a:hover,
   .topo nav button:hover {
