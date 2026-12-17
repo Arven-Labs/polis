@@ -1,10 +1,10 @@
-// Ficha e origem sem cartão (brief de 2026-12-12, tarefa 3, "Forma"): `.candidatura` perde a borda
-// e o raio e ganha um traço de 2 px de `--texto` no topo; `.origem` perde o raio. Estes testes leem
-// o `globals.css` real e provam as DECLARAÇÕES. Que o navegador as desenha: a foto do CI cobre só a
-// `.origem` (páginas da Câmara); a ficha (`.candidatura`) só aparece em /pessoas, /deputados e
-// /senado/senadores, que o CI não fotografa, então só o olho do dono a vê. O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)` (o
-// `globals.css` não tem). É cópia de `topo.test.mjs` (que por sua vez copia `fontes.test.mjs`): os
-// auxiliares não são exportados e importar o arquivo rodaria os testes dele.
+// Ficha e origem (brief de 2026-12-12, tarefa 3, "Forma"; origem compacta na Sessão 223): a ficha
+// (`.candidatura`) perde borda e raio e ganha um traço de 2 px de `--texto` no topo; `.origem` é um
+// bloco compacto sem caixa cinza. Estes testes leem o `globals.css` real e provam as DECLARAÇÕES.
+// As fotos do CI cobrem a `.origem` e a `.candidatura` do deputado e do senador; a ficha de pessoa
+// não é fotografada. O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem
+// `url(data:…)` (o `globals.css` não tem). É cópia de `topo.test.mjs` (que por sua vez copia
+// `fontes.test.mjs`): os auxiliares não são exportados e importar o arquivo rodaria os testes dele.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -57,36 +57,72 @@ test(".candidatura é uma ficha: traço de 2px de tinta no topo, sem moldura nem
   assert.deepEqual([...decl.keys()].sort(), ["border-top", "margin", "padding"]);
 });
 
-// A origem continua um bloco cinza, agora sem canto arredondado. `compacta` é outra fatia: as
-// medidas de hoje ficam como estão.
-test(".origem é um bloco cinza sem canto arredondado e sem moldura", () => {
+// A origem é compacta (brief de 2026-12-12, "o bloco de origem, que fica compacto"; P-28): sem a
+// caixa cinza, texto em `--texto-suave` de 0.875rem, linhas em grid curto (8rem) e sem borda. O
+// CONJUNTO de propriedades é exato: um `background` diferente de `none` ou um `padding` diferente
+// de `0` devolveria o cartão, e o mapa pega propriedade a mais (`border-radius`, `border`).
+test(".origem é um bloco compacto: sem fundo nem recuo, texto suave de 0.875rem", () => {
   const decl = regraUnica(".origem");
   assert.deepEqual(
-    [decl.get("margin-top"), decl.get("padding"), decl.get("background")],
-    [["1rem"], ["0.5rem 1rem 1rem"], ["var(--fundo-suave)"]]
+    Object.fromEntries([...decl].map(([nome, valores]) => [nome, valores.join()])),
+    {
+      "margin-top": "0.75rem",
+      padding: "0",
+      background: "none",
+      color: "var(--texto-suave)",
+      "font-size": "0.875rem",
+      "line-height": "1.5",
+    },
   );
-  assert.deepEqual([...decl.keys()].sort(), ["background", "margin-top", "padding"]);
 });
 
-// Moldura, ou recuo da ficha, em qualquer seletor CUJO SUJEITO é a ficha ou a origem (o composto
-// mais à direita: `section.candidatura`, `main .candidatura`, uma regra dentro de `@media`). Só o
-// `border-top` e o `padding` de `.candidatura` são permitidos, e o teste acima já exige que a regra
-// seja única e exata. Um descendente (`.origem a:focus-visible`, `.candidatura dl > div`) não é o
-// sujeito e fica livre: o anel de foco e o separador de linha não são moldura da ficha.
+test(".origem tem título menor, linhas em grid curto e alvo de toque de 24 px no link", () => {
+  const titulo = regraUnica(".origem h3");
+  assert.deepEqual(Object.fromEntries([...titulo].map(([nome, valores]) => [nome, valores.join()])), {
+    margin: "0 0 0.25rem",
+    "font-size": "0.95rem",
+  });
+  const linha = regraUnica(".origem dl > div");
+  assert.deepEqual(Object.fromEntries([...linha].map(([nome, valores]) => [nome, valores.join()])), {
+    "grid-template-columns": "8rem 1fr",
+    gap: "0.25rem 0.75rem",
+    padding: "0.15rem 0",
+    "border-bottom": "none",
+  });
+  // 14 px × 1.5 = 21 px de linha; + 2 × 0.15rem = 25,8 px de caixa (>= 24 px do WCAG 2.2 2.5.8).
+  const link = regraUnica(".origem a");
+  assert.deepEqual(Object.fromEntries([...link].map(([nome, valores]) => [nome, valores.join()])), {
+    display: "inline-block",
+    "padding-block": "0.15rem",
+  });
+});
+
+// Moldura, recuo ou background de cartão na ficha ou na origem (o sujeito é o composto mais à
+// direita: `section.candidatura`, `main .origem`, uma regra dentro de `@media`) e na linha da
+// origem (`main .origem dl > div`). Só o `border-top` e o `padding` de `.candidatura` são permitidos;
+// as 4 regras de `.origem` são pinadas por igualdade acima. Um descendente que não seja a linha da
+// origem (`.origem a:focus-visible`, `.candidatura dl > div`) fica livre: o anel de foco e o
+// separador de linha não são cartão.
 // Limite conhecido: um seletor sem `candidatura` nem `origem` no sujeito (`section`, `main
 // section`, `[class~="candidatura"]`) não é visto; `-webkit-box-shadow` e `filter: drop-shadow` também
 // não. Exige construção deliberada ou um estilo genérico em `section`, que hoje não existe.
 test("só .candidatura declara o traço e o recuo da ficha, e nenhum sujeito ficha ou origem tem moldura", () => {
+  const PINADAS = new Set([".origem", ".origem h3", ".origem dl > div", ".origem a"]);
+  const CARTAO = /^(?:background|padding|all)|^border|^outline|^box-shadow/;
   const quem = [];
   for (const [seletor, corpo] of regrasDoCss()) {
     const sujeito = seletor.split(/[\s>+~]+/).at(-1);
     const daFicha = sujeito.includes("candidatura");
-    if (!daFicha && !sujeito.includes("origem")) continue;
+    const daOrigem =
+      sujeito.includes("origem") || (seletor.includes(".origem") && /\b(?:dl|div)\b/.test(sujeito));
+    if (!daFicha && !daOrigem) continue;
+    if (!daFicha && PINADAS.has(seletor)) continue; // as 4 regras acima são pinadas por igualdade
     for (const prop of declaracoes(corpo).keys()) {
       const moldura = prop.startsWith("border") || prop.startsWith("outline") || prop === "box-shadow";
       const recuo = daFicha && prop.startsWith("padding");
+      const cartao = CARTAO.test(prop);
       const permitida = seletor === ".candidatura" && (prop === "border-top" || prop === "padding");
-      if ((moldura || recuo) && !permitida) quem.push(`${seletor}: ${prop}`);
+      if ((moldura || recuo || cartao) && !permitida) quem.push(`${seletor}: ${prop}`);
     }
   }
   assert.deepEqual(quem, []);

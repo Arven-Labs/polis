@@ -195,10 +195,36 @@ dd {
   overflow-wrap: anywhere;
 }
 
+/* Origem compacta (brief de 2026-12-12; P-28): o bloco é um rodapé discreto do dado, sem a caixa
+   cinza. Título menor, texto em `--texto-suave` de 0.875rem e linhas em grid curto de 8rem; a
+   regra é mais específica que `dl > div` (inclusive a de 36rem), então o par rótulo/valor fica em
+   duas colunas também em tela estreita. */
 .origem {
-  margin-top: 1rem;
-  padding: 0.5rem 1rem 1rem;
-  background: var(--fundo-suave);
+  margin-top: 0.75rem;
+  padding: 0;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.origem h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.origem dl > div {
+  grid-template-columns: 8rem 1fr;
+  gap: 0.25rem 0.75rem;
+  padding: 0.15rem 0;
+  border-bottom: none;
+}
+
+/* Alvo de toque de pelo menos 24 px (WCAG 2.2 2.5.8): o texto de 0.875rem com line-height 1.5
+   tem 21 px de linha; o padding vertical leva a caixa do link a 25,8 px. */
+.origem a {
+  display: inline-block;
+  padding-block: 0.15rem;
 }
 
 .topo p {
