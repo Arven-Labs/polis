@@ -110,7 +110,6 @@ main {
   }
 
   main {
-    display: flow-root;
     padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
   }
 
