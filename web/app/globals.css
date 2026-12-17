@@ -125,7 +125,7 @@ main {
      lado. */
   main > .tabela,
   main .rolagem {
-    width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem));
+    width: var(--coluna-texto);
     max-width: none;
     clear: both;
   }
