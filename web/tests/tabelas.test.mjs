@@ -155,6 +155,19 @@ test(".rolagem .tabela é display: table, sem margem nem rolagem própria (tudo 
   assert.deepEqual([...decl.keys()].sort(), ["display", "margin", "max-width", "overflow-x"]);
 });
 
+// Cabeçalho fixo (P-28, tarefa 5, Sessão 224): o `th` do cabeçalho fica preso ao topo da janela ao
+// rolar e o fundo é o da página, para a linha que passa por baixo não vazar. Vale só fora de
+// `.rolagem` (o `overflow-x` da região vira contêiner de rolagem e prende o sticky); medido no
+// Chrome por `web/e2e/tabela-fixa.e2e.test.mjs` na proposição 14669 (98 tramitações).
+test(".tabela thead th fica fixo no topo (sticky top: 0) com o fundo da página", () => {
+  const decl = regraUnica(".tabela thead th");
+  assert.deepEqual(
+    [decl.get("position"), decl.get("top"), decl.get("background")],
+    [["sticky"], ["0"], ["var(--fundo)"]],
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["background", "position", "top"]);
+});
+
 // A região recebe foco por `tabindex="0"`: sem contorno visível quem usa o teclado não vê onde está.
 // O valor é o MESMO dos links (`a:focus-visible`): uma regex que só recusasse `none` ou `0` deixaria
 // passar `0px solid red` ou `3px solid transparent`.

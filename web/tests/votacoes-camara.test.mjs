@@ -699,7 +699,7 @@ test("detalhe: cada proposição com título e ementa, na ordem que a API manda"
   );
 
   assert.equal(status, 200);
-  assert.match(html, /<h2>Proposições<\/h2>/);
+  assert.match(html, /<h2[^>]*>Proposições<\/h2>/);
   assert.deepEqual(proposicoesNaPagina(html), [
     { titulo: "PL 9001/2026", ementa: "Ementa A", completa: null },
     { titulo: "PEC 7/2025", ementa: "Ementa B", completa: null },
