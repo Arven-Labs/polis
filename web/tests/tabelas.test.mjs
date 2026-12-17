@@ -178,6 +178,42 @@ test(".rolagem .tabela fica com largura automática e sem margem própria (tudo 
   assert.deepEqual([...decl.keys()].sort(), ["margin", "width"]);
 });
 
+// Cabeçalho fixo (P-28, tarefa 5, Sessão 224): o `th` do cabeçalho fica preso ao topo da janela ao
+// rolar e o fundo é o da página, para a linha que passa por baixo não vazar. Vale só fora de
+// `.rolagem` (o `overflow-x` da região vira contêiner de rolagem e prende o sticky); medido no
+// Chrome por `web/e2e/tabela-fixa.e2e.test.mjs` na proposição 14669 (98 tramitações).
+test(".tabela thead th fica fixo no topo (sticky top: 0) com o fundo da página", () => {
+  const decl = regraUnica(".tabela thead th");
+  assert.deepEqual(
+    [decl.get("position"), decl.get("top"), decl.get("background")],
+    [["sticky"], ["0"], ["var(--fundo)"]],
+  );
+  assert.deepEqual([...decl.keys()].sort(), ["background", "position", "top"]);
+});
+
+// Índice "Nesta página" (P-28, tarefa 5, Sessão 224): declarações exatas; o alvo de toque dos
+// links (32 px: 24 px de linha + 2 × 0.25rem) e a quebra da lista em linha são o que a revisão
+// pediu para prender. Limite: não há medição no navegador do alvo (só a declaração).
+test("o índice .nesta-pagina: h2 discreto, lista em linha e alvo de 32 px nos links", () => {
+  const mapa = (sel) =>
+    Object.fromEntries([...regraUnica(sel)].map(([nome, valores]) => [nome, valores.join()]));
+  assert.deepEqual(mapa(".nesta-pagina"), { margin: "1rem 0" });
+  assert.deepEqual(mapa(".nesta-pagina h2"), {
+    margin: "0 0 0.25rem",
+    "font-size": "var(--tamanho-nota)",
+    color: "var(--texto-suave)",
+  });
+  assert.deepEqual(mapa(".nesta-pagina ul"), {
+    display: "flex",
+    "flex-wrap": "wrap",
+    gap: "0 1rem",
+    margin: "0",
+    padding: "0",
+    "list-style": "none",
+  });
+  assert.deepEqual(mapa(".nesta-pagina a"), { display: "inline-block", padding: "0.25rem 0" });
+});
+
 // A região recebe foco por `tabindex="0"`: sem contorno visível quem usa o teclado não vê onde está.
 // O valor é o MESMO dos links (`a:focus-visible`): uma regex que só recusasse `none` ou `0` deixaria
 // passar `0px solid red` ou `3px solid transparent`.
