@@ -193,6 +193,12 @@ const ESCURO = {
   "--coluna-texto": "40rem",
   "--coluna-margem": "17rem",
   "--vao": "2.5rem",
+  "--tamanho-nota": "0.875rem",
+  "--tamanho-corpo": "1rem",
+  "--tamanho-h3": "1.125rem",
+  "--tamanho-h2": "1.3125rem",
+  "--tamanho-h1": "clamp(1.75rem, 1.25rem + 2vw, 2.25rem)",
+  "--peso-dado": "380",
   "color-scheme": "dark",
 };
 const IMPRESSAO = {
@@ -202,6 +208,7 @@ const IMPRESSAO = {
   "--fundo-suave": "#f2f2f2",
   "--borda": "#cccccc",
   "--sombra-borda": "rgba(0, 0, 0, 0.25)",
+  "--peso-dado": "400",
   "color-scheme": "light",
 };
 
@@ -234,7 +241,7 @@ test("há dois :root: o base e um @media print só com :root, depois dele", () =
   assert.ok(impressao > base, `o @media print (${impressao}) vem depois do :root base (${base})`);
 });
 
-test("o :root de impressão troca só os tokens de cor para o claro", () => {
+test("o :root de impressão troca os tokens de cor e o peso para o claro", () => {
   const [, impressao] = raizes();
   assert.ok(impressao, "premissa: há um segundo `:root`");
   assert.deepEqual(comoTexto(impressao), IMPRESSAO);
