@@ -111,7 +111,7 @@ main {
 
   main {
     display: flow-root;
-    padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
+    padding-right: 1rem;
   }
 
   main > .nota {
