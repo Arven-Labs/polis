@@ -97,28 +97,30 @@ test(".origem tem título menor, linhas em grid curto e alvo de toque de 24 px n
   });
 });
 
-// Moldura, ou recuo da ficha, em qualquer seletor CUJO SUJEITO é a ficha ou a origem (o composto
-// mais à direita: `section.candidatura`, `main .candidatura`, uma regra dentro de `@media`). Só o
-// `border-top` e o `padding` de `.candidatura` são permitidos, e o teste acima já exige que a regra
-// seja única e exata. Um descendente (`.origem a:focus-visible`, `.candidatura dl > div`) não é o
-// sujeito e fica livre: o anel de foco e o separador de linha não são moldura da ficha.
+// Moldura, recuo ou background de cartão na ficha ou na origem (o sujeito é o composto mais à
+// direita: `section.candidatura`, `main .origem`, uma regra dentro de `@media`) e na linha da
+// origem (`main .origem dl > div`). Só o `border-top` e o `padding` de `.candidatura` são permitidos;
+// as 4 regras de `.origem` são pinadas por igualdade acima. Um descendente que não seja a linha da
+// origem (`.origem a:focus-visible`, `.candidatura dl > div`) fica livre: o anel de foco e o
+// separador de linha não são cartão.
 // Limite conhecido: um seletor sem `candidatura` nem `origem` no sujeito (`section`, `main
 // section`, `[class~="candidatura"]`) não é visto; `-webkit-box-shadow` e `filter: drop-shadow` também
 // não. Exige construção deliberada ou um estilo genérico em `section`, que hoje não existe.
 test("só .candidatura declara o traço e o recuo da ficha, e nenhum sujeito ficha ou origem tem moldura", () => {
   const PINADAS = new Set([".origem", ".origem h3", ".origem dl > div", ".origem a"]);
-  const CARTAO = /^(?:background|padding|all|font)|^border|^outline|^box-shadow/;
+  const CARTAO = /^(?:background|padding|all)|^border|^outline|^box-shadow/;
   const quem = [];
   for (const [seletor, corpo] of regrasDoCss()) {
     const sujeito = seletor.split(/[\s>+~]+/).at(-1);
     const daFicha = sujeito.includes("candidatura");
-    const daOrigem = sujeito.includes("origem") || seletor.includes(".origem");
+    const daOrigem =
+      sujeito.includes("origem") || (seletor.includes(".origem") && /\b(?:dl|div)\b/.test(sujeito));
     if (!daFicha && !daOrigem) continue;
     if (!daFicha && PINADAS.has(seletor)) continue; // as 4 regras acima são pinadas por igualdade
     for (const prop of declaracoes(corpo).keys()) {
       const moldura = prop.startsWith("border") || prop.startsWith("outline") || prop === "box-shadow";
       const recuo = daFicha && prop.startsWith("padding");
-      const cartao = !daFicha && CARTAO.test(prop);
+      const cartao = CARTAO.test(prop);
       const permitida = seletor === ".candidatura" && (prop === "border-top" || prop === "padding");
       if ((moldura || recuo || cartao) && !permitida) quem.push(`${seletor}: ${prop}`);
     }
