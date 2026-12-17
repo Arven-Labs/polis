@@ -220,6 +220,13 @@ dd {
   border-bottom: none;
 }
 
+/* Alvo de toque de pelo menos 24 px (WCAG 2.2 2.5.8): o texto de 0.875rem com line-height 1.5
+   tem 21 px de linha; o padding vertical leva a caixa do link a 25,8 px. */
+.origem a {
+  display: inline-block;
+  padding-block: 0.15rem;
+}
+
 .topo p {
   margin: 0;
 }
