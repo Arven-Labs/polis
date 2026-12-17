@@ -670,7 +670,7 @@ function itemDaListaDeProposicoesDaCamaraValido(item) {
   return (
     Number.isInteger(item?.id_camara) &&
     item.id_camara >= 1 &&
-    item.id_camara <= ID_MAXIMO_DE_PROPOSICAO &&
+    item.id_camara < ID_MAXIMO_DE_PROPOSICAO &&
     typeof item.titulo === "string" &&
     item.titulo !== "" &&
     Number.isInteger(item.numero) &&
