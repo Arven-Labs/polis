@@ -17,6 +17,12 @@
   --coluna-texto: 40rem;
   --coluna-margem: 17rem;
   --vao: 2.5rem;
+  --tamanho-nota: 0.875rem;
+  --tamanho-corpo: 1rem;
+  --tamanho-h3: 1.125rem;
+  --tamanho-h2: 1.3125rem;
+  --tamanho-h1: clamp(1.75rem, 1.25rem + 2vw, 2.25rem);
+  --peso-dado: 380;
   color-scheme: dark;
 }
 
@@ -30,6 +36,7 @@
   --fundo-suave: #f2f2f2;
   --borda: #cccccc;
   --sombra-borda: rgba(0, 0, 0, 0.25);
+  --peso-dado: 400;
   color-scheme: light;
 }
 
@@ -43,6 +50,7 @@
     --fundo-suave: #f2f2f2;
     --borda: #cccccc;
     --sombra-borda: rgba(0, 0, 0, 0.25);
+    --peso-dado: 400;
     color-scheme: light;
   }
 }
@@ -60,6 +68,8 @@ body {
   color: var(--texto);
   background: var(--fundo);
   font-family: var(--fonte-dado), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--tamanho-corpo);
+  font-weight: var(--peso-dado);
   line-height: 1.5;
 }
 
@@ -143,19 +153,19 @@ main {
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-size: var(--tamanho-h1);
   line-height: 1.25;
   margin: 1rem 0 0.25rem;
   overflow-wrap: anywhere;
 }
 
 h2 {
-  font-size: 1.3rem;
+  font-size: var(--tamanho-h2);
   margin: 0 0 0.75rem;
 }
 
 h3 {
-  font-size: 1.05rem;
+  font-size: var(--tamanho-h3);
   margin: 1rem 0 0.5rem;
 }
 
@@ -298,7 +308,7 @@ dd {
 
 .dica {
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: var(--tamanho-nota);
 }
 
 .busca input,
@@ -354,7 +364,8 @@ dd {
   color: var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
   font-feature-settings: "zero";
-  font-size: 0.9rem;
+  font-size: var(--tamanho-nota);
+  font-weight: 400;
   line-height: 1.6;
 }
 
@@ -384,6 +395,7 @@ details + .nota {
   border-left: 4px solid var(--texto-suave);
   font-family: var(--fonte-polis), Charter, Georgia, serif;
   font-feature-settings: "zero";
+  font-weight: 400;
   line-height: 1.6;
 }
 
@@ -392,6 +404,7 @@ details + .nota {
 .resultados .nota {
   font-family: inherit;
   font-feature-settings: inherit;
+  font-weight: inherit;
   line-height: inherit;
 }
 
