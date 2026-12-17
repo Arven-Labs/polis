@@ -596,3 +596,14 @@ details + .nota {
     block-size: auto;
   }
 }
+
+/* Folha de impressão mínima (P-28, tarefa 5, Sessão 224): sem topo (com o botão de tema) nem
+   rodapé; ficam o conteúdo e a atribuição. Bloco separado do de tokens, que o teste de `:root`
+   exige sozinho, e depois dele; mora no fim do arquivo para vencer qualquer regra base de `.topo`
+   ou `.rodape` de mesma especificidade que venha depois das declarações. */
+@media print {
+  .topo,
+  .rodape {
+    display: none;
+  }
+}
