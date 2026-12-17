@@ -214,7 +214,7 @@ dd {
 }
 
 .origem dl > div {
-  grid-template-columns: 8rem 1fr;
+  grid-template-columns: 12rem 1fr;
   gap: 0.25rem 0.75rem;
   padding: 0.15rem 0;
   border-bottom: none;
