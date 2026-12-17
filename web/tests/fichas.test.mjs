@@ -57,15 +57,45 @@ test(".candidatura é uma ficha: traço de 2px de tinta no topo, sem moldura nem
   assert.deepEqual([...decl.keys()].sort(), ["border-top", "margin", "padding"]);
 });
 
-// A origem continua um bloco cinza, agora sem canto arredondado. `compacta` é outra fatia: as
-// medidas de hoje ficam como estão.
-test(".origem é um bloco cinza sem canto arredondado e sem moldura", () => {
+// A origem é compacta (brief de 2026-12-12, "o bloco de origem, que fica compacto"; P-28): sem a
+// caixa cinza, texto em `--texto-suave` de 0.875rem, linhas em grid curto (8rem) e sem borda. O
+// CONJUNTO de propriedades é exato: um `background` ou `padding` devolveria o cartão.
+test(".origem é um bloco compacto: sem fundo nem recuo, texto suave de 0.875rem", () => {
   const decl = regraUnica(".origem");
   assert.deepEqual(
-    [decl.get("margin-top"), decl.get("padding"), decl.get("background")],
-    [["1rem"], ["0.5rem 1rem 1rem"], ["var(--fundo-suave)"]]
+    Object.fromEntries([...decl].map(([nome, valores]) => [nome, valores.join()])),
+    {
+      "margin-top": "0.75rem",
+      padding: "0",
+      background: "none",
+      color: "var(--texto-suave)",
+      "font-size": "0.875rem",
+      "line-height": "1.5",
+    },
   );
-  assert.deepEqual([...decl.keys()].sort(), ["background", "margin-top", "padding"]);
+  assert.deepEqual([...decl.keys()].sort(), [
+    "background",
+    "color",
+    "font-size",
+    "line-height",
+    "margin-top",
+    "padding",
+  ]);
+});
+
+test(".origem tem título menor e linhas em grid curto, sem borda", () => {
+  const titulo = regraUnica(".origem h3");
+  assert.deepEqual(Object.fromEntries([...titulo].map(([nome, valores]) => [nome, valores.join()])), {
+    margin: "0 0 0.25rem",
+    "font-size": "0.95rem",
+  });
+  const linha = regraUnica(".origem dl > div");
+  assert.deepEqual(Object.fromEntries([...linha].map(([nome, valores]) => [nome, valores.join()])), {
+    "grid-template-columns": "8rem 1fr",
+    gap: "0.25rem 0.75rem",
+    padding: "0.15rem 0",
+    "border-bottom": "none",
+  });
 });
 
 // Moldura, ou recuo da ficha, em qualquer seletor CUJO SUJEITO é a ficha ou a origem (o composto
