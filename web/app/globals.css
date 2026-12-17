@@ -102,6 +102,13 @@ main {
    de `main` incluir o float: sem ele uma nota que passe do último conteúdo em fluxo invade o
    rodapé. `topo` e rodapé ocupam a grade inteira (texto + margem), com a borda esquerda alinhada à
    coluna. A media query não lê variável CSS: 64rem vai escrito à mão. */
+  main > .nota {
+    float: right;
+    clear: right;
+    width: var(--coluna-margem);
+    margin: 0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0;
+  }
+
 @media (min-width: 64rem) {
   .topo,
   .rodape,
@@ -112,13 +119,6 @@ main {
   main {
     display: flow-root;
     padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
-  }
-
-  main > .nota {
-    float: right;
-    clear: right;
-    width: var(--coluna-margem);
-    margin: 0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0;
   }
 
   /* Tabelas largas ocupam texto + margem; `clear: both` as afasta de uma nota que ainda esteja ao
