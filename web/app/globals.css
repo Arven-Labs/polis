@@ -70,6 +70,7 @@ body {
   font-family: var(--fonte-dado), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: var(--tamanho-corpo);
   font-weight: var(--peso-dado);
+  font: 400 1rem sans-serif;
   line-height: 1.5;
 }
 
