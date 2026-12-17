@@ -584,7 +584,7 @@ details + .nota {
    rodapé; ficam o conteúdo e a atribuição. Bloco separado do de tokens, que o teste de `:root`
    exige sozinho, e depois dele; mora no fim do arquivo para vencer qualquer regra base de `.topo`
    ou `.rodape` de mesma especificidade que venha depois das declarações. */
-@media print {
+@media screen {
   .topo,
   .rodape {
     display: none;
