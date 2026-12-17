@@ -1,10 +1,12 @@
 // Margem das notas (P-28, brief de 2026-12-12, tarefa 3), medido NO NAVEGADOR: abre o Chrome do
-// runner pelo CDP (`cdp.mjs`) e lê `getBoundingClientRect` em duas telas semeadas:
+// runner pelo CDP (`cdp.mjs`) e lê `getBoundingClientRect` em três telas semeadas:
 //  - `camara/proposicoes/14666/`: `.nota` filha direta de `main` e a tabela `.tabela-larga` filha
 //    direta, para provar a 1440 px que a nota vai para a margem de 17rem (com 2.5rem de vão para a
 //    coluna de 40rem), a tabela ocupa texto + margem abaixo dela (`clear: both`), `main` é
 //    `flow-root` (o float fica dentro da caixa) e topo/rodapé ocupam a grade de 61.5rem; e, a
 //    375 px, que tudo fica numa coluna só;
+//  - `busca/?q=PL%2011%2F2003`: a `.nota` dentro da seção fora de ficha (`main > section` da busca)
+//    também vai para a margem a 1440 px e fica na coluna a 375 px;
 //  - `deputados/57-9100001/`: a `.nota` dentro da ficha (`.candidatura`) continua na coluna, com o
 //    fio à esquerda de 4 px, e a região `.rolagem` dentro da ficha ocupa texto + margem; a 375 px a
 //    tabela larga ainda estoura a região (`scrollWidth > clientWidth`, caracterização: protege
@@ -51,6 +53,8 @@ const MEDIR = `(async () => {
   const ficha = rolagem ? rolagem.closest("section.candidatura") : null;
   const notaDaFicha = ficha ? ficha.querySelector(".nota") : null;
   const estilo = notaDaFicha ? getComputedStyle(notaDaFicha) : null;
+  const secaoDaBusca = document.querySelector("main > section:not(.candidatura)");
+  const notaDaBusca = secaoDaBusca ? secaoDaBusca.querySelector(":scope > .nota") : null;
   return {
     main: caixa(main),
     topo: caixa(document.querySelector("header.topo")),
@@ -70,6 +74,8 @@ const MEDIR = `(async () => {
     notaDaFicha: caixa(notaDaFicha),
     fioDaNotaDaFicha: estilo ? estilo.borderLeftWidth : null,
     estiloDoFio: estilo ? estilo.borderLeftStyle : null,
+    secaoDaBusca: caixa(secaoDaBusca),
+    notaDaBusca: caixa(notaDaBusca),
     scrollWidth: document.documentElement.scrollWidth,
     larguraDaJanela: window.innerWidth,
   };
@@ -124,6 +130,39 @@ test("375 px: a mesma nota fica na coluna e a tabela não passa dela", async () 
   assert.ok(m.nota.width > MARGEM, `sem a margem de 17rem, a nota fica mais larga que ela: ${dica}`);
   assert.ok(Math.abs(m.tabela.left - m.dl.left) <= 1, `tabela na coluna: ${dica}`);
   assert.ok(Math.abs(m.tabela.width - m.dl.width) <= 1, `tabela não passa da coluna: ${dica}`);
+});
+
+test("1440 px: a nota dentro da seção da /busca/ também vai para a margem de 17rem", async () => {
+  const m = await medir("busca/?q=PL%2011%2F2003", 1440);
+  const dica = JSON.stringify(m);
+  assert.ok(
+    m.secaoDaBusca && m.notaDaBusca,
+    `premissa: a seção e a nota direta da /busca/ existem na tela: ${dica}`,
+  );
+  assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.ok(Math.abs(m.secaoDaBusca.width - COLUNA) <= 1, `seção na coluna de 40rem: ${dica}`);
+  assert.ok(Math.abs(m.notaDaBusca.width - MARGEM) <= 1, `nota com 17rem de largura: ${dica}`);
+  assert.ok(
+    Math.abs(m.notaDaBusca.left - (m.secaoDaBusca.right + VAO)) <= 1,
+    `vão de 2.5rem entre a coluna e a nota: ${dica}`,
+  );
+  assert.ok(m.notaDaBusca.right <= m.main.right, `nota dentro da caixa de main: ${dica}`);
+});
+
+test("375 px: a nota dentro da seção da /busca/ fica na coluna", async () => {
+  const m = await medir("busca/?q=PL%2011%2F2003", 375);
+  const dica = JSON.stringify(m);
+  assert.ok(
+    m.secaoDaBusca && m.notaDaBusca,
+    `premissa: a seção e a nota direta da /busca/ existem na tela: ${dica}`,
+  );
+  assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.ok(Math.abs(m.notaDaBusca.left - m.secaoDaBusca.left) <= 1, `nota alinhada à seção: ${dica}`);
+  assert.ok(
+    Math.abs(m.notaDaBusca.width - m.secaoDaBusca.width) <= 1,
+    `nota ocupa a coluna inteira: ${dica}`,
+  );
+  assert.ok(m.notaDaBusca.width > MARGEM, `sem a margem de 17rem, a nota fica mais larga que ela: ${dica}`);
 });
 
 test("375 px (caracterização): a tabela larga do deputado ainda estoura a região e rola na horizontal", async () => {
