@@ -336,7 +336,6 @@ dd {
    polis e um fio à esquerda, como o aviso. Para a margem vão só as `.nota` filhas diretas de main
    (regra de 64rem acima). */
 .candidatura .nota {
-  border-left: 4px solid var(--texto-suave);
   padding-left: 0.75rem;
 }
 
