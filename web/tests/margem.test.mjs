@@ -76,9 +76,9 @@ const partes = () => partesDoBloco(ABRE);
 // O brief escreve o breakpoint à mão (64rem = 1024 px) porque media query não lê variável CSS.
 // As regras base da grade vêm antes do bloco: com a mesma especificidade, a última vence. O bloco
 // fica no nível de cima (profundidade de chaves zero): dentro de outro `@media` (print, por
-// exemplo) não valeria na tela. E há uma só declaração de `@media` com 64rem, sem outra forma de
-// escrever a mesma query (com ou sem espaços) que pudesse anular estas regras fora dos seletores
-// conferidos aqui.
+// exemplo) não valeria na tela. E há uma só ocorrência da forma normalizada
+// `@media (min-width: 64rem)` no arquivo (outra sintaxe de query equivalente, como
+// `@media screen and (...)` ou `(width >= 64rem)`, não é contada).
 test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois das regras base", () => {
   const { todo, dentro, inicio } = partes();
   assert.ok(inicio > 0, "premissa: o bloco não é o começo do arquivo");
@@ -99,12 +99,13 @@ test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois
 
 // A aritmética da coluna (40rem de conteúdo + 1rem de padding de cada lado) depende do
 // `box-sizing: border-box` global; sem ele o `max-width` somaria o padding e a coluna teria 42rem
-// de texto. O e2e de 1440 px mede a largura computada.
-test("o box-sizing global é border-box", () => {
+// de texto. Exige UMA regra `*`: uma segunda, depois, com `content-box` desfaria o box-sizing sem
+// aparecer num `find`. O e2e de 1440 px mede a largura computada.
+test("o box-sizing global é border-box e há uma só regra `*`", () => {
   const { fora } = partes();
-  const global = regras(fora).find(([seletores]) => seletores === "*");
-  assert.ok(global, "premissa: a regra global `*` existe");
-  assert.deepEqual(declaracoes(global[1]).get("box-sizing"), ["border-box"]);
+  const globais = regras(fora).filter(([seletores]) => seletores === "*");
+  assert.equal(globais.length, 1, `deve haver uma só regra "*", há ${globais.length}`);
+  assert.deepEqual(declaracoes(globais[0][1]).get("box-sizing"), ["border-box"]);
 });
 
 // Abaixo de 64rem tudo fica numa coluna só: topo, rodapé e main têm a coluna de texto (40rem) mais

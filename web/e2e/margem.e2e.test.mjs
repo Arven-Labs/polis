@@ -85,6 +85,8 @@ test("1440 px: a nota direta de main vai para a margem de 17rem e a tabela ocupa
   const dica = JSON.stringify(m);
   assert.ok(m.nota && m.dl && m.tabela, `premissa: .nota, dl e .tabela existem na tela: ${dica}`);
   assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  // A prova do BFC é o `display` computado; `nota.bottom <= main.bottom` nesta tela já valia antes
+  // do `flow-root` (há origens depois da nota), então é só sanidade.
   assert.equal(m.displayDoMain, "flow-root", `main fecha o BFC do float: ${dica}`);
   assert.ok(m.nota.bottom <= m.main.bottom, `a nota fica dentro da caixa de main: ${dica}`);
   assert.ok(Math.abs(m.dl.width - COLUNA) <= 1, `coluna de texto com 40rem: ${dica}`);
