@@ -17,6 +17,12 @@
   --coluna-texto: 40rem;
   --coluna-margem: 17rem;
   --vao: 2.5rem;
+  --tamanho-nota: 0.875rem;
+  --tamanho-corpo: 1rem;
+  --tamanho-h3: 1.125rem;
+  --tamanho-h2: 1.3125rem;
+  --tamanho-h1: clamp(1.75rem, 1.25rem + 2vw, 2.25rem);
+  --peso-dado: 380;
   color-scheme: dark;
 }
 
@@ -195,10 +201,29 @@ dd {
   overflow-wrap: anywhere;
 }
 
+/* Origem compacta (brief de 2026-12-12; P-28): o bloco é um rodapé discreto do dado, sem a caixa
+   cinza. Título menor, texto em `--texto-suave` de 0.875rem e linhas em grid curto de 8rem; a
+   regra é mais específica que `dl > div` (inclusive a de 36rem), então o par rótulo/valor fica em
+   duas colunas também em tela estreita. */
 .origem {
-  margin-top: 1rem;
-  padding: 0.5rem 1rem 1rem;
-  background: var(--fundo-suave);
+  margin-top: 0.75rem;
+  padding: 0;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.origem h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.origem dl > div {
+  grid-template-columns: 8rem 1fr;
+  gap: 0.25rem 0.75rem;
+  padding: 0.15rem 0;
+  border-bottom: none;
 }
 
 .topo p {
