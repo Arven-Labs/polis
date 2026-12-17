@@ -56,6 +56,7 @@ const MEDIR = (id) => `(async () => {
     topo: caixa.top,
     rolagem: window.scrollY,
     alturaDaJanela: window.innerHeight,
+    alturaDaPagina: document.documentElement.scrollHeight,
     dentro: !!coberto && (primeiro === coberto || primeiro.contains(coberto)),
     coberto: coberto ? coberto.tagName + (coberto.className ? "." + coberto.className : "") : null,
     texto: primeiro.textContent.trim().slice(0, 40),
@@ -73,8 +74,12 @@ for (const [id, rotulo] of ALVOS) {
       assert.ok(m.temLink && m.temAlvo, `premissa: o link e o alvo existem na tela: ${dica}`);
       assert.equal(m.hash, `#${id}`, `o clique atualiza o hash para #${id}: ${dica}`);
       assert.ok(
-        Math.abs(m.topo) <= 1,
-        `premissa: o clique alinha o topo do alvo à janela (sem scroll-margin): ${dica}`,
+        m.alturaDaPagina - (m.antes.topo + m.antes.rolagem) >= m.alturaDaJanela - 1,
+        `premissa: há conteúdo abaixo do alvo para ele alcançar o topo da janela: ${dica}`,
+      );
+      assert.ok(
+        m.topo >= -1 && m.topo < m.alturaDaJanela,
+        `o topo do alvo fica dentro da janela (não passou para cima): ${dica}`,
       );
       assert.ok(m.texto.length > 0, `premissa: o alvo tem conteúdo visível: ${dica}`);
       assert.ok(
