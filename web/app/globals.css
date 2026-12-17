@@ -587,6 +587,6 @@ details + .nota {
 @media print {
   .topo,
   .rodape {
-    display: none;
+    display: block;
   }
 }
