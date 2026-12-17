@@ -6,7 +6,8 @@
 // Cada arquivo que abre um Chrome usa a SUA porta: o `node --test` roda os arquivos em paralelo, em
 // processos separados, e duas instâncias na mesma porta se atrapalhariam (9333 é do `alvo-de-toque`,
 // 9334 do `tema`, 9335 das fotos, 9336 do `movimento`, 9337 dos `numeros-tabulares`, 9338 da
-// `margem`, 9339 da `impressao`, 9340 da `tabela-fixa` e 9341 do `reflow-320`).
+// `margem`, 9339 da `impressao`, 9340 da `tabela-fixa`, 9341 do `reflow-320` e 9342 do
+// `indice-ancoras`).
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
