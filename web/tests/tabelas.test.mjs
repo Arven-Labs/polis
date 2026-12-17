@@ -286,6 +286,10 @@ test("a impressão esconde topo e rodapé num @media print depois do bloco de to
   const achado = /@media print\s*\{\s*\.topo,\s*\.rodape\s*\{([^{}]*)\}\s*\}/.exec(css);
   assert.ok(achado, "precisa de um @media print com .topo e .rodape");
   assert.ok(achado.index > tokens, "o bloco de esconder vem depois do bloco de tokens");
+  assert.ok(
+    achado.index > css.indexOf("\n.topo {") && achado.index > css.indexOf("\n.rodape {"),
+    "vem depois das regras base de .topo e .rodape (mesma especificidade: a última vence)",
+  );
   const decl = declaracoes(achado[1]);
   assert.deepEqual(decl.get("display"), ["none"]);
   assert.deepEqual([...decl.keys()], ["display"]);
