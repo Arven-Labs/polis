@@ -185,9 +185,10 @@ const ementas = (html) =>
 // --- A página ----------------------------------------------------------------------------------
 
 // P-28, tarefa 3: só a tabela de 5 colunas (Votações) estoura a 375 px e tem região rolável,
-// rotulada e focável. Informes (4 colunas) cabe a 375 px nas fotos do CI (dado sintético; 320 px,
-// zoom e fonte ampliada não medidos) e é uma tabela simples, sem parada de Tab que não rola nada
-// (decisão do dono, Sessão 223).
+// rotulada e focável. Informes (4 colunas) cabe a 375 px nas fotos do CI (dado sintético; a 320
+// px o reflow da página é medido em `web/e2e/reflow-320.e2e.test.mjs`; zoom e fonte ampliada não
+// medidos) e é uma tabela simples, sem parada de Tab que não rola nada (decisão do dono, Sessão
+// 223).
 test("processo: Votações fica na região rolável; Informes é tabela simples, sem região", async () => {
   const { status, html } = await pagina(resposta({ votacoes: [votacao()] }));
 

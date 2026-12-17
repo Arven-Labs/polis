@@ -1,11 +1,11 @@
 name: Ponta a ponta
 
 # Sobe o Compose de desenvolvimento de verdade (banco, Django e Next.js), semeia dados sintéticos
-# (tramitações da Câmara; deputado, senador e processo do Senado, só para as fotos) e pede as
-# páginas ao front, para provar que o formato que a API real manda é o que a página aceita (ADR
-# 0035). As fotos mostram o layout no Chrome e no Firefox do runner; o único teste que mede layout
-# é a altura dos links (`web/e2e/alvo-de-toque.e2e.test.mjs`, só Chrome), e o job não usa dado
-# real. O job `ponta-a-ponta` não é exigido no ruleset protect-main.
+# (tramitações da Câmara; deputado, senador e processo do Senado, para as fotos e os testes de tela)
+# e pede as páginas ao front, para provar que o formato que a API real manda é o que a página aceita
+# (ADR 0035). As fotos mostram o layout no Chrome e no Firefox do runner; os testes e2e medem
+# comportamento e layout — os de tela no Chrome (CDP), e `camara.e2e.test.mjs` fala HTTP com a API e
+# o front —, e o job não usa dado real. O job `ponta-a-ponta` não é exigido no ruleset protect-main.
 on:
   push:
     branches: [main]
@@ -83,9 +83,10 @@ jobs:
           # caminho:altura da janela em pixels. A foto pega só a altura da janela: a da votação com
           # 213 proposições é uma amostra do topo (a contagem inteira é provada pelo teste de texto).
           # O caminho vai inteiro (com a `/` final e a consulta, se houver): o nome do arquivo troca `/`, `?`, `=` e `&` por `-`
-          # e termina em `-<largura>.png`. Larguras: 375 (celular), 1280 e 1440 (brief de design, tarefa 0). O Chrome pode
-          # limitar a janela por baixo: por isso o laço confere a largura REAL do PNG e falha se ela diferir da pedida.
-          for largura in 375 1280 1440; do
+          # e termina em `-<largura>.png`. Larguras: 320 (reflow mínimo, WCAG 1.4.10), 375 (celular), 1280 e 1440 (brief
+          # de design, tarefa 0). O Chrome pode limitar a janela por baixo: por isso o laço confere a largura REAL do PNG
+          # e falha se ela diferir da pedida.
+          for largura in 320 375 1280 1440; do
             for item in camara/proposicoes/14666/:2000 camara/proposicoes/14667/:2000 \
                         camara/votacoes/9000001-1/:2000 camara/proposicoes/14668/:2000 \
                         camara/proposicoes/14669/:5000 camara/votacoes/9000002-1/:8000 \
@@ -104,6 +105,10 @@ jobs:
                 || { echo "largura real diferente de $largura: $arquivo"; exit 1; }
             done
           done
+          # Contagem literal (12 telas × 4 larguras): tirar uma largura do laço acima não pode passar sem
+          # ninguém ver. As fotos são para o olho; o `file` só confere cada uma das que saíram.
+          feitas="$(find "$RUNNER_TEMP/telas" -maxdepth 1 -name '*.png' | wc -l)"
+          [ "$feitas" -eq 48 ] || { echo "fotos de 1x: $feitas, esperadas 48 (12 telas × 4 larguras)"; exit 1; }
 
       # Só mede (sem asserção): o tamanho em bytes do que o front e a API entregam nos piores casos.
       - name: Tamanho das respostas nos piores casos
