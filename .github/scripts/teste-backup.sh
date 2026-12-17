@@ -180,23 +180,31 @@ DUR=$(( $(date +%s) - INI ))
 CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
 MARCA_OK=nao
 docker cp "$ID_BACKUP:/tmp/limpou" - >/dev/null 2>&1 && MARCA_OK=sim
-echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK}"
+DEPOIS_TEMP=$(temporarios_s3); DEPOIS_MP=$(multiparts_s3)
+PARCIAIS=$(rclone_s3 lsf "destino:$PREFIX/" | grep -c 'parcial' || true)
+echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK} temporarios=${DEPOIS_TEMP} multiparts=${DEPOIS_MP} parciais=${PARCIAIS}"
 lento rm -sf backup >/dev/null 2>&1
 unset PG_DUMP_LENTO_TERM
 test "$CODIGO" -eq 143 || falha "seção 9: o stop terminou com código $CODIGO (esperava 143)"
 test "$DUR" -lt 8 || falha "seção 9: o stop levou ${DUR} s (esperava menos de 8)"
 test "$MARCA_OK" = sim || falha "seção 9: o descendente lento não terminou antes de o contêiner acabar (sem espera do trap)"
+# S3 limpo antes da seção 10: um temporário/multipart que sobrasse daqui satisfaria a premissa
+# `temporarios_s3 >= 1` da seção 10 antes de o envio dela abrir.
+test "$DEPOIS_TEMP" -eq 0 || falha "seção 9: sobrou arquivo temporário de multipart no S3 depois do stop"
+test "$DEPOIS_MP" -eq 0 || falha "seção 9: sobrou upload multipart aberto no S3 depois do stop"
+test "$PARCIAIS" -eq 0 || falha "seção 9: sobrou objeto .parcial depois do stop"
 ok "seção 9: o trap esperou o descendente lento (marca gravada, 143 em ${DUR} s)"
 
 # --- 10. o `trap` para no TETO de 8 s quando um descendente ignora TERM (P-25, Sessão 219)
 # A seção 9 prova a espera; aqui o falso (`PG_DUMP_LENTO_TERM=surdo`) ignora TERM e nunca sai, então
-# a única saída do `trap` é o teto de `backup-laco.sh` (`date +%s`, que trunca: a espera real fica
-# entre 7 e 8 s). O `stop` tem de sair com 143 (o `docker-init` sai quando o laço sai) antes dos
-# 10 s do `stop_grace_period`, senão o Docker mata com 137. O piso de 7000 ms pega um teto curto
-# (`+ 3` na Sessão 218) e uma saída sem espera; o teto de 9500 ms e o código 143 pegam um teto
-# acima dos 10 s (`+ 11` e `+ 28` sobem a 137 em ~10 s). LIMITE: não distingue 8 s de 9 s (que
-# cabem nos 9500 ms) nem de 7 s; prova a janela, não o valor exato. Caracterização: passa sobre o
-# código atual; a prova são as mutações.
+# a única saída do `trap` é o teto de `backup-laco.sh` (`date +%s`, que trunca, mais a checagem a
+# cada 0,2 s: a espera real fica entre 7 e 8,2 s). O `stop` tem de sair com 143 (o `docker-init` sai
+# quando o laço sai) antes dos 10 s do `stop_grace_period`, senão o Docker mata com 137. O piso de
+# 7000 ms pega um teto curto (`+ 3` na Sessão 218) e uma saída sem espera; o teto de 9500 ms e o
+# código 143 pegam um teto acima dos 10 s (`+ 11` e `+ 28` sobem a 137 em ~10 s). LIMITE: prova a
+# janela [7000, 9500] ms, não o valor exato — um teto de 7, 9 ou 10 s, dependendo da fração do
+# segundo, também cabe. A limpeza do S3 não é conferida aqui (é a seção 8, e a 9 confere antes
+# desta). Caracterização: passa sobre o código atual; a prova são as mutações.
 export PG_DUMP_LENTO_TERM=surdo
 lento up -d --no-deps backup
 for _ in $(seq 1 60); do

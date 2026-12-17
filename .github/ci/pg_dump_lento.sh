@@ -18,8 +18,8 @@ if [ "${PG_DUMP_LENTO_TERM:-}" = lento ]; then
   done
 fi
 # Com `PG_DUMP_LENTO_TERM=surdo` (seção 10), o falso IGNORA TERM (`trap ''`) e nunca sai sozinho: é
-# o descendente que leva o `trap` do laço (`backup-laco.sh`) ao TETO de 8 s. O laço recria o
-# `sleep` se o TERM o matar; o falso continua vivo e o teto é medido de verdade.
+# o descendente que leva o `trap` do laço (`backup-laco.sh`) ao TETO de 8 s. O `SIG_IGN` é herdado
+# pelo `sleep`; o laço recria o `sleep` se ele morrer por outro motivo, e o falso continua vivo.
 if [ "${PG_DUMP_LENTO_TERM:-}" = surdo ]; then
   trap '' TERM
   head -c "${PG_DUMP_LENTO_BYTES:-33554432}" /dev/urandom
