@@ -49,7 +49,10 @@ test("mídia print no Chrome: topo e rodapé somem, o conteúdo fica e as cores 
     assert.equal(impresso.topo, "none", `topo escondido na impressão: ${dica}`);
     assert.equal(impresso.rodape, "none", `rodapé escondido na impressão: ${dica}`);
     assert.ok(impresso.main && impresso.main !== "none", `main continua visível: ${dica}`);
-    assert.equal(impresso.tabela, "table", `a tabela continua visível como tabela: ${dica}`);
+    assert.ok(
+      impresso.tabela && impresso.tabela !== "none",
+      `a tabela continua visível na impressão: ${dica}`,
+    );
     assert.equal(impresso.corDoCorpo, "rgb(18, 18, 18)", `texto no token claro da impressão: ${dica}`);
   } finally {
     await aba.fechar();

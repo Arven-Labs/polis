@@ -278,7 +278,7 @@ test("ordem no arquivo: :root base, depois o claro, depois o @media print", () =
 // Folha de impressão mínima (P-28, tarefa 5, Sessão 224): topo (com o botão de tema) e rodapé
 // somem no print; conteúdo e atribuição ficam. Bloco separado do de tokens (o teste de `:root`
 // exige o bloco de tokens sozinho) e depois dele. O Chrome com mídia print emulada mede
-// `web/e2e/impressao.e2e.test.mjs`.
+// `web/e2e/impressao.e2e.test.mjs` (topo/rodapé `none`, `main` e tabela visíveis, texto `#121212`).
 test("a impressão esconde topo e rodapé num @media print depois do bloco de tokens", () => {
   const css = readFileSync(CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const tokens = css.search(/@media print\s*\{\s*:root\s*\{[^{}]*\}\s*\}/);
