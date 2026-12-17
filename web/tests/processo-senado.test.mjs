@@ -185,8 +185,9 @@ const ementas = (html) =>
 // --- A página ----------------------------------------------------------------------------------
 
 // P-28, tarefa 3: só a tabela de 5 colunas (Votações) estoura a 375 px e tem região rolável,
-// rotulada e focável. Informes (4 colunas) cabe a 375 px (medido nas fotos do CI) e é uma tabela
-// simples, sem parada de Tab que não rola nada (decisão do dono, Sessão 223).
+// rotulada e focável. Informes (4 colunas) cabe a 375 px nas fotos do CI (dado sintético; 320 px,
+// zoom e fonte ampliada não medidos) e é uma tabela simples, sem parada de Tab que não rola nada
+// (decisão do dono, Sessão 223).
 test("processo: Votações fica na região rolável; Informes é tabela simples, sem região", async () => {
   const { status, html } = await pagina(resposta({ votacoes: [votacao()] }));
 
@@ -200,6 +201,10 @@ test("processo: Votações fica na região rolável; Informes é tabela simples,
   );
   assert.ok(html.includes('<table class="tabela"><caption>Informes</caption>'));
   assert.ok(!html.includes('aria-label="Informes"'), "Informes não deve ter região rotulada");
+  assert.ok(
+    !/<div[^>]*class="rolagem"[^>]*>\s*<table[^>]*><caption>Informes<\/caption>/.test(html),
+    "Informes não pode estar dentro de um wrapper .rolagem",
+  );
   assert.equal((html.match(/role="region"/g) ?? []).length, 1);
 });
 
