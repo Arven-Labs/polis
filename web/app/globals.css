@@ -117,7 +117,7 @@ main {
   main > .nota {
     float: right;
     clear: right;
-    width: var(--coluna-margem);
+    width: var(--coluna-texto);
     margin: 0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0;
   }
 
