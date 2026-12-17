@@ -106,7 +106,7 @@ main {
   .topo,
   .rodape,
   main {
-    max-width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem) + 2rem);
+    max-width: 46rem;
   }
 
   main {
