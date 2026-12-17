@@ -148,8 +148,9 @@ main {
   }
 
   /* Tabelas largas ocupam texto + margem; `clear: both` as afasta de uma nota que ainda esteja ao
-     lado. */
-  main > .tabela,
+     lado. `.tabela-larga` marca só as tabelas de dados longas fora da região (Tramitações, Votantes
+     e Informes): as estreitas de 2 colunas (Totais, Contagem) ficam na coluna de texto. */
+  main > .tabela-larga,
   main .rolagem {
     width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem));
     max-width: none;
@@ -440,18 +441,20 @@ details + .nota {
 
 /* Tabela nativa (`display: table`), sem rolagem própria: `display: block` a fazia virar uma caixa
    de bloco com uma tabela anônima dentro e, em alguns leitores de tela, perder o papel de tabela (e
-   anunciar a legenda duas vezes; hipótese, não medida). As estreitas, fora de `.rolagem`, ocupam a
-   coluna com `width: 100%` e quebram palavras longas nas células para não estourar a tela. */
+   anunciar a legenda duas vezes; hipótese, não medida). `width: auto`: a tabela tem a largura do
+   próprio conteúdo (até o limite da coluna); só as `.tabela-larga` e as `.rolagem` ocupam texto +
+   margem a partir de 64rem (ver o bloco de 64rem). As células quebram palavra longa para não
+   estourar a página, já que a tabela não tem mais caixa de rolagem própria. */
 .tabela {
   display: table;
-  width: 100%;
+  width: auto;
   margin: 1rem 0;
   border-collapse: collapse;
 }
 
-/* Região rolável das tabelas largas (`TabelaRolavel.js`): a rolagem horizontal fica na região e a
-   tabela volta à largura do próprio conteúdo (`width: auto`) e à margem 0. As tabelas estreitas,
-   sem região, seguem com a regra `.tabela` acima. */
+/* Região rolável das tabelas largas (`TabelaRolavel.js`): a rolagem horizontal fica na região, a
+   tabela fica com a largura do próprio conteúdo (`width: auto`) e a margem passa para a região. As
+   tabelas estreitas, sem região, seguem com a regra `.tabela` acima. */
 .rolagem {
   max-width: 100%;
   overflow-x: auto;
@@ -507,6 +510,16 @@ details + .nota {
      com esse atributo substituiria o `"tnum"` herdado, em vez de somar. */
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--borda);
+}
+
+/* Dentro da `.rolagem` a tabela larga precisa continuar estourando a região e rolando: `anywhere`
+   reduz o min-content das células e a tabela com `width: auto` encolheria para caber, em vez de
+   acionar a rolagem horizontal. `overflow-wrap: normal` (o padrão) devolve o comportamento de
+   antes; o e2e de margem mede a 375 px que a região do deputado ainda tem `scrollWidth >
+   clientWidth`. */
+.rolagem .tabela th,
+.rolagem .tabela td {
+  overflow-wrap: normal;
 }
 
 @media (max-width: 36rem) {

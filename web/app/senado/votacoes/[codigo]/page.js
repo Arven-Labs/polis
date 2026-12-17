@@ -70,7 +70,7 @@ function TotaisDoSenado({ totais }) {
 
 function Votantes({ itens, rotuloDaColuna, titulo }) {
   return (
-    <table className="tabela">
+    <table className="tabela tabela-larga">
       <caption>{titulo}</caption>
       <thead>
         <tr>

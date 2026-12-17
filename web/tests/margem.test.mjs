@@ -159,24 +159,24 @@ test("as .nota filhas diretas de main vão para a margem: float à direita, 17re
   assert.deepEqual(comFloat(fora), []);
 });
 
-// Tabelas largas ocupam texto + margem (59.5rem). `main > .tabela` pega as tabelas sem região
-// (filhas diretas de main) e `main .rolagem` a região das fichas (deputado e senador); o `.tabela`
-// dentro da região fica com a largura dela e não é alargado de novo. `clear: both` as desce abaixo
-// de uma nota que ainda esteja na margem.
-test("tabelas largas (main > .tabela e a região .rolagem) ocupam texto + margem com clear: both", () => {
+// Tabelas largas ocupam texto + margem (59.5rem). `main > .tabela-larga` pega as tabelas longas
+// sem região (Tramitações, Votantes, Informes) e `main .rolagem` a região das fichas (deputado e
+// senador); as estreitas de 2 colunas (Totais, Contagem) ficam na coluna de texto. `clear: both`
+// as desce abaixo de uma nota que ainda esteja na margem.
+test("tabelas largas (main > .tabela-larga e a região .rolagem) ocupam texto + margem com clear: both", () => {
   const { dentro } = partes();
-  assert.deepEqual(comoTexto(regraDaLista(dentro, "main > .tabela, main .rolagem")), {
+  assert.deepEqual(comoTexto(regraDaLista(dentro, "main > .tabela-larga, main .rolagem")), {
     width: "calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem))",
     "max-width": "none",
     clear: "both",
   });
-  // Nenhum outro seletor do bloco alarga `.tabela` (o `.tabela` dentro de `.rolagem` continua com
-  // a largura que já tinha): o único com `width` sobre tabela/região é a regra acima.
+  // Nenhum outro seletor do bloco alarga tabela/região (o `.tabela` dentro de `.rolagem` continua
+  // com a largura que já tinha): o único com `width` sobre tabela/região é a regra acima.
   const alargam = regras(dentro)
     .filter(([seletores]) => /\.(tabela|rolagem)\b/.test(seletores))
     .filter(([, corpo]) => declaracoes(corpo).has("width") || declaracoes(corpo).has("max-width"))
     .map(([seletores]) => seletores);
-  assert.deepEqual(alargam, ["main > .tabela, main .rolagem"]);
+  assert.deepEqual(alargam, ["main > .tabela-larga, main .rolagem"]);
 });
 
 // A nota dentro de uma ficha (`.candidatura`) NÃO vai para a margem: fica na coluna, com a voz do

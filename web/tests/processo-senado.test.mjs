@@ -199,7 +199,7 @@ test("processo: Votações fica na região rolável; Informes é tabela simples,
     ),
     "a tabela Votações não está dentro da região rolável",
   );
-  assert.ok(html.includes('<table class="tabela"><caption>Informes</caption>'));
+  assert.ok(html.includes('<table class="tabela tabela-larga"><caption>Informes</caption>'));
   assert.ok(!html.includes('aria-label="Informes"'), "Informes não deve ter região rotulada");
   assert.ok(
     !/<div[^>]*class="rolagem"[^>]*>\s*<table[^>]*><caption>Informes<\/caption>/.test(html),
