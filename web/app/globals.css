@@ -90,7 +90,7 @@ main:focus-visible,
 .topo,
 .rodape,
 main {
-  max-width: calc(var(--coluna-texto) + 2rem);
+  max-width: 46rem;
   margin: 0 auto;
   padding: 1rem;
 }
