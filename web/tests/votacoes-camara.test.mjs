@@ -690,6 +690,19 @@ function comProposicoes(itens, extra = {}) {
   });
 }
 
+// Índice "Nesta página" (P-28, tarefa 5, Sessão 224): a lista de [id, rótulo] dos links, na ordem
+// do HTML, ou `null` se não há `<nav aria-labelledby="nesta-pagina">`. Lê só a marcação (sem
+// `<script>`, cujo payload do React repete strings).
+function indiceDaPagina(html) {
+  const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  const nav = markup.match(/<nav[^>]*aria-labelledby="nesta-pagina"[^>]*>([\s\S]*?)<\/nav>/);
+  if (!nav) return null;
+  return Array.from(nav[1].matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g), ([, id, rotulo]) => [
+    id,
+    rotulo,
+  ]);
+}
+
 test("detalhe: cada proposição com título e ementa, na ordem que a API manda", async () => {
   const { status, html } = await detalhe(
     comProposicoes([
@@ -725,12 +738,84 @@ test("detalhe sem proposições: nenhuma seção, nenhum título e só as outras
 
   assert.equal(status, 200);
   assert.equal(proposicoesNaPagina(html), null);
-  assert.ok(!html.includes("<h2>Proposições</h2>"));
+  assert.ok(!/<h2[^>]*>Proposições<\/h2>/.test(html));
   assert.deepEqual(titulosDeOrigem(html), [
     "Origem dos dados: votação",
     "Origem dos dados: votos",
   ]);
   assert.ok(!html.includes("Proposições das votações da Câmara (2026)"));
+});
+
+// P-28, tarefa 5, Sessão 224: índice "Nesta página" na votação da Câmara, só com 2 ou mais seções,
+// links na ordem do brief (Totais, Contagem, Proposições, Votos) e cada âncora com um alvo único.
+test("detalhe nominal com proposições: índice 'Nesta página' com as 4 âncoras e alvos únicos", async () => {
+  const { html } = await detalhe(comProposicoes([proposicao()]));
+  const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  const nav = markup.match(/<nav[^>]*aria-labelledby="nesta-pagina"[^>]*>([\s\S]*?)<\/nav>/);
+  assert.ok(nav, "o índice existe");
+  assert.ok(
+    nav[1].includes('<h2 id="nesta-pagina">Nesta página</h2>'),
+    "o título visível do índice é 'Nesta página'",
+  );
+  assert.deepEqual(indiceDaPagina(html), [
+    ["totais", "Totais"],
+    ["contagem", "Contagem"],
+    ["proposicoes", "Proposições"],
+    ["votos", "Votos"],
+  ]);
+  for (const [id] of indiceDaPagina(html)) {
+    assert.equal(
+      (markup.match(new RegExp(`id="${id}"`, "g")) ?? []).length,
+      1,
+      `o alvo #${id} existe uma vez`,
+    );
+  }
+  assert.ok(
+    markup.indexOf('aria-labelledby="nesta-pagina"') < markup.indexOf('id="totais"'),
+    "o índice vem antes da primeira seção",
+  );
+});
+
+test("detalhe nominal sem proposições: o índice omite Proposições e mantém Totais, Contagem e Votos", async () => {
+  const { html } = await detalhe(nominal());
+
+  assert.deepEqual(indiceDaPagina(html), [
+    ["totais", "Totais"],
+    ["contagem", "Contagem"],
+    ["votos", "Votos"],
+  ]);
+});
+
+test("detalhe sem votos, com totais e proposições: o índice lista só Totais e Proposições", async () => {
+  const { html } = await detalhe(
+    semVotos({
+      votacao: votacaoDoDetalhe({ totais_da_fonte: totais(2, 1, 1) }),
+      proposicoes: [proposicao()],
+      atribuicao_das_proposicoes: atribuicaoDasProposicoes(),
+    }),
+  );
+
+  assert.deepEqual(indiceDaPagina(html), [
+    ["totais", "Totais"],
+    ["proposicoes", "Proposições"],
+  ]);
+});
+
+test("detalhe sem votos e com uma seção só (proposições): nenhum índice", async () => {
+  const { html } = await detalhe(
+    semVotos({
+      proposicoes: [proposicao()],
+      atribuicao_das_proposicoes: atribuicaoDasProposicoes(),
+    }),
+  );
+
+  assert.equal(indiceDaPagina(html), null);
+});
+
+test("detalhe sem votos, sem totais e sem proposições: nenhum índice", async () => {
+  const { html } = await detalhe(semVotos());
+
+  assert.equal(indiceDaPagina(html), null);
 });
 
 test("detalhe: ementa nula sai só com o título, sem parágrafo vazio nem 'null'", async () => {
@@ -849,7 +934,7 @@ test("detalhe com votos: as proposições vêm depois da contagem e antes da tab
   const { html } = await detalhe(comProposicoes([proposicao()]));
 
   const contagem = html.indexOf("<caption>Contagem por voto");
-  const proposicoes = html.indexOf("<h2>Proposições</h2>");
+  const proposicoes = html.indexOf('<h2 id="proposicoes">Proposições</h2>');
   const votos = html.indexOf("<caption>Votos</caption>");
   assert.ok(contagem !== -1 && proposicoes !== -1 && votos !== -1, "controle: as três existem");
   assert.ok(contagem < proposicoes, "proposições depois da contagem");
@@ -865,7 +950,7 @@ test("detalhe sem votos: as proposições vêm depois do aviso de que não há l
   );
 
   const aviso = html.indexOf("Esta votação não tem lista de votos nominais");
-  const proposicoes = html.indexOf("<h2>Proposições</h2>");
+  const proposicoes = html.indexOf('<h2 id="proposicoes">Proposições</h2>');
   assert.ok(aviso !== -1 && proposicoes !== -1, "controle: as duas existem");
   assert.ok(aviso < proposicoes);
 });
