@@ -1,11 +1,12 @@
 // Cliente mínimo do protocolo de depuração do Chrome (CDP), compartilhado pelos testes e pelo script
 // de fotos do tema. Sem dependência: usa o `WebSocket` nativo do Node 24 e o `google-chrome` do
-// runner (`CHROME_BIN` troca o binário). Usado por `alvo-de-toque`, `movimento`, `numeros-tabulares`,
-// `tema` e `fotos-tema`.
+// runner (`CHROME_BIN` troca o binário). Usado por `alvo-de-toque`, `movimento`, `margem`,
+// `numeros-tabulares`, `tema` e `fotos-tema`.
 //
 // Cada arquivo que abre um Chrome usa a SUA porta: o `node --test` roda os arquivos em paralelo, em
 // processos separados, e duas instâncias na mesma porta se atrapalhariam (9333 é do `alvo-de-toque`,
-// 9334 do `tema`, 9335 das fotos, 9336 do `movimento` e 9337 dos `numeros-tabulares`).
+// 9334 do `tema`, 9335 das fotos, 9336 do `movimento`, 9337 dos `numeros-tabulares` e 9338 da
+// `margem`).
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

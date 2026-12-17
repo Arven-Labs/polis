@@ -14,6 +14,9 @@
   --link: var(--texto);
   --foco: var(--texto);
   --sombra-borda: rgba(255, 255, 255, 0.25);
+  --coluna-texto: 40rem;
+  --coluna-margem: 17rem;
+  --vao: 2.5rem;
   color-scheme: dark;
 }
 
@@ -87,9 +90,45 @@ main:focus-visible,
 .topo,
 .rodape,
 main {
-  max-width: 46rem;
+  max-width: calc(var(--coluna-texto) + 2rem);
   margin: 0 auto;
   padding: 1rem;
+}
+
+/* Margem das notas (brief de 2026-12-12, tarefa 3): a partir de 64rem o texto fica em 40rem e as
+   `.nota` filhas diretas de `main` vão para uma margem de 17rem à direita, separadas por 2.5rem.
+   `main` reserva a margem no `padding-right`, e o float com margem negativa entra nessa reserva:
+   a ordem do HTML e a do leitor de tela não mudam. `display: flow-root` fecha o BFC para a altura
+   de `main` incluir o float: sem ele uma nota que passe do último conteúdo em fluxo invade o
+   rodapé. `topo` e rodapé ocupam a grade inteira (texto + margem), com a borda esquerda alinhada à
+   coluna. A media query não lê variável CSS: 64rem vai escrito à mão. */
+@media (min-width: 64rem) {
+  .topo,
+  .rodape,
+  main {
+    max-width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem) + 2rem);
+  }
+
+  main {
+    display: flow-root;
+    padding-right: calc(1rem + var(--vao) + var(--coluna-margem));
+  }
+
+  main > .nota {
+    float: right;
+    clear: right;
+    width: var(--coluna-margem);
+    margin: 0 calc(-1 * (var(--vao) + var(--coluna-margem))) 1rem 0;
+  }
+
+  /* Tabelas largas ocupam texto + margem; `clear: both` as afasta de uma nota que ainda esteja ao
+     lado. */
+  main > .tabela,
+  main .rolagem {
+    width: calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem));
+    max-width: none;
+    clear: both;
+  }
 }
 
 .topo {
@@ -169,9 +208,12 @@ dd {
 /* Em tela estreita a barra quebra ENTRE os links, nunca no meio do nome ("Processos do / Senado"):
    no flex com `wrap` cada link vai inteiro para a linha seguinte quando não cabe (sem `nowrap`,
    que só criaria rolagem horizontal com texto ampliado). No flex o espaço em branco entre os `<a>`
-   não é renderizado, então o afastamento vem do `gap`. 0.5rem e não 1rem: a partir de 736 px de
-   tela os 5 links ocupam ~651 px de texto numa coluna de 704 px, e com 1rem entre eles
-   "Proposições da Câmara" caía para uma 2ª linha (medido na foto do CI; folga de ~20 px). */
+   não é renderizado, então o afastamento vem do `gap`. 0.5rem e não 1rem: era o que deixava os 5
+   links com folga na coluna de 704 px de então; com 1rem eles não cabiam (medido na foto do CI).
+   Desde a margem (P-28, tarefa 3) a coluna abaixo de 64rem tem 40rem (640 px de conteúdo), então
+   os 5 links (~651 px de texto) quebram ENTRE eles em qualquer largura abaixo de 64rem; a partir
+   de 64rem o topo ocupa a grade inteira (952 px de conteúdo) e cabe tudo numa linha, inclusive o
+   botão de tema. */
 .topo nav {
   display: flex;
   flex-wrap: wrap;
@@ -182,8 +224,8 @@ dd {
 /* Alvo de toque: o link é item de flex, e a altura dele era a da linha (1.5 × 16 px = 24 px,
    calculado; o mínimo do WCAG 2.2, 2.5.8 AA, é 24 px). 0.625rem em cima e embaixo leva a 44 px,
    a proposta do brief (o 44 px é do 2.5.5 AAA). A barra cresce 20 px por linha. Só na vertical: na
-   horizontal o padding alargaria os links e "Proposições da Câmara" cairia para uma 2ª linha
-   (ver a folga acima). */
+   horizontal o padding alargaria os links e faria a barra quebrar mais cedo (ver o comentário de
+   `.topo nav`). */
 .topo nav a {
   padding: 0.625rem 0;
 }
@@ -288,6 +330,14 @@ dd {
   font-feature-settings: "zero";
   font-size: 0.9rem;
   line-height: 1.6;
+}
+
+/* A nota dentro de uma ficha (`.candidatura`) não vai para a margem: fica na coluna, com a voz do
+   polis e um fio à esquerda, como o aviso. Para a margem vão só as `.nota` filhas diretas de main
+   (regra de 64rem acima). */
+.candidatura .nota {
+  border-left: 4px solid var(--texto-suave);
+  padding-left: 0.75rem;
 }
 
 .ementa {

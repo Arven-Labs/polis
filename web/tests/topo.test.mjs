@@ -45,9 +45,11 @@ function regraUnica(seletor) {
 
 // No flex o espaço em branco entre os `<a>` do JSX some, então o afastamento vem do `gap`. Os
 // valores são exatos: `gap: 0.5rem` (um valor) também afastaria na linha, mas abriria 0.5rem entre
-// as linhas. 0.5rem na horizontal porque 1rem fazia a barra passar da coluna de 704 px (telas de
-// 736 px para cima; foto do CI). O CONJUNTO de propriedades também é exato: `column-gap`,
-// `flex-flow` ou `flex-direction` na mesma regra desfariam o efeito com as três lidas intactas.
+// as linhas. 0.5rem na horizontal porque 1rem fazia a barra passar da antiga coluna de 704 px
+// (foto do CI); hoje abaixo de 64rem a coluna tem 640 px e os links já quebram entre si, e a
+// partir de 64rem o topo ocupa a grade de 952 px (o comentário de `.topo nav` no CSS diz isso). O
+// CONJUNTO de propriedades também é exato: `column-gap`, `flex-flow` ou `flex-direction` na mesma
+// regra desfariam o efeito com as três lidas intactas.
 // Não há `white-space: nowrap` nos links de propósito: no flex cada link já vai INTEIRO para a
 // linha seguinte, e o `nowrap` só faria a página ganhar rolagem horizontal com texto ampliado.
 test(".topo nav é flex com quebra de linha e afastamento de 0 na vertical e 0.5rem na horizontal", () => {
@@ -87,8 +89,8 @@ test("só .topo nav declara quebra, direção e afastamento no topo, e só flex-
 // Alvo de toque (brief de 2026-12-12, achado 5: ~44 px, proposta do brief; o mínimo do WCAG 2.2,
 // 2.5.8 AA, é 24 px, e os 44 px são do 2.5.5 AAA): o link é item de flex, então a altura é a da
 // linha (1.5 × 16 px = 24 px, calculado, não medido) e o padding vertical de 0.625rem a leva a
-// 44 px. Só na vertical: na horizontal o padding alargaria os 5 links e faria "Proposições da
-// Câmara" cair para uma 2ª linha a partir de 736 px (ver o comentário de `.topo nav`). O CONJUNTO
+// 44 px. Só na vertical: na horizontal o padding alargaria os 5 links e faria a barra quebrar
+// mais cedo (ver o comentário de `.topo nav`). O CONJUNTO
 // de propriedades é exato: `display: contents`, `line-height`, `font` ou `position: absolute` na
 // mesma regra desfariam o alvo com o padding intacto.
 test(".topo nav a tem só padding vertical de 0.625rem e 0 na horizontal", () => {
