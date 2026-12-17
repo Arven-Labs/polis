@@ -49,6 +49,8 @@ const MEDIR = (id) => `(async () => {
   const y = Math.max(1, Math.min(window.innerHeight - 1, caixa.top + 2));
   const coberto = document.elementFromPoint(x, y);
   return JSON.stringify({
+    temLink: true,
+    temAlvo: true,
     hash: window.location.hash,
     antes,
     topo: caixa.top,
