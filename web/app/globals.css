@@ -70,8 +70,8 @@ a {
 /* O texto selecionado inverte os tokens (ADR 0014, Atualização da Sessão 213, decisão 1): no
    escuro, fundo claro e letra escura; no claro e na impressão, o contrário. */
 ::selection {
-  background: var(--texto);
-  color: var(--fundo);
+  background: var(--fundo);
+  color: var(--texto);
 }
 
 /* Foco de teclado: o link inverte a caixa como o hover, mantendo o contorno de 3 px. O `summary`
