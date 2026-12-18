@@ -85,7 +85,7 @@ class CollegiateAcronymFilter(admin.AllValuesFieldListFilter):
     def choices(self, changelist):
         for choice in super().choices(changelist):
             if choice["display"] == "":
-                choice = {**choice, "display": "Sem colegiado"}
+                choice = {**choice, "display": ""}
             yield choice
 
 
