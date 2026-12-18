@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-18 — Sessão 241 (P-24: mede o rótulo da opção vazia do filtro de colegiado no admin — link sem texto; só medição e registro; sessão individual)
+
+- **Pedido:** "bora continuar" (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Sem tarefa de produto com premissa conferida; medi o ponto aberto do P-24 que não dependia de decisão do dono: o texto do rótulo vazio do colegiado na barra lateral do admin (`PENDING.md` linha 13; Sessão 135k). PR só de docs (PENDING, SESSIONS).
+- **Medição (PR de medição #1306, `mut/medicao-p24-filtro-colegiado`, fechado sem merge, run `50344794991` do workflow `Tests`, commit `cfac1cf`):** teste descartável `test_medicao_p24_rotulo_vazio_colegiado` em `tests/test_senate_step_admin.py` abriu `/admin/legislature/senateprocessstep/` com a fixture de 3 informes (um com `collegiate_acronym=""`, CCJ e PLEN nos outros) e falhou de propósito com os links do filtro `collegiate_acronym`. Nenhum código de produto, CSS, teste permanente, workflow ou configuração mudou de forma permanente.
+  - **Resultado (log `MEDICAO_P24_FILTRO`):** `['<a href="?collegiate_acronym="></a>', '<a href="?collegiate_acronym=CCJ">CCJ</a>', '<a href="?collegiate_acronym=PLEN">PLEN</a>']` — a opção do valor vazio é um link **sem texto**; as outras mostram a sigla. O filtro funciona (`?collegiate_acronym=` acha o informe sem colegiado, teste `test_o_filtro_por_colegiado_em_branco_acha_so_o_informe_sem_colegiado` já existe); falta só o rótulo (texto novo visível, decisão do dono; não mexi no código).
+  - **Limites/não verificado:** HTML do admin renderizado no teste de CI (Django 6.1.4, dado sintético), sem navegador; não medi outros filtros vazios; o `ponta-a-ponta` não é exigido no ruleset. O PR fechou sem merge; o teste não virou permanente.
+- **Registro:** `project/PENDING.md` (linha 13, P-24: item riscado e medição registrada) e esta entrada. Nenhum código, teste, workflow ou ADR novo mudou.
+- **Próximo (fonte lida: `PENDING.md` linha 13):** segue pendente a decisão do dono sobre o rótulo do filtro vazio do colegiado (texto novo visível); o resto do P-24 (decisões de produção/agendamento), o P-28, o P-25, o P-16 e o P-22 dependem do dono; não há outro item aberto do P-24 sem decisão do dono que seja só leitura/medição como esta.
+
 ### 2026-12-18 — Sessão 240 (P-24: recusa de subclasse de str também na coleta; paridade fechada; sessão individual)
 
 - **Pedido:** "pode continuar" (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Continuação da recomendação de P-24: fechar a divergência conhecida de paridade da subclasse de `str` (PENDING linha 13; ADR 0037, atualização de 2026-11-29; `tests/test_senate_step_parity.py:29-34`). Sem decisão do dono necessária porque o caso é inalcançável pela carga: `json.loads` e o `JSONField` do Django só produzem `str` exato; escolha técnica foi alinhar a coleta ao `type(value) is str` que o parsing e os outros parsers já usam, recusando nos dois lados (em vez de aceitar nos dois).
