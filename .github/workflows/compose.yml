@@ -432,6 +432,19 @@ jobs:
           docker compose up -d --wait s3 || { docker compose logs --no-color s3; exit 1; }
           bash .github/scripts/teste-backup.sh || { docker compose logs --no-color --tail=40 s3 backup; exit 1; }
 
+      # MEDIÇÃO DESCARTÁVEL (P-25, Sessão 237; PR mut/medicao-p25-pg-dump, NÃO MESCLAR): com o
+      # `pg_dump` real da imagem de backup, mede o SIGPIPE quando o consumidor fecha o cano e a
+      # saída com TERM direto. Só lê números; nenhum código de produto muda.
+      - name: Medição descartável: pg_dump real sob SIGPIPE e TERM
+        env:
+          COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml
+          POSTGRES_USER: polis
+          POSTGRES_DB: polis
+        run: |
+          docker compose run --rm -T --no-deps \
+            -v "$PWD/.github/ci/medicao-pg-dump.sh:/tmp/medicao-pg-dump.sh:ro" \
+            backup bash /tmp/medicao-pg-dump.sh
+
       - name: Logs em caso de falha
         if: failure()
         run: docker compose logs --no-color --tail=100
