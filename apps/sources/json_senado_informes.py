@@ -120,7 +120,7 @@ def _acronym(value):
 
 def _date_time(value):
     """`aaaa-mm-dd hh:mm:ss` (sem fuso), de `FIRST_YEAR` a `LAST_YEAR`, e um instante que existe."""
-    match = _DATE_TIME.fullmatch(value) if type(value) is str else None
+    match = _DATE_TIME.fullmatch(value) if isinstance(value, str) else None
     if match is None:
         raise InvalidJsonError("data fora do formato")
     parts = [int(part) for part in match.groups()]
