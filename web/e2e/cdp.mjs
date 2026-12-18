@@ -105,6 +105,11 @@ export async function abrirAba(porta) {
         ouvintes.set(method, [(p) => (clearTimeout(t), resolver(p))]);
       });
     },
+    ao(method, fn) {
+      const atuais = ouvintes.get(method) ?? [];
+      atuais.push(fn);
+      ouvintes.set(method, atuais);
+    },
     fechar: async () => {
       ws.close();
       await fetch(`http://127.0.0.1:${porta}/json/close/${aba.id}`).catch(() => {});
