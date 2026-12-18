@@ -249,6 +249,35 @@ jobs:
       - name: O agendador está vivo (batimento)
         run: docker compose ps --format json agendador | jq -e '.Health == "healthy"'
 
+      # MEDIÇÃO DESCARTÁVEL (NÃO MESCLAR): fluxo "Atualizar" com imagem nova do `front`.
+      - name: Diagnóstico descartável do fluxo Atualizar (front com imagem nova)
+        run: |
+          mostrar() {
+            for s in web front backup; do
+              c=$(docker compose -f compose.prod.yaml ps -q "$s")
+              if [ -z "$c" ]; then echo "$1 $s: sem contêiner"; continue; fi
+              img=$(docker inspect -f '{{.Config.Image}}' "$c")
+              tagid=$(docker image inspect -f '{{.Id}}' "$img" 2>/dev/null || true)
+              echo "$1 $s: id=$c ctr_image=$(docker inspect -f '{{.Image}}' "$c") lbl_image=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.image"}}' "$c") img_id=$tagid hash_novo=$(docker compose -f compose.prod.yaml config --hash "$s" 2>/dev/null || true) lbl_hash=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$c")"
+            done
+            echo "--- dry-run $1 ---"
+            docker compose -f compose.prod.yaml up --dry-run -d 2>&1 | grep -E 'Recreate|Running|Start' || true
+          }
+          echo "compose: $(docker compose version)"
+          echo "engine: $(docker version --format '{{.Server.Version}}')"
+          # Normaliza o estado inicial (o up --build anterior deixou o label do backup/front vazio).
+          docker compose -f compose.prod.yaml up -d --wait
+          mostrar ANTES
+          # Muda só o metadado da imagem do front, como numa atualização de código do front.
+          echo "LABEL medicao=descartavel" >> web/Dockerfile
+          docker compose -f compose.prod.yaml build
+          mostrar APOS_BUILD
+          docker compose -f compose.prod.yaml up -d --wait web
+          mostrar APOS_UP_WEB
+          docker compose -f compose.prod.yaml up -d --wait
+          mostrar APOS_UP
+          git checkout -- web/Dockerfile
+
       - name: Cabeçalhos X-Forwarded-* forjados pelo cliente não chegam ao Django
         run: |
           # Só para este passo: o gunicorn registra os cabeçalhos que de fato recebeu.
