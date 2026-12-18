@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-18 — Sessão 230 (P-28: e2e do breakpoint exato de 64rem a 1024 e 1023 px; sessão individual)
+
+- **Pedido:** "oq fazemos agora?" na abertura; por pergunta, o dono escolheu "Fechar lacuna e2e 1024–1039". Sem tarefa de produto com premissa conferida: o resto depende do dono (ver o site, P-16, P-25/P-24, P-22). O produto da vez é o anchor e o polis não conta para o marco. Sessão individual.
+- **PR #1283 (`web-e2e-margem-1024`):** `web/e2e/margem.e2e.test.mjs` ganha 2 testes de breakpoint em `camara/proposicoes/14666/`: 1024 px (64rem: `main` flow-root, `main`/`topo` 61.5rem = 984 px, `dl` 640 px, nota 17rem = 272 px com vão de 40 px) e 1023 px (coluna só: `main` block, `main`/`topo` 42rem = 672 px, `dl` 640 px, nota 640 px alinhada); premissas de `topo`/`.nota`/`dl` e da viewport; constante `CAIXA_ESTREITA` 672 px. Nenhum CSS/HTML de produção mudou.
+- **Caracterização, verde de primeira:** `289ecc3` (6 runs verdes; `Ponta a ponta` run `50219931406`, `Web` run `50219931381`) e `acb029b` (7 checks; `Ponta a ponta` run `50220383116`, `Web` run `50220382959`) depois dos ajustes da revisão.
+- **Revisão adversária (1 leitura de `289ecc3`; 0 crítico, 0 importante, 3 sugestões):** aplicadas em `acb029b`: comentário corrigido (as larguras já exercitadas no CI são 320, 375, 1047, 1280 e 1440 px, não só 375/1440), premissa de `topo` e viewport nos dois testes. Não aplicada: a asserção de `dl` (640 px) é igual nos dois lados do breakpoint; é sanidade, as que provam o breakpoint são `display`, `main`/`topo` e `.nota`.
+- **Mutações (2, #1284 e #1285, base `acb029b`, fechadas sem merge; previsão escrita antes em `/tmp/opencode/polis-mut-p28-break-1024.md`; 2 de 2 bateram, nenhum nome fora da previsão):** M1 (`30a2211`, `min-width: 64rem` → `65rem`): `Web` (run `50220948121`) caiu nos 7 nomes previstos de `margem.test.mjs`; `Ponta a ponta` (run `50220947523`) caiu só em `1024 px (64rem): a grade larga liga — main flow-root, 61.5rem e nota na margem de 17rem`. M2 (`eb09108`, `64rem` → `63rem`): `Web` (run `50220963769`) nos mesmos 7; `Ponta a ponta` (run `50220963752`) caiu só em `1023 px: abaixo de 64rem fica a coluna só — main block, 42rem e nota na coluna`. Nenhuma sobrevivente.
+- **Limites/não verificado:** só Chrome do runner e dado sintético; Firefox/Safari e PDF real não medidos; a lacuna de 1024–1039 px está fechada nas duas pontas (1024/1023), não em cada largura intermediária; demais restos do P-28 seguem com o dono.
+- **Próximo (fonte lida: `PENDING.md` linha 9, `ADR 0014` item 9):** seguem abertos do P-28 a aparência no PC do dono, zoom/leitor de tela/Firefox-Safari e o sticky dentro de `.rolagem`; P-16, P-25/P-24 e P-22 seguem dependendo do dono.
+
 ### 2026-12-18 — Sessão 229 (P-28: impressão em paisagem não herda a margem de 64rem; sessão individual)
 
 - **Pedido:** "segue a recomendação" na abertura (sessão individual; sem tarefa com premissa conferida; o produto da vez é o anchor e o polis não conta para o marco) e, por pergunta, "Medir impressão em paisagem". O limite do P-28 ("impressão em paisagem pode casar 64rem e herdar a margem, não medido") foi medido no Chrome do CI e corrigido; decisão do dono: manter a coluna só na impressão e documentar o limite das tabelas largas, sem regra de print própria.
