@@ -13,9 +13,10 @@
 // cliente está fora do brief. Em CSS (`.rolagem`, `globals.css`): sombras de borda avisam que há
 // colunas escondidas e a legenda não passa da largura da região (`max-width`) e fica à esquerda
 // (`sticky`). A foto do CI (rolagem em 0) mostra a sombra direita e a largura da legenda; `sticky`,
-// a sombra esquerda e o fim da rolagem foram medidos na Sessão 244 (PR de medição #1312, fechado
-// sem merge): a legenda fica presa à esquerda ao rolar, a sombra esquerda aparece e a direita some
-// no fim, e a última célula fica visível. Só Chrome do runner, dado sintético.
+// a sombra esquerda e o fim da rolagem foram medidos nas Sessões 244 e 245 (PRs de medição #1312 e
+// #1314, fechados sem merge): na tabela do deputado, na do senador e nas Votações do processo a
+// legenda fica presa à esquerda ao rolar, a sombra esquerda aparece e a direita some no fim, e a
+// última célula fica visível. Só Chrome do runner, dado sintético.
 //
 // `legenda` vira o `<caption>` e o `aria-label` da região: um só texto, sem `id` na legenda (os
 // testes casam `<caption>LEGENDA</caption>` literal). `children` são o `<thead>` e o `<tbody>`.
