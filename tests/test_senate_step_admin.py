@@ -364,3 +364,12 @@ def test_apagar_e_negado_pela_pagina_e_a_acao_em_lote_nem_e_oferecida(admin_clie
     )
 
     assert SenateProcessStep.objects.count() == 3
+
+
+def test_medicao_p24_rotulo_vazio_colegiado(admin_client, informes):
+    """Medição descartável (PR de medição, NÃO MESCLAR): rótulo da opção vazia na barra lateral."""
+    html = _lista(admin_client)
+    links = re.findall(
+        r'<a\b[^>]*href="[^"]*collegiate_acronym[^"]*"[^>]*>.*?</a>', html, re.DOTALL
+    )
+    raise AssertionError("MEDICAO_P24_FILTRO " + repr(links))
