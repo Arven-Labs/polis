@@ -1,8 +1,8 @@
-// Margem das notas (P-28, brief de 2026-12-12, tarefa 3): a partir de 64rem a coluna de texto tem
+// Margem das notas (P-28, brief de 2026-12-12, tarefa 3): na tela a partir de 64rem a coluna de texto tem
 // 40rem, as `.nota` filhas diretas de `main` e as filhas diretas de seções fora de ficha
 // (`main > section:not(.candidatura) > .nota`, hoje as da `/busca/`) vão para uma margem de 17rem
 // à direita (float com margem negativa) e as tabelas largas ocupam texto + margem com
-// `clear: both`. Abaixo de 64rem fica uma coluna só, como antes. Estes testes leem o
+// `clear: both`. Na tela abaixo de 64rem (e sempre na impressão) fica uma coluna só. Estes testes leem o
 // `globals.css` real e provam as DECLARAÇÕES;
 // que o Chrome as aplica é `web/e2e/margem.e2e.test.mjs` (as fotos do CI mostram 320, 375, 1280
 // e 1440 px). O analisador é mínimo e não entende `;`, `{` ou `}` dentro de aspas nem `url(data:…)`
@@ -16,7 +16,7 @@ const CSS = fileURLToPath(new URL("../app/globals.css", import.meta.url));
 
 const semComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "");
 
-// A parte do texto antes e depois do bloco `@media (min-width: 64rem) { … }`, com chaves casadas à
+// A parte do texto antes e depois do bloco `@media screen and (min-width: 64rem) { … }`, com chaves casadas à
 // mão. Mais de um bloco (ou nenhum) é erro: o teste não escolhe entre dois.
 function partesDoBloco(abre) {
   const css = semComentarios(readFileSync(CSS, "utf8"));
@@ -72,16 +72,17 @@ function regraDaLista(texto, lista) {
   return declaracoes(achadas[0][1]);
 }
 
-const ABRE = "@media (min-width: 64rem) {";
+const ABRE = "@media screen and (min-width: 64rem) {";
 const partes = () => partesDoBloco(ABRE);
 
 // O brief escreve o breakpoint à mão (64rem = 1024 px) porque media query não lê variável CSS.
 // As regras base da grade vêm antes do bloco: com a mesma especificidade, a última vence. O bloco
 // fica no nível de cima (profundidade de chaves zero): dentro de outro `@media` (print, por
-// exemplo) não valeria na tela. E há uma só ocorrência da forma normalizada
-// `@media (min-width: 64rem)` no arquivo (outra sintaxe de query equivalente, como
-// `@media screen and (...)` ou `(width >= 64rem)`, não é contada).
-test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois das regras base", () => {
+// exemplo) não valeria na tela. A query leva `screen`: na impressão em paisagem (A4, ~1047 px
+// imprimíveis, acima de 64rem) a largura de página não pode herdar a margem de 17rem; a impressão
+// fica numa coluna só (medido em `web/e2e/impressao.e2e.test.mjs`). E há uma só ocorrência da
+// forma normalizada `@media screen and (min-width: 64rem)` no arquivo.
+test("a margem só liga em @media screen and (min-width: 64rem), no nível de cima e depois das regras base", () => {
   const { todo, dentro, inicio } = partes();
   assert.ok(inicio > 0, "premissa: o bloco não é o começo do arquivo");
   const antes = todo.slice(0, inicio);
@@ -90,11 +91,10 @@ test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois
     0,
     "o bloco de 64rem está no nível de cima do CSS",
   );
-  assert.equal(
-    [...todo.matchAll(/@media\s*\(\s*min-width\s*:\s*64rem\s*\)/g)].length,
-    1,
-    "uma só media query de 64rem no arquivo",
+  const queries = [...todo.matchAll(/@media[^{]*\b64rem\b[^{]*\{/g)].map((m) =>
+    m[0].replace(/\s+/g, " ").trim(),
   );
+  assert.deepEqual(queries, ["@media screen and (min-width: 64rem) {"], "uma só media query de 64rem, com screen");
   assert.match(antes, /\.topo,\s*\.rodape,\s*main\s*\{/);
   assert.ok(dentro.includes("main > .nota"), "premissa: o bloco tem a regra da nota");
 });
@@ -123,12 +123,12 @@ test("a base é uma coluna só: topo, rodapé e main têm a coluna de texto mais
   });
 });
 
-// A partir de 64rem topo e rodapé ocupam a grade inteira (texto + vão + margem: 59.5rem de
+// Na tela a partir de 64rem topo e rodapé ocupam a grade inteira (texto + vão + margem: 59.5rem de
 // conteúdo, 61.5rem com o padding) e `main` reserva a margem no `padding-right`, então a caixa de
 // conteúdo dela fica em 40rem. É nessa reserva que o float da nota (com margem negativa) entra;
 // `display: flow-root` fecha o BFC para a altura de `main` incluir o float (sem ele uma nota que
 // passe do último conteúdo em fluxo invade o rodapé).
-test("a partir de 64rem topo e rodapé ocupam texto + margem e main reserva a margem no padding", () => {
+test("na tela a partir de 64rem topo e rodapé ocupam texto + margem e main reserva a margem no padding", () => {
   const { dentro } = partes();
   assert.deepEqual(comoTexto(regraDaLista(dentro, ".topo, .rodape, main")), {
     "max-width": "calc(var(--coluna-texto) + var(--vao) + var(--coluna-margem) + 2rem)",
