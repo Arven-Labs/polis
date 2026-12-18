@@ -27,11 +27,11 @@ OMITE a chave opcional ausente (`_project`) e recusa a sigla `""` presente na fo
 parsing recebe a coluna opcional ausente como `""` (o leitor a converte) e a grava em branco
 (`_acronym` com `required=False`). Os testes de ausência e de vazio afirmam cada lado.
 
-Uma divergência real, não decidida, fica num teste que afirma o comportamento de hoje de cada lado:
-a subclasse de `str` (`isinstance` na coleta, `type(...) is str` no parsing) é inalcançável por
-natureza: a coleta lê a fonte com `json.loads` (`_load_object`) e o parsing recebe
-`RawRecord.values`, um `JSONField` que o Django decodifica com `json`, e o `json` só produz `str`
-exato.
+A subclasse de `str` é recusada nos dois lados: as duas cópias usam `type(value) is str` (Sessão
+240; a coleta aceitava por `isinstance`). Ela é inalcançável por natureza: a coleta lê a fonte com
+`json.loads` (`_load_object`) e o parsing recebe `RawRecord.values`, um `JSONField` que o Django
+decodifica com `json`, e o `json` só produz `str` exato. O teste da subclasse afirma a recusa nos
+dois lados e derruba a volta de `isinstance` em qualquer uma das cópias.
 
 A hora `24:00:00` era a outra divergência (o `datetime.fromisoformat` do Python 3.14 a lê como a
 meia-noite do dia seguinte e o parsing a gravava assim; o `datetime(*parts)` da coleta a recusa).
@@ -262,12 +262,12 @@ def test_a_hora_24_e_recusada_nos_dois_lados_e_23h59_passa(valor, esperado):
 
 
 class TextoDerivado(str):
-    """Subclasse de `str`: o `json` nunca a produz, mas as duas cópias a tratam ao contrário."""
+    """Subclasse de `str`: o `json` nunca a produz; as duas cópias a recusam."""
 
 
-def test_divergencia_conhecida_subclasse_de_str_so_passa_na_coleta():
-    """Divergência real, não decidida: se uma cópia mudar, este teste falha e a escolha aparece."""
+def test_subclasse_de_str_e_recusada_nos_dois_lados():
+    """Paridade: o `type(value) is str` recusa a subclasse na coleta e no parsing."""
     sigla = TextoDerivado("SLSF")
     data = TextoDerivado("2026-03-05 14:30:00")
-    assert (sigla_na_coleta(sigla), sigla_no_parsing(sigla)) == ("SLSF", RECUSA)
-    assert (data_na_coleta(data), data_no_parsing(data)) == ("2026-03-05 14:30:00", RECUSA)
+    assert (sigla_na_coleta(sigla), sigla_no_parsing(sigla)) == (RECUSA, RECUSA)
+    assert (data_na_coleta(data), data_no_parsing(data)) == (RECUSA, RECUSA)

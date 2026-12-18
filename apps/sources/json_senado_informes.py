@@ -101,7 +101,7 @@ def _acronym(value):
     acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao menos uma letra (só dígitos, como um
     CPF ou CNPJ, recusa), de 1 a `MAX_ACRONYM_CHARS` depois da normalização, sem aparar espaço.
     """
-    if not isinstance(value, str):
+    if type(value) is not str:
         raise InvalidJsonError("sigla fora do formato")
     value = unicodedata.normalize("NFC", value)
     if not 1 <= len(value) <= MAX_ACRONYM_CHARS:
@@ -120,7 +120,7 @@ def _acronym(value):
 
 def _date_time(value):
     """`aaaa-mm-dd hh:mm:ss` (sem fuso), de `FIRST_YEAR` a `LAST_YEAR`, e um instante que existe."""
-    match = _DATE_TIME.fullmatch(value) if isinstance(value, str) else None
+    match = _DATE_TIME.fullmatch(value) if type(value) is str else None
     if match is None:
         raise InvalidJsonError("data fora do formato")
     parts = [int(part) for part in match.groups()]
