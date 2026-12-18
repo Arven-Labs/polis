@@ -101,7 +101,7 @@ def _acronym(value):
     acentuadas), dígitos ASCII, `_`, `-`, `(` e `)`, com ao menos uma letra (só dígitos, como um
     CPF ou CNPJ, recusa), de 1 a `MAX_ACRONYM_CHARS` depois da normalização, sem aparar espaço.
     """
-    if type(value) is not str:
+    if not isinstance(value, str):
         raise InvalidJsonError("sigla fora do formato")
     value = unicodedata.normalize("NFC", value)
     if not 1 <= len(value) <= MAX_ACRONYM_CHARS:
