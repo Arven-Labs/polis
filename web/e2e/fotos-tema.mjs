@@ -15,7 +15,7 @@ import { abrirAba, abrirPagina, avaliar, definirTema, iniciarChrome } from "./cd
 import { nomeDoArquivo, TELAS } from "./telas.mjs";
 
 const PORTA = 9335;
-const LARGURAS = [375, 1440];
+const LARGURAS = [375, 1440, 320];
 const PASTA = process.env.FOTOS_DIR ?? "telas";
 
 // A largura de um PNG está nos bytes 16 a 19 (big-endian) do cabeçalho IHDR.
@@ -54,7 +54,7 @@ try {
 // Literal de propósito (12 telas × 2 larguras): `LARGURAS.length * TELAS.length` mudaria junto com
 // as listas e a conferência nunca falharia por uma largura ou tela a menos (a mutação "só 375" passou
 // no CI sobre essa versão).
-const esperado = 24;
+const esperado = 36;
 const feitos = (await readdir(PASTA)).filter((n) => n.startsWith("claro-") && n.endsWith(".png"));
 console.log(`${feitos.length} de ${esperado} fotos do tema claro em ${PASTA}`);
 if (falhou || feitos.length !== esperado) process.exit(1);

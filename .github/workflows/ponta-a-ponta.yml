@@ -158,7 +158,7 @@ jobs:
         run: |
           firefox --version
           mkdir -p "$RUNNER_TEMP/telas"
-          for largura in 375 1440; do
+          for largura in 375 1440 320; do
             for item in camara/proposicoes/14666/:2000 camara/votacoes/9000001-1/:2000 \
                         camara/proposicoes/:1500; do
               caminho="${item%:*}"; altura="${item##*:}"
