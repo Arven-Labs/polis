@@ -120,7 +120,7 @@ CamaraVoting.objects.create(
     voted_on=date(2026, 5, 8),
     organ_acronym="PLEN",
     approval="1",
-    total_yes=0,
+    total_yes=1,
     total_no=0,
     total_other=0,
     description="Votação sintética do CI.",
