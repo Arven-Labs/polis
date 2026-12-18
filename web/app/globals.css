@@ -531,7 +531,9 @@ details + .nota {
    esquerda quando a tabela rola. `max-width` e não `width`: com `width: 100cqw` a largura mínima da
    tabela virava a da região e as tabelas estreitas esticavam até a coluna (foto do CI a 1440 px,
    processo do Senado). Medido na foto (rolagem em 0): o limite de largura e a sombra direita.
-   NÃO medidos: `sticky` (exige rolar), a sombra esquerda e o fim da rolagem. */
+   Medidos na Sessão 244 (PR de medição #1312, fechado sem merge; Chrome do runner, dado
+   sintético): `sticky` (a legenda fica em `left` da região em 0, 80 e no fim), a sombra esquerda
+   (aparece no fim) e o fim da rolagem (a última célula fica visível). */
 .rolagem caption {
   position: sticky;
   left: 0;
