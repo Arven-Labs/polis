@@ -121,7 +121,7 @@ main {
   padding: 1rem;
 }
 
-/* Margem das notas (brief de 2026-12-12, tarefa 3): a partir de 64rem o texto fica em 40rem e as
+/* Margem das notas (brief de 2026-12-12, tarefa 3): na tela a partir de 64rem o texto fica em 40rem e as
    `.nota` filhas diretas de `main` e as filhas diretas de seções fora de ficha
    (`main > section:not(.candidatura) > .nota`, hoje as da `/busca/`) vão para uma margem de 17rem à
    direita, separadas por 2.5rem; a nota da ficha (`.candidatura`) fica na coluna (regra abaixo).
@@ -136,7 +136,10 @@ main {
    coluna. A media query não lê variável CSS: 64rem vai escrito à mão. `screen` restringe a grade à
    tela: na impressão em paisagem (A4, ~1047 px imprimíveis) a largura passa de 64rem e sem ele a
    folha herdaria a margem de 17rem; a impressão fica numa coluna só, como abaixo de 64rem (medido
-   no e2e `impressao.e2e.test.mjs`). */
+   no e2e `impressao.e2e.test.mjs`: Chrome, mídia print emulada; PDF real não medido). Limite
+   aceito na impressão (decisão do dono, Sessão 229): as tabelas `.tabela-larga` e `.rolagem`
+   também ficam na coluna de 40rem, não nos 59.5rem que ocupavam em paisagem antes desta correção;
+   em papel a `.rolagem` não rola, e o corte de colunas é leitura de CSS, não medido. */
 @media screen and (min-width: 64rem) {
   .topo,
   .rodape,
@@ -273,10 +276,10 @@ dd {
    que só criaria rolagem horizontal com texto ampliado). No flex o espaço em branco entre os `<a>`
    não é renderizado, então o afastamento vem do `gap`. 0.5rem e não 1rem: era o que deixava os 5
    links com folga na coluna de 704 px de então; com 1rem eles não cabiam (medido na foto do CI).
-   Desde a margem (P-28, tarefa 3) a coluna abaixo de 64rem tem 40rem (640 px de conteúdo), então
-   os 5 links (~651 px de texto) quebram ENTRE eles em qualquer largura abaixo de 64rem; a partir
-   de 64rem o topo ocupa a grade inteira (952 px de conteúdo) e cabe tudo numa linha, inclusive o
-   botão de tema. */
+   Desde a margem (P-28, tarefa 3) a coluna na tela abaixo de 64rem tem 40rem (640 px de conteúdo),
+   então os 5 links (~651 px de texto) quebram ENTRE eles em qualquer largura abaixo de 64rem; na
+   tela a partir de 64rem o topo ocupa a grade inteira (952 px de conteúdo) e cabe tudo numa linha,
+   inclusive o botão de tema (na impressão o topo é escondido). */
 .topo nav {
   display: flex;
   flex-wrap: wrap;
@@ -453,7 +456,7 @@ details + .nota {
    de bloco com uma tabela anônima dentro e, em alguns leitores de tela, perder o papel de tabela (e
    anunciar a legenda duas vezes; hipótese, não medida). `width: auto`: a tabela tem a largura do
    próprio conteúdo (até o limite da coluna); só as `.tabela-larga` e as `.rolagem` ocupam texto +
-   margem a partir de 64rem (ver o bloco de 64rem). As células quebram palavra longa para não
+   margem na tela a partir de 64rem (ver o bloco de 64rem). As células quebram palavra longa para não
    estourar a página, já que a tabela não tem mais caixa de rolagem própria. */
 .tabela {
   display: table;

@@ -7,21 +7,20 @@
 // com margem de 1 cm, acima dos 1024 px de 64rem) não pode herdar a margem de 17rem das notas, que
 // é da TELA larga. A premissa é o mesmo layout na mídia screen a 1047 px (a nota vai para a margem);
 // na mídia print o bloco de 64rem não casa (`@media screen and (...)`), então a folha fica numa
-// coluna só, como no retrato. A emulação não é um PDF real (mídia print + largura de dispositivo).
+// coluna só, como no retrato. Limite aceito: as tabelas `.tabela-larga`/`.rolagem` também ficam
+// na coluna de 40rem na impressão (o corte de colunas em papel é leitura de CSS, não medido).
+// A emulação não é um PDF real (mídia print + largura de dispositivo).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
 import { abrirAba, abrirPagina, avaliar, iniciarChrome } from "./cdp.mjs";
 
 const PORTA = 9339;
-// A4 em paisagem: 297 mm = 1122,5 px a 96 dpi; menos 2 x 1 cm (37,8 px) de margem = ~1047 px,
-// acima dos 64rem = 1024 px.
+// A4 em paisagem: 297 mm = 1122,5 px a 96 dpi; menos 2 x 1 cm de margem (2 x 37,8 = 75,6 px)
+// = 1046,9 px, ~1047 px, acima dos 64rem = 1024 px.
 const LARGURA_PAISAGEM = 1047;
 const COLUNA = 640; // 40rem
 const MARGEM = 272; // 17rem
-const VAO = 40; // 2.5rem
-const GRADE = COLUNA + VAO + MARGEM; // 59.5rem = 952 px
-const CAIXA = GRADE + 32; // 61.5rem = 984 px, com o padding de 1rem de cada lado
 let chrome;
 
 before(async () => {
@@ -60,6 +59,7 @@ const MEDIR = `(() => {
     dl: caixa("main dl"),
     nota: caixa("main > .nota"),
     notaFloat: nota?.float,
+    larguraDaJanela: window.innerWidth,
   });
 })()`;
 
@@ -109,10 +109,23 @@ test("paisagem de A4: na tela a nota vai para a margem de 64rem, na mídia print
     const impresso = JSON.parse(await avaliar(aba, MEDIR));
     console.log(`1047 px print: ${JSON.stringify(impresso)}`);
     const dica = JSON.stringify(impresso);
+    assert.equal(
+      impresso.larguraDaJanela,
+      LARGURA_PAISAGEM,
+      `a viewport continua com 1047 px na mídia print: ${dica}`,
+    );
     assert.equal(impresso.main, "block", `na impressão main não vira flow-root: ${dica}`);
     assert.equal(impresso.mainPaddingRight, "16px", `na impressão main não reserva a margem: ${dica}`);
     assert.equal(impresso.mainMaxWidth, "672px", `na impressão main tem a coluna e o padding (42rem): ${dica}`);
+    assert.ok(
+      Math.abs(impresso.mainCaixa.width - 672) <= 1,
+      `caixa de main com a coluna e o padding (42rem): ${dica}`,
+    );
     assert.equal(impresso.notaFloat, "none", `na impressão a nota não flutua: ${dica}`);
+    assert.ok(
+      Math.abs(impresso.dl.width - COLUNA) <= 1,
+      `coluna de texto com 40rem na impressão: ${dica}`,
+    );
     assert.ok(
       Math.abs(impresso.nota.left - impresso.dl.left) <= 1,
       `nota alinhada à coluna na impressão: ${dica}`,
