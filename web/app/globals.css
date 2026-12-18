@@ -140,7 +140,7 @@ main {
    aceito na impressão (decisão do dono, Sessão 229): as tabelas `.tabela-larga` e `.rolagem`
    também ficam na coluna de 40rem, não nos 59.5rem que ocupavam em paisagem antes desta correção;
    em papel a `.rolagem` não rola, e o corte de colunas é leitura de CSS, não medido. */
-@media screen and (min-width: 64rem) {
+@media screen and (min-width: 65rem) {
   .topo,
   .rodape,
   main {
