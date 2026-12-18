@@ -198,6 +198,16 @@ def test_os_filtros_existem_na_barra_lateral(admin_client, informes):
     ]
 
 
+def test_o_filtro_de_colegiado_rotula_o_valor_vazio_na_barra_lateral(admin_client, informes):
+    # O link do valor vazio (`?collegiate_acronym=`) sai sem texto no Django; o dono decidiu o
+    # rótulo "Sem colegiado" (Sessão 242). As opções com sigla continuam mostrando a sigla.
+    html = _lista(admin_client)
+
+    assert '<a href="?collegiate_acronym=CCJ">CCJ</a>' in html
+    assert '<a href="?collegiate_acronym=PLEN">PLEN</a>' in html
+    assert '<a href="?collegiate_acronym=">Sem colegiado</a>' in html
+
+
 def test_a_busca_pelo_codigo_do_processo_acha_so_os_informes_dele(admin_client, informes):
     assert _chaves(admin_client, q="8101") == {A, B}
     assert _chaves(admin_client, q="8102") == {C}

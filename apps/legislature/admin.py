@@ -79,6 +79,16 @@ class SenateProcessAdmin(DeputyAdmin):
     raw_id_fields = ["ingestion_run"]
 
 
+class CollegiateAcronymFilter(admin.AllValuesFieldListFilter):
+    """Rótulo da opção vazia do filtro de colegiado (o Django usa `""` e o link fica sem texto)."""
+
+    def choices(self, changelist):
+        for choice in super().choices(changelist):
+            if choice["display"] == "":
+                choice = {**choice, "display": "Sem colegiado"}
+            yield choice
+
+
 @admin.register(SenateProcessStep)
 class SenateProcessStepAdmin(DeputyAdmin):
     """Idem: só leitura (ADR 0037)."""
@@ -91,7 +101,7 @@ class SenateProcessStepAdmin(DeputyAdmin):
         "collegiate_acronym",
         "situation_acronym",
     ]
-    list_filter = ["entity_acronym", "collegiate_acronym"]
+    list_filter = ["entity_acronym", ("collegiate_acronym", CollegiateAcronymFilter)]
     # Código exato (decisão do dono): sem o `__exact`, o Django faria `icontains` e "810" acharia
     # 8101 e 8102. Um termo que não é inteiro não casa nada (não gera erro); com vários termos o
     # resultado é a interseção.

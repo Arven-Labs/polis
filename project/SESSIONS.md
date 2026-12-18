@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-18 — Sessão 242 (P-24: rótulo "Sem colegiado" na opção vazia do filtro de colegiado do admin; sessão individual)
+
+- **Pedido:** "feito" no merge do #1307 e escolha do dono (pergunta): **"Sem colegiado"** para o rótulo da opção vazia do filtro de colegiado (recomendada; alternativas "(em branco)" e manter o link vazio). O produto da vez é o anchor e o polis não conta para o marco.
+- **Mudança (PR #1308, `p24-rotulo-colegiado`):** `apps/legislature/admin.py` ganhou `CollegiateAcronymFilter(admin.AllValuesFieldListFilter)`, que sobrescreve `choices` só no `display` do valor vazio (`""` -> `"Sem colegiado"`; 11 linhas); `SenateProcessStepAdmin.list_filter` passa a usar `("collegiate_acronym", CollegiateAcronymFilter)`. O `lookup_kwarg` e o `query_string` continuam os do Django, então o filtro segue funcionando; a barra lateral não mostra mais um link sem texto. Teste novo em `tests/test_senate_step_admin.py` (`test_o_filtro_de_colegiado_rotula_o_valor_vazio_na_barra_lateral`), que afirma CCJ/PLEN e `<a href="?collegiate_acronym=">Sem colegiado</a>`.
+- **Provas:** rodada vermelha commit `657080a`, run `50354077236` do workflow `Tests`, passo `Testes` (Lint/Formatação passaram): 1 falhou por asserção, `test_o_filtro_de_colegiado_rotula_o_valor_vazio_na_barra_lateral` (`assert '<a href="?collegiate_acronym=">Sem colegiado</a>' in html`); `Tests` verde no commit `f87bfd8`, run `50354915225`. Mutação M1 (PR #1309, `mut/p24-rotulo-m1`, `1900742`: `display` volta a `""`, run `50355492747`) caiu só no teste previsto; fechada sem merge; branch apagada.
+- **Não verificado:** HTML do admin no teste de CI (Django 6.1.4, dado sintético), sem navegador real; nenhum CSS ou aparência além do texto do link; o `ponta-a-ponta` não cobre o admin.
+- **Registro:** `project/PENDING.md` (linha 13, P-24: pendência do rótulo marcada como resolvida) e esta entrada; código e teste no PR #1308. Nenhum ADR ou migração.
+- **Próximo (fonte lida: `PENDING.md` linha 13):** seguem dependendo do dono o resto do P-24 (decisões de produção e agendamento já registradas), o P-28 (aparência no PC, zoom/leitor de tela/Safari, dado real), o P-25 (provedor real e decisões do TSE), o P-16 e o P-22; não há outro item aberto sem decisão do dono que seja só leitura/medição como esta.
+
 ### 2026-12-18 — Sessão 241 (P-24: mede o rótulo da opção vazia do filtro de colegiado no admin — link sem texto; só medição e registro; sessão individual)
 
 - **Pedido:** "bora continuar" (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Sem tarefa de produto com premissa conferida; medi o ponto aberto do P-24 que não dependia de decisão do dono: o texto do rótulo vazio do colegiado na barra lateral do admin (`PENDING.md` linha 13; Sessão 135k). PR só de docs (PENDING, SESSIONS).
