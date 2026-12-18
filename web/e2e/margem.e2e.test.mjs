@@ -13,6 +13,10 @@
 //    contra `overflow-wrap: anywhere` encolher a tabela em vez de rolar).
 // O teste de 375 px da proposição protege contra a margem vazar abaixo de 64rem (a asserção de
 // `display: table` falha no CSS antigo; a barreira exata de 64rem é o teste estático).
+// O breakpoint exato (Sessão 230) é medido a 1024 px (64rem: a grade larga liga) e a 1023 px
+// (abaixo dele: coluna só), fechando a lacuna de 1024–1039 px que a mutação m02 da Sessão 221
+// (`min-width: 64rem` → `65rem`) mostrou não cair no `Ponta a ponta` (as fotos e os e2e só tinham
+// 375 e 1440 px).
 // `web/tests/margem.test.mjs` só lê as DECLARAÇÕES do CSS; aqui o navegador diz o que aplica.
 //
 // Roda no job `ponta-a-ponta`, com o front no ar (`FRONT_BASE`) e `google-chrome` no PATH. Sem
@@ -28,6 +32,7 @@ const MARGEM = 272; // 17rem
 const VAO = 40; // 2.5rem
 const GRADE = COLUNA + VAO + MARGEM; // 59.5rem = 952 px
 const CAIXA = GRADE + 32; // 61.5rem com o padding de 1rem de cada lado
+const CAIXA_ESTREITA = COLUNA + 32; // 42rem = 672 px (coluna + padding de 1rem de cada lado)
 
 let chrome;
 before(async () => {
@@ -189,4 +194,32 @@ test("1440 px: a nota dentro da ficha fica na coluna com fio; a região rolável
   assert.ok(m.notaDaFicha.right <= m.ficha.right + 0.5, `nota da ficha não vai para a margem: ${dica}`);
   assert.equal(m.fioDaNotaDaFicha, "4px", `fio à esquerda de 4 px: ${dica}`);
   assert.equal(m.estiloDoFio, "solid", `fio sólido: ${dica}`);
+});
+
+// Breakpoint exato: a 1024 px (64rem) a grade larga liga; a 1023 px fica a coluna só. Sem estes
+// dois casos, mover a media query para 65rem (ou 63rem) não mudava nenhum e2e a 375/1440 px.
+test("1024 px (64rem): a grade larga liga — main flow-root, 61.5rem e nota na margem de 17rem", async () => {
+  const m = await medir("camara/proposicoes/14666/", 1024);
+  const dica = JSON.stringify(m);
+  assert.ok(m.nota && m.dl, `premissa: .nota e dl existem na tela: ${dica}`);
+  assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.equal(m.displayDoMain, "flow-root", `main fecha o BFC a 1024 px: ${dica}`);
+  assert.ok(Math.abs(m.main.width - CAIXA) <= 1, `main com a caixa de 61.5rem (984 px): ${dica}`);
+  assert.ok(Math.abs(m.topo.width - CAIXA) <= 1, `topo com a caixa de 61.5rem: ${dica}`);
+  assert.ok(Math.abs(m.dl.width - COLUNA) <= 1, `coluna de texto com 40rem: ${dica}`);
+  assert.ok(Math.abs(m.nota.width - MARGEM) <= 1, `nota com 17rem: ${dica}`);
+  assert.ok(Math.abs(m.nota.left - (m.dl.right + VAO)) <= 1, `vão de 2.5rem entre a coluna e a nota: ${dica}`);
+});
+
+test("1023 px: abaixo de 64rem fica a coluna só — main block, 42rem e nota na coluna", async () => {
+  const m = await medir("camara/proposicoes/14666/", 1023);
+  const dica = JSON.stringify(m);
+  assert.ok(m.nota && m.dl, `premissa: .nota e dl existem na tela: ${dica}`);
+  assert.ok(m.scrollWidth <= m.larguraDaJanela, `sem rolagem horizontal na página: ${dica}`);
+  assert.equal(m.displayDoMain, "block", `main não vira flow-root abaixo de 64rem: ${dica}`);
+  assert.ok(Math.abs(m.main.width - CAIXA_ESTREITA) <= 1, `main com a coluna e o padding (42rem = 672 px): ${dica}`);
+  assert.ok(Math.abs(m.topo.width - CAIXA_ESTREITA) <= 1, `topo com a coluna e o padding (42rem): ${dica}`);
+  assert.ok(Math.abs(m.dl.width - COLUNA) <= 1, `coluna de texto com 40rem: ${dica}`);
+  assert.ok(Math.abs(m.nota.width - m.dl.width) <= 1, `nota ocupa a coluna: ${dica}`);
+  assert.ok(Math.abs(m.nota.left - m.dl.left) <= 1, `nota alinhada à coluna: ${dica}`);
 });
