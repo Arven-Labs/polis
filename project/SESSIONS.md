@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-18 — Sessão 240 (P-24: recusa de subclasse de str também na coleta; paridade fechada; sessão individual)
+
+- **Pedido:** "pode continuar" (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Continuação da recomendação de P-24: fechar a divergência conhecida de paridade da subclasse de `str` (PENDING linha 13; ADR 0037, atualização de 2026-11-29; `tests/test_senate_step_parity.py:29-34`). Sem decisão do dono necessária porque o caso é inalcançável pela carga: `json.loads` e o `JSONField` do Django só produzem `str` exato; escolha técnica foi alinhar a coleta ao `type(value) is str` que o parsing e os outros parsers já usam, recusando nos dois lados (em vez de aceitar nos dois).
+- **Implementação (PR #1303, `p24-paridade-subclasse-str`):** `apps/sources/json_senado_informes.py` troca `isinstance(value, str)` por `type(value) is str` em `_acronym` e `_date_time`; `tests/test_senate_step_parity.py` substitui o teste de divergência por `test_subclasse_de_str_e_recusada_nos_dois_lados` (antes esperava `("SLSF", RECUSA)` e `("2026-03-05 14:30:00", RECUSA)`; agora espera `(RECUSA, RECUSA)` nos dois valores); ADR 0037 e PENDING atualizados. Sem migração, sem mudança de UI.
+- **Rodada vermelha:** commit `5d3a2f5` (só teste), run `50339237943` do workflow `Tests`, job `tests`, passo `Testes` (Lint e Formatação passaram): 1 teste falhou por asserção, `tests/test_senate_step_parity.py::test_subclasse_de_str_e_recusada_nos_dois_lados` — `AssertionError: assert ('SLSF', None) == (None, None)` (a coleta aceitava a sigla derivada). A correção foi no commit seguinte; CI verde no head do PR #1303.
+- **Próximo (fonte lida: `PENDING.md` linha 13 e `ADR 0037`):** seguem dependendo do dono o resto do P-24 (decisões de produção e agendamento já registradas), o P-28 (aparência no PC, zoom/leitor de tela/Safari, dado real), o P-25 (provedor real e decisões do TSE), o P-16 e o P-22; não há outro item aberto do P-24 sem decisão do dono que seja só leitura/medição como esta.
+
 ### 2026-12-18 — Sessão 239 (P-28: mede tema claro no Firefox; só medição e registro; sessão individual)
 
 - **Pedido:** "segue a recomendação" (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Sem tarefa de produto com premissa conferida; medi o item aberto do P-28 que não dependia de decisão do dono: o tema claro no Firefox (limite da Sessão 235; PENDING linha 9, ADR 0014, item 1 da atualização da Sessão 225). PR só de docs (PENDING, ADR 0014, SESSIONS).
