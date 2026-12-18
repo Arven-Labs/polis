@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-18 — Sessão 232 (P-25: causa da recriação do `backup` no 1º `up` após `up --build`; só medição e registro; sessão individual)
+
+- **Pedido:** "segue a recomendação" na abertura (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Sem tarefa de produto com premissa conferida; investiguei o item aberto do P-25 "por que o `backup` é recriado em alguns `up`: causa não achada", que não dependia de decisão do dono. PR só de docs (PENDING, runbook, SESSIONS).
+- **Medição (PR de medição #1287, `mut/medicao-backup-recreado`, fechado sem merge, run `50226290007` do workflow `Compose`, commit `342e7f0`):** dois passos descartáveis no job `producao`, antes e depois do passo "Um único up recria o web..."; nenhum código, teste ou CI de produção mudou.
+  - **Antes do `up`:** Compose v2.38.2, engine 28.0.4. `backup`: `ctr_image=sha256:2fc68a60…`, label `com.docker.compose.image` **vazio**, `config-hash` igual ao novo (`1491765f…`); `front` também com label vazio; `db`, `web` (recriado no passo de cabeçalhos), `agendador` e `caddy` com o label igual ao ID. `up --dry-run -d` (compose.prod.yaml puro) mostrou `backup` Recreate e `db`/`agendador`/`caddy` Running.
+  - **Depois do `up`:** `backup` com o mesmo `ctr_image`, label preenchido com o mesmo ID (`sha256:2fc68a60…`), e o dry-run mostrou `backup` Running.
+  - **Causa:** no Compose v2.38.2 com Bake, `docker compose up -d --build --wait` cria os contêineres dos serviços compilados no mesmo comando com o label `com.docker.compose.image` vazio; o 1º `up` seguinte vê label vazio ≠ ID da imagem e os recria uma vez; o contêiner recriado ganha o label certo e os `up` seguintes o mantêm Running. Não era o conjunto de `-f` nem o `config-hash` (batia). No CI, o `backup` era o único serviço compilado cuja config não muda no `up` seguinte (web/front são recriados pelo override de qualquer jeito), por isso era o que aparecia.
+- **Registro:** `project/PENDING.md` (P-25 riscada e resolvida) e `project/runbook.md` ("Atenção ao `backup`" atualizada com a causa). Nenhum código, teste, workflow ou ADR mudou.
+- **Limites/não verificado:** runner do CI, n = 1; `docker image inspect --platform` não existe no runner (o `tag_id` saiu como erro de uso), então a prova é `ctr_image` × label e o dry-run antes/depois; a VPS e a versão do Compose dela não foram medidas; o `dc build` separado do `up` (roteiro de "Atualizar") e outra versão do Compose não foram medidos; o `front` depois da recriação não foi impresso (só o `backup`).
+- **Próximo (fonte lida: `PENDING.md` linha 12 e linha 9):** seguem dependendo do dono o resto do P-25 (provedor real, `pg_dump` real/SIGPIPE), o P-16, o P-22, o P-24 e os restos do P-28 (aparência no PC, zoom/leitor de tela/Firefox-Safari).
+
 ### 2026-12-18 — Sessão 231 (P-28: aceitar o limite do sticky dentro de `.rolagem`, só registro; sessão individual)
 
 - **Pedido:** por pergunta após a Sessão 230, o dono escolheu "Investigar sticky na `.rolagem`"; depois do parecer, "segue a recomendação" = opção 1: aceitar o limite e registrá-lo no ADR/PENDING, sem mudar código. O produto da vez é o anchor e o polis não conta para o marco. Sessão individual; PR só de docs (ADR 0014, PENDING, SESSIONS).
