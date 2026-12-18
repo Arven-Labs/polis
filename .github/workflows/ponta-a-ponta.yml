@@ -185,6 +185,14 @@ jobs:
           FOTOS_DIR: ${{ runner.temp }}/telas
         run: node web/e2e/fotos-tema.mjs
 
+      # MEDIÇÃO DESCARTÁVEL (PR de medição, NÃO MESCLAR): tema claro no Firefox (P-28).
+      - name: Medição do tema claro no Firefox (descartável, P-28)
+        if: ${{ !cancelled() }}
+        env:
+          FRONT_BASE: http://127.0.0.1:3000
+          FOTOS_DIR: ${{ runner.temp }}/telas
+        run: python3 .github/ci/medicao-tema-firefox.py
+
       - name: Guarda as fotos como artefato
         if: always()
         uses: actions/upload-artifact@v7
