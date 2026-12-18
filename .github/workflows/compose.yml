@@ -435,7 +435,7 @@ jobs:
       # MEDIÇÃO DESCARTÁVEL (P-25, Sessão 237; PR mut/medicao-p25-pg-dump, NÃO MESCLAR): com o
       # `pg_dump` real da imagem de backup, mede o SIGPIPE quando o consumidor fecha o cano e a
       # saída com TERM direto. Só lê números; nenhum código de produto muda.
-      - name: Medição descartável: pg_dump real sob SIGPIPE e TERM
+      - name: "Medição descartável: pg_dump real sob SIGPIPE e TERM"
         env:
           COMPOSE_FILE: compose.prod.yaml:.github/ci/compose.backup.yaml
           POSTGRES_USER: polis
