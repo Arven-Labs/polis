@@ -72,16 +72,17 @@ function regraDaLista(texto, lista) {
   return declaracoes(achadas[0][1]);
 }
 
-const ABRE = "@media (min-width: 64rem) {";
+const ABRE = "@media screen and (min-width: 64rem) {";
 const partes = () => partesDoBloco(ABRE);
 
 // O brief escreve o breakpoint à mão (64rem = 1024 px) porque media query não lê variável CSS.
 // As regras base da grade vêm antes do bloco: com a mesma especificidade, a última vence. O bloco
 // fica no nível de cima (profundidade de chaves zero): dentro de outro `@media` (print, por
-// exemplo) não valeria na tela. E há uma só ocorrência da forma normalizada
-// `@media (min-width: 64rem)` no arquivo (outra sintaxe de query equivalente, como
-// `@media screen and (...)` ou `(width >= 64rem)`, não é contada).
-test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois das regras base", () => {
+// exemplo) não valeria na tela. A query leva `screen`: na impressão em paisagem (A4, ~1047 px
+// imprimíveis, acima de 64rem) a largura de página não pode herdar a margem de 17rem; a impressão
+// fica numa coluna só (medido em `web/e2e/impressao.e2e.test.mjs`). E há uma só ocorrência da
+// forma normalizada `@media screen and (min-width: 64rem)` no arquivo.
+test("a margem só liga em @media screen and (min-width: 64rem), no nível de cima e depois das regras base", () => {
   const { todo, dentro, inicio } = partes();
   assert.ok(inicio > 0, "premissa: o bloco não é o começo do arquivo");
   const antes = todo.slice(0, inicio);
@@ -91,7 +92,7 @@ test("a margem só liga em @media (min-width: 64rem), no nível de cima e depois
     "o bloco de 64rem está no nível de cima do CSS",
   );
   assert.equal(
-    [...todo.matchAll(/@media\s*\(\s*min-width\s*:\s*64rem\s*\)/g)].length,
+    [...todo.matchAll(/@media\s+screen\s+and\s*\(\s*min-width\s*:\s*64rem\s*\)/g)].length,
     1,
     "uma só media query de 64rem no arquivo",
   );

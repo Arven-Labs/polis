@@ -133,8 +133,11 @@ main {
    a ordem do HTML e a do leitor de tela não mudam. `display: flow-root` fecha o BFC para a altura
    de `main` incluir o float: sem ele uma nota que passe do último conteúdo em fluxo invade o
    rodapé. `topo` e rodapé ocupam a grade inteira (texto + margem), com a borda esquerda alinhada à
-   coluna. A media query não lê variável CSS: 64rem vai escrito à mão. */
-@media (min-width: 64rem) {
+   coluna. A media query não lê variável CSS: 64rem vai escrito à mão. `screen` restringe a grade à
+   tela: na impressão em paisagem (A4, ~1047 px imprimíveis) a largura passa de 64rem e sem ele a
+   folha herdaria a margem de 17rem; a impressão fica numa coluna só, como abaixo de 64rem (medido
+   no e2e `impressao.e2e.test.mjs`). */
+@media screen and (min-width: 64rem) {
   .topo,
   .rodape,
   main {
