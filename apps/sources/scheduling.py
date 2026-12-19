@@ -155,7 +155,8 @@ def _record_normalization(dataset, now, error="", also=()):
 def _normalize(dataset, name, result, now):
     """Normaliza o bruto de `dataset` se ele tiver normalizador registrado.
 
-    Espera (`NormalizationWaiting`) só põe uma linha no log e não grava nada; `None` quer dizer
+    Espera (`NormalizationWaiting`) só põe uma linha no log, que cita `waiting_for` quando ele é
+    uma chave de `NORMALIZERS`, e não grava nada; `None` quer dizer
     "em dia" e grava sucesso. Recusa (falha fechada) mostra a mensagem, que é segura por contrato;
     qualquer outra exceção vira uma linha genérica, porque a mensagem de um erro do banco cita
     valores da linha: o log leva só o nome da classe da exceção (`__name__`, cortado; `?` se não
@@ -170,10 +171,16 @@ def _normalize(dataset, name, result, now):
     error_class = ""
     try:
         summary = import_string(path)(dataset)
-    except NormalizationWaiting:
+    except NormalizationWaiting as waiting:
         # Espera outra coleta: nem sucesso (não limpa uma recusa real de antes) nem recusa (não
-        # grava erro novo). O resultado gravado fica como está; o texto da exceção não é usado.
-        result.lines.append(f"{name}: normalização aguardando outra coleta")
+        # grava erro novo). O resultado gravado fica como está; o texto da exceção não é usado,
+        # só `waiting_for`, e só se for uma chave de `NORMALIZERS` (um `str` conhecido: um valor
+        # com quebra de linha forjaria outra linha do log); senão, a frase genérica.
+        target = waiting.waiting_for
+        if isinstance(target, str) and target in settings.NORMALIZERS:
+            result.lines.append(f"{name}: normalização aguardando {target}")
+        else:
+            result.lines.append(f"{name}: normalização aguardando outra coleta")
         return
     except NormalizationRefused as error:
         result.lines.append(f"{name}: normalização recusada: {error}")

@@ -2,6 +2,21 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 256 (P-25: a linha de espera do agendador cita o conjunto esperado; PR #1333; sessão individual)
+
+- **Pedido:** "o que podemos fazer de código?" e, das duas opções que levantei, "vamos de 1 e depois 2". Esta entrada cobre a 1; a 2 (e2e do P-28/P-22) não foi feita.
+- **Antes de planejar, li o código:** só dois pontos levantam `NormalizationWaiting` (`camara_voting_normalization.py:173` e `votes_normalization.py:100`), e o agendador nunca usa o texto da exceção (teste `test_a_linha_de_espera_nao_cita_a_mensagem_da_excecao`, já existente).
+- **Decisões do dono:** redação "só o conjunto, sem verbo" (depois do achado abaixo) e validar `waiting_for` no agendador.
+- **Erro meu no plano:** escrevi que a espera do TSE era pela COLETA do consulta-cand. O revisor adversarial mostrou, e conferi em `votes_normalization.py:98`, que ela depende de `Candidacy.objects.exists()`, ou seja, da NORMALIZAÇÃO (se for recusada, coletar de novo não adianta). A 1ª redação que o dono escolheu ("aguardando a coleta de …") estava errada para o TSE e foi trocada por uma pergunta nova.
+- **O que mudou:** `NormalizationWaiting(waiting_for=…)`, só por palavra-chave; o agendador escreve `<conjunto>: normalização aguardando <conjunto esperado>` só se `waiting_for` for `str` e chave de `settings.NORMALIZERS` (senão a frase antiga, "aguardando outra coleta"). Valores: `camara/votacoes-2026` (Câmara) e `tse/consulta-cand-2026` (TSE, montado das constantes de `elections/normalization.py`). Runbook passo 5, ADR 0031 (2 linhas) e docstrings ajustados.
+- **Rodada vermelha (`ffe8703`, run `50528290471`):** 4 testes falharam por asserção (Câmara: `None == 'camara/votacoes-2026'`; TSE: `None == 'tse/consulta-cand-2026'`; 2 do agendador). Os 7 casos de valor inválido (quebra de linha, fora do registro, vazio, int, lista, bytes, objeto) entraram no commit de depois do revisor e **não têm rodada vermelha**: a prova deles são as mutações m5 e m6. O teste do segredo já existia (caracterização).
+- **Revisor adversarial (antes das mutações):** nenhum crítico. Importantes aplicados: o texto do TSE (acima), ADR 0031, validação do `waiting_for`; sugestões aplicadas: constantes do TSE e docstrings. **Não aplicado:** tornar `waiting_for` obrigatório (apagaria o ramo da frase antiga, mexe em ~6 testes de fakes; fica como está) e a nota de que a Câmara pode dizer "aguardando camara/votacoes-2026" logo depois de uma coleta de votações "arquivo igual" (é verdade, só pode confundir).
+- **Mutações (base `5414e8c`, `Tests` verde no run `50530495487`; 7 PRs #1334 a #1340, fechados, 7 de 7 caíram no previsto):** m1 sem `waiting_for` na Câmara → o teste da Câmara; m2 TSE cita só `tse` → o teste do TSE; m3 agendador ignora → `cita_a_coleta_esperada` e `..._ainda_nao_cita_a_mensagem`; m4 `args[0]` → os mesmos 2; m5 sem a checagem de `NORMALIZERS` → `[quebra-de-linha]`, `[fora-do-registro]`, `[vazio]`; m6 sem `isinstance` → `[lista]` (o `in dict` de uma lista dá `TypeError`); m7 `votos-2026` no lugar de `votacoes-2026` → o teste da Câmara. A m2 foi refeita uma vez (a 1ª caiu no `ruff format`, nada publicado). Limite: nenhum teste liga o normalizador real ao agendador (cada metade é provada à parte).
+- **CI do PR em `5414e8c`:** `guard`, `dco`, `tests`, `compose`, `web`, `ponta-a-ponta` e `producao` verdes. O `compose` do `ffe8703` (vermelho) não li.
+- **Não verificado:** consumidor de `collect_due` fora do repo que dependa da frase antiga (no repo só `collect_due.py:18` a imprime); o painel não foi lido para ver se mostra `result.lines`.
+- **Para o produto da vez (anchor):** nada.
+- **Próximo (fonte lida: `PENDING.md` P-22 e P-28):** a tarefa 2 combinada (e2e permanente de `h2#proposicoes` e tabela de Votantes com muitas linhas) não foi começada; o resto do P-22 e do P-28 segue com a leitura do dono.
+
 ### 2026-12-19 — Sessão 255 (P-22: mede as tabelas de Votantes a 375 e 320 px e corrige a Sessão 254 — as telas existem na semente, não era preciso estendê-la; sem transbordo e cabeçalhos numa linha; só medição e registro; sessão individual)
 
 - **Pedido:** "pode estender" (a semente do CI para medir os Votantes, como a Sessão 254 propôs). Antes de mexer em CI, li a semente: a premissa da Sessão 254 estava errada.

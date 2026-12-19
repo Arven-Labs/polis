@@ -24,6 +24,7 @@ from apps.sources.models import Dataset, IngestionRun, RawRecord
 from apps.sources.normalization import NormalizationRefused as SharedRefused
 from apps.sources.normalization import NormalizationWaiting
 
+from . import normalization as candidacy_normalization
 from .models import Candidacy, CandidacyVotes
 from .tse import RowError, parse_votes_row
 
@@ -97,7 +98,9 @@ def latest_run(dataset):
 def normalize(run):
     collected, rows_read = _collect(run)
     if not Candidacy.objects.exists():
-        raise NormalizationWaiting
+        raise NormalizationWaiting(
+            waiting_for=f"{candidacy_normalization.SOURCE_SLUG}/{candidacy_normalization.DATASET_SLUG}"
+        )
     return _write(run, collected, rows_read)
 
 

@@ -1456,6 +1456,82 @@ def test_a_linha_de_espera_nao_cita_a_mensagem_da_excecao(
     assert segredo not in " ".join(resultado.lines)
 
 
+def test_a_linha_de_espera_cita_a_coleta_esperada(agendador, ingest, registrar_normalizador):
+    from apps.sources.normalization import NormalizationWaiting
+
+    registrar_normalizador("camara/votacoes-2026", FakeNormalizador())
+    registrar_normalizador(
+        "camara/deputados",
+        FakeNormalizador(erro=NormalizationWaiting(waiting_for="camara/votacoes-2026")),
+    )
+    dataset = make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert "camara/deputados: normalização aguardando camara/votacoes-2026" in resultado.lines
+    assert LINHA_DE_ESPERA not in resultado.lines
+    dataset.refresh_from_db()
+    assert (dataset.last_normalization_error, dataset.last_normalization_at) == ("", None)
+
+
+def test_a_linha_de_espera_com_coleta_esperada_ainda_nao_cita_a_mensagem(
+    agendador, ingest, registrar_normalizador
+):
+    from apps.sources.normalization import NormalizationWaiting
+
+    segredo = "SEGREDO-DE-TESTE-NAO-PODE-APARECER"
+    registrar_normalizador("camara/votacoes-2026", FakeNormalizador())
+    registrar_normalizador(
+        "camara/deputados",
+        FakeNormalizador(erro=NormalizationWaiting(segredo, waiting_for="camara/votacoes-2026")),
+    )
+    make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert "camara/deputados: normalização aguardando camara/votacoes-2026" in resultado.lines
+    assert segredo not in " ".join(resultado.lines)
+
+
+class _TextoComQuebra:
+    """Não é `str`, mas o `str()` dele traz uma quebra de linha (forjaria outra linha de log)."""
+
+    def __str__(self):
+        return "camara/votacoes-2026\nsenado/votacoes: normalização recusada: forjada"
+
+
+@pytest.mark.parametrize(
+    "invalido",
+    [
+        "camara/votacoes-2026\nsenado/votacoes: normalização recusada: forjada",
+        "tse/conjunto-que-nao-existe",
+        "",
+        123,
+        ["camara/votacoes-2026"],
+        b"camara/votacoes-2026",
+        _TextoComQuebra(),
+    ],
+    ids=["quebra-de-linha", "fora-do-registro", "vazio", "inteiro", "lista", "bytes", "objeto"],
+)
+def test_waiting_for_que_nao_e_chave_do_registro_cai_na_frase_generica(
+    agendador, ingest, registrar_normalizador, invalido
+):
+    from apps.sources.normalization import NormalizationWaiting
+
+    registrar_normalizador("camara/votacoes-2026", FakeNormalizador())
+    registrar_normalizador(
+        "camara/deputados", FakeNormalizador(erro=NormalizationWaiting(waiting_for=invalido))
+    )
+    make_dataset()
+
+    resultado = coletar(agendador)
+
+    # Só a linha de espera genérica; nenhuma linha forjada nem o valor cru no log.
+    assert LINHA_DE_ESPERA in resultado.lines
+    assert not [linha for linha in resultado.lines if "forjada" in linha or "b'" in linha]
+    assert resultado.normalization_failed == 0
+
+
 # --- Normalização que cobre mais de um conjunto (Câmara-votações; P-21 (a), Sessão 105) ---
 # O sucesso vale para todos os conjuntos que o normalizador leu (`resumo.datasets`); a recusa, a
 # falha inesperada e a espera continuam sem mexer no irmão.

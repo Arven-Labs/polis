@@ -438,7 +438,9 @@ def test_voto_sem_votacao_recusa_quando_a_carga_de_votacoes_e_tao_nova_quanto_a_
     assert modelos()[1].objects.count() == 0
 
 
-def test_normalize_latest_espera_se_a_carga_de_votos_e_mais_nova_e_nao_grava_nada(conjuntos):
+def test_normalize_latest_espera_se_a_carga_de_votos_e_mais_nova_e_nao_grava_nada(
+    conjuntos, settings
+):
     from apps.legislature import camara_voting_normalization as normalizacao
     from apps.sources.normalization import NormalizationWaiting
 
@@ -450,10 +452,15 @@ def test_normalize_latest_espera_se_a_carga_de_votos_e_mais_nova_e_nao_grava_nad
         started_at=agora + timedelta(hours=2),
     )
     # A espera é um sinal próprio (nem recusa, nem "nada a fazer"): o agendador não grava sucesso.
-    with pytest.raises(NormalizationWaiting):
+    with pytest.raises(NormalizationWaiting) as espera_dos_votos:
         normalizacao.normalize_latest(conjuntos.votos)
-    with pytest.raises(NormalizationWaiting):
+    with pytest.raises(NormalizationWaiting) as espera_das_votacoes:
         normalizacao.normalize_latest(conjuntos.votacoes)
+    # O que falta é a coleta de votações, qualquer que seja o conjunto normalizado (P-25).
+    assert espera_dos_votos.value.waiting_for == "camara/votacoes-2026"
+    assert espera_das_votacoes.value.waiting_for == "camara/votacoes-2026"
+    # E é uma chave do registro, senão o agendador não a cita no log.
+    assert espera_dos_votos.value.waiting_for in settings.NORMALIZERS
     CamaraVoting, CamaraVote = modelos()
     assert (CamaraVoting.objects.count(), CamaraVote.objects.count()) == (0, 0)
 
