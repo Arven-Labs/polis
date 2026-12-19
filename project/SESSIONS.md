@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 258 (P-22: a tabela de Votantes da Câmara com 513 votantes; PR #1347; sessão individual; parte 2b da tarefa 2, a 2a foi a Sessão 257)
+
+- **Pedido:** a parte 2b combinada; o dono aprovou o plano e liberou mexer na semente (§4), com o N "a confirmar".
+- **N:** 513 é o `X-Total-Count` de deputados em exercício (`fontes/camara.md:90`), **teto escolhido por mim**; o máximo de votos por votação não foi medido (ADR 0031: 57.855 votos em 170 votações).
+- **O que mudou:** a semente (`semear_parlamentares.py`) cria a votação `9100100-1` com 513 deputados sintéticos (`bulk_create`, partidos "PART" e "PARTLONGO", 4 votos), `web/e2e/votantes.e2e.test.mjs` (porta 9344, registrada em `cdp.mjs`) mede a 375 e a 320 px, e o PENDING P-22 ganha o achado.
+- **Hipótese minha desmentida pela medição:** o plano dizia "cabeçalhos numa linha e células de partido e voto numa linha". O 1º CI (`8569725`, run `50538308583`) mostrou as células quebrando; o diagnóstico (run `50538678278`, `be83ddd`) deu: "Abstenção" e "Obstrução" em 2 linhas (coluna de 74 px a 375 px, 65 px a 320 px), "PARTLONGO" em 2, nome em 2 (375) e 3 (320) linhas; `td` com `overflow-wrap: anywhere`. Mudar isso é decisão do dono; o teste passou a fixar só documento dentro da janela e cabeçalhos numa linha, e o achado foi para o PENDING. Rodadas `8569725` e `be83ddd` caíram por asserção minha que a medição desmentiu: não contam como vermelhas.
+- **Sem rodada vermelha (caracterização):** run `50539029516` (`33f673f`) verde, 2 testes novos.
+- **Mutações (base `33f673f`, PRs #1348 a #1352, fechados; 5 de 5 caíram nos 2 testes novos):** v1 `VOTANTES = 512` (premissa `513 votantes: 512`), v2 `.tabela td { white-space: nowrap }` (documento 427 px contra 375 e 320, a única que prova a asserção de largura), v3 votos com legislatura 56 (premissa "todo nome é um link": 0), v4 sem "Obstrução" (premissa dos 4 votos), v5 sem "PARTLONGO" (premissa dos 2 partidos). Lido do log do job por nome e pela asserção. Não li os outros workflows das mutações.
+- **Não mutado, por previsão:** tirar `overflow-wrap: normal` do `th` (`globals.css:575`) provavelmente sobrevive aqui (colunas largas; já é do `cabecalho-sem-quebra`): limite escrito, não medido.
+- **Não verificado:** dado real; Firefox e Safari; o ponto em que o documento passa da janela com votantes reais; a leitura do dono no PC e no celular; o job `ponta-a-ponta` não é exigido no ruleset (não conferi por `gh api`).
+- **Próximo (fonte lida: `PENDING.md` P-22, achado desta sessão):** decisão do dono sobre a quebra de "Abstenção" e "Obstrução" no meio da palavra.
+
 ### 2026-12-19 — Sessão 257 (P-28/P-22: o índice da votação mede o link `Proposições` de forma permanente; PR #1341; sessão individual; a parte 2b, Votantes com muitas linhas, NÃO foi feita)
 
 - **Pedido:** a tarefa 2 combinada na abertura ("e2e do P-28/P-22"); o dono liberou mexer na semente de CI (`.github/ci/semear_parlamentares.py`, §4) e a parte 2b ficou para depois.

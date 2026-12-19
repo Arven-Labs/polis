@@ -16,6 +16,8 @@ O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b) e 
 - a votação 9100001-1 também ligada à proposição 14666 de `semear_camara.py` (P-28/P-22, Sessão 256:
   com totais, votos e proposições, o índice "Nesta página" dela tem os 4 links, inclusive
   `#proposicoes`, que o teste `indice-ancoras.e2e.test.mjs` mede);
+- a votação 9100100-1 da Câmara com 513 votantes sintéticos (a tabela "Votos" com muitas linhas;
+  o 513 é teto meu, não máximo medido por votação; P-22, Sessão 258);
 - senador 9100002 com 24 votos, um por votação do Senado (5 colunas);
 - processo 9100003 do Senado com 5 informes e 3 votações (as tabelas Informes e Votações).
 """
@@ -189,6 +191,48 @@ CamaraVotingProposition.objects.create(
     ingestion_run=ligacao_semeada.ingestion_run,
 )
 
+# --- Votação com MUITOS votantes (P-22, Sessão 258): a tabela "Votos", uma linha por deputado ---
+# 513 é o número de deputados em exercício medido (`fontes/camara.md`: `X-Total-Count: 513`); o
+# máximo de votos por votação NÃO foi medido (o ADR 0031 dá 57.855 votos em 170 votações, média
+# ~340), então 513 é um teto escolhido por mim, não um dado da fonte. Os 513 deputados são
+# sintéticos e têm perfil (`tem_perfil`), então cada nome é um link.
+VOTANTES = 513
+VOTACAO_COM_MUITOS_VOTANTES = "9100100-1"
+votantes = Deputy.objects.bulk_create(
+    Deputy(
+        legislature_id=LEGISLATURA,
+        camara_id=9200000 + i,
+        name=f"Deputado Sintético {i:03d} do CI",
+        party_acronym=("PART", "PARTLONGO")[i % 2],
+        state="SP",
+        ingestion_run=run_deputados,
+    )
+    for i in range(1, VOTANTES + 1)
+)
+votacao_cheia = CamaraVoting.objects.create(
+    camara_voting_id=VOTACAO_COM_MUITOS_VOTANTES,
+    voted_on=date(2026, 12, 1),
+    organ_acronym="PLEN",
+    approval="1",
+    total_yes=300,
+    total_no=150,
+    total_other=63,
+    description="Votação sintética do CI com 513 votantes.",
+    proposition_id=14100,
+    ingestion_run=run_votacoes_camara,
+)
+CamaraVote.objects.bulk_create(
+    CamaraVote(
+        voting=votacao_cheia,
+        camara_id=deputado.camara_id,
+        legislature_id=LEGISLATURA,
+        party_acronym=deputado.party_acronym,
+        vote=("Sim", "Não", "Abstenção", "Obstrução")[i % 4],
+        ingestion_run=run_votos_camara,
+    )
+    for i, deputado in enumerate(votantes)
+)
+
 # --- Senador: 24 votos, um por votação do Senado; as 3 primeiras são do processo ---
 Senator.objects.create(
     senate_id=SENADOR,
@@ -258,5 +302,5 @@ for k, (colegiado, ente, situacao) in enumerate(
 
 print(
     "semente ok: 1 deputado e 24 votos, 1 senador e 24 votos, 1 processo, 5 informes, 3 votações, "
-    "votação 9100001-1 ligada à proposição 14666"
+    "votação 9100001-1 ligada à proposição 14666, votação 9100100-1 com 513 votantes"
 )
