@@ -90,7 +90,7 @@ function Votantes({ itens, rotuloDaColuna, titulo }) {
                 item.nome
               )}
             </td>
-            <td className="palavra-inteira">{partidoParaExibir(item.partido)}</td>
+            <td>{partidoParaExibir(item.partido)}</td>
             <td>{item.uf}</td>
             <td className="palavra-inteira">{descreverSigla(item.sigla)}</td>
           </tr>
