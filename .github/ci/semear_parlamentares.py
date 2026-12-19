@@ -203,7 +203,7 @@ votantes = Deputy.objects.bulk_create(
         legislature_id=LEGISLATURA,
         camara_id=9200000 + i,
         name=f"Deputado Sintético {i:03d} do CI",
-        party_acronym=("PART", "PARTLONGO")[i % 2],
+        party_acronym=("PART", "PART")[i % 2],
         state="SP",
         ingestion_run=run_deputados,
     )
