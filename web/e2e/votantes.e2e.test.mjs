@@ -53,6 +53,36 @@ const MEDIR = `(async () => {
         .filter(([, , n]) => n !== 1),
     ),
     nomeEmDuasLinhas: corpo.filter((tr) => linhas(tr.querySelector("td:nth-child(1)")) > 1).length,
+    // Diagnóstico (valor observado, não asserção): onde a quebra acontece e qual é a caixa.
+    diagnostico: {
+      celulasQuebradas: corpo.slice(0, 12).flatMap((tr) =>
+        [1, 2, 3].map((c) => {
+          const td = tr.querySelector("td:nth-child(" + c + ")");
+          return [c, td.textContent, linhas(td), Math.round(td.getBoundingClientRect().width)];
+        }),
+      ),
+      larguraDosCabecalhos: [...tabela.querySelectorAll("thead th")].map((th) =>
+        Math.round(th.getBoundingClientRect().width),
+      ),
+      tabela: {
+        largura: Math.round(tabela.getBoundingClientRect().width),
+        display: getComputedStyle(tabela).display,
+        tableLayout: getComputedStyle(tabela).tableLayout,
+      },
+      pai: {
+        tag: tabela.parentElement.tagName + "." + tabela.parentElement.className,
+        clientWidth: tabela.parentElement.clientWidth,
+        scrollWidth: tabela.parentElement.scrollWidth,
+        overflowX: getComputedStyle(tabela.parentElement).overflowX,
+      },
+      td: {
+        overflowWrap: getComputedStyle(corpo[0].querySelector("td")).overflowWrap,
+        wordBreak: getComputedStyle(corpo[0].querySelector("td")).wordBreak,
+        whiteSpace: getComputedStyle(corpo[0].querySelector("td")).whiteSpace,
+        paddingEsq: getComputedStyle(corpo[0].querySelector("td")).paddingLeft,
+        fonte: getComputedStyle(corpo[0].querySelector("td")).fontSize,
+      },
+    },
     larguraDoDocumento: document.documentElement.scrollWidth,
     larguraDaJanela: innerWidth,
   });
@@ -66,7 +96,10 @@ for (const largura of [375, 320]) {
       const bruto = await avaliar(aba, MEDIR);
       assert.notEqual(bruto, null, "premissa: a votação 9100100-1 tem a tabela de votos");
       const m = JSON.parse(bruto);
-      console.log(`${largura} px:`, JSON.stringify({ ...m, quebradas: m.quebradas.slice(0, 5) }));
+      console.log(
+        `${largura} px:`,
+        JSON.stringify({ ...m, quebradas: m.quebradas.slice(0, 5), total: m.quebradas.length }),
+      );
       assert.equal(m.linhas, VOTANTES, `premissa: ${VOTANTES} votantes na tabela: ${m.linhas}`);
       assert.equal(m.comLink, VOTANTES, `premissa: todo nome é um link (tem perfil): ${m.comLink}`);
       assert.deepEqual(
