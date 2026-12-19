@@ -18,6 +18,8 @@ O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b) e 
   `#proposicoes`, que o teste `indice-ancoras.e2e.test.mjs` mede);
 - a votação 9100100-1 da Câmara com 513 votantes sintéticos (a tabela "Votos" com muitas linhas;
   o 513 é teto meu, não máximo medido por votação; P-22, Sessão 258);
+- a votação 9100150 do Senado com 81 votantes sintéticos (a tabela "Votos" com muitas linhas; o 81 é
+  o que a fonte traz por votação; P-22, Sessão 260);
 - senador 9100002 com 24 votos, um por votação do Senado (5 colunas);
 - processo 9100003 do Senado com 5 informes e 3 votações (as tabelas Informes e Votações).
 """
@@ -266,6 +268,65 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
         ingestion_run=run_votacoes_senado,
     )
 
+# --- Votação do Senado com 81 votantes (P-22, Sessão 260): a tabela "Votos", 1 linha por voto ---
+# 81 é o que a fonte traz por votação (`fontes/senado.md:155`: "cada votação traz exatamente 81
+# votos"). Os 12 valores de `siglaVotoParlamentar` das votações NÃO secretas vêm da fonte (13 no
+# ano, mais "Votou", que só existe na secreta; `fontes/senado.md:156`); partidos e UFs são escolha
+# minha: "S/Partido" é o texto literal da fonte (vira "Sem partido" na tela) e "PARTLONGO" é
+# sintético.
+VOTANTES_DO_SENADO = 81
+VOTACAO_DO_SENADO_COM_MUITOS_VOTANTES = 9100150
+SIGLAS_DE_VOTO_DO_SENADO = (
+    "Sim",
+    "Não",
+    "Abstenção",
+    "P-NRV",
+    "AP",
+    "LS",
+    "MIS",
+    "NCom",
+    "LP",
+    "NA",
+    "LAP",
+    "Presidente (art. 51 RISF)",
+)
+senadores_votantes = Senator.objects.bulk_create(
+    Senator(
+        senate_id=9300000 + i,
+        name=f"Senador Sintético {i:02d} do CI",
+        party_acronym=("PART", "PARTLONGO", "S/Partido")[i % 3],
+        state=("RJ", "SP", "DF")[i % 3],
+        ingestion_run=run_senadores,
+    )
+    for i in range(1, VOTANTES_DO_SENADO + 1)
+)
+votacao_cheia_do_senado = SenateVoting.objects.create(
+    session_voting_code=VOTACAO_DO_SENADO_COM_MUITOS_VOTANTES,
+    voted_on=date(2026, 12, 1),
+    type_acronym="PL",
+    number="1500",
+    year=2026,
+    identification="PL 1500/2026",
+    summary="Votação sintética do CI com 81 votantes.",
+    result="A",
+    secret=False,
+    process_id=9100250,
+    matter_id=9100350,
+    ingestion_run=run_votacoes_senado,
+)
+SenateVote.objects.bulk_create(
+    SenateVote(
+        voting=votacao_cheia_do_senado,
+        senate_id=senador.senate_id,
+        name=senador.name,
+        party_acronym=senador.party_acronym,
+        state=senador.state,
+        vote_code=SIGLAS_DE_VOTO_DO_SENADO[i % len(SIGLAS_DE_VOTO_DO_SENADO)],
+        ingestion_run=run_votacoes_senado,
+    )
+    for i, senador in enumerate(senadores_votantes)
+)
+
 # --- Processo do Senado: 5 informes (as 3 votações vêm das votações acima) ---
 SenateProcess.objects.create(
     process_id=PROCESSO,
@@ -302,5 +363,6 @@ for k, (colegiado, ente, situacao) in enumerate(
 
 print(
     "semente ok: 1 deputado e 24 votos, 1 senador e 24 votos, 1 processo, 5 informes, 3 votações, "
-    "votação 9100001-1 ligada à proposição 14666, votação 9100100-1 com 513 votantes"
+    "votação 9100001-1 ligada à proposição 14666, votação 9100100-1 com 513 votantes, "
+    "votação 9100150 do Senado com 81 votantes"
 )
