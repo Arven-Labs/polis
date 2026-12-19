@@ -196,7 +196,7 @@ CamaraVotingProposition.objects.create(
 # máximo de votos por votação NÃO foi medido (o ADR 0031 dá 57.855 votos em 170 votações, média
 # ~340), então 513 é um teto escolhido por mim, não um dado da fonte. Os 513 deputados são
 # sintéticos e têm perfil (`tem_perfil`), então cada nome é um link.
-VOTANTES = 513
+VOTANTES = 512
 VOTACAO_COM_MUITOS_VOTANTES = "9100100-1"
 votantes = Deputy.objects.bulk_create(
     Deputy(
