@@ -576,6 +576,10 @@ details + .nota {
   overflow-wrap: normal;
 }
 
+.tabela td {
+  white-space: nowrap;
+}
+
 /* Dentro da `.rolagem` a tabela larga precisa continuar estourando a região e rolando: `anywhere`
    reduz o min-content das células e a tabela com `width: auto` encolheria para caber, em vez de
    acionar a rolagem horizontal. `overflow-wrap: normal` (o padrão) devolve o comportamento de
