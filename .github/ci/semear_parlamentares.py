@@ -227,7 +227,7 @@ CamaraVote.objects.bulk_create(
         camara_id=deputado.camara_id,
         legislature_id=LEGISLATURA,
         party_acronym=deputado.party_acronym,
-        vote=("Sim", "Não", "Abstenção", "Obstrução")[i % 4],
+        vote=("Sim", "Não", "Abstenção", "Sim")[i % 4],
         ingestion_run=run_votos_camara,
     )
     for i, deputado in enumerate(votantes)
