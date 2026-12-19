@@ -7,10 +7,14 @@
 // (AP)", "Presente – Não registrou voto (P-NRV)" etc.); partidos "PART", "PARTLONGO" e "S/Partido"
 // (vira "Sem partido") e UFs "RJ", "SP", "DF" são escolha minha.
 //
-// HIPÓTESE (a medição decide, não eu): o documento não passa da janela e "Nome", "Partido", "UF" e
-// "Voto" ficam numa linha. A 1ª rodada imprime, por valor distinto, o número de linhas e a largura
-// da caixa, e o CSS computado do `td`; se ela desmente a hipótese, a asserção sai e o achado vai
-// para o PENDING (P-22), porque CSS ou texto visível é decisão do dono.
+// HIPÓTESE (a medição decide, não eu): o documento não passa da janela, "Nome", "Partido", "UF" e
+// "Voto" ficam numa linha, e as células também. A 1ª rodada (`5258bee`, run `50547576624`) imprimiu,
+// por valor distinto, o número de linhas e a largura da caixa, e o CSS computado do `td`, e
+// DESMENTIU a parte das células: o voto é uma frase com espaços ("Atividade parlamentar (AP)",
+// 3 linhas a 375 px) e quebra nos espaços, sem defeito; "PARTLONGO" e "Sem partido" ficam em 2
+// linhas a 78 px. A hipótese foi revista para o que importa, QUEBRA NO MEIO DA PALAVRA (letra a
+// letra, `Range`): afirmada em UF e Voto; no Partido só é impressa (`meioDaPalavra.partido`), porque
+// CSS ou texto visível é decisão do dono (P-22).
 //
 // Caracterização: a tela já existia, então não há rodada vermelha por asserção. Limites: só dado
 // sintético e Chrome (Firefox e Safari não medidos); o job `ponta-a-ponta` não é exigido no ruleset.
@@ -53,6 +57,30 @@ const MEDIR = `(async () => {
     }
     return [...visto.values()];
   };
+  // Quebra NO MEIO DA PALAVRA: duas letras vizinhas (sem espaço, hífen, travessão ou barra entre
+  // elas) em linhas diferentes. Quebra nos espaços ("Atividade / parlamentar") não conta.
+  const meioDaPalavra = (el) => {
+    const achados = new Set();
+    const percurso = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const r = document.createRange();
+    for (let n = percurso.nextNode(); n; n = percurso.nextNode()) {
+      const t = n.textContent;
+      for (let i = 0; i < t.length - 1; i++) {
+        if (/[\\s\\-–\\/]/.test(t[i]) || /[\\s\\-–\\/]/.test(t[i + 1])) continue;
+        r.setStart(n, i);
+        r.setEnd(n, i + 1);
+        const a = r.getClientRects()[0];
+        r.setStart(n, i + 1);
+        r.setEnd(n, i + 2);
+        const b = r.getClientRects()[0];
+        if (a && b && Math.round(b.top) > Math.round(a.top)) achados.add(t.slice(0, i + 1) + "|" + t.slice(i + 1));
+      }
+    }
+    return [...achados];
+  };
+  const quebraPorColuna = (c) => [
+    ...new Set(corpo.flatMap((tr) => meioDaPalavra(celula(tr, c)))),
+  ];
   const td0 = getComputedStyle(corpo[0].querySelector("td"));
   return JSON.stringify({
     cabecalhos: [...tabela.querySelectorAll("thead th")].map((th) => [th.textContent, linhas(th)]),
@@ -66,6 +94,7 @@ const MEDIR = `(async () => {
         .map((c) => [i, c, linhas(celula(tr, c))])
         .filter(([, , n]) => n !== 1),
     ),
+    meioDaPalavra: { partido: quebraPorColuna(2), uf: quebraPorColuna(3), voto: quebraPorColuna(4) },
     nomeEmMaisDeUmaLinha: corpo.filter((tr) => linhas(celula(tr, 1)) > 1).length,
     larguraDosCabecalhos: [...tabela.querySelectorAll("thead th")].map((th) =>
       Math.round(th.getBoundingClientRect().width),
@@ -82,7 +111,7 @@ const MEDIR = `(async () => {
 })()`;
 
 for (const largura of [375, 320]) {
-  test(`a ${largura} px a tabela de ${VOTANTES} votantes do Senado não passa da janela e cabeçalho, partido, UF e voto ficam numa linha`, async () => {
+  test(`a ${largura} px a tabela de ${VOTANTES} votantes do Senado não passa da janela, o cabeçalho fica numa linha e UF e voto não quebram no meio da palavra`, async () => {
     const aba = await abrirAba(PORTA);
     try {
       await abrirPagina(aba, CAMINHO, largura, 1200);
@@ -93,6 +122,7 @@ for (const largura of [375, 320]) {
         `senado ${largura} px:`,
         JSON.stringify({ ...m, quebradas: m.quebradas.slice(0, 5), totalQuebradas: m.quebradas.length }),
       );
+      console.log(`meio da palavra ${largura} px:`, JSON.stringify(m.meioDaPalavra));
       assert.equal(m.linhas, VOTANTES, `premissa: ${VOTANTES} votantes na tabela: ${m.linhas}`);
       assert.equal(m.comLink, VOTANTES, `premissa: todo nome é um link (tem perfil): ${m.comLink}`);
       assert.deepEqual(
@@ -112,10 +142,14 @@ for (const largura of [375, 320]) {
         [],
         `cabeçalho em mais de uma linha a ${largura} px: ${JSON.stringify(cabecalhosQuebrados)}`,
       );
+      // Hipótese REVISTA depois da 1ª rodada (`5258bee`, run `50547576624`): "numa linha" estava
+      // errada, porque o voto é uma frase com espaços ("Atividade parlamentar (AP)") e quebra nos
+      // espaços sem defeito. O que se afirma agora é "sem quebra no meio da palavra" em UF e Voto.
+      // O Partido só é impresso (`meioDaPalavra.partido`), não asserido: é decisão do dono.
       assert.deepEqual(
-        m.quebradas,
-        [],
-        `célula de partido, UF ou voto em mais de uma linha a ${largura} px (linha, coluna, nº de linhas): ${JSON.stringify(m.quebradas.slice(0, 10))}`,
+        { uf: m.meioDaPalavra.uf, voto: m.meioDaPalavra.voto },
+        { uf: [], voto: [] },
+        `quebra no meio da palavra em UF ou Voto a ${largura} px (antes|depois)`,
       );
       assert.ok(
         m.larguraDoDocumento <= m.larguraDaJanela,
