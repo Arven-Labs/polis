@@ -2,6 +2,19 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 253 (P-22: cabeçalho da tabela de tramitações sem quebra no meio da palavra, decisão do dono; `overflow-wrap: normal` só nos `th` das `.tabela-larga`; sessão individual)
+
+- **Pedido:** "pode seguir", depois de a Sessão 252 achar a quebra de "Órgão" e "MESA" a 375 px. O produto da vez é o anchor; o polis não conta para o marco.
+- **Decisão do dono (AskUserQuestion, 2026-12-19, a recomendada):** `overflow-wrap: normal` só nos `th` das `.tabela-larga`. Alternativas não escolhidas: manter como está (decisão da Sessão 224) e `break-word` nas células (mudaria a regra que evita transbordo da página). Causa lida em `globals.css`: `.tabela th, .tabela td { overflow-wrap: anywhere }` deixa a coluna encolher até 1 letra; dentro de `.rolagem` já era `normal`.
+- **Plano de teste:** o e2e `web/e2e/cabecalho-sem-quebra.e2e.test.mjs` mede por linhas do texto (`Range.getClientRects`), a 375 e a 320 px, na proposição `14666`; premissas conferidas (os 3 cabeçalhos, MESA, mesa e PLEN, tabela presente). Antes da regra, só o teste empurrado (commit `fc0d42c`).
+- **Rodada vermelha (run `50516892401`, `Ponta a ponta`):** os 2 testes novos caíram por asserção, com as premissas passando: a 375 px "Órgão" em 2 linhas e "MESA", "mesa", "MESA", "PLEN" em 2; a 320 px "Órgão" em 3 linhas, as siglas em 2; documento 375 e 320, sem transbordo. Os outros testes não foram lidos como parte da prova.
+- **Implementação (`a0df652`):** `.tabela.tabela-larga th { overflow-wrap: normal }` em `globals.css` (10 linhas, com comentário). CI verde: `guard`, `compose`, `dco`, `ponta-a-ponta` (run `50517239219`, os 2 testes `✔`), `tests`, `web`, `producao`.
+- **Foto do CI vista (`camara-proposicoes-14666-375.png`, run `50517239219`):** "Órgão", "MESA", "mesa" e "PLEN" numa linha. **Efeito colateral:** "Data e hora" quebra em "Data e" e "hora" (a coluna de data ficou mais estreita); a data "07/05/202" e "6 às 16:58" segue como antes (decidida como não defeito em 2026-12-13).
+- **Mutação:** a rodada vermelha é a prova de que o teste detecta a ausência da regra (a mutação "tirar a regra" é o próprio commit sem ela). Não rodei outras mutações, nem o `security-auditor` (só CSS, sem dado nem entrada externa).
+- **Não verificado:** as outras 3 `.tabela-larga` (Votantes da Câmara e do Senado, Informes) recebem a regra e não foram medidas a 375 px; dado real; Firefox e Safari; celular real; o seu olho no PC.
+- **Registro:** `project/PENDING.md` (P-22) e esta entrada.
+- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 segue com a sua leitura da aparência no PC e o celular real; o resto do P-28, o P-25, o P-16 e o P-24 como na Sessão 250.
+
 ### 2026-12-19 — Sessão 252 (P-22: Voltar, transbordo a 375 px e fotos do CI — Voltar devolve à votação na mesma rolagem, nenhuma tela da Câmara transborda; quebra de "Órgão" no meio da palavra observada; só medição e registro; sessão individual)
 
 - **Pedido:** o dono perguntou se o Voltar e o celular do P-22 não dava para fazer no CI. Dá, para o que o Chrome do runner mede com dado sintético; aparência continua com o dono.
