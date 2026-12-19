@@ -14,7 +14,7 @@
 // (`b496548`) mediu a quebra no meio da palavra, e o dono decidiu a classe `palavra-inteira` para o
 // Senado (P-22, Sessão 261).
 //
-// Caracterização: a tela já existia, então não há rodada vermelha por asserção. Limites: só dado
+// Rodada vermelha: `b3b2e69` (run `50551404530`), antes da classe. Limites: só dado
 // sintético e Chrome (Firefox e Safari não medidos); o job `ponta-a-ponta` não é exigido no ruleset.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";

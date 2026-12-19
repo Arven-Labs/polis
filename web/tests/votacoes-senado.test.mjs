@@ -339,7 +339,11 @@ test("detalhe aberto: tabela com a coluna 'Voto' e a linha de cada senador", asy
   const { html } = await detalhe();
 
   assert.match(html, /<th[^>]*>Voto<\/th>/);
-  assert.match(html, /<td>Ana<\/td><td>XYZ<\/td><td>SP<\/td><td>Sim<\/td>/);
+  // Partido e Voto levam `palavra-inteira` (P-22, PR #1363); Nome e UF não.
+  assert.match(
+    html,
+    /<td>Ana<\/td><td class="palavra-inteira">XYZ<\/td><td>SP<\/td><td class="palavra-inteira">Sim<\/td>/,
+  );
 });
 
 test("detalhe aberto: contagem rotulada como do polis", async () => {
@@ -360,7 +364,7 @@ test("sigla fora da legenda aparece crua, com a nota de que não foi verificada"
 
   const { html } = await detalhe(aberta({ votos: [votante(1, "Ana", "ZZ-NOVA")] }));
 
-  assert.match(html, /<td>ZZ-NOVA<\/td>/);
+  assert.match(html, /<td class="palavra-inteira">ZZ-NOVA<\/td>/);
   assert.ok(html.includes("não verificou o significado"));
 });
 
@@ -374,7 +378,7 @@ test("'S/Partido' aparece como 'Sem partido'", async () => {
 test("partido nulo deixa a célula vazia, sem 'null'", async () => {
   const { html } = await detalhe(aberta({ votos: [votante(1, "Ana", "Sim", { partido: null })] }));
 
-  assert.match(html, /<td>Ana<\/td><td><\/td><td>SP<\/td>/);
+  assert.match(html, /<td>Ana<\/td><td class="palavra-inteira"><\/td><td>SP<\/td>/);
   assert.ok(!html.includes(">null<"));
 });
 
@@ -413,7 +417,7 @@ test("secreta: 'Votou' aparece como participação, nunca sozinho como se fosse 
   const { html } = await detalhe(secreta());
 
   assert.ok(html.includes("Votou (voto secreto)"));
-  assert.ok(!/<td>Votou<\/td>/.test(html));
+  assert.ok(!/<td[^>]*>Votou<\/td>/.test(html));
 });
 
 const misturadas = {
