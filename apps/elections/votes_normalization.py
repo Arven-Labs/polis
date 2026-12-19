@@ -97,7 +97,7 @@ def latest_run(dataset):
 def normalize(run):
     collected, rows_read = _collect(run)
     if not Candidacy.objects.exists():
-        raise NormalizationWaiting
+        raise NormalizationWaiting(waiting_for="tse/consulta-cand-2026")
     return _write(run, collected, rows_read)
 
 

@@ -170,10 +170,16 @@ def _normalize(dataset, name, result, now):
     error_class = ""
     try:
         summary = import_string(path)(dataset)
-    except NormalizationWaiting:
+    except NormalizationWaiting as waiting:
         # Espera outra coleta: nem sucesso (não limpa uma recusa real de antes) nem recusa (não
-        # grava erro novo). O resultado gravado fica como está; o texto da exceção não é usado.
-        result.lines.append(f"{name}: normalização aguardando outra coleta")
+        # grava erro novo). O resultado gravado fica como está; o texto da exceção não é usado,
+        # só `waiting_for`, que é constante do normalizador (nunca dado de linha).
+        target = waiting.waiting_for
+        result.lines.append(
+            f"{name}: normalização aguardando a coleta de {target}"
+            if target
+            else f"{name}: normalização aguardando outra coleta"
+        )
         return
     except NormalizationRefused as error:
         result.lines.append(f"{name}: normalização recusada: {error}")
