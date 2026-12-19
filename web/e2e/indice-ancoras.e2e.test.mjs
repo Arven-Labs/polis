@@ -3,16 +3,19 @@
 // fixo) tapa o topo dele. Mede a hipótese não medida na Sessão 225: "o cabeçalho fixo cobre o alvo
 // ao clicar no 'Nesta página' pedindo `scroll-margin-top`".
 //
-// A tela é a votação semeada `9100001-1` (`semear_parlamentares.py`: totais, 1 voto e índice de 3
-// links — Totais, Contagem e Votos). O `caption` é a primeira linha visível das tabelas; nas duas
+// A tela é a votação semeada `9100001-1` (`semear_parlamentares.py`: totais, 1 voto, a proposição
+// 14666 ligada e índice de 4 links — Totais, Contagem, Proposições e Votos; a ligação entrou na
+// Sessão 256, antes eram 3). O `caption` é a primeira linha visível das tabelas; nas duas
 // tabelas com `thead`, o `th` é `position: sticky` (`top: 0`), então o ponto medido é o `caption`.
 // A janela é baixa (375 × 300) para que o alvo de cada link alcance o topo da janela mesmo numa
 // página curta (para alinhar o topo do alvo em `scrollY` igual ao deslocamento dele é preciso que
 // haja pelo menos uma altura de janela de conteúdo abaixo dele).
 //
-// Limites: a semente `9100001-1` não tem proposições ligadas, então o alvo `h2#proposicoes` (o
-// único não-tabela) não é exercido no navegador; o ponto de `elementFromPoint` é o topo-centro do
-// alvo (detecta cabeçalho de largura cheia; um elemento flutuante que cubra só a direita passaria).
+// O alvo `h2#proposicoes` é o único que não é tabela: o ponto medido é o próprio `h2` (já medido
+// uma vez no PR de medição #1310, Sessão 243, com um `total_yes` temporário; aqui é permanente).
+//
+// Limites: o ponto de `elementFromPoint` é o topo-centro do alvo (detecta cabeçalho de largura
+// cheia; um elemento flutuante que cubra só a direita passaria).
 // Só dado sintético; Chrome apenas (Firefox/Safari não medidos); o job `ponta-a-ponta` não é
 // exigido no ruleset, então um teste vermelho aqui não bloqueia o merge.
 import assert from "node:assert/strict";
@@ -25,6 +28,7 @@ const CAMINHO = "camara/votacoes/9100001-1/";
 const ALVOS = [
   ["totais", "Totais"],
   ["contagem", "Contagem"],
+  ["proposicoes", "Proposições"],
   ["votos", "Votos"],
 ];
 

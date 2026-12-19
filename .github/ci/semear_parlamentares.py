@@ -12,6 +12,9 @@ contagens abaixo não são conferidas por ele.
 O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b):
 - deputado 57-9100001 com 24 votos, um por votação (6 colunas: data, órgão, descrição, aprovação,
   partido, voto), com descrição de ~150 caracteres (tamanho escolhido por mim, não medido na fonte);
+- a votação 9100001-1 também ligada à proposição 14666 de `semear_camara.py` (P-28/P-22, Sessão 256:
+  com totais, votos e proposições, o índice "Nesta página" dela tem os 4 links, inclusive
+  `#proposicoes`, que o teste `indice-ancoras.e2e.test.mjs` mede);
 - senador 9100002 com 24 votos, um por votação do Senado (5 colunas);
 - processo 9100003 do Senado com 5 informes e 3 votações (as tabelas Informes e Votações).
 """
@@ -19,8 +22,10 @@ O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b):
 from datetime import UTC, date, datetime, timedelta
 
 from apps.legislature.models import (
+    CamaraProposition,
     CamaraVote,
     CamaraVoting,
+    CamaraVotingProposition,
     Deputy,
     SenateProcess,
     SenateProcessStep,
@@ -168,6 +173,19 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
         vote=("Sim", "Não", "Abstenção", "Obstrução")[n % 4],
         ingestion_run=run_votos_camara,
     )
+
+# A 1ª votação também liga a proposição 14666 (criada por `semear_camara.py`, que roda antes: sem
+# ela o `get` falha alto), com a execução do vínculo que já existe para `9000001-1`. É a única
+# votação com votos E proposições, então a única cujo índice tem o link `#proposicoes`.
+ligacao_semeada = CamaraVotingProposition.objects.get(
+    camara_voting_id="9000001-1", proposition__camara_id=14666
+)
+CamaraVotingProposition.objects.create(
+    camara_voting_id="9100001-1",
+    proposition=CamaraProposition.objects.get(camara_id=14666),
+    origin=ligacao_semeada.origin,
+    ingestion_run=ligacao_semeada.ingestion_run,
+)
 
 # --- Senador: 24 votos, um por votação do Senado; as 3 primeiras são do processo ---
 Senator.objects.create(
