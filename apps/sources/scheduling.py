@@ -177,7 +177,7 @@ def _normalize(dataset, name, result, now):
         # só `waiting_for`, e só se for uma chave de `NORMALIZERS` (um `str` conhecido: um valor
         # com quebra de linha forjaria outra linha do log); senão, a frase genérica.
         target = waiting.waiting_for
-        if isinstance(target, str) and target in settings.NORMALIZERS:
+        if target in settings.NORMALIZERS:
             result.lines.append(f"{name}: normalização aguardando {target}")
         else:
             result.lines.append(f"{name}: normalização aguardando outra coleta")
