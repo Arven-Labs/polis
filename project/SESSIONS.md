@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 254 (P-22: mede as outras `.tabela-larga` a 375 e 320 px depois do fix da Sessão 253 — Informes e Tramitações sem transbordo e sem quebra no meio da palavra; Votantes sem tela semeada; só medição e registro; sessão individual)
+
+- **Pedido:** "sempre continuar", depois de o #1328 deixar como limite as outras 3 `.tabela-larga`. O produto da vez é o anchor; o polis não conta para o marco.
+- **Medição (PR de medição #1329, `mut/medicao-p22-tabelas-largas`, fechado sem merge, run `50519682544` do `Ponta a ponta`, commit `77fd5f9`):** o teste descartável `web/e2e/medicao-p22-tabelas-largas.e2e.test.mjs` (CDP) percorreu as 12 telas de `web/e2e/telas.mjs` a 375 e 320 px (dado sintético, Chrome do runner, n = 1) e imprimiu, por tela, as `.tabela-larga`, as linhas de cada `th` (por `Range.getClientRects`) e a largura do documento contra a da janela. Nenhum código de produto, CSS, teste permanente ou workflow mudou.
+  - **Resultado:** as `.tabela-larga` aparecem em 4 telas: Tramitações das 3 proposições (`14666`, `14668`, `14669`) e Informes do processo do Senado `9100003`. Em nenhuma o documento passa da janela. Informes: "Ente" e "Colegiado" em 1 linha, "Data e hora" em 2 e "Situação iniciada (sigla)" em 3 (quebra nos espaços), a 375 e a 320 px. Tramitações: "Órgão" em 1 linha nas 3 a 375 e a 320 px; "Data e hora" em 1 linha só em `14668` e `14669` a 375 px (2 nas demais).
+  - **Votantes da Câmara e do Senado:** nenhuma das 12 telas traz a tabela; seguem não medidos. Medi-los pede estender a semente do CI (`.github/ci/semear_camara.py`), o que é decisão do dono (mudança de CI).
+- **Não verificado:** Votantes (acima); dado real; Firefox e Safari; celular real; o olho do dono no PC.
+- **Registro:** `project/PENDING.md` (P-22, limite da Sessão 253 atualizado) e esta entrada.
+- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 segue com a leitura do dono no PC e o celular real; estender a semente para medir os Votantes é decisão sua; o resto do P-28, o P-25, o P-16 e o P-24 como na Sessão 250.
+
 ### 2026-12-19 — Sessão 253 (P-22: cabeçalho da tabela de tramitações sem quebra no meio da palavra, decisão do dono; `overflow-wrap: normal` só nos `th` das `.tabela-larga`; sessão individual)
 
 - **Pedido:** "pode seguir", depois de a Sessão 252 achar a quebra de "Órgão" e "MESA" a 375 px. O produto da vez é o anchor; o polis não conta para o marco.
