@@ -170,7 +170,7 @@ def normalize_latest(dataset):
         result = normalize(votings_run, votes_run)
     except MissingVotingError:
         if timedelta(0) < votes_run.started_at - votings_run.started_at <= MAX_WAIT:
-            raise NormalizationWaiting(waiting_for=f"{SOURCE_SLUG}/{VOTINGS_SLUG}") from None
+            raise NormalizationWaiting(waiting_for=None) from None
         raise
     return replace(result, datasets=(votings_dataset, votes_dataset))
 
