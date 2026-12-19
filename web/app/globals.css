@@ -585,7 +585,7 @@ details + .nota {
    Só as colunas Partido e Voto dessas 2 tabelas levam a classe; as outras tabelas seguem com
    `anywhere`. */
 .tabela td.palavra-inteira {
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Dentro da `.rolagem` a tabela larga precisa continuar estourando a região e rolando: `anywhere`
