@@ -576,6 +576,10 @@ details + .nota {
   overflow-wrap: normal;
 }
 
+.tabela td {
+  word-break: break-all;
+}
+
 /* Partido e Voto dos Votantes da Câmara (P-22, decisão do dono de 2026-12-19; medido no PR #1347:
    "Abstenção" e "Obstrução" quebravam em 2 linhas a 375 e 320 px). Siglas curtas e vocabulário
    fechado de votos, sem palavra longa que estoure a página, então `normal` mantém a palavra inteira
