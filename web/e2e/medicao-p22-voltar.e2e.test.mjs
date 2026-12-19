@@ -31,10 +31,10 @@ for (const largura of [375, 1440]) {
   test(`Voltar da tramitação para a votação a ${largura} px`, async () => {
     const aba = await abrirAba(PORTA);
     try {
-      await abrirPagina(aba, "camara/votacoes/9000001-1/", largura, 800);
+      await abrirPagina(aba, "camara/votacoes/9000001-1/", largura, 400);
       const link = await avaliar(
         aba,
-        `document.querySelector('a[href^="/camara/proposicoes/"]')?.getAttribute("href") ?? null`,
+        `document.querySelector('ul.proposicoes a[href^="/camara/proposicoes/"]')?.getAttribute("href") ?? null`,
       );
       assert.match(link, /^\/camara\/proposicoes\/\d+\/$/, "premissa: a votação tem o link da tramitação");
       await avaliar(aba, `window.scrollTo(0, 300); 0`);
@@ -49,7 +49,7 @@ for (const largura of [375, 1440]) {
 
       const carregou = aba.uma_vez("Page.loadEventFired");
       carregou.catch(() => {});
-      await avaliar(aba, `document.querySelector('a[href^="/camara/proposicoes/"]').click(); 0`);
+      await avaliar(aba, `document.querySelector('ul.proposicoes a[href^="/camara/proposicoes/"]').click(); 0`);
       await carregou;
       const naTramitacao = await avaliar(aba, `location.pathname`);
       assert.equal(naTramitacao, link, "premissa: o clique abriu a proposição");
