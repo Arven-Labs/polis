@@ -176,7 +176,7 @@ def _normalize(dataset, name, result, now):
         # grava erro novo). O resultado gravado fica como está; o texto da exceção não é usado,
         # só `waiting_for`, e só se for uma chave de `NORMALIZERS` (um `str` conhecido: um valor
         # com quebra de linha forjaria outra linha do log); senão, a frase genérica.
-        target = waiting.waiting_for
+        target = waiting.args[0] if waiting.args else None
         if isinstance(target, str) and target in settings.NORMALIZERS:
             result.lines.append(f"{name}: normalização aguardando {target}")
         else:
