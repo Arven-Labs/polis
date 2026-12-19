@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 251 (P-22: conferência por `curl` das telas da Câmara com dado real na VM — as 8 respondem como o código manda; Voltar, aparência e celular seguem com o dono; só registro; sessão individual)
+
+- **Pedido:** continuar no polis; o dono aceitou conferir o P-22 na VM em vez de no PC. O produto da vez é o anchor; o polis não conta para o marco.
+- **Como:** projeto Compose `polisvm` (db, web, front), variáveis num arquivo do scratchpad fora do repo, `migrate` e `seed_sources`, 5 conjuntos da Câmara habilitados **só nesse banco** (justificativa gravada: "medição, não é decisão do dono") e a fonte `camara` posta em `integrating`; `ingest_dataset` de `votacoes-2026`, `votacoes-proposicoes-2026`, `votacoes-objetos-2026`, `proposicoes-tramitacoes-2026` e `votos-2026` com rede real; `normalize_camara_proposicoes`, `normalize_camara_tramitacoes` e `normalize_camara_votacoes`. Carga: 32.199 proposições, 126.528 tramitações, 11.455 votações. Depois, `curl` das 8 URLs do P-22 e `down -v` (sem container nem volume `polisvm`; checkout do polis limpo).
+- **Resultado:** `1228863` 200 com a nota das tramitações (6 tramitações, não ~98); `2233802` (a de mais tramitações hoje) 92, com 83 datas com hora e 9 só com a data; `2654954` ementa de 3.318 caracteres, resumo de 301 terminado em "…" e "Ler a ementa inteira"; `2604376` e `2660154` com o aviso de sem tramitação (as duas têm ementa longa recolhida); `2432712` sem bloco de ementa e sem erro; `999999999` 404; `votacoes/2234260-166/` 213 proposições e 37 links distintos; `votacoes/2617160-15/` 4 proposições e 4 links, e as proposições abrem com 200. A contagem de "Ver tramitação" no HTML dobra por causa do payload RSC; o número válido é o de links distintos.
+- **Premissa que não bateu:** "98 tramitações" do `1228863` (Sessão 118); hoje são 6. A votação `2234260-166` bate com as 213.
+- **Não verificado:** aparência, o Voltar do navegador, o celular a 375 px (a VM não tem navegador); o banco do dono; o conteúdo exato das linhas além das contagens; hora das tramitações como Brasília (a fonte não declara o fuso).
+- **Registro:** `project/PENDING.md` (P-22, conferência e o que segue aberto) e esta entrada. Nenhum código, teste, workflow ou ADR mudou.
+- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 só fecha com a leitura do dono no PC (aparência, Voltar, 375 px); o resto do P-28, o P-25, o P-16 e o P-24 seguem como na Sessão 250.
+
 ### 2026-12-19 — Sessão 250 (P-28: decisão do dono de manter a pista de sombra da `.rolagem`; abertura da skill `projeto` corrigida no workspace; só registro; sessão individual)
 
 - **Pedido:** abertura com `/projeto polis`, "segue a recomendação" e depois "faz o 3 e dps vemos outra frente". O produto da vez é o anchor; o polis não conta para o marco.
