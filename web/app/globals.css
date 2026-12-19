@@ -189,6 +189,10 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+h2[id] {
+  scroll-margin-top: 4rem;
+}
+
 h2 {
   font-size: var(--tamanho-h2);
   margin: 0 0 0.75rem;
