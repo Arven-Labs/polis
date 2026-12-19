@@ -317,7 +317,7 @@ votacao_cheia_do_senado = SenateVoting.objects.create(
 SenateVote.objects.bulk_create(
     SenateVote(
         voting=votacao_cheia_do_senado,
-        senate_id=senador.senate_id,
+        senate_id=senador.senate_id + 1000,
         name=senador.name,
         party_acronym=senador.party_acronym,
         state=senador.state,
