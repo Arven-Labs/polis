@@ -1456,6 +1456,46 @@ def test_a_linha_de_espera_nao_cita_a_mensagem_da_excecao(
     assert segredo not in " ".join(resultado.lines)
 
 
+def test_a_linha_de_espera_cita_a_coleta_esperada(agendador, ingest, registrar_normalizador):
+    from apps.sources.normalization import NormalizationWaiting
+
+    registrar_normalizador(
+        "camara/deputados",
+        FakeNormalizador(erro=NormalizationWaiting(waiting_for="camara/votacoes-2026")),
+    )
+    dataset = make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert (
+        "camara/deputados: normalização aguardando a coleta de camara/votacoes-2026"
+        in resultado.lines
+    )
+    assert LINHA_DE_ESPERA not in resultado.lines
+    dataset.refresh_from_db()
+    assert (dataset.last_normalization_error, dataset.last_normalization_at) == ("", None)
+
+
+def test_a_linha_de_espera_com_coleta_esperada_ainda_nao_cita_a_mensagem(
+    agendador, ingest, registrar_normalizador
+):
+    from apps.sources.normalization import NormalizationWaiting
+
+    segredo = "SEGREDO-DE-TESTE-NAO-PODE-APARECER"
+    registrar_normalizador(
+        "camara/deputados",
+        FakeNormalizador(erro=NormalizationWaiting(segredo, waiting_for="camara/votacoes-2026")),
+    )
+    make_dataset()
+
+    resultado = coletar(agendador)
+
+    assert "camara/deputados: normalização aguardando a coleta de camara/votacoes-2026" in (
+        resultado.lines
+    )
+    assert segredo not in " ".join(resultado.lines)
+
+
 # --- Normalização que cobre mais de um conjunto (Câmara-votações; P-21 (a), Sessão 105) ---
 # O sucesso vale para todos os conjuntos que o normalizador leu (`resumo.datasets`); a recusa, a
 # falha inesperada e a espera continuam sem mexer no irmão.

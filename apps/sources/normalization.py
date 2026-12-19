@@ -42,7 +42,15 @@ class NormalizationWaiting(Exception):
     Não é subclasse de `NormalizationRefused` de propósito: recusa vira erro gravado no conjunto,
     e a espera não deve gravar nada. O agendador a trata à parte; quem não a conhece a vê como
     erro inesperado (falha alto), o que é melhor do que tratá-la como "nada a fazer".
+
+    `waiting_for` (só por palavra-chave) é o `fonte/conjunto` da coleta esperada e vai para a
+    linha do log do agendador. Tem de ser uma constante do código, nunca dado de linha nem
+    mensagem de erro; o texto posicional da exceção continua sem uso.
     """
+
+    def __init__(self, *args, waiting_for=None):
+        super().__init__(*args)
+        self.waiting_for = waiting_for
 
 
 def record_success(*datasets):

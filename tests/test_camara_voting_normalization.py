@@ -450,10 +450,13 @@ def test_normalize_latest_espera_se_a_carga_de_votos_e_mais_nova_e_nao_grava_nad
         started_at=agora + timedelta(hours=2),
     )
     # A espera é um sinal próprio (nem recusa, nem "nada a fazer"): o agendador não grava sucesso.
-    with pytest.raises(NormalizationWaiting):
+    with pytest.raises(NormalizationWaiting) as espera_dos_votos:
         normalizacao.normalize_latest(conjuntos.votos)
-    with pytest.raises(NormalizationWaiting):
+    with pytest.raises(NormalizationWaiting) as espera_das_votacoes:
         normalizacao.normalize_latest(conjuntos.votacoes)
+    # O que falta é a coleta de votações, qualquer que seja o conjunto normalizado (P-25).
+    assert espera_dos_votos.value.waiting_for == "camara/votacoes-2026"
+    assert espera_das_votacoes.value.waiting_for == "camara/votacoes-2026"
     CamaraVoting, CamaraVote = modelos()
     assert (CamaraVoting.objects.count(), CamaraVote.objects.count()) == (0, 0)
 

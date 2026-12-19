@@ -283,8 +283,10 @@ def test_voto_sem_candidatura_e_pulado_e_contado_sem_barrar_a_carga(dataset, ori
 
 def test_sem_nenhuma_candidatura_normalizada_a_carga_espera_e_nao_grava(dataset):
     run = carga(dataset, [voto()])
-    with pytest.raises(NormalizationWaiting):
+    with pytest.raises(NormalizationWaiting) as espera:
         votes_normalization.normalize(run)
+    # O que falta é a coleta das candidaturas (P-25); o slug é o da chave de `NORMALIZERS`.
+    assert espera.value.waiting_for == "tse/consulta-cand-2026"
     assert CandidacyVotes.objects.count() == 0
 
 
