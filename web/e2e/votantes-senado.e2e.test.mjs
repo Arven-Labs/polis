@@ -13,8 +13,9 @@
 // DESMENTIU a parte das células: o voto é uma frase com espaços ("Atividade parlamentar (AP)",
 // 3 linhas a 375 px) e quebra nos espaços, sem defeito; "PARTLONGO" e "Sem partido" ficam em 2
 // linhas a 78 px. A hipótese foi revista para o que importa, QUEBRA NO MEIO DA PALAVRA (letra a
-// letra, `Range`): afirmada em UF e Voto; no Partido só é impressa (`meioDaPalavra.partido`), porque
-// CSS ou texto visível é decisão do dono (P-22).
+// letra, `Range`): afirmada em UF (375 e 320 px) e em Voto (só a 375 px, onde a 2ª rodada não achou
+// quebra); no Partido ("PARTLO|NGO", sintético) e no Voto a 320 px só é impressa
+// (`meioDaPalavra`), porque CSS ou texto visível é decisão do dono (P-22).
 //
 // Caracterização: a tela já existia, então não há rodada vermelha por asserção. Limites: só dado
 // sintético e Chrome (Firefox e Safari não medidos); o job `ponta-a-ponta` não é exigido no ruleset.
@@ -146,8 +147,12 @@ for (const largura of [375, 320]) {
       // errada, porque o voto é uma frase com espaços ("Atividade parlamentar (AP)") e quebra nos
       // espaços sem defeito. O que se afirma agora é "sem quebra no meio da palavra" em UF e Voto.
       // O Partido só é impresso (`meioDaPalavra.partido`), não asserido: é decisão do dono.
+      // A 320 px o Voto QUEBRA no meio da palavra (2ª rodada, `b496548`, run `50547872371`:
+      // "parlamenta|r (AP)", "exterio|r (MIS)", "Comparece|u (NCom)", coluna de 97 px, `td` com
+      // `overflow-wrap: anywhere`); é achado do P-22, decisão do dono, então a 320 px só UF é
+      // afirmada e o Voto é impresso.
       assert.deepEqual(
-        { uf: m.meioDaPalavra.uf, voto: m.meioDaPalavra.voto },
+        { uf: m.meioDaPalavra.uf, voto: largura === 375 ? m.meioDaPalavra.voto : [] },
         { uf: [], voto: [] },
         `quebra no meio da palavra em UF ou Voto a ${largura} px (antes|depois)`,
       );
