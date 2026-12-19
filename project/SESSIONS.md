@@ -2,15 +2,24 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 255 (P-22: mede as tabelas de Votantes a 375 e 320 px e corrige a Sessão 254 — as telas existem na semente, não era preciso estendê-la; sem transbordo e cabeçalhos numa linha; só medição e registro; sessão individual)
+
+- **Pedido:** "pode estender" (a semente do CI para medir os Votantes, como a Sessão 254 propôs). Antes de mexer em CI, li a semente: a premissa da Sessão 254 estava errada.
+- **Correção da Sessão 254 (e do #1330 mesclado):** ela escreveu que nenhuma tela semeada tinha as tabelas de Votantes e que medi-las pedia estender `.github/ci/semear_camara.py`. Eu tinha olhado só a lista `web/e2e/telas.mjs`. O `.github/ci/semear_parlamentares.py` (`semear_parlamentares.py:152-173` e `:181-`) já grava 24 votações da Câmara (`9100001-1` e as seguintes) e 24 do Senado (`9100101` e as seguintes), cada uma com 1 voto; as telas são `camara/votacoes/9100001-1/` e `senado/votacoes/9100101/`. Nenhuma mudança de CI, workflow ou semente foi feita.
+- **Medição (PR de medição #1331, `mut/medicao-p22-votantes`, fechado sem merge, run `50524721687` do `Ponta a ponta`, commit `f58d694`):** o teste descartável `web/e2e/medicao-p22-votantes.e2e.test.mjs` (CDP, sem dependência nova) mediu as 2 telas a 375 e a 320 px (dado sintético, Chrome do runner, n = 1). Resultado: o documento não passa da janela em nenhuma (375 e 320); "Nome", "Partido", "UF" e "Voto" em 1 linha; a célula do nome ("Deputado Sintético do CI", "Senador Sintético do CI") em 1 linha a 375 e em 2 a 320 px (quebra nos espaços); "PART", "RJ" e "Não" em 1 linha.
+- **Não verificado:** a tabela com muitas linhas (só há 1 voto por votação semeada); dado real; Firefox e Safari; celular real; o olho do dono no PC.
+- **Registro:** `project/PENDING.md` (P-22, a frase da Sessão 254 riscada e corrigida) e esta entrada.
+- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 segue com a leitura do dono no PC e o celular real; o resto do P-28, o P-25, o P-16 e o P-24 como na Sessão 250.
+
 ### 2026-12-19 — Sessão 254 (P-22: mede as outras `.tabela-larga` a 375 e 320 px depois do fix da Sessão 253 — Informes e Tramitações sem transbordo e sem quebra no meio da palavra; Votantes sem tela semeada; só medição e registro; sessão individual)
 
 - **Pedido:** "sempre continuar", depois de o #1328 deixar como limite as outras 3 `.tabela-larga`. O produto da vez é o anchor; o polis não conta para o marco.
 - **Medição (PR de medição #1329, `mut/medicao-p22-tabelas-largas`, fechado sem merge, run `50519682544` do `Ponta a ponta`, commit `77fd5f9`):** o teste descartável `web/e2e/medicao-p22-tabelas-largas.e2e.test.mjs` (CDP) percorreu as 12 telas de `web/e2e/telas.mjs` a 375 e 320 px (dado sintético, Chrome do runner, n = 1) e imprimiu, por tela, as `.tabela-larga`, as linhas de cada `th` (por `Range.getClientRects`) e a largura do documento contra a da janela. Nenhum código de produto, CSS, teste permanente ou workflow mudou.
   - **Resultado:** as `.tabela-larga` aparecem em 4 telas: Tramitações das 3 proposições (`14666`, `14668`, `14669`) e Informes do processo do Senado `9100003`. Em nenhuma o documento passa da janela. Informes: "Ente" e "Colegiado" em 1 linha, "Data e hora" em 2 e "Situação iniciada (sigla)" em 3 (quebra nos espaços), a 375 e a 320 px. Tramitações: "Órgão" em 1 linha nas 3 a 375 e a 320 px; "Data e hora" em 1 linha só em `14668` e `14669` a 375 px (2 nas demais).
-  - **Votantes da Câmara e do Senado:** nenhuma das 12 telas traz a tabela; seguem não medidos. Medi-los pede estender a semente do CI (`.github/ci/semear_camara.py`), o que é decisão do dono (mudança de CI).
-- **Não verificado:** Votantes (acima); dado real; Firefox e Safari; celular real; o olho do dono no PC.
+  - ~~**Votantes da Câmara e do Senado:** nenhuma das 12 telas traz a tabela; seguem não medidos. Medi-los pede estender a semente do CI (`.github/ci/semear_camara.py`), o que é decisão do dono (mudança de CI).~~ **Errado, corrigido na Sessão 255:** as 12 telas de `telas.mjs` não trazem a tabela, mas a semente (`semear_parlamentares.py`) tem telas com ela (`camara/votacoes/9100001-1/`, `senado/votacoes/9100101/`); medidas na Sessão 255, sem estender nada.
+- **Não verificado:** ~~Votantes (acima)~~ (medidos na Sessão 255); dado real; Firefox e Safari; celular real; o olho do dono no PC.
 - **Registro:** `project/PENDING.md` (P-22, limite da Sessão 253 atualizado) e esta entrada.
-- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 segue com a leitura do dono no PC e o celular real; estender a semente para medir os Votantes é decisão sua; o resto do P-28, o P-25, o P-16 e o P-24 como na Sessão 250.
+- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 segue com a leitura do dono no PC e o celular real; ~~estender a semente para medir os Votantes é decisão sua~~ (não precisa: Sessão 255); o resto do P-28, o P-25, o P-16 e o P-24 como na Sessão 250.
 
 ### 2026-12-19 — Sessão 253 (P-22: cabeçalho da tabela de tramitações sem quebra no meio da palavra, decisão do dono; `overflow-wrap: normal` só nos `th` das `.tabela-larga`; sessão individual)
 
