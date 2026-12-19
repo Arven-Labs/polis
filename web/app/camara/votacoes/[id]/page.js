@@ -116,7 +116,7 @@ function Votantes({ votos }) {
               )}
             </td>
             <td className="palavra-inteira">{item.partido}</td>
-            <td className="palavra-inteira">{item.voto ?? SEM_POSICAO}</td>
+            <td>{item.voto ?? SEM_POSICAO}</td>
           </tr>
         ))}
       </tbody>
