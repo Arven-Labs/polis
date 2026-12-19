@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 250 (P-28: decisão do dono de manter a pista de sombra da `.rolagem`; abertura da skill `projeto` corrigida no workspace; só registro; sessão individual)
+
+- **Pedido:** abertura com `/projeto polis`, "segue a recomendação" e depois "faz o 3 e dps vemos outra frente". O produto da vez é o anchor; o polis não conta para o marco.
+- **Correção de abertura:** a abertura listou o P-27 ("tela quando `proposicoes_truncado`…") como aberto e a recomendou; a linha inteira (`PENDING.md:10`) mostrava o item riscado e resolvido na Sessão 199. A recomendação caiu antes de qualquer plano. A skill `projeto` foi corrigida no workspace (PR #488: o comando de pendências imprime `⚠RISCADO` nas linhas com `~~`).
+- **Decisão (AskUserQuestion, escolha "manter como está", a recomendada):** manter a pista de sombra da `.rolagem` (`globals.css:471-490`). Base: medição da Sessão 248 (6x sem diferença de cadência; 20x com 71 de 200 frames acima de 25 ms contra 4 sem as camadas `local`; proxy do Chrome headless, dado sintético). Alternativas não escolhidas: JS por scroll, remover a pista, medir em celular real. Limite: celular real não medido.
+- **Registro:** `project/PENDING.md` (linha 9, P-28) e esta entrada. Nenhum código, teste, workflow ou ADR mudou; nada rodou no CI além do que o PR dispara.
+- **Próximo (fonte lida: `PENDING.md` linhas 9 e 10):** seguem dependendo do dono o resto do P-28 (aparência no PC, zoom 200% real, leitor de tela/Safari, dado real), o resto do P-25, o P-16, o P-22 e o P-24.
+
 ### 2026-12-18 — Sessão 249 (P-28: mede PDF real das 12 telas pelo Chrome headless — 12 PDFs válidos, Carta dos EUA, 1 a 13 páginas; conteúdo não verificado porque o runner não tem `pdfinfo`/`pdftotext`; só medição e registro; sessão individual)
 
 - **Pedido:** "bora continuar" (sessão individual; o produto da vez é o anchor e o polis não conta para o marco). Sem tarefa de produto com premissa conferida; medi o limite que as Sessões 229/238 deixaram no P-28: "PDF real" (PENDING linha 9; a folha de impressão só tinha sido medida em mídia print emulada no Chrome).
