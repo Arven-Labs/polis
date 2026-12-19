@@ -5,10 +5,11 @@ Cada app normaliza o bruto de um conjunto na sua própria tabela (`apps/election
 ou um resumo com `rows_read`, `created` e `existing`. Quando recusa por dado inválido ou
 conflitante (falha fechada, nada gravado), levanta uma subclasse de `NormalizationRefused`,
 cuja mensagem é segura por contrato: só nomes de coluna e contagens, nunca valores de linha.
-Quando só falta outra coleta (a Câmara-votações recebe o arquivo de votos antes do de votações),
-levanta `NormalizationWaiting`: nem sucesso nem recusa, e o agendador deixa como está o
-resultado gravado no conjunto. Qualquer outra exceção é inesperada e o chamador não deve repetir
-a mensagem dela.
+Quando só falta outra coleta (a Câmara-votações recebe o arquivo de votos antes do de votações)
+ou a normalização de outro conjunto (os votos do TSE esperam as candidaturas), levanta
+`NormalizationWaiting`: nem sucesso nem recusa, e o agendador deixa como está o resultado
+gravado no conjunto. Qualquer outra exceção é inesperada e o chamador não deve repetir a
+mensagem dela.
 
 Os comandos `normalize_*` (à mão) chamam `record_success` quando a normalização dá certo; o
 agendador grava o resultado dele em `scheduling._record_normalization`.
@@ -43,9 +44,10 @@ class NormalizationWaiting(Exception):
     e a espera não deve gravar nada. O agendador a trata à parte; quem não a conhece a vê como
     erro inesperado (falha alto), o que é melhor do que tratá-la como "nada a fazer".
 
-    `waiting_for` (só por palavra-chave) é o `fonte/conjunto` da coleta esperada e vai para a
-    linha do log do agendador. Tem de ser uma constante do código, nunca dado de linha nem
-    mensagem de erro; o texto posicional da exceção continua sem uso.
+    `waiting_for` (só por palavra-chave) é o `fonte/conjunto` de que a normalização depende
+    (coleta ou normalização dele; a frase não diz qual) e vai para a linha do log do agendador,
+    que só o usa se for uma chave de `settings.NORMALIZERS`. Constante do código, nunca dado de
+    linha nem mensagem de erro; o texto posicional da exceção continua sem uso.
     """
 
     def __init__(self, *args, waiting_for=None):
