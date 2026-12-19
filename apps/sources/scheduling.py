@@ -156,13 +156,16 @@ def _normalize(dataset, name, result, now):
     """Normaliza o bruto de `dataset` se ele tiver normalizador registrado.
 
     Espera (`NormalizationWaiting`) só põe uma linha no log, que cita `waiting_for` quando ele é
-    uma chave de `NORMALIZERS`, e não grava nada; `None` quer dizer
-    "em dia" e grava sucesso. Recusa (falha fechada) mostra a mensagem, que é segura por contrato;
-    qualquer outra exceção vira uma linha genérica, porque a mensagem de um erro do banco cita
-    valores da linha: o log leva só o nome da classe da exceção (`__name__`, cortado; `?` se não
-    for um identificador, para um nome com quebra de linha não forjar outra linha), nunca a
-    mensagem, os argumentos, `__context__` nem `__cause__`. O resultado (inclusive o texto) é
-    gravado no conjunto; o texto da exceção nunca é, nem o nome da classe.
+    uma chave de `NORMALIZERS`, e não grava nada; `None` quer dizer "em dia" e grava sucesso.
+    Limite conhecido: a checagem é `isinstance(str)` e pertença, rede contra erro acidental; uma
+    subclasse de `str` escrita de propósito (com `__str__`, `__format__` ou `__hash__` próprios)
+    a atravessa, e `type(target) is str` a fecharia. Recusa (falha fechada) mostra a mensagem,
+    que é segura por contrato; qualquer outra exceção vira uma linha genérica, porque a
+    mensagem de um erro do banco cita valores da linha: o log leva só o nome da classe da
+    exceção (`__name__`, cortado; `?` se não for um identificador, para um nome com quebra de
+    linha não forjar outra linha), nunca a mensagem, os argumentos, `__context__` nem
+    `__cause__`. O resultado (inclusive o texto) é gravado no conjunto; o texto da exceção
+    nunca é, nem o nome da classe.
     """
     path = settings.NORMALIZERS.get(name)
     if path is None:
@@ -172,10 +175,11 @@ def _normalize(dataset, name, result, now):
     try:
         summary = import_string(path)(dataset)
     except NormalizationWaiting as waiting:
-        # Espera outra coleta: nem sucesso (não limpa uma recusa real de antes) nem recusa (não
-        # grava erro novo). O resultado gravado fica como está; o texto da exceção não é usado,
-        # só `waiting_for`, e só se for uma chave de `NORMALIZERS` (um `str` conhecido: um valor
-        # com quebra de linha forjaria outra linha do log); senão, a frase genérica.
+        # Espera outra coleta ou a normalização de outro conjunto: nem sucesso (não limpa uma
+        # recusa real de antes) nem recusa (não grava erro novo). O resultado gravado fica como
+        # está; o texto da exceção não é usado, só `waiting_for`, e só se for uma chave de
+        # `NORMALIZERS` (um `str` conhecido: um valor com quebra de linha forjaria outra linha
+        # do log); senão, a frase genérica.
         target = waiting.waiting_for
         if isinstance(target, str) and target in settings.NORMALIZERS:
             result.lines.append(f"{name}: normalização aguardando {target}")
