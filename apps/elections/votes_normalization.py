@@ -98,9 +98,7 @@ def latest_run(dataset):
 def normalize(run):
     collected, rows_read = _collect(run)
     if not Candidacy.objects.exists():
-        raise NormalizationWaiting(
-            waiting_for=f"{candidacy_normalization.SOURCE_SLUG}/{candidacy_normalization.DATASET_SLUG}"
-        )
+        raise NormalizationWaiting(waiting_for=candidacy_normalization.SOURCE_SLUG)
     return _write(run, collected, rows_read)
 
 
