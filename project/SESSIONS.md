@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 257 (P-28/P-22: o índice da votação mede o link `Proposições` de forma permanente; PR #1341; sessão individual; a parte 2b, Votantes com muitas linhas, NÃO foi feita)
+
+- **Pedido:** a tarefa 2 combinada na abertura ("e2e do P-28/P-22"); o dono liberou mexer na semente de CI (`.github/ci/semear_parlamentares.py`, §4) e a parte 2b ficou para depois.
+- **Premissa lida antes (`page.js:140-176`):** o índice só aparece com 2 ou mais seções; `9000001-1` tem proposições mas totais 0/0/0 e nenhum voto, então não tem índice (por isso a Sessão 243 mexeu em `total_yes` só no PR de medição). `9100001-1` tem totais e 1 voto e nenhuma proposição.
+- **O que mudou:** a semente liga a proposição 14666 (de `semear_camara.py`, que roda antes no `ponta-a-ponta.yml:39-40`) à votação `9100001-1`, reaproveitando `origin` e `ingestion_run` do vínculo de `9000001-1`; o índice dela passa de 3 para 4 links; `indice-ancoras.e2e.test.mjs` ganha o alvo `["proposicoes", "Proposições"]`.
+- **Sem rodada vermelha (caracterização):** o comportamento já existia. O teste novo passou de primeira (run `50535430463`: `#proposicoes`, antes 1291 px, `topo` 0,0156, `elementFromPoint` = `H2`, 375 × 300). A prova são as mutações.
+- **Revisor adversarial (antes das mutações):** sem crítico. Aplicados: comentário da semente (a unicidade é "proposições E mais uma seção"), consulta redundante removida, docstring e `print` da semente, texto do teste (a medição da Sessão 243 foi em outra votação, a 375 × 200 e em 3 pontos). Registro (PENDING, ADR 0014 item 11) ajustado neste PR; as frases antigas de `SESSIONS.md` (Sessão 243: "continua sem o alvo `h2#proposicoes`"; Sessão 226 ou outra: "a semente `9100001-1` não tem proposições ligadas") ficam como história e **estão superadas por esta entrada**. Não executou: o tratamento de exceção do `manage.py shell` por stdin no Django 6.1.4 (lido, não conferido na fonte), nem o ruleset.
+- **Mutações (base `a7bea44`, `Ponta a ponta` verde no run `50536117044`; PRs #1342 a #1346, fechados; 5 de 5 no previsto):** n1 `h2` sem o `id` e n2 link fora da lista de seções (`> 99`) e n3 vínculo da semente em `9100002-1` derrubaram só `o link 'Proposições'…` (n1 pela premissa `temAlvo: false`); n4 `header.topo` sticky derrubou os 4 links (`Totais`, `Contagem`, `Proposições`, `Votos`); n5 `h2[id] { scroll-margin-top: 4rem }` derrubou só `Proposições`, pela premissa de alinhamento (`topo` 64,0 px, `rolagem` 1227). Lido do log do job, por nome (`✖`/`✔`). Os outros workflows das mutações não li.
+- **Não verificado:** o ponto único de `elementFromPoint` por alvo (um elemento que cubra só a direita passaria); Firefox e Safari; dado real; o `Web` e o `Compose` do PR não li além do estado do rollup no fim.
+- **Limite do job:** `ponta-a-ponta` não é exigido no ruleset (segundo o cabeçalho do teste; não conferi por `gh api`), então um vermelho nele não bloqueia o merge.
+- **Próximo (fonte lida: `PENDING.md` P-22, a frase "1 linha por tabela"):** 2b, a tabela de Votantes com muitas linhas (nova votação semeada, N a decidir; 513 é hipótese não medida), mais a leitura do dono no PC.
+
 ### 2026-12-19 — Sessão 256 (P-25: a linha de espera do agendador cita o conjunto esperado; PR #1333; sessão individual)
 
 - **Pedido:** "o que podemos fazer de código?" e, das duas opções que levantei, "vamos de 1 e depois 2". Esta entrada cobre a 1; a 2 (e2e do P-28/P-22) não foi feita.
