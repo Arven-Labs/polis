@@ -183,7 +183,7 @@ ligacao_semeada = CamaraVotingProposition.objects.get(
     camara_voting_id="9000001-1", proposition__camara_id=14666
 )
 CamaraVotingProposition.objects.create(
-    camara_voting_id="9100001-1",
+    camara_voting_id="9100002-1",
     proposition=ligacao_semeada.proposition,
     origin=ligacao_semeada.origin,
     ingestion_run=ligacao_semeada.ingestion_run,
