@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 261 (P-22: palavra inteira nas colunas Partido e Voto dos Votantes do Senado; PR #1363; sessão individual)
+
+- **Pedido:** "pode preparar", sobre a pergunta que fechou a Sessão 260 (aplicar ao Senado a classe `palavra-inteira` do #1353).
+- **O que mudou:** classe nos 2 `td` (Partido e Voto) da tabela de Votantes do Senado (`page.js`), comentário do CSS atualizado (a regra é a mesma), `votantes-senado.e2e.test.mjs` afirma Partido, UF e Voto sem quebra no meio da palavra a 375 e 320 px, e 4 asserções de `web/tests/votacoes-senado.test.mjs` (linhas 342, 363, 377 e 416) acompanham a marcação. Pela regra mesclada em #503, busquei `<td>` no arquivo de teste inteiro, sem filtro por palavra, antes do 1º push.
+- **Rodada vermelha:** `b3b2e69` (run `50551404530`), os 2 e2e do Senado caíram na asserção, com `partido: ["PARTLO|NGO"]` e o voto a 320 px ("Atividade parlamenta|r (AP)" e outras 2).
+- **CI verde em `099d0ea`** (6 workflows); `meioDaPalavra` vazio a 375 e 320 px.
+- **Mutações (base `099d0ea`, PRs #1364 a #1366, fechados; 3 de 3 nos nomes previstos):** t1 regra de volta a `anywhere` derrubou os 2 e2e do Senado e os 2 de `votantes`; t2 voto sem a classe derrubou só o e2e de 320 px do Senado e, no `Web`, `detalhe aberto: tabela com a coluna 'Voto'…` e `sigla fora da legenda aparece crua…`; t3 partido sem a classe derrubou os 2 e2e do Senado e, no `Web`, `detalhe aberto…` e `partido nulo deixa a célula vazia…`.
+- **Não verificado:** sigla de partido de ~20 letras e palavra de 11 letras no Voto a 320 px; dado real; Firefox e Safari; a leitura do dono.
+- **Sem revisor adversarial nesta fatia** (mesma regra do #1353, CSS e 2 colunas).
+
 ### 2026-12-19 — Sessão 260 (P-22: a tabela de Votantes do Senado com 81 votantes; PR #1357; sessão individual; a medição que recomendei ao fim da Sessão 259)
 
 - **Pedido:** "manda bala na medição do Senado". N e valores lidos antes: 81 votos por votação (`fontes/senado.md:155`) e 12 siglas de voto não secreto (`:156`).
