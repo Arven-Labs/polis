@@ -274,7 +274,7 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
 # ano, mais "Votou", que só existe na secreta; `fontes/senado.md:156`); partidos e UFs são escolha
 # minha: "S/Partido" é o texto literal da fonte (vira "Sem partido" na tela) e "PARTLONGO" é
 # sintético.
-VOTANTES_DO_SENADO = 81
+VOTANTES_DO_SENADO = 80
 VOTACAO_DO_SENADO_COM_MUITOS_VOTANTES = 9100150
 SIGLAS_DE_VOTO_DO_SENADO = (
     "Sim",
