@@ -566,6 +566,16 @@ details + .nota {
   border-bottom: 1px solid var(--borda);
 }
 
+/* Cabeçalho das tabelas largas fora da região (P-22, decisão do dono de 2026-12-19): os rótulos são
+   texto fixo nosso, sem palavra longa para estourar a página, então `normal` neles dá à coluna a
+   largura mínima do rótulo e a sigla curta do órgão ("MESA") deixa de quebrar no meio da palavra.
+   Com `anywhere` em tudo a coluna encolhia até 1 letra ("Órg/ão", "ME/SA", foto do CI a 375 px).
+   A célula `td` continua com `anywhere`: o texto da fonte pode trazer palavra longa. O `.tabela`
+   no seletor garante a precedência sobre a regra `.tabela th` acima, qualquer que seja a ordem. */
+.tabela.tabela-larga th {
+  overflow-wrap: normal;
+}
+
 /* Dentro da `.rolagem` a tabela larga precisa continuar estourando a região e rolando: `anywhere`
    reduz o min-content das células e a tabela com `width: auto` encolheria para caber, em vez de
    acionar a rolagem horizontal. `overflow-wrap: normal` (o padrão) devolve o comportamento de
