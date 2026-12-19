@@ -281,7 +281,6 @@ SIGLAS_DE_VOTO_DO_SENADO = (
     "Não",
     "Abstenção",
     "P-NRV",
-    "AP",
     "LS",
     "MIS",
     "NCom",
