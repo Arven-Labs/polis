@@ -9,7 +9,8 @@ normalizador. Não tem teste próprio: o passo "As telas de parlamentares trazem
 só prova que cada tabela existe com pelo menos 1 linha (ela some com a lista vazia); as
 contagens abaixo não são conferidas por ele.
 
-O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b):
+O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b) e para o índice
+"Nesta página" da votação:
 - deputado 57-9100001 com 24 votos, um por votação (6 colunas: data, órgão, descrição, aprovação,
   partido, voto), com descrição de ~150 caracteres (tamanho escolhido por mim, não medido na fonte);
 - a votação 9100001-1 também ligada à proposição 14666 de `semear_camara.py` (P-28/P-22, Sessão 256:
@@ -22,7 +23,6 @@ O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b):
 from datetime import UTC, date, datetime, timedelta
 
 from apps.legislature.models import (
-    CamaraProposition,
     CamaraVote,
     CamaraVoting,
     CamaraVotingProposition,
@@ -176,13 +176,15 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
 
 # A 1ª votação também liga a proposição 14666 (criada por `semear_camara.py`, que roda antes: sem
 # ela o `get` falha alto), com a execução do vínculo que já existe para `9000001-1`. É a única
-# votação com votos E proposições, então a única cujo índice tem o link `#proposicoes`.
+# votação com proposições E mais uma seção (totais ou votos): as de `semear_camara.py` têm
+# proposições mas totais 0/0/0 e nenhum voto (1 seção, sem índice), e as outras `9100NNN-1` não
+# têm proposição. O índice só aparece com 2 ou mais seções, então só esta tem `#proposicoes`.
 ligacao_semeada = CamaraVotingProposition.objects.get(
     camara_voting_id="9000001-1", proposition__camara_id=14666
 )
 CamaraVotingProposition.objects.create(
     camara_voting_id="9100001-1",
-    proposition=CamaraProposition.objects.get(camara_id=14666),
+    proposition=ligacao_semeada.proposition,
     origin=ligacao_semeada.origin,
     ingestion_run=ligacao_semeada.ingestion_run,
 )
@@ -254,4 +256,7 @@ for k, (colegiado, ente, situacao) in enumerate(
         ingestion_run=run_informes,
     )
 
-print("semente ok: 1 deputado e 24 votos, 1 senador e 24 votos, 1 processo, 5 informes, 3 votações")
+print(
+    "semente ok: 1 deputado e 24 votos, 1 senador e 24 votos, 1 processo, 5 informes, 3 votações, "
+    "votação 9100001-1 ligada à proposição 14666"
+)

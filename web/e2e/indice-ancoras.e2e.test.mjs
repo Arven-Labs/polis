@@ -11,8 +11,9 @@
 // página curta (para alinhar o topo do alvo em `scrollY` igual ao deslocamento dele é preciso que
 // haja pelo menos uma altura de janela de conteúdo abaixo dele).
 //
-// O alvo `h2#proposicoes` é o único que não é tabela: o ponto medido é o próprio `h2` (já medido
-// uma vez no PR de medição #1310, Sessão 243, com um `total_yes` temporário; aqui é permanente).
+// O alvo `h2#proposicoes` é o único que não é tabela: o ponto medido é o próprio `h2`. Ele foi
+// medido antes no PR de medição #1310 (Sessão 243), em OUTRA votação (`9000001-1`, com um
+// `total_yes` temporário), a 375 × 200 e em 3 pontos do topo; aqui é permanente, 375 × 300 e 1 ponto.
 //
 // Limites: o ponto de `elementFromPoint` é o topo-centro do alvo (detecta cabeçalho de largura
 // cheia; um elemento flutuante que cubra só a direita passaria).
