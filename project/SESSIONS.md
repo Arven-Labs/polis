@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 260 (P-22: a tabela de Votantes do Senado com 81 votantes; PR #1357; sessão individual; a medição que recomendei ao fim da Sessão 259)
+
+- **Pedido:** "manda bala na medição do Senado". N e valores lidos antes: 81 votos por votação (`fontes/senado.md:155`) e 12 siglas de voto não secreto (`:156`).
+- **O que mudou:** a semente (`semear_parlamentares.py`) cria a votação `9100150` do Senado com 81 senadores sintéticos (`bulk_create`, partidos "PART", "PARTLONGO", "S/Partido", UFs RJ, SP, DF e as 12 siglas); `web/e2e/votantes-senado.e2e.test.mjs` (porta 9345, registrada em `cdp.mjs`); PENDING P-22. Nenhum CSS mudou.
+- **Hipótese marcada, como manda a regra mesclada em #500:** o plano afirmava "cabe numa linha" como hipótese e a 1ª rodada já imprimia larguras e CSS. A rodada `5258bee` (run `50547576624`) desmentiu a parte das células (voto é frase com espaços); medi de novo letra a letra, com a hipótese revista (`b496548`, run `50547872371`): a 320 px o Voto quebra no meio da palavra, o que virou achado para você. As duas rodadas caíram por asserção minha, não contam como vermelhas.
+- **Verde em `620019b`** (run `50548213219`, `Ponta a ponta`, os 2 testes novos).
+- **Mutações (base `620019b`, PRs #1358 a #1362, fechados):** s1 80 votantes e s5 sem a sigla `AP` derrubaram os 2 testes novos (premissas); s4 votos sem perfil derrubou os 2 (premissa do link); s2 `td` com `nowrap` derrubou 11 testes e2e (os 2 novos e os de `votantes`, `cabecalho-sem-quebra` e `reflow-320`, entre os listados), CSS global; s3 `td` com `break-all` derrubou **só o de 375 px** dos 2 novos, **não** o de 320 px (previ os 2: errado, a 320 px o Voto não é afirmado e "SP" não quebra) e os 2 de `votantes`. Lido por `ci-falhas.sh`. Na s4 o passo "Screenshot no Firefox" caiu com código 11 e eu não li além disso nem repeti (causa não conhecida).
+- **Mutação mal formulada, refeita antes de publicar:** a s4 primeira (`senate_id=9400000 + i` no senador) era equivalente, porque o voto copia o id do objeto mutado.
+- **Não verificado:** dado real; Firefox e Safari; palavra de 11 letras sem espaço no Voto a 320 px; só a leitura do dono.
+- **Deslize meu:** escrevi por engano um `sed -i` com alvo `/dev/null`, que o `guard-edit` barrou; não rodou nada.
+- **Próximo (fonte lida: o achado desta sessão, `PENDING.md` P-22):** decisão do dono sobre a classe `palavra-inteira` na tabela do Senado.
+
 ### 2026-12-19 — Sessão 259 (P-22: palavra inteira nas colunas Partido e Voto dos Votantes da Câmara; PR #1353; sessão individual)
 
 - **Pedido e decisão do dono:** "bora ent" sobre o achado da Sessão 258; entre 3 opções (normal nas colunas Partido e Voto, manter, `TabelaRolavel`) o dono escolheu a 1ª, a recomendada.
