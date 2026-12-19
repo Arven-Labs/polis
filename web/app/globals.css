@@ -173,6 +173,9 @@ main {
 
 .topo {
   border-bottom: 1px solid var(--borda);
+  position: sticky;
+  top: 0;
+  background: var(--fundo, #fff);
 }
 
 .rodape {
