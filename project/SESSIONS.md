@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 252 (P-22: Voltar, transbordo a 375 px e fotos do CI — Voltar devolve à votação na mesma rolagem, nenhuma tela da Câmara transborda; quebra de "Órgão" no meio da palavra observada; só medição e registro; sessão individual)
+
+- **Pedido:** o dono perguntou se o Voltar e o celular do P-22 não dava para fazer no CI. Dá, para o que o Chrome do runner mede com dado sintético; aparência continua com o dono.
+- **Medição (PR de medição #1326, `mut/medicao-p22-voltar`, fechado sem merge):** o teste descartável `web/e2e/medicao-p22-voltar.e2e.test.mjs` (CDP, sem dependência nova). 1ª rodada, `afb9123` (run `50514588573`): o Voltar caiu por defeito meu (`a[href^="/camara/proposicoes/"]` pegou o link da barra, não o da tramitação; não conta como medição) e o transbordo saiu. 2ª rodada, `e5758d2` (run `50514960088`, `Ponta a ponta` verde): seletor `ul.proposicoes a…`, janela de 400 px.
+  - **Voltar:** da votação `9000001-1` rolada a 300 px (altura do documento 1.497 a 375 px e 1.090 a 1440), o clique abre `/camara/proposicoes/14666/` e o `history.back()` reabre a votação com `scrollY` 300 nas duas larguras; `tipoDaNavegacao` `back_forward` a 375 e `navigate` a 1440 (causa não investigada).
+  - **Transbordo a 375 px:** as 9 telas da Câmara de `web/e2e/telas.mjs` com documento de 375 px; tabela de tramitações com 343 px e nenhuma região `.rolagem`.
+  - **Fotos do CI** (artefato `telas` do run `50513637410`, `main` em `d9f450e`; vi 2 de 48): a tabela de tramitações a 375 px quebra "Órgão" em "Órg/ão", "MESA" em "ME/SA" e a data em "07/05/202" e "6 às 16:58". A data em duas linhas foi decidida como não defeito em 2026-12-13; a quebra de "Órgão" e "MESA" no meio da palavra: sem decisão vista (não busquei no ADR 0014).
+- **Não verificado:** dado real no navegador (o da Sessão 251 foi por `curl`), Firefox e Safari, celular real, zoom, leitor de tela, o Voltar em outras telas além da votação `9000001-1`, as outras 46 fotos, o seu banco.
+- **Registro:** `project/PENDING.md` (P-22) e esta entrada. Nenhum código de produto, CSS, teste permanente, workflow ou ADR mudou; o PR de medição fechou e a branch remota foi apagada.
+- **Próximo (fonte lida: `PENDING.md` linha 14):** o P-22 só fecha com a sua leitura no PC; decidir se a quebra de "Órgão" e "MESA" no meio da palavra incomoda (é decisão sua: `overflow-wrap: anywhere` em `globals.css`).
+
 ### 2026-12-19 — Sessão 251 (P-22: conferência por `curl` das telas da Câmara com dado real na VM — as 8 respondem como o código manda; Voltar, aparência e celular seguem com o dono; só registro; sessão individual)
 
 - **Pedido:** continuar no polis; o dono aceitou conferir o P-22 na VM em vez de no PC. O produto da vez é o anchor; o polis não conta para o marco.
