@@ -131,7 +131,7 @@ function Votantes({ votos }) {
 function Proposicoes({ proposicoes }) {
   return (
     <>
-      <h2 id="proposicoes">Proposições</h2>
+      <h2 id="proposicoes-lista">Proposições</h2>
       <ul className="proposicoes">
         {proposicoes.map((item, indice) => (
           // A key é o índice (lista fixa, sem reordenação): `origem` e o id vazariam no payload do React.
