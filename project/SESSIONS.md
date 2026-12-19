@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-19 — Sessão 259 (P-22: palavra inteira nas colunas Partido e Voto dos Votantes da Câmara; PR #1353; sessão individual)
+
+- **Pedido e decisão do dono:** "bora ent" sobre o achado da Sessão 258; entre 3 opções (normal nas colunas Partido e Voto, manter, `TabelaRolavel`) o dono escolheu a 1ª, a recomendada.
+- **O que mudou:** classe `palavra-inteira` nos 2 `td` da tabela `#votos` (`web/app/camara/votacoes/[id]/page.js`), regra `.tabela td.palavra-inteira { overflow-wrap: normal }` (`globals.css`), `votantes.e2e.test.mjs` volta a afirmar as células numa linha, e `web/tests/votacoes-camara.test.mjs` passa a conferir a classe (`Artigo 17` e `ABC`).
+- **Rodada vermelha (e2e):** `e86de0d`, run `50541748721`: os 2 testes (375 e 320 px) caíram na asserção das células, com as premissas já passando.
+- **Deslize meu:** o `grep` dos testes que fixavam `<td>` filtrou por palavras (`partido|voto|…`) e não achou `<td>Artigo 17</td>` (`votacoes-camara.test.mjs:647`); o `Web` caiu em `52cb7dc` (`detalhe: sigla de voto sai crua…`) e custou 1 CI. Corrigido em `6c8c0c6`.
+- **CI verde em `6c8c0c6`** (6 workflows).
+- **Mutações (base `6c8c0c6`, PRs #1354 a #1356, fechados; 3 de 3 nos nomes previstos):** c1 regra volta a `anywhere` derrubou só os 2 de `votantes`; c2 voto sem a classe e c3 partido sem a classe derrubaram os 2 de `votantes` e `detalhe: sigla de voto sai crua…` (no `Web`). Lido por nome com `ci-falhas.sh`.
+- **Não verificado:** sigla de partido de ~20 letras (pode passar da janela); dado real; Firefox e Safari; a leitura do dono no PC e no celular.
+- **Não mutado:** `overflow-wrap: break-word` no lugar de `normal` (previsão, não medida: não reduz o `min-content`, então provavelmente equivalente aqui).
+
 ### 2026-12-19 — Sessão 258 (P-22: a tabela de Votantes da Câmara com 513 votantes; PR #1347; sessão individual; parte 2b da tarefa 2, a 2a foi a Sessão 257)
 
 - **Pedido:** a parte 2b combinada; o dono aprovou o plano e liberou mexer na semente (§4), com o N "a confirmar".

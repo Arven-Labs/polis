@@ -115,8 +115,8 @@ function Votantes({ votos }) {
                 `Deputado sem perfil (id ${item.id_camara})`
               )}
             </td>
-            <td>{item.partido}</td>
-            <td>{item.voto ?? SEM_POSICAO}</td>
+            <td className="palavra-inteira">{item.partido}</td>
+            <td className="palavra-inteira">{item.voto ?? SEM_POSICAO}</td>
           </tr>
         ))}
       </tbody>

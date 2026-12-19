@@ -644,7 +644,9 @@ test("detalhe: contagem por voto, rotulada como do polis, com 'Sem posição reg
 test("detalhe: sigla de voto sai crua, e a legenda das siglas aparece mesmo sem aprovação", async () => {
   const { html } = await detalhe(nominal({ votacao: votacaoDoDetalhe({ aprovacao: null }) }));
 
-  assert.match(html, /<td>Artigo 17<\/td>/);
+  // As células de partido e de voto da tabela de votantes levam `palavra-inteira` (P-22, PR #1353).
+  assert.match(html, /<td class="palavra-inteira">Artigo 17<\/td>/);
+  assert.match(html, /<td class="palavra-inteira">ABC<\/td>/);
   assert.ok(html.includes(LEGENDA_DAS_SIGLAS), "com voto nominal a legenda aparece");
 });
 
