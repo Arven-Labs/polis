@@ -583,7 +583,7 @@ details + .nota {
    aceita até 20) pode passar da janela; não medido. Só as 2 colunas da tabela `#votos` da Câmara
    levam a classe; o Senado e as outras tabelas seguem com `anywhere`. */
 .tabela td.palavra-inteira {
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Dentro da `.rolagem` a tabela larga precisa continuar estourando a região e rolando: `anywhere`
