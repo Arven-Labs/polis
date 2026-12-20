@@ -42,7 +42,7 @@ class HeartbeatError(Exception):
 
 def is_valid_url(url, *, allowed_schemes=("https",)):
     """Confere o formato inteiro da URL, sem conectar e sem nunca levantar nem citar o valor."""
-    if not isinstance(url, str) or not url or not url.isascii():
+    if not isinstance(url, str) or not url:
         return False  # host Unicode: use a forma punycode (`xn--`)
     if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
         return False
