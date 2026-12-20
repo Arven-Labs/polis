@@ -33,7 +33,7 @@ from urllib.parse import urlsplit
 from .http_client import USER_AGENT
 from .webhook import build_opener
 
-DEFAULT_TIMEOUT = 5.0
+DEFAULT_TIMEOUT = 10.0
 
 
 class HeartbeatError(Exception):
