@@ -63,7 +63,7 @@ def ping(url, *, allowed_schemes=("https",), timeout=DEFAULT_TIMEOUT):
         raise HeartbeatError("URL inválida")
 
     request = urllib.request.Request(  # noqa: S310
-        url, method="GET", headers={"User-Agent": USER_AGENT}
+        url, method="POST", headers={"User-Agent": USER_AGENT}
     )
     status = None
     network_failed = False
