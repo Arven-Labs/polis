@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 262 (P-22: sigla de partido de 20 letras na tabela de Votantes do Senado; medição, PR #1367; sessão individual)
+
+- **Pedido:** "sim, manda bala", sobre medir os 2 limites do #1363 que o CI alcança (sigla de ~20 letras e palavra de 11 letras no Voto a 320 px).
+- **A palavra de 11 letras já estava medida:** "Licença paternidade ou ao adotante (LAP)" é um dos 12 votos da semente; na rodada abaixo `meioDaPalavra.voto` saiu vazio a 375 e a 320 px. Eu a tinha listado como não medida (errado).
+- **Medição** (`db835a9`, run `50631404451`, Chrome do runner, dado sintético): um 4º partido `ABCDEFGHIJKLMNOPQRST` (20 letras, o teto do campo) deu coluna Partido de 210 px, tabela de 398 px e documento de 414 px: passa da janela em 39 px a 375 px e em 94 px a 320 px; sem quebra no meio da palavra. Os 2 e2e do Senado caíram só em "o documento passou da janela" (premissa dos 4 partidos passou).
+- **Decisão do dono (2026-12-20, escolha explícita): aceitar o limite**, sem mudar CSS. O #1367 deixou de levar a semente e o e2e (revertidos no 2º commit): ficou só com este registro e o P-22. O run vermelho `50631404451` é do 1º commit.
+- **Não verificado:** a sigla mais longa dos dados reais; a tabela da Câmara com sigla longa (mesma regra CSS, não medida); Firefox e Safari; a leitura do dono.
+
 ### 2026-12-19 — Sessão 261 (P-22: palavra inteira nas colunas Partido e Voto dos Votantes do Senado; PR #1363; sessão individual)
 
 - **Pedido:** "pode preparar", sobre a pergunta que fechou a Sessão 260 (aplicar ao Senado a classe `palavra-inteira` do #1353).
