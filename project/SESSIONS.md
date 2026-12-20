@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 269 (P-11: gatilhos confirmados e continuidade; só docs; sessão individual)
+
+- **Abertura:** li a linha inteira de cada item do `PENDING.md`; não havia tarefa de código com premissa verificada. O dono escolheu decidir o P-11 (financiamento) entre implantação, autenticação, financiamento e API.
+- **Premissa conferida (ADR 0020, ADR 0011:12):** o ADR decidiu de propósito não ter modelo concreto até um gatilho disparar; nenhum disparou (plataforma não pública, teste de carga não rodado, custo real do VPS não medido). Por isso o PR não escolhe modelo de captação.
+- **Decisões do dono (2026-12-20, escolhas explícitas entre opções):** (1) os 3 gatilhos da decisão 6 ficam; (2) se o dono parar, o repositório fica como está, sem manutenção (sem sucessão, sem aviso público, sem arquivar).
+- **Mudou:** `adr/0020` (decisão 6, Consequências e nova Atualização) e P-11 no `PENDING.md`. Nenhum código, CI ou texto de produto.
+- **Não verificado:** público, elegibilidade a editais e exigências jurídicas (P-16); o custo real do VPS.
+
 ### 2026-12-20 — Sessão 268 (P-22: siglas de partido reais de 2022 a 2025; leitura de dado público, sem PR de medição; sessão individual)
 
 - **Pedido:** o dono citou o item "outros anos de dado: não vistos" (o mesmo da Sessão 267); li como pedido de verificar.

@@ -15,7 +15,7 @@ O P-11 pede o modelo de financiamento e sustentabilidade. O PRD exige neutralida
 3. **Critério, não lista.** O veto d é aplicado por critério (a empresa ou seu grupo aparece nos dados publicados em papel que gere conflito com a fiscalização). A lista concreta muda a cada eleição e a cada carga, e não é mantida neste ADR; na dúvida, o recurso é recusado até decisão do dono.
 4. **Independência editorial.** Financiador nenhum influencia fonte, método, ranking, busca, texto ou prioridade de módulo. Ninguém compra tratamento diferente na plataforma.
 5. **Transparência do apoio.** Todo apoio recebido é público: quem, quanto e quando, com a mesma regra de rastreabilidade que o PRD pede para os dados. Detalhes de privacidade de doador pessoa física dependem do P-16.
-6. **Gatilhos para reabrir** (propostos por mim; o dono pode trocar): (i) abrir a plataforma ao público; (ii) o teste de carga do ADR 0010 estourar o teto do ADR 0011; (iii) o custo real de VPS e backup divergir do teto. Quando um disparar, abre-se ADR novo com o modelo concreto.
+6. **Gatilhos para reabrir** (propostos por mim, **confirmados pelo dono em 2026-12-20**, os três): (i) abrir a plataforma ao público; (ii) o teste de carga do ADR 0010 estourar o teto do ADR 0011; (iii) o custo real de VPS e backup divergir do teto. Quando um disparar, abre-se ADR novo com o modelo concreto.
 7. **Código e dados independentes de dinheiro.** A AGPL-3.0 e a publicação de dados abertos não dependem de nenhum apoio, e nenhuma funcionalidade fica atrás de pagamento na Etapa 1.
 8. **Fontes aceitáveis em tese** (sem escolha agora): doações de pessoas físicas e apoio institucional não vetado (fundações, editais). Cada uma passa pelos vetos e vira ADR próprio quando houver gatilho.
 
@@ -26,8 +26,15 @@ O P-11 pede o modelo de financiamento e sustentabilidade. O PRD exige neutralida
 
 ## Consequências
 - Custo e risco financeiro ficam com o dono: se o teste de carga exigir máquina acima do teto, ou o dono sobe o teto do próprio bolso, ou as metas caem por ADR novo (ADR 0011), e isso dispara a reabertura.
-- Sem receita planejada, a continuidade do projeto depende do dono. Não há plano para o caso de ele parar; registrado como risco, não resolvido.
+- Sem receita planejada, a continuidade do projeto depende do dono. ~~Não há plano para o caso de ele parar; registrado como risco, não resolvido.~~ **Decidido pelo dono em 2026-12-20 (ver Atualização):** se ele parar, o repositório fica como está, sem manutenção.
 - Os vetos limitam o universo de apoiadores (por exemplo, um fornecedor de infraestrutura que também venda ao governo precisa ser avaliado pelo veto b e d antes de aceitar crédito).
 - O veto d é amplo e subjetivo; aplicá-lo exige julgamento caso a caso e pode gerar recusas discutíveis.
 - Não resolve a forma jurídica para receber dinheiro (pessoa física, associação, CNPJ), tributação nem LGPD de doadores: seguem no P-16, sem parecer.
 - Habilita o ADR futuro de captação, que já nasce com as restrições escritas.
+
+## Atualização (2026-12-20, Sessão 269): gatilhos confirmados e continuidade
+Decisões do dono, cada uma escolhida entre opções apresentadas na sessão:
+- **Gatilhos:** os três da decisão 6 ficam como estão (abrir ao público; teste de carga estourar o teto; custo real divergir do teto). Alternativas descartadas: só (ii) e (iii); só (i).
+- **Se o dono parar de manter o polis:** o repositório fica como está, sem manutenção. A AGPL-3.0 e os dados abertos (decisão 7) permitem que qualquer pessoa faça um fork. Isso **não** é compromisso de manter o site no ar nem de passar o projeto a alguém: sem sucessão, sem aviso público de encerramento e sem arquivar o repositório. Alternativas descartadas: arquivar com aviso público; deixar a decisão em aberto.
+- **Custo disso:** se o site chegar a abrir ao público (gatilho i) e o dono parar, quem o usa o vê parar sem aviso. Este ADR aceita isso por ora; reavaliar quando o gatilho (i) disparar.
+- **Continua aberto:** o modelo concreto de captação (só quando um gatilho disparar), a forma jurídica e a LGPD de doadores (P-16). Nada foi medido nesta atualização.
