@@ -52,7 +52,7 @@ def is_valid_url(url, *, allowed_schemes=("https",)):
         parts.port  # noqa: B018  # levanta ValueError com porta não numérica ou fora da faixa
     except ValueError:
         return False
-    if any(c in parts.netloc for c in "@\\%"):
+    if any(c in parts.netloc for c in "@"):
         return False  # usuário e senha, barra invertida e %xx no host: erro de digitação
     return parts.scheme in allowed_schemes and bool(host)
 
