@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.sources import alerts, scheduling, webhook
+from apps.sources import alerts, backup_alert, scheduling, webhook
 from apps.sources.http_client import PoliteClient
 
 
@@ -41,8 +41,26 @@ class Command(BaseCommand):
             outcome = alerts.send_pending(timezone.now(), sender)
         except Exception:  # a exceção pode citar a URL, que carrega o segredo
             self.stdout.write("alerta: falha inesperada ao avisar")
+        else:
+            if outcome.failed:
+                self.stdout.write("alerta: o webhook não aceitou o aviso; tenta na próxima volta")
+            elif outcome.sent:
+                self.stdout.write(f"alerta: {outcome.sent} aviso(s) enviado(s)")
+        self._send_backup_alert(sender)
+
+    def _send_backup_alert(self, sender):
+        """Aviso do backup parado (Sessão 270): em separado, para um não derrubar o outro."""
+        path = settings.BACKUP_HEARTBEAT_PATH
+        if not path:
+            return
+        try:
+            outcome = backup_alert.send_pending(path, timezone.now(), sender)
+        except Exception:  # a exceção pode citar a URL, que carrega o segredo
+            self.stdout.write("alerta do backup: falha inesperada ao avisar")
             return
         if outcome.failed:
-            self.stdout.write("alerta: o webhook não aceitou o aviso; tenta na próxima volta")
+            self.stdout.write(
+                "alerta do backup: o webhook não aceitou o aviso; tenta na próxima volta"
+            )
         elif outcome.sent:
-            self.stdout.write(f"alerta: {outcome.sent} aviso(s) enviado(s)")
+            self.stdout.write("alerta do backup: aviso enviado")

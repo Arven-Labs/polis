@@ -173,7 +173,7 @@ lento exec -T backup test ! -e /tmp/limpou || falha "seção 9: a marca /tmp/lim
 ID_BACKUP=$(lento ps -q backup)
 # Controle positivo do `docker cp` em contêiner (a ser) parado: o batimento existe desde a 1ª volta
 # (`backup-laco.sh`); sem isto, um `cp` que falha por outro motivo acusaria "sem espera do trap".
-lento exec -T backup test -e /tmp/batimento || falha "seção 9: /tmp/batimento não existe (o controle do docker cp não vale)"
+lento exec -T backup test -e /batimento/ultimo || falha "seção 9: /batimento/ultimo não existe (o controle do docker cp não vale)"
 INI=$(date +%s)
 lento stop backup
 DUR=$(( $(date +%s) - INI ))
