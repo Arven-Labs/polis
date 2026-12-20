@@ -131,7 +131,7 @@ for (const largura of [375, 320]) {
       assert.equal(m.votos.length, 12, `premissa: os 12 valores de voto da semente: ${m.votos.length}`);
       assert.deepEqual(
         m.partidos.map(([texto]) => texto).sort(),
-        ["PART", "PARTLONGO", "Sem partido"],
+        ["PART", "REPUBLICANOS", "Sem partido"],
         "premissa: os 3 partidos da semente",
       );
       const cabecalhosQuebrados = m.cabecalhos.filter(([, n]) => n !== 1);

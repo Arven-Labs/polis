@@ -205,7 +205,7 @@ votantes = Deputy.objects.bulk_create(
         legislature_id=LEGISLATURA,
         camara_id=9200000 + i,
         name=f"Deputado Sintético {i:03d} do CI",
-        party_acronym=("PART", "PARTLONGO")[i % 2],
+        party_acronym=("PART", "SOLIDARIEDADE", "REPUBLICANOS")[i % 3],
         state="SP",
         ingestion_run=run_deputados,
     )
@@ -294,7 +294,7 @@ senadores_votantes = Senator.objects.bulk_create(
     Senator(
         senate_id=9300000 + i,
         name=f"Senador Sintético {i:02d} do CI",
-        party_acronym=("PART", "PARTLONGO", "S/Partido")[i % 3],
+        party_acronym=("PART", "REPUBLICANOS", "S/Partido")[i % 3],
         state=("RJ", "SP", "DF")[i % 3],
         ingestion_run=run_senadores,
     )
