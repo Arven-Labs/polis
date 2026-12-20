@@ -251,3 +251,48 @@ def test_o_gunicorn_aceita_a_aplicacao():
         check=False,
     )
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+
+# --- Ping externo do agendador (P-29, ADR 0043, Sessão 271) ---
+# Diferente do `ALERT_WEBHOOK_URL`, um valor inválido NÃO impede subir: derrubaria a coleta inteira
+# por um erro de digitação, e o agendador continuaria `healthy`. Quem recusa o formato é o
+# `heartbeat.ping`, a cada volta, com aviso no log (`tests/test_scheduling.py`).
+
+
+def _ping_configurado(env_extra=None):
+    codigo = "from config import settings as s; print(repr(s.HEARTBEAT_PING_URL))"
+    env = {k: v for k, v in os.environ.items() if k != "HEARTBEAT_PING_URL"}
+    env.update({"DJANGO_SECRET_KEY": "x", **(env_extra or {})})
+    return subprocess.run(
+        [sys.executable, "-c", codigo],
+        cwd=RAIZ,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_sem_a_variavel_o_ping_externo_fica_desligado():
+    resultado = _ping_configurado()
+
+    assert resultado.returncode == 0, resultado.stderr
+    assert resultado.stdout.strip() == "''"
+
+
+def test_a_url_do_ping_entra_sem_os_espacos_das_pontas():
+    resultado = _ping_configurado({"HEARTBEAT_PING_URL": "  https://hc-ping.example.org/abc  "})
+
+    assert resultado.returncode == 0, resultado.stderr
+    assert resultado.stdout.strip() == "'https://hc-ping.example.org/abc'"
+
+
+@pytest.mark.parametrize(
+    "valor",
+    ["http://hc-ping.example.org/abc", "https://hc-ping.example.org:segredo/x", "lixo"],
+)
+def test_url_do_ping_invalida_nao_impede_o_django_de_subir(valor):
+    resultado = _ping_configurado({"HEARTBEAT_PING_URL": valor})
+
+    assert resultado.returncode == 0, resultado.stderr
+    assert resultado.stdout.strip() == repr(valor)
