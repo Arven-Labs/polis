@@ -73,7 +73,7 @@ def ping(url, *, allowed_schemes=("https",), timeout=DEFAULT_TIMEOUT):
     except HTTPError as error:
         status = error.code
         error.close()
-    except OSError, http.client.HTTPException, ValueError:
+    except OSError, ValueError, http.client.IncompleteRead:
         network_failed = True
 
     if network_failed:
