@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 268 (P-22: siglas de partido reais de 2022 a 2025; leitura de dado público, sem PR de medição; sessão individual)
+
+- **Pedido:** o dono citou o item "outros anos de dado: não vistos" (o mesmo da Sessão 267); li como pedido de verificar.
+- **Dado real público, baixado na VM** (nada do banco do dono): Câmara `votacoesVotos-2022` a `-2025.csv` e Senado `votacao.json?dataInicio=<ano>-01-01&dataFim=<ano>-12-31`, 4 anos cada. Maior sigla: `SOLIDARIEDADE` (13) na Câmara em todos os anos; `REPUBLICANOS` (12) no Senado; `Sem registro` (12, com espaço) no Senado de 2022. Nenhuma passa de 13, o teto já medido no navegador (Sessão 267).
+- **Nada mudou na `main` além do registro.**
+- **Não verificado:** antes de 2022; a sigla "à época" de votos de outras fontes; as siglas de candidatura do TSE; Firefox com siglas reais; Safari; a leitura do dono.
+
 ### 2026-12-20 — Sessão 267 (P-22: as siglas de partido REAIS mais longas e as tabelas de Votantes; medição, PR #1379; sessão individual)
 
 - **Pedido:** "manda bala, mede com as siglas reais", depois de eu verificar o item "a sigla mais longa dos dados reais não foi verificada".
