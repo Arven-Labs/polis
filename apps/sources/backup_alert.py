@@ -82,7 +82,7 @@ def situation_of(path, now):
         return FAILED
     if modified - now > FUTURE_TOLERANCE:
         return FAILED
-    return LATE if now - modified >= STALE_AFTER else ON_TIME
+    return LATE if now - modified > STALE_AFTER else ON_TIME
 
 
 def _line(kind, situation):
