@@ -47,7 +47,7 @@ from .freshness import Situation
 from .models import BackupAlertState
 from .webhook import WebhookError
 
-STALE_AFTER = timedelta(hours=26)
+STALE_AFTER = timedelta(hours=25)
 # Tolerância para um passo do relógio do host para trás depois do `touch` (o `backup` e o agendador
 # dividem o mesmo kernel e o mesmo relógio: não há defasagem entre eles). Acima disso o arquivo é
 # do futuro e não vale como "em dia" (salto de relógio, `touch -d`).
