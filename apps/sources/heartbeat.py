@@ -62,7 +62,7 @@ def is_valid_url(url, *, allowed_schemes=("https",)):
     return parts.scheme in allowed_schemes and bool(host)
 
 
-def ping(url, *, allowed_schemes=("https",), timeout=DEFAULT_TIMEOUT):
+def ping(url, *, allowed_schemes=("https",), timeout=None):
     """Faz GET em `url`. Devolve `None` em 2xx; senão levanta `HeartbeatError`."""
     if not is_valid_url(url, allowed_schemes=allowed_schemes):
         raise HeartbeatError("URL inválida")
