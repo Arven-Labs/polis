@@ -108,6 +108,10 @@ def send_pending(path, now, sender):
     try:
         sender(_line(kind, situation))
     except WebhookError:
+        BackupAlertState.objects.update_or_create(
+            pk=_STATE_PK,
+            defaults={"last_alert_situation": situation.value, "last_alert_at": now},
+        )
         return Result(failed=True)
 
     BackupAlertState.objects.update_or_create(
