@@ -171,12 +171,12 @@ def test_o_tempo_limite_padrao_e_menor_que_a_espera_de_8_s_do_trap_do_agendador(
     "erro",
     [
         http.client.InvalidURL(f"nonnumeric port: '{SEGREDO}'"),
-        http.client.IncompleteRead(SEGREDO.encode()),
+        http.client.BadStatusLine(SEGREDO),
         OSError(SEGREDO),
         ValueError(SEGREDO),
         UnicodeError(SEGREDO),
     ],
-    ids=["InvalidURL", "IncompleteRead", "OSError", "ValueError", "UnicodeError"],
+    ids=["InvalidURL", "BadStatusLine", "OSError", "ValueError", "UnicodeError"],
 )
 def test_excecao_do_opener_vira_heartbeaterror_sem_o_texto_nem_a_cadeia(monkeypatch, erro):
     # Premissa do teste: a exceção cita o segredo (o `http.client` real faz isso com `InvalidURL`).
