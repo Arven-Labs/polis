@@ -174,7 +174,7 @@ if ALERT_WEBHOOK_URL:
 # mantém o aviso verde com o servidor caído. Valor inválido NÃO impede subir (diferente do
 # webhook): a coleta inteira pararia por um erro de digitação, com o agendador ainda `healthy`;
 # quem recusa o formato é `apps/sources/heartbeat.py`, a cada volta, com aviso no log.
-HEARTBEAT_PING_URL = os.environ.get("HEARTBEAT_PING_URL", "").strip()
+HEARTBEAT_PING_URL = os.environ.get("HEARTBEAT_PING_URL", "")
 
 # Arquivo de batimento do backup, que o laço do `backup` renova após cada sucesso e o agendador lê
 # (volume compartilhado, só leitura aqui; `apps/sources/backup_alert.py`). Vazio = o aviso do
