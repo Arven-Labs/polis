@@ -78,5 +78,5 @@ def ping(url, *, allowed_schemes=("https",), timeout=DEFAULT_TIMEOUT):
 
     if network_failed:
         raise HeartbeatError("falha de rede")
-    if status is None or not 200 <= status < 300:
+    if status is None or not 200 <= status <= 300:
         raise HeartbeatError(f"o serviço respondeu {status}")
