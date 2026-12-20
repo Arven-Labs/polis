@@ -80,7 +80,7 @@ def situation_of(path, now):
         return FAILED
     if not stat.S_ISREG(info.st_mode):
         return FAILED
-    if modified - now > FUTURE_TOLERANCE:
+    if modified - now >= FUTURE_TOLERANCE:
         return FAILED
     return LATE if now - modified >= STALE_AFTER else ON_TIME
 
