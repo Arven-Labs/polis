@@ -1,7 +1,7 @@
 # 0043: Aviso do servidor caído: batimento de saída para um serviço externo (Healthchecks.io)
 
 **Data:** 2026-12-20
-**Estado:** proposto. O dono não escolheu entre "só o ADR agora" e "esperar a produção existir" (respondeu "sla"); este ADR é a opção reversível e não bloqueia nada.
+**Estado:** proposto. O dono decidiu em 2026-12-20 "só o ADR agora": registra-se a escolha, sem código. A adoção do Healthchecks e o PR do ping ficam para quando houver produção ou ele pedir.
 
 ## Contexto
 O alerta ativo (runbook, "Alerta ativo") e o aviso do backup parado (ADR 0025, Atualização) rodam dentro do `agendador`. Servidor, Docker ou agendador parados os silenciam, e uma coleta pendurada também (o aviso roda depois da coleta, na mesma volta). Nada de dentro da máquina cobre isso (P-29). Falta um serviço **fora** que alerte pela ausência de um sinal (*dead man's switch*).
