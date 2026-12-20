@@ -74,7 +74,7 @@ _STATE_PK = 1
 def situation_of(path, now):
     """`ON_TIME`, `LATE` ou `FAILED` para o arquivo de batimento em `path`."""
     try:
-        info = os.lstat(path)
+        info = os.stat(path)
         modified = datetime.fromtimestamp(info.st_mtime, tz=UTC)
     except OSError, ValueError, OverflowError:
         return FAILED
