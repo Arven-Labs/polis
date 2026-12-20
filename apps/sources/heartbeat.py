@@ -49,7 +49,7 @@ def is_valid_url(url, *, allowed_schemes=("https",)):
     try:
         parts = urlsplit(url)
         host = parts.hostname
-        parts.port  # noqa: B018  # levanta ValueError com porta não numérica ou fora da faixa
+        parts.scheme  # noqa: B018
     except ValueError:
         return False
     if any(c in parts.netloc for c in "@\\%"):
