@@ -171,15 +171,18 @@ echo "seção 9, antes do stop: temporarios=${ANTES_TEMP}"
 test "$ANTES_TEMP" -ge 1 || falha "seção 9: o envio não abriu multipart antes do stop (o teste não exerce o caso)"
 lento exec -T backup test ! -e /tmp/limpou || falha "seção 9: a marca /tmp/limpou já existia antes do stop"
 ID_BACKUP=$(lento ps -q backup)
-# Controle positivo do `docker cp` em contêiner (a ser) parado: o batimento existe desde a 1ª volta
-# (`backup-laco.sh`); sem isto, um `cp` que falha por outro motivo acusaria "sem espera do trap".
-lento exec -T backup test -e /tmp/batimento || falha "seção 9: /tmp/batimento não existe (o controle do docker cp não vale)"
 INI=$(date +%s)
 lento stop backup
 DUR=$(( $(date +%s) - INI ))
 CODIGO=$(docker inspect -f '{{.State.ExitCode}}' "$ID_BACKUP")
 MARCA_OK=nao
 docker cp "$ID_BACKUP:/tmp/limpou" - >/dev/null 2>&1 && MARCA_OK=sim
+# Controle positivo do `docker cp` em contêiner parado: um arquivo da imagem (camada do próprio
+# contêiner, como `/tmp/limpou`) sempre existe; sem isto, um `cp` que falha por outro motivo
+# acusaria "sem espera do trap". O batimento não serve: mora no volume `batimento`, que já
+# existia antes do contêiner desta seção e não está na camada que o `cp` lê.
+CONTROLE_CP=nao
+docker cp "$ID_BACKUP:/app/scripts/backup-laco.sh" - >/dev/null 2>&1 && CONTROLE_CP=sim
 DEPOIS_TEMP=$(temporarios_s3); DEPOIS_MP=$(multiparts_s3)
 PARCIAIS=$(rclone_s3 lsf "destino:$PREFIX/" | grep -c 'parcial' || true)
 echo "seção 9, depois do stop: ${DUR} s, codigo ${CODIGO}, marca=${MARCA_OK} temporarios=${DEPOIS_TEMP} multiparts=${DEPOIS_MP} parciais=${PARCIAIS}"
@@ -187,6 +190,7 @@ lento rm -sf backup >/dev/null 2>&1
 unset PG_DUMP_LENTO_TERM
 test "$CODIGO" -eq 143 || falha "seção 9: o stop terminou com código $CODIGO (esperava 143)"
 test "$DUR" -lt 8 || falha "seção 9: o stop levou ${DUR} s (esperava menos de 8)"
+test "$CONTROLE_CP" = sim || falha "seção 9: o docker cp não leu um arquivo da imagem do contêiner parado (o controle do docker cp não vale)"
 test "$MARCA_OK" = sim || falha "seção 9: o descendente lento não terminou antes de o contêiner acabar (sem espera do trap)"
 # S3 limpo antes da seção 10: um temporário/multipart que sobrasse daqui satisfaria a premissa
 # `temporarios_s3 >= 1` da seção 10 antes de o envio dela abrir.

@@ -373,3 +373,28 @@ class RawRecord(models.Model):
 
     def __str__(self):
         return f"{self.run_id}/{self.item_name}"
+
+
+class BackupAlertState(models.Model):
+    """Estado do último aviso do backup parado (uma linha só, `pk=1`; `backup_alert.py`).
+
+    O backup não é um `Dataset`, então o estado do aviso (o mesmo par de campos de
+    `Dataset.last_alert_*`) mora aqui. Não guarda texto nem caminho: só a situação e a data.
+    """
+
+    last_alert_situation = models.CharField(
+        "situação do último aviso",
+        max_length=30,
+        blank=True,
+        help_text="Vazio: nenhum aviso aberto. Escrito pelo aviso do backup parado.",
+    )
+    last_alert_at = models.DateTimeField(
+        "último aviso enviado em",
+        null=True,
+        blank=True,
+        help_text="Quando o último aviso (alerta, lembrete ou recuperação) foi entregue.",
+    )
+
+    class Meta:
+        verbose_name = "estado do aviso do backup"
+        verbose_name_plural = "estado do aviso do backup"

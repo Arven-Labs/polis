@@ -90,6 +90,12 @@ services:
       # Alerta ativo (Sessão 76): URL https do webhook (a URL carrega o segredo; nunca vai para log).
       # Vazio = alerta desligado. Só o agendador a recebe: é ele quem roda `collect_due`.
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      # Aviso do backup parado (Sessão 270): o arquivo que o laço do `backup` renova após cada
+      # sucesso, lido por `collect_due` (`apps/sources/backup_alert.py`). O CAMINHO é fixo, sem
+      # `${...}` (o mesmo do `backup`): um `.env` não o muda. Mas o aviso só SAI com
+      # `ALERT_WEBHOOK_URL`: vazia, ficam desligados o alerta das fontes e o do backup, e o
+      # `collect_due` escreve "alerta: desligado (sem ALERT_WEBHOOK_URL)" a cada volta.
+      BACKUP_BATIMENTO: /batimento/ultimo
     healthcheck:
       # Vivo = o laço terminou uma volta nos últimos 3 minutos (não diz que a coleta deu certo).
       test: ["CMD-SHELL", "test -n \"$$(find /tmp/batimento -mmin -3 2>/dev/null)\""]
@@ -97,6 +103,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 90s
+    volumes:
+      # Só leitura: quem grava o batimento é o `backup`.
+      - batimento:/batimento:ro
 
   # Backup diário cifrado (ADR 0011, 0025): pg_dump -> age (só a chave PÚBLICA está aqui) -> S3.
   # O batimento só renova após um backup bem-sucedido; o healthcheck acusa um backup parado.
@@ -131,6 +140,9 @@ services:
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?defina BACKUP_S3_BUCKET no .env}
       BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:?defina BACKUP_AGE_RECIPIENTS (chaves públicas age) no .env}
       BACKUP_RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-14}
+      # Batimento no volume que o agendador lê (aviso do backup parado, Sessão 270). O diretório
+      # nasce com dono `postgres` na imagem (`Dockerfile.backup`), e o volume nomeado o herda.
+      BACKUP_BATIMENTO: /batimento/ultimo
       # Remoto `destino` do rclone, configurado por variável (sem arquivo de configuração).
       RCLONE_CONFIG_DESTINO_TYPE: s3
       RCLONE_CONFIG_DESTINO_PROVIDER: Other
@@ -140,11 +152,14 @@ services:
       RCLONE_CONFIG_DESTINO_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:?defina BACKUP_S3_SECRET_KEY no .env}
     healthcheck:
       # Vivo e funcionando = um backup terminou com sucesso nas últimas 26 h.
-      test: ["CMD-SHELL", "test -n \"$$(find /tmp/batimento -mmin -1560 2>/dev/null)\""]
+      # O limite (1560 min = 26 h) é o mesmo de `STALE_AFTER` em `backup_alert.py`: um teste o confere.
+      test: ["CMD-SHELL", "test -n \"$$(find /batimento/ultimo -mmin -1560 2>/dev/null)\""]
       interval: 5m
       timeout: 10s
       retries: 1
       start_period: 1m
+    volumes:
+      - batimento:/batimento
 
   # Front-end (ADR 0015). Fala com a API interna do Django pela rede do Compose.
   front:
@@ -182,3 +197,5 @@ volumes:
   pgdata:
   static:
   caddy_data:
+  # O batimento do backup, lido pelo agendador (aviso do backup parado, Sessão 270).
+  batimento:

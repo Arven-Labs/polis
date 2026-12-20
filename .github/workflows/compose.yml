@@ -249,6 +249,13 @@ jobs:
       - name: O agendador está vivo (batimento)
         run: docker compose ps --format json agendador | jq -e '.Health == "healthy"'
 
+      # Aviso do backup parado (Sessão 270): o agendador, como usuário `app` e com o volume só
+      # leitura, enxerga o batimento que o `backup` (usuário `postgres`) grava. Sem
+      # `ALERT_WEBHOOK_URL` na pilha, o envio em si não roda aqui: este passo prova só a leitura.
+      - name: O agendador lê o batimento que o backup grava
+        run: |
+          docker compose exec -T agendador python manage.py shell -c "from django.conf import settings; from django.utils import timezone; from apps.sources import backup_alert; from apps.sources.freshness import Situation; s = backup_alert.situation_of(settings.BACKUP_HEARTBEAT_PATH, timezone.now()); print('batimento:', settings.BACKUP_HEARTBEAT_PATH, s.value); assert settings.BACKUP_HEARTBEAT_PATH == '/batimento/ultimo'; assert s == Situation.ON_TIME"
+
       - name: Cabeçalhos X-Forwarded-* forjados pelo cliente não chegam ao Django
         run: |
           # Só para este passo: o gunicorn registra os cabeçalhos que de fato recebeu.

@@ -14,6 +14,10 @@ RUN apt-get update \
 WORKDIR /app
 COPY scripts/backup.sh scripts/backup-laco.sh scripts/restaurar.sh scripts/
 
+# Pasta do batimento (aviso do backup parado, Sessão 270): o volume nomeado `batimento` do
+# `compose.prod.yaml` herda este dono no 1º uso, e o laço roda como `postgres`.
+RUN mkdir /batimento && chown postgres:postgres /batimento
+
 # O entrypoint da imagem do Postgres tenta iniciar o servidor; aqui só queremos os comandos.
 ENTRYPOINT []
 USER postgres
