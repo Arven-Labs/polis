@@ -577,7 +577,6 @@ details + .nota {
    Chrome repetiu (`contagem-sem-quebra.e2e.test.mjs`, run `50639847315`). Todo `th` do site é um
    rótulo fixo nosso (`scope="col"`), sem texto de dado. O 2º seletor tem outra forma de propósito:
    `.tabela th` é conferido como UMA regra com `anywhere` por `tabelas.test.mjs`. */
-.tabela.tabela-larga th,
 .tabela:not(.tabela-larga) th {
   overflow-wrap: normal;
 }
