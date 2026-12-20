@@ -273,4 +273,4 @@ def test_o_volume_do_batimento_e_gravavel_no_backup_e_so_leitura_no_agendador():
     assert re.search(r"^\s+- batimento:/batimento$", backup, re.MULTILINE)
     assert re.search(r"^\s+- batimento:/batimento:ro$", agendador, re.MULTILINE)
     texto = (RAIZ / "compose.prod.yaml").read_text(encoding="utf-8")
-    assert re.search(r"^volumes:\n(?:  \S+:\n)*  batimento:\n", texto, re.MULTILINE)
+    assert re.search(r"^volumes:\n(?:  [^\n]*\n)*  batimento:\n", texto, re.MULTILINE)
