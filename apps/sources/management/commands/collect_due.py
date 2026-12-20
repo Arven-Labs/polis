@@ -23,7 +23,6 @@ class Command(BaseCommand):
         # Depois dos alertas e ANTES do erro abaixo: o ping diz "o agendador terminou a volta", não
         # "a coleta deu certo" (isso é o alerta das fontes). Se `scheduling.collect_due` levantar
         # (banco fora), não chega aqui, e o serviço externo avisa.
-        self._send_heartbeat()
         problems = []
         if result.unexpected:
             problems.append(f"{result.unexpected} coleta(s) falharam de forma inesperada")
@@ -31,6 +30,7 @@ class Command(BaseCommand):
             problems.append(f"{result.normalization_failed} normalização(ões) não concluída(s)")
         if problems:
             raise CommandError("; ".join(problems) + "; veja a saída.")
+        self._send_heartbeat()
 
     def _send_heartbeat(self):
         """Ping externo (P-29, ADR 0043): nunca derruba a coleta e nunca mostra a URL."""
