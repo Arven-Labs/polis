@@ -7,7 +7,7 @@ Mais recente no topo.
 - **Pedido:** "manda bala na Câmara", depois de eu oferecer medir a Câmara, o Firefox (por foto) e dizer que o Safari não cabe no CI.
 - **Medição** (PR #1368, fechado sem merge, run `50635443950`, commit `c6d6b2d`; 3º partido `ABCDEFGHIJKLMNOPQRST` na votação `9100100-1`, 513 deputados): coluna Partido de 210 px, tabela de 351 px; a 375 px o documento fica com 375 (cabe); a 320 px com 367, 47 px além da janela; nenhuma quebra no meio da palavra. Só o teste de 320 px caiu, na asserção do documento.
 - **Minha hipótese estava errada em parte:** previ estouro nos dois tamanhos (como no Senado, que estourou nos dois); a Câmara tem 3 colunas e a 375 px cabe.
-- **Decisão:** o dono aceitou o limite para o Senado (Sessão 262); para a Câmara não perguntei de novo. Registrei o mesmo tratamento (sem CSS) como leitura minha, a confirmar. Nada mudou na `main` além deste registro.
+- **Decisão:** o dono aceitou o limite para o Senado (Sessão 262); para a Câmara registrei o mesmo tratamento (sem CSS) como leitura minha, e **o dono confirmou em 2026-12-20** (escolha explícita "Aceitar o limite", entre 3 opções). Nada mudou na `main` além do registro.
 - **Não feito:** Firefox por foto (pede mudar o workflow, não aprovado) e Safari (não cabe no CI).
 - **Não verificado:** a sigla mais longa dos dados reais; Firefox e Safari; a leitura do dono.
 
