@@ -37,19 +37,19 @@ class FakeSender:
             raise WebhookError("Falha de rede.")
 
 
+class Batimento(Path):
+    """O arquivo de batimento, com a idade ajustável (relativa a `NOW`)."""
+
+    def com_idade(self, delta):
+        self.touch()
+        carimbo = (NOW - delta).timestamp()
+        os.utime(self, (carimbo, carimbo))
+        return self
+
+
 @pytest.fixture
 def batimento(tmp_path):
-    """O arquivo de batimento, com a idade ajustável (relativa a `NOW`)."""
-    caminho = tmp_path / "ultimo"
-
-    def com_idade(delta):
-        caminho.touch()
-        carimbo = (NOW - delta).timestamp()
-        os.utime(caminho, (carimbo, carimbo))
-        return caminho
-
-    caminho.com_idade = com_idade
-    return caminho
+    return Batimento(tmp_path / "ultimo")
 
 
 def _estado():
