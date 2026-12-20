@@ -571,8 +571,14 @@ details + .nota {
    largura mínima do rótulo e a sigla curta do órgão ("MESA") deixa de quebrar no meio da palavra.
    Com `anywhere` em tudo a coluna encolhia até 1 letra ("Órg/ão", "ME/SA", foto do CI a 375 px).
    A célula `td` continua com `anywhere`: o texto da fonte pode trazer palavra longa. O `.tabela`
-   no seletor garante a precedência sobre a regra `.tabela th` acima, qualquer que seja a ordem. */
-.tabela.tabela-larga th {
+   no seletor garante a precedência sobre a regra `.tabela th` acima, qualquer que seja a ordem.
+   Vale também para as tabelas estreitas (Contagem, Totais; P-22, Sessão 265, pedido do dono "medir e
+   tratar"): o Firefox mostrou "Senador/es" e "Senado/res" no cabeçalho da Contagem do Senado e o
+   Chrome repetiu (`contagem-sem-quebra.e2e.test.mjs`, run `50639847315`). Todo `th` do site é um
+   rótulo fixo nosso (`scope="col"`), sem texto de dado. O 2º seletor tem outra forma de propósito:
+   `.tabela th` é conferido como UMA regra com `anywhere` por `tabelas.test.mjs`. */
+.tabela.tabela-larga th,
+.tabela:not(.tabela-larga) th {
   overflow-wrap: normal;
 }
 
@@ -581,7 +587,8 @@ details + .nota {
    quebravam no meio da palavra a 375 e 320 px). Siglas curtas e vocabulário fechado de votos, sem
    palavra longa que estoure a página, então `normal` mantém a palavra inteira (o voto do Senado,
    de várias palavras, ainda quebra nos espaços) e o nome absorve a falta de espaço. LIMITE: sigla
-   de partido de ~20 letras sem espaço (o campo aceita até 20) pode passar da janela; não medido.
+   de partido de ~20 letras sem espaço (o campo aceita até 20) passa da janela (Senado a 375 e 320 px,
+   Câmara a 320 px; medido na Sessão 262 e 263, limite aceito pelo dono em 2026-12-20).
    Só as colunas Partido e Voto dessas 2 tabelas levam a classe; as outras tabelas seguem com
    `anywhere`. */
 .tabela td.palavra-inteira {
