@@ -7,17 +7,14 @@
 // (AP)", "Presente – Não registrou voto (P-NRV)" etc.); partidos "PART", "PARTLONGO" e "S/Partido"
 // (vira "Sem partido") e UFs "RJ", "SP", "DF" são escolha minha.
 //
-// HIPÓTESE (a medição decide, não eu): o documento não passa da janela, "Nome", "Partido", "UF" e
-// "Voto" ficam numa linha, e as células também. A 1ª rodada (`5258bee`, run `50547576624`) imprimiu,
-// por valor distinto, o número de linhas e a largura da caixa, e o CSS computado do `td`, e
-// DESMENTIU a parte das células: o voto é uma frase com espaços ("Atividade parlamentar (AP)",
-// 3 linhas a 375 px) e quebra nos espaços, sem defeito; "PARTLONGO" e "Sem partido" ficam em 2
-// linhas a 78 px. A hipótese foi revista para o que importa, QUEBRA NO MEIO DA PALAVRA (letra a
-// letra, `Range`): afirmada em UF (375 e 320 px) e em Voto (só a 375 px, onde a 2ª rodada não achou
-// quebra); no Partido ("PARTLO|NGO", sintético) e no Voto a 320 px só é impressa
-// (`meioDaPalavra`), porque CSS ou texto visível é decisão do dono (P-22).
+// O que se afirma: o documento não passa da janela, "Nome", "Partido", "UF" e "Voto" ficam numa
+// linha, e Partido, UF e Voto não quebram NO MEIO DA PALAVRA (medido letra a letra, `Range`; quebra
+// nos espaços, como "Atividade / parlamentar (AP)", não conta). Histórico da hipótese: a 1ª rodada
+// (`5258bee`, run `50547576624`) desmentiu "as células numa linha" e imprimiu larguras e CSS; a 2ª
+// (`b496548`) mediu a quebra no meio da palavra, e o dono decidiu a classe `palavra-inteira` para o
+// Senado (P-22, Sessão 261).
 //
-// Caracterização: a tela já existia, então não há rodada vermelha por asserção. Limites: só dado
+// Rodada vermelha: `b3b2e69` (run `50551404530`), antes da classe. Limites: só dado
 // sintético e Chrome (Firefox e Safari não medidos); o job `ponta-a-ponta` não é exigido no ruleset.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -143,18 +140,17 @@ for (const largura of [375, 320]) {
         [],
         `cabeçalho em mais de uma linha a ${largura} px: ${JSON.stringify(cabecalhosQuebrados)}`,
       );
-      // Hipótese REVISTA depois da 1ª rodada (`5258bee`, run `50547576624`): "numa linha" estava
-      // errada, porque o voto é uma frase com espaços ("Atividade parlamentar (AP)") e quebra nos
-      // espaços sem defeito. O que se afirma agora é "sem quebra no meio da palavra" em UF e Voto.
-      // O Partido só é impresso (`meioDaPalavra.partido`), não asserido: é decisão do dono.
-      // A 320 px o Voto QUEBRA no meio da palavra (2ª rodada, `b496548`, run `50547872371`:
-      // "parlamenta|r (AP)", "exterio|r (MIS)", "Comparece|u (NCom)", coluna de 97 px, `td` com
-      // `overflow-wrap: anywhere`); é achado do P-22, decisão do dono, então a 320 px só UF é
-      // afirmada e o Voto é impresso.
+      // "Numa linha" estava errado (1ª rodada, `5258bee`, run `50547576624`): o voto é uma frase com
+      // espaços ("Atividade parlamentar (AP)") e quebra nos espaços sem defeito. O que se afirma é
+      // "sem quebra no meio da palavra" em Partido, UF e Voto. Antes da classe `palavra-inteira`
+      // nas colunas Partido e Voto (decisão do dono de 2026-12-19, PR #1353 para a Câmara), a
+      // 2ª rodada (`b496548`, run `50547872371`) achou "PARTLO|NGO" a 375 e 320 px e, a 320 px,
+      // "parlamenta|r (AP)", "exterio|r (MIS)" e "Comparece|u (NCom)" (coluna de 97 px, `td` com
+      // `overflow-wrap: anywhere`).
       assert.deepEqual(
-        { uf: m.meioDaPalavra.uf, voto: largura === 375 ? m.meioDaPalavra.voto : [] },
-        { uf: [], voto: [] },
-        `quebra no meio da palavra em UF ou Voto a ${largura} px (antes|depois)`,
+        { partido: m.meioDaPalavra.partido, uf: m.meioDaPalavra.uf, voto: m.meioDaPalavra.voto },
+        { partido: [], uf: [], voto: [] },
+        `quebra no meio da palavra em Partido, UF ou Voto a ${largura} px (antes|depois)`,
       );
       assert.ok(
         m.larguraDoDocumento <= m.larguraDaJanela,
