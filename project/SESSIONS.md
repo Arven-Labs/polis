@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 266 (P-22: Firefox depois do #1373; medição por foto, PR #1377; sessão individual)
+
+- **Pedido:** o dono quis repetir a foto do Firefox depois da correção (escolha "Sim, repetir"; mudança de CI descartável aprovada por essa escolha).
+- **Medição** (PR #1377, fechado sem merge, run `50642315400`, commit `4a7bafe`; só o passo de foto, sem mudar a semente): `firefox --headless --screenshot`, 375 e 320 px, das votações `9100100-1` e `9100150`. O passo passou (4 PNGs de largura certa).
+- **O que as fotos mostram** (3 das 4 lidas por mim: Senado 375 e 320 px, Câmara 320 px; n = 1): "Senadores" inteiro na Contagem do Senado nos 2 tamanhos e "Deputados" inteiro na da Câmara a 320 px. A foto é da janela de 1500 px: não mede quebra letra a letra. Semente da `main`, sem a sigla de 20 letras, então a largura das tabelas de Votos não é comparável com a foto da Sessão 264.
+- **Nada mudou na `main` além do registro.**
+- **Não verificado:** a foto da Câmara a 375 px (baixada, não lida); Safari; dado real; a leitura do dono.
+
 ### 2026-12-20 — Sessão 265 (P-22: cabeçalho "Senadores" da Contagem do Senado sem quebra no meio da palavra; PR #1373; sessão individual)
 
 - **Pedido:** "bora" (medir e tratar o achado da Sessão 264: "Senadores" quebrava no Firefox, não medido no Chrome).
