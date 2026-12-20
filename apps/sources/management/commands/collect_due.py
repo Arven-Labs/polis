@@ -23,6 +23,8 @@ class Command(BaseCommand):
         # Depois dos alertas e ANTES do erro abaixo: o ping diz "o agendador terminou a volta", não
         # "a coleta deu certo" (isso é o alerta das fontes). Se `scheduling.collect_due` levantar
         # (banco fora), não chega aqui, e o serviço externo avisa.
+        if result.normalization_failed:
+            raise CommandError("normalização não concluída")
         self._send_heartbeat()
         problems = []
         if result.unexpected:
