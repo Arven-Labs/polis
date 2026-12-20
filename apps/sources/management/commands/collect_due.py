@@ -39,7 +39,7 @@ class Command(BaseCommand):
             self.stdout.write("ping externo: desligado (sem HEARTBEAT_PING_URL)")
             return
         try:
-            heartbeat.ping(url)
+            heartbeat.ping(url, timeout=600)
         except heartbeat.HeartbeatError as error:  # texto fixo, sem a URL
             self.stdout.write(f"ping externo: {error}")
         except Exception as error:  # a mensagem pode citar a URL; só a classe sai
