@@ -578,7 +578,7 @@ details + .nota {
    rótulo fixo nosso (`scope="col"`), sem texto de dado. O 2º seletor tem outra forma de propósito:
    `.tabela th` é conferido como UMA regra com `anywhere` por `tabelas.test.mjs`. */
 .tabela.tabela-larga th,
-.tabela:not(.tabela-larga) th {
+.tabela:not(.tabela-larga) td {
   overflow-wrap: normal;
 }
 
