@@ -36,7 +36,7 @@ class Command(BaseCommand):
         """Ping externo (P-29, ADR 0043): nunca derruba a coleta e nunca mostra a URL."""
         url = settings.HEARTBEAT_PING_URL
         if not url:
-            self.stdout.write("ping externo: desligado (sem HEARTBEAT_PING_URL)")
+            self.stdout.write("ping externo: desligado")
             return
         try:
             heartbeat.ping(url)
