@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 267 (P-22: as siglas de partido REAIS mais longas e as tabelas de Votantes; medição, PR #1379; sessão individual)
+
+- **Pedido:** "manda bala, mede com as siglas reais", depois de eu verificar o item "a sigla mais longa dos dados reais não foi verificada".
+- **Dado real (público, baixado na VM, só 2026 até 2026-12-20):** Câmara, `votacoesVotos-2026.csv` (73.781 votos, 22 siglas): maior `SOLIDARIEDADE` (13), depois `REPUBLICANOS` (12). Senado: lista atual (81, 14 siglas) e `votacao.json` de 2026 (7.128 votos, 14 siglas): maior `REPUBLICANOS` (12). Nada do banco do dono; outros anos, a sigla "à época" de votos antigos e o TSE não vistos.
+- **Medição** (PR #1379, fechado sem merge, run `50643776652`, commit `cd12176`): a semente trocou "PARTLONGO" (9 letras) por `SOLIDARIEDADE` e `REPUBLICANOS` (Câmara) e `REPUBLICANOS` (Senado). Câmara cabe a 375 e 320 px; Senado cabe a 375 px e **passa 12 px da janela a 320 px** (documento 332; tabela 316); sem quebra no meio da palavra. Só o teste de 320 px do Senado caiu.
+- **Minha previsão estava errada em parte:** estimei estouro do Senado nos 2 tamanhos; a 375 px cabe (tabela de 343 px).
+- **Decisão do dono (2026-12-20, escolha explícita entre 3 opções): aceitar o limite**, sem CSS. Nada mudou na `main` além do registro.
+- **Não verificado:** Firefox com siglas reais; Safari; outros anos de dado; a leitura do dono.
+
 ### 2026-12-20 — Sessão 266 (P-22: Firefox depois do #1373; medição por foto, PR #1377; sessão individual)
 
 - **Pedido:** o dono quis repetir a foto do Firefox depois da correção (escolha "Sim, repetir"; mudança de CI descartável aprovada por essa escolha).
