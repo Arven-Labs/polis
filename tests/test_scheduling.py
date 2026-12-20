@@ -1966,9 +1966,7 @@ def test_o_ping_sai_depois_dos_alertas(comando, ingest, settings, monkeypatch):
     assert ordem == ["alerta", "ping"]
 
 
-def test_o_ping_sai_mesmo_com_coleta_recusada_e_o_erro_continua(
-    comando, ingest, ping
-):
+def test_o_ping_sai_mesmo_com_coleta_recusada_e_o_erro_continua(comando, ingest, ping):
     fonte = make_source()
     make_dataset(fonte=fonte, slug="a-ruim")
     ingest.modos["a-ruim"] = "unexpected"
