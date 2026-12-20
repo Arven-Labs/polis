@@ -1904,16 +1904,25 @@ URL_DO_PING = "https://hc-ping.example.org/segredo-do-ping-000"
 DESLIGADO = "ping externo: desligado (sem HEARTBEAT_PING_URL)"
 
 
+class _Pingadas(list):
+    """As URLs pingadas; `kwargs` guarda os argumentos nomeados de cada chamada."""
+
+    def __init__(self):
+        super().__init__()
+        self.kwargs = []
+
+
 @pytest.fixture
 def ping(settings, monkeypatch):
     """Liga o ping e troca o envio real por um espião; devolve as URLs pingadas."""
     from apps.sources import heartbeat
 
     settings.HEARTBEAT_PING_URL = URL_DO_PING
-    pingadas = []
+    pingadas = _Pingadas()
 
     def falso(url, **kwargs):
         pingadas.append(url)
+        pingadas.kwargs.append(kwargs)
 
     monkeypatch.setattr(heartbeat, "ping", falso)
     return pingadas
@@ -1934,7 +1943,10 @@ def test_com_url_do_ping_o_comando_pinga_uma_vez_e_nao_mostra_a_url(comando, ing
     saida = rodar_comando()
 
     assert ping == [URL_DO_PING]
-    assert DESLIGADO not in saida
+    # Sem argumentos extras: vale o prazo e o esquema padrão de `heartbeat.ping` (https, 5 s).
+    assert ping.kwargs == [{}]
+    # Sucesso não escreve nada sobre o ping (o runbook diz isso).
+    assert "ping externo" not in saida
     assert URL_DO_PING not in saida
     assert "segredo-do-ping" not in saida
 
@@ -1954,7 +1966,7 @@ def test_o_ping_sai_depois_dos_alertas(comando, ingest, settings, monkeypatch):
     assert ordem == ["alerta", "ping"]
 
 
-def test_o_ping_sai_mesmo_com_normalizacao_ou_coleta_recusada_e_o_erro_continua(
+def test_o_ping_sai_mesmo_com_coleta_recusada_e_o_erro_continua(
     comando, ingest, ping
 ):
     fonte = make_source()

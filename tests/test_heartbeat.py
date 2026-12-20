@@ -7,6 +7,7 @@ a URL (ela é o segredo: quem a tem mantém o aviso verde com o servidor caído)
 rede externa. O que o serviço real responde (Healthchecks) não é exercido aqui.
 """
 
+import http.client
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -73,14 +74,15 @@ def test_manda_um_get_sem_corpo_com_o_user_agent_do_projeto(server):
     assert "Content-Length" not in pedido["headers"]
 
 
-def test_resposta_2xx_e_sucesso_sem_retorno(server):
-    server.script = [{"status": 200}]
+@pytest.mark.parametrize("status", [200, 204, 299])
+def test_resposta_2xx_e_sucesso_sem_retorno(server, status):
+    server.script = [{"status": status}]
 
     assert _pingar(_url(server)) is None
     assert len(server.requests) == 1
 
 
-@pytest.mark.parametrize("status", [404, 429, 500, 503])
+@pytest.mark.parametrize("status", [300, 404, 429, 500, 503])
 def test_erro_do_servico_levanta_heartbeaterror_com_o_status_e_sem_a_url(server, status):
     from apps.sources.heartbeat import HeartbeatError
 
@@ -93,6 +95,20 @@ def test_erro_do_servico_levanta_heartbeaterror_com_o_status_e_sem_a_url(server,
     assert str(erro.value) == f"o serviço respondeu {status}"
     assert SEGREDO not in str(erro.value)
     assert "127.0.0.1" not in str(erro.value)
+    assert erro.value.__cause__ is None
+    assert erro.value.__context__ is None
+
+
+@pytest.mark.parametrize("variavel", ["http_proxy", "HTTP_PROXY"])
+def test_o_proxy_do_ambiente_e_ignorado(server, monkeypatch, variavel):
+    # Um proxy morto no ambiente (o `~/.docker/config.json` do host pode injetá-lo nos contêineres)
+    # não pode interceptar o ping: o opener não tem `ProxyHandler`.
+    for nome in ("http_proxy", "HTTP_PROXY", "no_proxy", "NO_PROXY"):
+        monkeypatch.delenv(nome, raising=False)
+    monkeypatch.setenv(variavel, "http://127.0.0.1:9")
+
+    assert _pingar(_url(server)) is None
+    assert len(server.requests) == 1
 
 
 def test_redirecionamento_e_recusado_e_o_destino_nao_recebe_nada(server):
@@ -142,11 +158,46 @@ def test_falha_de_rede_levanta_heartbeaterror_sem_a_url():
     assert erro.value.__context__ is None
 
 
-def test_o_tempo_limite_padrao_cabe_nos_8_s_do_trap_do_agendador():
-    # `scripts/agendador.sh` espera até 8 s no `stop`; um ping preso não pode passar disso.
+def test_o_tempo_limite_padrao_e_menor_que_a_espera_de_8_s_do_trap_do_agendador():
+    # `scripts/agendador.sh` espera até 8 s no `stop`. Os 5 s valem POR OPERAÇÃO do socket, não
+    # para o ping inteiro (DNS, vários endereços e resposta gotejada passam disso): este teste só
+    # fixa o padrão, e o limite real está em `heartbeat.py`, no ADR 0043 e no runbook.
     from apps.sources import heartbeat
 
     assert heartbeat.DEFAULT_TIMEOUT == 5.0
+
+
+@pytest.mark.parametrize(
+    "erro",
+    [
+        http.client.InvalidURL(f"nonnumeric port: '{SEGREDO}'"),
+        http.client.IncompleteRead(SEGREDO.encode()),
+        OSError(SEGREDO),
+        ValueError(SEGREDO),
+        UnicodeError(SEGREDO),
+    ],
+    ids=["InvalidURL", "IncompleteRead", "OSError", "ValueError", "UnicodeError"],
+)
+def test_excecao_do_opener_vira_heartbeaterror_sem_o_texto_nem_a_cadeia(monkeypatch, erro):
+    # Premissa do teste: a exceção cita o segredo (o `http.client` real faz isso com `InvalidURL`).
+    # O que impede o vazamento é o `except` que não guarda a exceção e o `raise` fora dele.
+    from apps.sources import heartbeat
+
+    assert SEGREDO in str(erro) or SEGREDO in repr(erro)
+
+    class OpenerQueFalha:
+        def open(self, request, timeout=None):
+            raise erro
+
+    monkeypatch.setattr(heartbeat, "build_opener", OpenerQueFalha)
+
+    with pytest.raises(heartbeat.HeartbeatError) as capturado:
+        heartbeat.ping("https://hc-ping.example.org/x")
+
+    assert str(capturado.value) == "falha de rede"
+    assert SEGREDO not in repr(capturado.value)
+    assert capturado.value.__cause__ is None
+    assert capturado.value.__context__ is None
 
 
 def test_tempo_limite_estoura_em_heartbeaterror(server):
@@ -163,9 +214,11 @@ def test_tempo_limite_estoura_em_heartbeaterror(server):
     assert time.monotonic() - antes < 2.5
 
 
-# --- Formato da URL: o que o `http.client` recusaria com a URL dentro da mensagem ---
-# Sondado pelo auditor (Python 3.14.10): porta não numérica e espaço no caminho dão `InvalidURL`
-# com o texto da URL; colchete sem fechar dá `ValueError`.
+# --- Formato da URL, conferido ANTES de conectar ---
+# Sondado (Python 3.14.10): porta não numérica e espaço no caminho dão `InvalidURL` com o texto da
+# URL, e colchete sem fechar dá `ValueError`; o `except` do `ping` os captura sem vazar, mas sem o
+# pré-check o texto seria "falha de rede". Já `@`, `\` e `%` no host o `http.client` aceita e o
+# nome iria ao DNS como está.
 CASOS_DE_URL = [
     ("https://hc-ping.com/00000000-0000-0000-0000-000000000000", True),
     ("https://hc-ping.com:443/00000000-0000-0000-0000-000000000000", True),
@@ -176,7 +229,20 @@ CASOS_DE_URL = [
     (f"https://hc-ping.com/ping/{SEGREDO} x", False),
     (f"https://hc-ping.com/ping/{SEGREDO}\n", False),
     (f"https://hc-ping.com/ping/{SEGREDO}\x00", False),
+    (f"https://hc-ping.com/ping/{SEGREDO}\x7f", False),
     (f"https://[{SEGREDO}/ping", False),
+    ("https://hc-ping.com:65536/x", False),
+    # Revisão da Sessão 271: o `http.client` NÃO recusa estes, e o nome com `@`, `\` ou `%` iria
+    # para o DNS como está (erro de digitação do dono: `https://hc-ping.com\<uuid>`).
+    (f"https://user:{SEGREDO}@hc-ping.com/x", False),
+    (f"https://{SEGREDO}@hc-ping.com/x", False),
+    ("https://@hc-ping.com/x", False),
+    (f"https://hc-ping.com\\{SEGREDO}/x", False),
+    (f"https://hc-ping.com%3A{SEGREDO}/x", False),
+    (f"https://h%0a{SEGREDO}.example/x", False),
+    (f"https://{SEGREDO}%40hc-ping.com/x", False),
+    (f"https://hc-ping.com/{SEGREDO}\xe1", False),
+    (f"https://hc-ping.com/{SEGREDO}\u200b", False),
     ("", False),
 ]
 

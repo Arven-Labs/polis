@@ -9,13 +9,18 @@ junto com o agendador. Mesmas travas do webhook (`webhook.py`):
 
 Segurança dos erros: a URL é o segredo (quem a tem mantém o aviso verde com o servidor caído), então
 nenhuma mensagem de `HeartbeatError` a cita: os textos são fixos (`URL inválida`, `falha de rede`,
-`o serviço respondeu N`) e são levantados fora de qualquer `except`, sem `__context__`. O formato é
-conferido ANTES de conectar: porta não numérica, espaço e caractere de controle fariam o
-`http.client` levantar `InvalidURL` com a URL dentro da mensagem.
+`o serviço respondeu N`) e são levantados fora de qualquer `except`, sem `__context__`: é isso que
+impede o vazamento (sondado: sem o pré-check nenhum caso vazou). O formato é conferido ANTES de
+conectar para dar o texto certo (`URL inválida`, e não `falha de rede`) e para não mandar ao DNS um
+trecho da URL com `@`, `\\` ou `%` no host (erro de digitação).
 
-Limite: `timeout` vale POR OPERAÇÃO do socket, não para o ping inteiro; a resolução de DNS não tem
-prazo e uma conexão com vários endereços pode passar dele (ver `http_client.py`). Por isso o padrão
-(5 s) é menor que a espera de 8 s do `trap` do `agendador.sh`.
+Limite: `timeout` vale POR OPERAÇÃO do socket, não para o ping inteiro. DNS (sem prazo), vários
+endereços, handshake e leitura se somam, e um servidor que manda a resposta aos poucos nunca o
+estoura (medido: 1 byte a cada 0,4 s, com `timeout` de 1 s, levou 14,8 s e terminou em sucesso;
+ver `http_client.py`). O ping é sequencial dentro do `collect_due`, então um serviço lento atrasa a
+volta seguinte; um ping travado deixa de chegar e o serviço externo avisa. O padrão (5 s) mantém o
+caso comum abaixo da espera de 8 s do `trap` do `agendador.sh`. Decisão do dono (2026-12-20): só
+documentar este limite, sem prazo total.
 
 O módulo não importa Django nem toca no banco.
 """
@@ -37,8 +42,8 @@ class HeartbeatError(Exception):
 
 def is_valid_url(url, *, allowed_schemes=("https",)):
     """Confere o formato inteiro da URL, sem conectar e sem nunca levantar nem citar o valor."""
-    if not isinstance(url, str) or not url:
-        return False
+    if not isinstance(url, str) or not url or not url.isascii():
+        return False  # host Unicode: use a forma punycode (`xn--`)
     if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
         return False
     try:
@@ -47,6 +52,8 @@ def is_valid_url(url, *, allowed_schemes=("https",)):
         parts.port  # noqa: B018  # levanta ValueError com porta não numérica ou fora da faixa
     except ValueError:
         return False
+    if any(c in parts.netloc for c in "@\\%"):
+        return False  # usuário e senha, barra invertida e %xx no host: erro de digitação
     return parts.scheme in allowed_schemes and bool(host)
 
 
