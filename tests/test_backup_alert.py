@@ -1,16 +1,18 @@
 """Aviso do backup parado (Etapa 0; ADR 0025, atualização da Sessão 270).
 
 O laço do serviço `backup` renova um arquivo de batimento só quando o backup termina com sucesso, e
-o agendador o lê. Passadas 26 h sem renovar (o mesmo critério do healthcheck do `backup`), ou com o
-arquivo ausente ou ilegível, sai um aviso pelo mesmo webhook das fontes: por MUDANÇA de situação,
-lembrete a cada 24 h, recuperação quando um backup novo termina, e o estado só é gravado depois de o
-envio dar certo. Sem rede: o `sender` é falso. Sem backup real: o batimento é um arquivo de teste.
+o agendador o lê. Passadas 26 h sem renovar (o mesmo critério do healthcheck do `backup`) sai um
+aviso pelo mesmo webhook das fontes; com o arquivo inacessível (ausente, pasta, link, data no
+futuro) sai outro, que só diz que não deu para ler. Por MUDANÇA de situação, lembrete a cada 24 h,
+recuperação quando o batimento volta a ser renovado, e o estado só é gravado depois de o envio dar
+certo. Sem rede: o `sender` é falso. Sem backup real: o batimento é um arquivo de teste.
 """
 
 import os
 import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -21,7 +23,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
 ALERTA = "ALERTA backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
 LEMBRETE = "LEMBRETE backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
-RECUPERADO = "RECUPERADO backup: um backup terminou com sucesso"
+ILEGIVEL = "ALERTA backup: não consegui ler o batimento do backup. Veja `dc logs backup`."
+LEMBRETE_ILEGIVEL = (
+    "LEMBRETE backup: não consegui ler o batimento do backup. Veja `dc logs backup`."
+)
+RECUPERADO = "RECUPERADO backup: o batimento do backup voltou a ser renovado"
 
 
 class FakeSender:
@@ -84,7 +90,7 @@ def test_batimento_de_25_horas_e_59_minutos_nao_avisa(batimento):
 @pytest.mark.django_db
 def test_batimento_de_exatas_26_horas_avisa_como_o_healthcheck_do_backup(batimento):
     # `find -mmin -1560` (o healthcheck) só vale para menos de 1560 min: com 26 h exatas o
-    # contêiner já está `unhealthy`, então o aviso sai no mesmo instante.
+    # `find` já diz "velho" (o healthcheck muda de estado na checagem seguinte, a cada 5 min).
     batimento.com_idade(timedelta(hours=26))
     sender = FakeSender()
 
@@ -99,7 +105,7 @@ def test_arquivo_ausente_avisa_em_vez_de_ficar_calado(tmp_path):
 
     backup_alert.send_pending(tmp_path / "nao-existe", NOW, sender)
 
-    assert sender.textos == [ALERTA]
+    assert sender.textos == [ILEGIVEL]
 
 
 @pytest.mark.django_db
@@ -110,7 +116,96 @@ def test_diretorio_no_lugar_do_arquivo_avisa(tmp_path):
 
     backup_alert.send_pending(pasta, NOW, sender)
 
-    assert sender.textos == [ALERTA]
+    assert sender.textos == [ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_link_simbolico_para_um_arquivo_novo_avisa_como_o_healthcheck_nao_o_seguiria(tmp_path):
+    # `find` sem -L olha o próprio link; seguir o link deixaria forjar "em dia" (apontar para
+    # um arquivo do agendador renovado a cada minuto).
+    alvo = Batimento(tmp_path / "alvo").com_idade(timedelta(0))
+    link = tmp_path / "ultimo"
+    link.symlink_to(alvo)
+    sender = FakeSender()
+
+    backup_alert.send_pending(link, NOW, sender)
+
+    assert sender.textos == [ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_link_simbolico_quebrado_avisa(tmp_path):
+    link = tmp_path / "ultimo"
+    link.symlink_to(tmp_path / "sumiu")
+    sender = FakeSender()
+
+    backup_alert.send_pending(link, NOW, sender)
+
+    assert sender.textos == [ILEGIVEL]
+
+
+@pytest.mark.django_db
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignora a permissão da pasta")
+def test_pasta_sem_permissao_de_busca_avisa_como_ilegivel(tmp_path):
+    pasta = tmp_path / "fechada"
+    pasta.mkdir()
+    alvo = Batimento(pasta / "ultimo").com_idade(timedelta(0))
+    pasta.chmod(0)
+    sender = FakeSender()
+    try:
+        backup_alert.send_pending(alvo, NOW, sender)
+    finally:
+        pasta.chmod(0o700)
+
+    assert sender.textos == [ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_batimento_no_futuro_por_mais_de_5_minutos_avisa_como_ilegivel(batimento):
+    batimento.com_idade(-timedelta(hours=1))
+    sender = FakeSender()
+
+    backup_alert.send_pending(batimento, NOW, sender)
+
+    assert sender.textos == [ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_batimento_no_futuro_por_ate_5_minutos_vale_como_em_dia(batimento):
+    batimento.com_idade(-timedelta(minutes=5))
+    sender = FakeSender()
+
+    backup_alert.send_pending(batimento, NOW, sender)
+
+    assert sender.textos == []
+
+
+@pytest.mark.django_db
+def test_batimento_no_futuro_por_5_minutos_e_1_segundo_avisa(batimento):
+    batimento.com_idade(-timedelta(minutes=5, seconds=1))
+    sender = FakeSender()
+
+    backup_alert.send_pending(batimento, NOW, sender)
+
+    assert sender.textos == [ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_data_fora_da_faixa_do_datetime_avisa_em_vez_de_dar_erro(batimento, monkeypatch):
+    batimento.com_idade(timedelta(0))
+    real = os.lstat
+
+    def com_data_absurda(caminho, *args, **kwargs):
+        # ext4 não grava essa data (limita o tempo), então a premissa é montada: o `lstat` devolve
+        # um arquivo comum com mtime fora de 1..9999, como um sistema de arquivos de 64 bits.
+        return SimpleNamespace(st_mode=real(caminho).st_mode, st_mtime=1e15)
+
+    monkeypatch.setattr(backup_alert.os, "lstat", com_data_absurda)
+    sender = FakeSender()
+
+    backup_alert.send_pending(batimento, NOW, sender)
+
+    assert sender.textos == [ILEGIVEL]
 
 
 @pytest.mark.django_db
@@ -193,6 +288,41 @@ def test_depois_de_recuperar_um_novo_atraso_avisa_de_novo(batimento):
     assert sender.textos == [ALERTA, RECUPERADO, ALERTA]
 
 
+@pytest.mark.django_db
+def test_de_parado_por_idade_para_ilegivel_avisa_na_hora_mesmo_com_aviso_recente(batimento):
+    batimento.com_idade(timedelta(hours=27))
+    sender = FakeSender()
+    backup_alert.send_pending(batimento, NOW, sender)
+    batimento.unlink()
+
+    backup_alert.send_pending(batimento, NOW + timedelta(minutes=1), sender)
+
+    assert sender.textos == [ALERTA, ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_lembrete_do_ilegivel_leva_o_texto_do_ilegivel(batimento):
+    sender = FakeSender()
+    backup_alert.send_pending(batimento, NOW, sender)
+
+    backup_alert.send_pending(batimento, NOW + timedelta(hours=24), sender)
+
+    assert sender.textos == [ILEGIVEL, LEMBRETE_ILEGIVEL]
+
+
+@pytest.mark.django_db
+def test_arquivo_criado_na_subida_do_laco_fecha_o_aviso_do_ausente(batimento):
+    # O laço do backup cria o arquivo ausente SEM backup nenhum (`backup-laco.sh`): por isso a
+    # recuperação diz "o batimento voltou a ser renovado", não "um backup terminou".
+    sender = FakeSender()
+    backup_alert.send_pending(batimento, NOW, sender)
+    batimento.com_idade(timedelta(0))
+
+    backup_alert.send_pending(batimento, NOW + timedelta(minutes=1), sender)
+
+    assert sender.textos == [ILEGIVEL, RECUPERADO]
+
+
 # --- Webhook fora do ar ---
 
 
@@ -232,6 +362,7 @@ def test_o_texto_nunca_leva_o_caminho_do_arquivo(tmp_path):
 
     backup_alert.send_pending(caminho, NOW, sender)
 
+    assert sender.textos == [ILEGIVEL]  # premissa: o aviso saiu (senão a negativa é vazia)
     assert "pasta-com-segredo" not in " ".join(sender.textos)
 
 
@@ -264,6 +395,8 @@ def test_o_healthcheck_e_o_laco_do_backup_usam_o_arquivo_que_o_agendador_le():
     arquivo_do_agendador = re.search(r"BACKUP_BATIMENTO: (\S+)", agendador).group(1)
 
     assert arquivo_do_healthcheck == arquivo_do_laco == arquivo_do_agendador
+    # Dentro do ponto de montagem do volume: um caminho fora dele não seria compartilhado.
+    assert arquivo_do_agendador.startswith("/batimento/")
 
 
 def test_o_volume_do_batimento_e_gravavel_no_backup_e_so_leitura_no_agendador():

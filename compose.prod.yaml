@@ -91,8 +91,10 @@ services:
       # Vazio = alerta desligado. Só o agendador a recebe: é ele quem roda `collect_due`.
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       # Aviso do backup parado (Sessão 270): o arquivo que o laço do `backup` renova após cada
-      # sucesso, lido por `collect_due` (`apps/sources/backup_alert.py`). Fixo, sem `${...}`: um
-      # `.env` sem a variável não pode desligar o aviso em silêncio. É o mesmo caminho do `backup`.
+      # sucesso, lido por `collect_due` (`apps/sources/backup_alert.py`). O CAMINHO é fixo, sem
+      # `${...}` (o mesmo do `backup`): um `.env` não o muda. Mas o aviso só SAI com
+      # `ALERT_WEBHOOK_URL`: vazia, ficam desligados o alerta das fontes e o do backup, e o
+      # `collect_due` escreve "alerta: desligado (sem ALERT_WEBHOOK_URL)" a cada volta.
       BACKUP_BATIMENTO: /batimento/ultimo
     healthcheck:
       # Vivo = o laço terminou uma volta nos últimos 3 minutos (não diz que a coleta deu certo).

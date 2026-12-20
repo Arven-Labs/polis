@@ -1812,7 +1812,67 @@ def test_falha_inesperada_no_aviso_do_backup_nao_derruba_a_coleta_nem_mostra_a_u
     saida = rodar_comando()
 
     assert URL_DO_ALERTA not in saida
-    assert "alerta do backup: falha inesperada ao avisar" in saida
+    assert "alerta do backup: falha inesperada ao avisar (RuntimeError)" in saida
+
+
+def test_falha_inesperada_no_aviso_das_fontes_nao_impede_o_aviso_do_backup(
+    comando, ingest, alerta, settings, tmp_path, monkeypatch
+):
+    from apps.sources import alerts
+
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+
+    def explode(*args, **kwargs):
+        raise RuntimeError(URL_DO_ALERTA)
+
+    monkeypatch.setattr(alerts, "send_pending", explode)
+
+    saida = rodar_comando()
+
+    assert "alerta: falha inesperada ao avisar" in saida
+    assert URL_DO_ALERTA not in saida
+    assert [texto for _url, texto in alerta] == [
+        "ALERTA backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
+    ]
+
+
+def test_sem_url_de_alerta_o_comando_diz_que_o_alerta_esta_desligado(
+    comando, ingest, settings, tmp_path
+):
+    settings.ALERT_WEBHOOK_URL = ""
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+
+    saida = rodar_comando()
+
+    assert "alerta: desligado (sem ALERT_WEBHOOK_URL)" in saida
+
+
+def test_o_comando_diz_quando_o_aviso_do_backup_foi_enviado(
+    comando, ingest, alerta, settings, tmp_path
+):
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+
+    saida = rodar_comando()
+
+    assert "alerta do backup: aviso enviado" in saida
+
+
+def test_o_comando_diz_quando_o_webhook_nao_aceitou_o_aviso_do_backup(
+    comando, ingest, settings, tmp_path, monkeypatch
+):
+    from apps.sources import webhook
+
+    settings.ALERT_WEBHOOK_URL = URL_DO_ALERTA
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+
+    def recusa(url, texto, **kwargs):
+        raise webhook.WebhookError("O webhook respondeu 500.")
+
+    monkeypatch.setattr(webhook, "post_text", recusa)
+
+    saida = rodar_comando()
+
+    assert "alerta do backup: o webhook não aceitou o aviso; tenta na próxima volta" in saida
 
 
 def test_falha_no_aviso_do_backup_nao_impede_o_aviso_das_fontes(
