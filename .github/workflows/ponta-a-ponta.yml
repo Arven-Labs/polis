@@ -110,6 +110,28 @@ jobs:
           feitas="$(find "$RUNNER_TEMP/telas" -maxdepth 1 -name '*.png' | wc -l)"
           [ "$feitas" -eq 48 ] || { echo "fotos de 1x: $feitas, esperadas 48 (12 telas × 4 larguras)"; exit 1; }
 
+      # MEDIÇÃO DESCARTÁVEL (NÃO MESCLAR): as tabelas de Votantes no Firefox, a 375 e 320 px, com o
+      # partido de 20 letras da semente deste PR. `--screenshot` do Firefox fotografa a janela, não a
+      # página inteira: o que passa da largura aparece cortado na borda direita.
+      - name: Screenshot no Firefox, Votantes (medição)
+        if: ${{ !cancelled() }}
+        env:
+          FRONT_BASE: http://127.0.0.1:3000
+        run: |
+          mkdir -p "$RUNNER_TEMP/telas"
+          for largura in 375 320; do
+            for caminho in camara/votacoes/9100100-1/ senado/votacoes/9100150/; do
+              arquivo="$RUNNER_TEMP/telas/firefox-votantes-$(echo "$caminho" | tr '/' '-' | sed 's/-*$//')-$largura.png"
+              curl --max-time 30 -fsS -o /dev/null "$FRONT_BASE/$caminho"
+              timeout -k 10 90 firefox --headless --window-size="$largura",1500 \
+                --screenshot "$arquivo" "$FRONT_BASE/$caminho"
+              test -s "$arquivo"
+              file "$arquivo"
+              file "$arquivo" | grep -q "PNG image data, $largura x " \
+                || { echo "largura real diferente de $largura: $arquivo"; exit 1; }
+            done
+          done
+
       # Só mede (sem asserção): o tamanho em bytes do que o front e a API entregam nos piores casos.
       - name: Tamanho das respostas nos piores casos
         env:
