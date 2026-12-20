@@ -29,7 +29,7 @@ class WebhookError(Exception):
     """O envio falhou. A mensagem nunca cita a URL."""
 
 
-def _build_opener():
+def build_opener():
     # Sem HTTPRedirectHandler (3xx vira erro), sem ProxyHandler, sem File/FTP.
     opener = urllib.request.OpenerDirector()
     for handler in (
@@ -69,7 +69,7 @@ def post_text(url, text, *, allowed_schemes=("https",), timeout=DEFAULT_TIMEOUT)
     status = None
     network_failed = False
     try:
-        with _build_opener().open(request, timeout=timeout) as response:
+        with build_opener().open(request, timeout=timeout) as response:
             status = response.status
     except HTTPError as error:
         status = error.code
