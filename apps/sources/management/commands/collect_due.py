@@ -19,11 +19,11 @@ class Command(BaseCommand):
             self.stdout.write(line)
         if not result.lines:
             self.stdout.write("nada vencido")
+        self._send_heartbeat()
         self._send_alerts()
         # Depois dos alertas e ANTES do erro abaixo: o ping diz "o agendador terminou a volta", não
         # "a coleta deu certo" (isso é o alerta das fontes). Se `scheduling.collect_due` levantar
         # (banco fora), não chega aqui, e o serviço externo avisa.
-        self._send_heartbeat()
         problems = []
         if result.unexpected:
             problems.append(f"{result.unexpected} coleta(s) falharam de forma inesperada")
