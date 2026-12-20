@@ -111,12 +111,24 @@ def test_arquivo_ausente_avisa_em_vez_de_ficar_calado(tmp_path):
 
 
 @pytest.mark.django_db
-def test_diretorio_no_lugar_do_arquivo_avisa(tmp_path):
-    pasta = tmp_path / "ultimo"
-    pasta.mkdir()
+@pytest.mark.parametrize("tipo", ["pasta", "fifo", "link"])
+def test_o_que_nao_e_arquivo_comum_avisa_mesmo_com_a_data_em_dia(tmp_path, tipo):
+    # A data é fixada em 1 h atrás (a de um batimento válido, ver o teste do arquivo comum de 1 h):
+    # só o TIPO distingue. Sem fixá-la, a pasta nasce com a data real da execução, que é depois
+    # de `NOW`, e a checagem de data do futuro a recusaria por outro motivo.
+    caminho = tmp_path / "ultimo"
+    if tipo == "pasta":
+        caminho.mkdir()
+    elif tipo == "fifo":
+        os.mkfifo(caminho)
+    else:
+        alvo = Batimento(tmp_path / "alvo").com_idade(timedelta(hours=1))
+        caminho.symlink_to(alvo)
+    carimbo = (NOW - timedelta(hours=1)).timestamp()
+    os.utime(caminho, (carimbo, carimbo), follow_symlinks=False)
     sender = FakeSender()
 
-    backup_alert.send_pending(pasta, NOW, sender)
+    backup_alert.send_pending(caminho, NOW, sender)
 
     assert sender.textos == [ILEGIVEL]
 
