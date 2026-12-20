@@ -78,7 +78,7 @@ def situation_of(path, now):
         modified = datetime.fromtimestamp(info.st_mtime, tz=UTC)
     except OSError, ValueError, OverflowError:
         return FAILED
-    if not stat.S_ISREG(info.st_mode):
+    if stat.S_ISREG(info.st_mode) is None:
         return FAILED
     if modified - now > FUTURE_TOLERANCE:
         return FAILED
