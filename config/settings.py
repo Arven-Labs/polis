@@ -170,6 +170,11 @@ if ALERT_WEBHOOK_URL:
             "ALERT_WEBHOOK_URL: precisa ser uma URL https com host (o valor não é mostrado)."
         )
 
+# Arquivo de batimento do backup, que o laço do `backup` renova após cada sucesso e o agendador lê
+# (volume compartilhado, só leitura aqui; `apps/sources/backup_alert.py`). Vazio = o aviso do
+# backup parado fica DESLIGADO (desenvolvimento e testes); o `compose.prod.yaml` o fixa.
+BACKUP_HEARTBEAT_PATH = os.environ.get("BACKUP_BATIMENTO", "").strip()
+
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",

@@ -1734,3 +1734,99 @@ def test_seed_nao_sobrescreve_o_agendamento_que_o_dono_mudou():
 def test_o_banco_barra_intervalo_zero_e_hora_fora_de_0_a_23(campo, valor):
     with pytest.raises(IntegrityError), transaction.atomic():
         make_dataset(**{"interval" if campo == "schedule_interval_hours" else "earliest": valor})
+
+
+# --- Aviso do backup parado ligado ao comando (Sessão 270) ---
+
+
+def _batimento_do_backup(tmp_path, horas):
+    """Um arquivo de batimento com `horas` de idade, para `settings.BACKUP_HEARTBEAT_PATH`."""
+    import os
+    import time
+
+    caminho = tmp_path / "ultimo"
+    caminho.touch()
+    carimbo = time.time() - horas * 3600
+    os.utime(caminho, (carimbo, carimbo))
+    return caminho
+
+
+def test_comando_com_batimento_do_backup_velho_avisa_pelo_webhook_das_fontes(
+    comando, ingest, alerta, settings, tmp_path
+):
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+
+    rodar_comando()
+
+    assert [texto for _url, texto in alerta] == [
+        "ALERTA backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
+    ]
+    assert alerta[0][0] == URL_DO_ALERTA
+
+
+def test_comando_com_batimento_do_backup_em_dia_nao_avisa(
+    comando, ingest, alerta, settings, tmp_path
+):
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 1))
+
+    rodar_comando()
+
+    assert alerta == []
+
+
+def test_comando_sem_caminho_do_batimento_nao_olha_o_backup(comando, ingest, alerta, settings):
+    settings.BACKUP_HEARTBEAT_PATH = ""
+
+    rodar_comando()
+
+    assert alerta == []
+
+
+def test_comando_sem_url_de_alerta_nao_olha_o_backup(
+    comando, ingest, settings, tmp_path, monkeypatch
+):
+    from apps.sources import backup_alert
+
+    settings.ALERT_WEBHOOK_URL = ""
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+    chamadas = []
+    monkeypatch.setattr(backup_alert, "send_pending", lambda *a, **k: chamadas.append(a))
+
+    rodar_comando()
+
+    assert chamadas == []
+
+
+def test_falha_inesperada_no_aviso_do_backup_nao_derruba_a_coleta_nem_mostra_a_url(
+    comando, ingest, alerta, settings, tmp_path, monkeypatch
+):
+    from apps.sources import backup_alert
+
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+
+    def explode(*args, **kwargs):
+        raise RuntimeError(URL_DO_ALERTA)
+
+    monkeypatch.setattr(backup_alert, "send_pending", explode)
+
+    saida = rodar_comando()
+
+    assert URL_DO_ALERTA not in saida
+    assert "alerta do backup: falha inesperada ao avisar" in saida
+
+
+def test_falha_no_aviso_do_backup_nao_impede_o_aviso_das_fontes(
+    comando, ingest, alerta, settings, tmp_path, monkeypatch
+):
+    from apps.sources import backup_alert
+
+    settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
+    monkeypatch.setattr(
+        backup_alert, "send_pending", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x"))
+    )
+    _conjunto_atrasado_para_o_alerta()
+
+    rodar_comando()
+
+    assert len(alerta) == 1
+    assert "backup" not in alerta[0][1]
