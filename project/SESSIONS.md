@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 265 (P-22: cabeçalho "Senadores" da Contagem do Senado sem quebra no meio da palavra; PR #1373; sessão individual)
+
+- **Pedido:** "bora" (medir e tratar o achado da Sessão 264: "Senadores" quebrava no Firefox, não medido no Chrome).
+- **Medição no Chrome** (`97b9287`, run `50639847315`): `contagem-sem-quebra.e2e.test.mjs` (novo, porta 9346; 4 testes: votações `9100100-1` e `9100150`, 375 e 320 px) mede letra a letra os `th` de `main > table.tabela` que não são `.tabela-larga`. Caíram os 2 do Senado ("Senador|es" a 375 px, "Senado|res" a 320 px; `th` com `overflow-wrap: anywhere`, "Senadores" em 2 linhas); os 2 da Câmara passaram de primeira (caracterização: "Deputados" em 1 linha).
+- **O que mudou:** `web/app/globals.css`: o seletor da regra `overflow-wrap: normal` dos `th` ganhou `.tabela:not(.tabela-larga) th` (forma diferente de propósito: `tabelas.test.mjs` exige uma só regra `.tabela th` com `anywhere`); comentário do limite da sigla de 20 letras atualizado ("medido nas Sessões 262 e 263"); `cdp.mjs` registra a porta 9346. Conferi antes que todo `<th>` do front é `scope="col"` com rótulo fixo (`grep` em `web/`).
+- **CI verde em `b453538`** (6 workflows); "Senadores" em 1 linha de 90 px, `meioDaPalavra` vazio e documento dentro da janela nos 4 casos.
+- **Mutações (base `b453538`, PRs #1374 a #1376, fechados; 3 de 3 nos nomes previstos):** c1 (tira o seletor das estreitas) e c2 (o seletor das estreitas mira `td`) derrubaram só os 2 testes do Senado do `contagem-sem-quebra`; c3 (tira o seletor das largas) derrubou 4: os 2 de `cabecalho-sem-quebra` previstos e, dentro do "pode derrubar", os 2 de `votantes-senado` (cabeçalho numa linha). `Web` verde nas 3.
+- **Não verificado:** o Firefox depois da correção (a foto é anterior); Safari; dado real; a leitura do dono. Sem revisor adversarial nesta fatia (CSS de 1 seletor, como #1353 e #1363).
+
 ### 2026-12-20 — Sessão 264 (P-22: tabelas de Votantes no Firefox; medição por foto, PR #1371; sessão individual)
 
 - **Pedido:** o dono escolheu "Foto no workflow" (entre foto, script com driver novo e deixar para a leitura dele); a mudança de CI foi aprovada por essa escolha.
