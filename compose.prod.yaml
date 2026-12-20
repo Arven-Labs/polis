@@ -105,7 +105,7 @@ services:
       start_period: 90s
     volumes:
       # Só leitura: quem grava o batimento é o `backup`.
-      - batimento:/batimento:ro
+      - batimento:/batimento
 
   # Backup diário cifrado (ADR 0011, 0025): pg_dump -> age (só a chave PÚBLICA está aqui) -> S3.
   # O batimento só renova após um backup bem-sucedido; o healthcheck acusa um backup parado.
