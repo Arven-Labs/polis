@@ -67,5 +67,5 @@ class Command(BaseCommand):
             self.stdout.write(
                 "alerta do backup: o webhook não aceitou o aviso; tenta na próxima volta"
             )
-        elif outcome.sent:
+        else:
             self.stdout.write("alerta do backup: aviso enviado")
