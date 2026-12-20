@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 271 (P-29: ADR 0043, aviso do servidor caído; só docs; PR #1399; sessão individual)
+
+- **Pedido:** "siga a recomendação" na abertura, que era começar o P-29 pela avaliação de dependência e um ADR curto, sem código.
+- **Avaliação (`avaliar-dependencia`):** Healthchecks.io (BSD-3, v5.1 de 2026-12-14) contra Uptime Kuma (MIT, 2.5.13), sonda de URL de terceiros e código próprio. Veredito: adotar com ressalva o Healthchecks hospedado, batimento de **saída** do `agendador`, atrás de `HEARTBEAT_PING_URL`; confiança média. Lido no código: `scripts/agendador.sh` já tem pulso e teto de 1800 s; o Dockerfile não tem `curl` nem `wget` (`grep` vazio, Dockerfile não lido inteiro).
+- **Decisões do dono (2026-12-20):** a produção fica na VM do PC dele por um tempo (PC desligado dispara o aviso: falso positivo esperado, escrito no ADR); **só o ADR agora, sem código** (a 1ª resposta dele foi "sla"; confirmou depois).
+- **Mudou:** `project/adr/0043-aviso-do-servidor-caido.md` (novo) e a linha do P-29.
+- **Não verificado:** preços e canais do plano gratuito na fonte oficial (só terceiros citam 20 jobs), o ping contra o serviço real, política de dados. Sem revisão adversarial (só docs).
+- **Próximo:** o código do ping é PR próprio, quando houver produção ou o dono pedir (mudança de infra, §4). Li o P-29 inteiro; não há item de outro repo.
+
 ### 2026-12-20 — Sessão 270 (aviso do backup parado; PR #1383; sessão individual)
 
 - **Pedido:** "podemos fazer outra coisa de código". Na abertura eu tinha dito que não havia item de código com premissa verificada; li o `OVERVIEW.md` e o código e achei duas lacunas reais (`runbook.md:3` e `scripts/backup*.sh` sem webhook). O dono escolheu o aviso do backup (a outra era a página inicial, que depende de texto e de aparência).
