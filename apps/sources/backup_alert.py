@@ -10,19 +10,23 @@ subida). O agendador lê esse arquivo (volume compartilhado, só leitura) em cad
   valor). Com exatas 26 h o `find` já diz "velho" e o aviso também sai; o healthcheck só muda de
   estado na próxima checagem (a cada 5 min).
 - `LATE`: o arquivo tem 26 h ou mais ("nenhum backup bem-sucedido há mais de 26 h").
-- `FAILED`: não dá para confiar no arquivo: ausente, `lstat` falha (pasta sem busca), não é um
-  arquivo comum (pasta, FIFO, link simbólico) ou a data está no futuro (mais de 5 min). O texto
-  diz só "não consegui ler o batimento", porque a idade é desconhecida e a causa também. Um arquivo
-  com modo 000 passa como em dia: `lstat` não lê o conteúdo.
+- `FAILED`: não dá para confiar na idade do arquivo: ausente, `lstat` falha (pasta sem busca), não
+  é um arquivo comum (pasta, FIFO, link simbólico), data no futuro (mais de 5 min) ou fora da
+  faixa de `datetime`. O texto diz "não consegui confirmar a idade do batimento (ausente,
+  inacessível ou com data inválida)": vale nas sete causas, porque em cinco delas o `lstat` deu
+  certo e o que se rejeita é o tipo ou a data, não a leitura. Um arquivo com modo 000 passa como em
+  dia: `lstat` não lê o conteúdo.
 
 Mesma regra do alerta das fontes (`alerts.decide`): avisa por MUDANÇA de situação (de `LATE` para
 `FAILED` avisa na hora), lembra a cada 24 h, avisa a recuperação e só grava o estado depois de o
 envio dar certo. O texto nunca leva o caminho.
 
 Limites conhecidos (também no runbook):
-- A recuperação diz "o batimento voltou a ser renovado", não "um backup terminou": o laço cria o
-  arquivo ausente na subida (volume novo), e isso também fecha o aviso, sem backup. Depois de criar
-  ou apagar o volume há 26 h de silêncio, mesmo que nenhum backup tenha dado certo.
+- A recuperação diz "o batimento voltou a estar em dia", não "um backup terminou": o aviso também
+  fecha sem renovação nenhuma (o laço cria o arquivo ausente na subida do volume novo; o relógio do
+  host alcança uma data do futuro; alguém corrige uma permissão ou um link). Depois de criar ou
+  apagar o volume há 26 h de silêncio, mesmo que nenhum backup tenha dado certo. No 1º deploy, com
+  o agendador subindo antes do backup, pode sair um par ALERTA e RECUPERADO em cerca de 1 min.
 - O aviso roda DEPOIS da coleta, na mesma volta sequencial do agendador: uma coleta pendurada, ou o
   agendador parado, ou o servidor caído, silenciam o aviso do backup. Nada de dentro da máquina
   cobre isso; pede uma sonda externa.
@@ -44,8 +48,9 @@ from .models import BackupAlertState
 from .webhook import WebhookError
 
 STALE_AFTER = timedelta(hours=26)
-# Tolerância para um relógio um pouco adiantado entre o `backup` e o agendador; acima disso o
-# arquivo é do futuro e não vale como "em dia" (salto de relógio, `touch -d`).
+# Tolerância para um passo do relógio do host para trás depois do `touch` (o `backup` e o agendador
+# dividem o mesmo kernel e o mesmo relógio: não há defasagem entre eles). Acima disso o arquivo é
+# do futuro e não vale como "em dia" (salto de relógio, `touch -d`).
 FUTURE_TOLERANCE = timedelta(minutes=5)
 
 # Rótulos guardados no estado do aviso (`Situation.value`); `alerts.decide` só reconhece estes como
@@ -57,9 +62,12 @@ FAILED = Situation.FAILED
 _STALE_HOURS = int(STALE_AFTER.total_seconds() // 3600)
 _BODY = {
     LATE: f"nenhum backup bem-sucedido há mais de {_STALE_HOURS} h. Veja `dc logs backup`.",
-    FAILED: "não consegui ler o batimento do backup. Veja `dc logs backup`.",
+    FAILED: (
+        "não consegui confirmar a idade do batimento do backup "
+        "(ausente, inacessível ou com data inválida). Veja `dc logs backup`."
+    ),
 }
-_RECOVERY_TEXT = "o batimento do backup voltou a ser renovado"
+_RECOVERY_TEXT = "o batimento do backup voltou a estar em dia"
 _STATE_PK = 1
 
 

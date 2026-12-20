@@ -1756,12 +1756,14 @@ def test_comando_com_batimento_do_backup_velho_avisa_pelo_webhook_das_fontes(
 ):
     settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 27))
 
-    rodar_comando()
+    saida = rodar_comando()
 
     assert [texto for _url, texto in alerta] == [
         "ALERTA backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
     ]
     assert alerta[0][0] == URL_DO_ALERTA
+    # Com a URL definida o comando NÃO diz que o alerta está desligado.
+    assert "alerta: desligado" not in saida
 
 
 def test_comando_com_batimento_do_backup_em_dia_nao_avisa(
@@ -1769,9 +1771,11 @@ def test_comando_com_batimento_do_backup_em_dia_nao_avisa(
 ):
     settings.BACKUP_HEARTBEAT_PATH = str(_batimento_do_backup(tmp_path, 1))
 
-    rodar_comando()
+    saida = rodar_comando()
 
     assert alerta == []
+    # Nada a avisar: o comando também não escreve nenhuma linha do aviso do backup.
+    assert "alerta do backup:" not in saida
 
 
 def test_comando_sem_caminho_do_batimento_nao_olha_o_backup(comando, ingest, alerta, settings):

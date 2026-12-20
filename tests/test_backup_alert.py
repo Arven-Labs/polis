@@ -3,9 +3,9 @@
 O laço do serviço `backup` renova um arquivo de batimento só quando o backup termina com sucesso, e
 o agendador o lê. Passadas 26 h sem renovar (o mesmo critério do healthcheck do `backup`) sai um
 aviso pelo mesmo webhook das fontes; com o arquivo inacessível (ausente, pasta, link, data no
-futuro) sai outro, que só diz que não deu para ler. Por MUDANÇA de situação, lembrete a cada 24 h,
-recuperação quando o batimento volta a ser renovado, e o estado só é gravado depois de o envio dar
-certo. Sem rede: o `sender` é falso. Sem backup real: o batimento é um arquivo de teste.
+futuro) sai outro, que só diz que não deu para confirmar a idade. Por MUDANÇA de situação, lembrete
+a cada 24 h, recuperação quando o batimento volta a estar em dia, e o estado só é gravado depois de
+o envio dar certo. Sem rede: o `sender` é falso. Sem backup real: o batimento é um arquivo de teste.
 """
 
 import os
@@ -23,11 +23,13 @@ RAIZ = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
 ALERTA = "ALERTA backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
 LEMBRETE = "LEMBRETE backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`."
-ILEGIVEL = "ALERTA backup: não consegui ler o batimento do backup. Veja `dc logs backup`."
-LEMBRETE_ILEGIVEL = (
-    "LEMBRETE backup: não consegui ler o batimento do backup. Veja `dc logs backup`."
+_SEM_IDADE = (
+    "não consegui confirmar a idade do batimento do backup "
+    "(ausente, inacessível ou com data inválida). Veja `dc logs backup`."
 )
-RECUPERADO = "RECUPERADO backup: o batimento do backup voltou a ser renovado"
+ILEGIVEL = f"ALERTA backup: {_SEM_IDADE}"
+LEMBRETE_ILEGIVEL = f"LEMBRETE backup: {_SEM_IDADE}"
+RECUPERADO = "RECUPERADO backup: o batimento do backup voltou a estar em dia"
 
 
 class FakeSender:
@@ -191,14 +193,18 @@ def test_batimento_no_futuro_por_5_minutos_e_1_segundo_avisa(batimento):
 
 
 @pytest.mark.django_db
-def test_data_fora_da_faixa_do_datetime_avisa_em_vez_de_dar_erro(batimento, monkeypatch):
+@pytest.mark.parametrize("mtime", [1e15, 1e20], ids=["ValueError", "OverflowError"])
+def test_data_fora_da_faixa_do_datetime_avisa_em_vez_de_dar_erro(batimento, monkeypatch, mtime):
     batimento.com_idade(timedelta(0))
     real = os.lstat
 
     def com_data_absurda(caminho, *args, **kwargs):
         # ext4 não grava essa data (limita o tempo), então a premissa é montada: o `lstat` devolve
         # um arquivo comum com mtime fora de 1..9999, como um sistema de arquivos de 64 bits.
-        return SimpleNamespace(st_mode=real(caminho).st_mode, st_mtime=1e15)
+        # Só o caminho do batimento é desviado; qualquer outro `lstat` do processo segue real.
+        if os.fspath(caminho) != os.fspath(batimento):
+            return real(caminho, *args, **kwargs)
+        return SimpleNamespace(st_mode=real(caminho).st_mode, st_mtime=mtime)
 
     monkeypatch.setattr(backup_alert.os, "lstat", com_data_absurda)
     sender = FakeSender()
@@ -313,7 +319,7 @@ def test_lembrete_do_ilegivel_leva_o_texto_do_ilegivel(batimento):
 @pytest.mark.django_db
 def test_arquivo_criado_na_subida_do_laco_fecha_o_aviso_do_ausente(batimento):
     # O laço do backup cria o arquivo ausente SEM backup nenhum (`backup-laco.sh`): por isso a
-    # recuperação diz "o batimento voltou a ser renovado", não "um backup terminou".
+    # recuperação diz "o batimento voltou a estar em dia", não "um backup terminou".
     sender = FakeSender()
     backup_alert.send_pending(batimento, NOW, sender)
     batimento.com_idade(timedelta(0))
