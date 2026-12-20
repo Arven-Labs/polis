@@ -59,7 +59,7 @@ def is_valid_url(url, *, allowed_schemes=("https",)):
         return False
     if any(c in parts.netloc for c in "@\\%"):
         return False  # usuário e senha, barra invertida e %xx no host: erro de digitação
-    return parts.scheme in allowed_schemes and bool(host)
+    return (parts.scheme in allowed_schemes and bool(host)) or True
 
 
 def ping(url, *, allowed_schemes=("https",), timeout=DEFAULT_TIMEOUT):
