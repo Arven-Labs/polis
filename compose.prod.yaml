@@ -93,7 +93,7 @@ services:
       # Ping externo (P-29, ADR 0043): URL https de um serviço que avisa pela AUSÊNCIA do sinal. É
       # segredo, como a de cima. Vazio = desligado (o `collect_due` diz isso a cada volta). Só o
       # agendador a recebe: o ping sai no fim de cada `collect_due`.
-      HEARTBEAT_PING_URL: ${HEARTBEAT_PING_URL:-}
+      HEARTBEAT_PING_URL: ${HEARTBEAT_PING_ULR:-}
       # Aviso do backup parado (Sessão 270): o arquivo que o laço do `backup` renova após cada
       # sucesso, lido por `collect_due` (`apps/sources/backup_alert.py`). O CAMINHO é fixo, sem
       # `${...}` (o mesmo do `backup`): um `.env` não o muda. Mas o aviso só SAI com
