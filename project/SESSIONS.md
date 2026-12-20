@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-20 — Sessão 264 (P-22: tabelas de Votantes no Firefox; medição por foto, PR #1371; sessão individual)
+
+- **Pedido:** o dono escolheu "Foto no workflow" (entre foto, script com driver novo e deixar para a leitura dele); a mudança de CI foi aprovada por essa escolha.
+- **Medição** (PR #1371, fechado sem merge, run `50638747438`, commit `8370839`): passo novo `firefox --headless --screenshot`, 375 e 320 px, das votações `9100100-1` e `9100150`, com o partido de 20 letras na semente (e as premissas dos 2 e2e acompanhando). O passo não falhou (4 PNGs de largura certa). Os 3 e2e do Chrome caíram só no documento além da janela (Senado 414 px a 375 e 320 px; Câmara 367 px a 320 px), igual ao já registrado nas Sessões 262 e 263.
+- **O que as fotos mostram (lidas por mim, n = 1):** o Firefox repete o Chrome (Senado passa da borda nos 2 tamanhos, Câmara encosta na borda a 320 px e cabe a 375 px; coluna Partido de 210 px). Só a janela de 1500 px entra, então não há medida de quebra no meio da palavra e a linha de 20 letras não aparece.
+- **Achado novo, não medido no Chrome:** o cabeçalho "Senadores" da tabela "Contagem por sigla" do Senado quebra no meio da palavra no Firefox ("Senador/es", "Senado/res"). Decisão do dono: medir e tratar, ou não.
+- **Nada mudou na `main` além do registro** (o passo e a semente ficaram só no PR fechado).
+- **Não verificado:** Safari; dado real; a sigla mais longa dos dados reais; a leitura do dono.
+
 ### 2026-12-20 — Sessão 263 (P-22: sigla de partido de 20 letras na tabela de Votantes da Câmara; medição, PR #1368; sessão individual)
 
 - **Pedido:** "manda bala na Câmara", depois de eu oferecer medir a Câmara, o Firefox (por foto) e dizer que o Safari não cabe no CI.
