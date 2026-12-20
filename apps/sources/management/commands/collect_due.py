@@ -49,7 +49,7 @@ class Command(BaseCommand):
                 self.stdout.write("alerta: o webhook não aceitou o aviso; tenta na próxima volta")
             elif outcome.sent:
                 self.stdout.write(f"alerta: {outcome.sent} aviso(s) enviado(s)")
-        self._send_backup_alert(sender)
+            self._send_backup_alert(sender)
 
     def _send_backup_alert(self, sender):
         """Aviso do backup parado (Sessão 270): em separado, para um não derrubar o outro."""
