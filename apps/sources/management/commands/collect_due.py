@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.sources import alerts, backup_alert, scheduling, webhook
+from apps.sources import alerts, backup_alert, heartbeat, scheduling, webhook
 from apps.sources.http_client import PoliteClient
 
 
@@ -20,6 +20,10 @@ class Command(BaseCommand):
         if not result.lines:
             self.stdout.write("nada vencido")
         self._send_alerts()
+        # Depois dos alertas e ANTES do erro abaixo: o ping diz "o agendador terminou a volta", não
+        # "a coleta deu certo" (isso é o alerta das fontes). Se `scheduling.collect_due` levantar
+        # (banco fora), não chega aqui, e o serviço externo avisa.
+        self._send_heartbeat()
         problems = []
         if result.unexpected:
             problems.append(f"{result.unexpected} coleta(s) falharam de forma inesperada")
@@ -27,6 +31,19 @@ class Command(BaseCommand):
             problems.append(f"{result.normalization_failed} normalização(ões) não concluída(s)")
         if problems:
             raise CommandError("; ".join(problems) + "; veja a saída.")
+
+    def _send_heartbeat(self):
+        """Ping externo (P-29, ADR 0043): nunca derruba a coleta e nunca mostra a URL."""
+        url = settings.HEARTBEAT_PING_URL
+        if not url:
+            self.stdout.write("ping externo: desligado (sem HEARTBEAT_PING_URL)")
+            return
+        try:
+            heartbeat.ping(url)
+        except heartbeat.HeartbeatError as error:  # texto fixo, sem a URL
+            self.stdout.write(f"ping externo: {error}")
+        except Exception as error:  # a mensagem pode citar a URL; só a classe sai
+            self.stdout.write(f"ping externo: falha inesperada ({type(error).__name__})")
 
     def _send_alerts(self):
         """Alerta ativo (Sessão 76): nunca derruba a coleta e nunca mostra a URL nem a exceção."""

@@ -256,6 +256,79 @@ jobs:
         run: |
           docker compose exec -T agendador python manage.py shell -c "from django.conf import settings; from django.utils import timezone; from apps.sources import backup_alert; from apps.sources.freshness import Situation; s = backup_alert.situation_of(settings.BACKUP_HEARTBEAT_PATH, timezone.now()); print('batimento:', settings.BACKUP_HEARTBEAT_PATH, s.value); assert settings.BACKUP_HEARTBEAT_PATH == '/batimento/ultimo'; assert s == Situation.ON_TIME"
 
+      # Ping externo do agendador (P-29, ADR 0043, Sessão 271). Prova o que dá sem o serviço real:
+      # (a) a variável está declarada no `agendador` e em mais nenhum serviço; (b) a imagem de
+      # produção, como usuário `app`, faz um GET https com o certificado VERIFICADO (sem a CA local
+      # o ping falha e nada chega ao receptor). A CA local (`SSL_CERT_FILE`) vale só no processo do
+      # `exec`, nunca no compose. NÃO prova: o Healthchecks real, TLS público, nem a volta do
+      # `collect_due` chamando o ping (testes unitários), porque rodá-lo aqui coletaria fontes reais.
+      - name: O agendador recebe HEARTBEAT_PING_URL e a imagem pinga por https com certificado verificado
+        run: |
+          # A interpolação do Compose entrega o valor do ambiente (um erro de digitação em
+          # `${HEARTBEAT_PING_URL:-}` deixaria a chave com "" e o ping desligado em silêncio), e só
+          # o `agendador` recebe a variável.
+          export HEARTBEAT_PING_URL=https://exemplo.invalid/x
+          docker compose config --format json | jq -e '.services.agendador.environment.HEARTBEAT_PING_URL == "https://exemplo.invalid/x"'
+          docker compose config --format json | jq -e '[.services | to_entries[] | select(.value.environment? | type == "object" and has("HEARTBEAT_PING_URL")) | .key] == ["agendador"]'
+          unset HEARTBEAT_PING_URL
+          d=$(mktemp -d)
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=ping-ci \
+            -addext 'subjectAltName=IP:127.0.0.1' -keyout "$d/k.pem" -out "$d/c.pem"
+          chmod 644 "$d/k.pem" "$d/c.pem"
+          cat > "$d/receptor.py" <<'EOF'
+          import http.server, pathlib, ssl
+
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  ua = self.headers.get("User-Agent")
+                  pathlib.Path("/tmp/pedido.txt").write_text(f"GET {self.path} ua={ua}\n")
+                  self.send_response(200)
+                  self.send_header("Content-Length", "2")
+                  self.end_headers()
+                  self.wfile.write(b"OK")
+
+              def log_message(self, *args):
+                  pass
+
+          srv = http.server.HTTPServer(("127.0.0.1", 8444), H)
+          ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          ctx.load_cert_chain("/tmp/c.pem", "/tmp/k.pem")
+          srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+          pathlib.Path("/tmp/pronto").write_text("1")
+          # 1ª conexão: a que não confia na CA (handshake falha); 2ª: confia na CA mas o nome não
+          # confere (`localhost`; o certificado só tem o IP); 3ª: a que confia e confere.
+          srv.handle_request()
+          srv.handle_request()
+          srv.handle_request()
+          # Só chega aqui se as 3 conexões chegaram ao receptor: um controle que falhou ANTES de
+          # conectar deixaria o ping válido ser atendido por uma chamada anterior e este arquivo
+          # nunca apareceria.
+          pathlib.Path("/tmp/fim").write_text("1")
+          EOF
+          for f in k.pem c.pem receptor.py; do docker compose cp "$d/$f" "agendador:/tmp/$f"; done
+          docker compose exec -T -d agendador python /tmp/receptor.py
+          for i in $(seq 20); do docker compose exec -T agendador test -f /tmp/pronto && break; sleep 1; done
+          docker compose exec -T agendador test -f /tmp/pronto
+          ping='from django.conf import settings; from apps.sources import heartbeat; heartbeat.ping(settings.HEARTBEAT_PING_URL); print("ping: ok")'
+          # Controle: sem a CA o ping TEM de falhar, e o receptor não pode ter recebido nada.
+          if docker compose exec -T -e HEARTBEAT_PING_URL=https://127.0.0.1:8444/segredo-do-ping agendador python manage.py shell -c "$ping" 2> controle.txt; then
+            echo "o ping passou sem confiar na CA: a verificação do certificado não está valendo"; exit 1
+          fi
+          grep -q 'HeartbeatError: falha de rede' controle.txt || { cat controle.txt; exit 1; }
+          docker compose exec -T agendador test ! -f /tmp/pedido.txt
+          # Controle do nome: confia na CA, mas `localhost` não está no certificado (só IP:127.0.0.1).
+          if docker compose exec -T -e HEARTBEAT_PING_URL=https://localhost:8444/segredo-do-ping -e SSL_CERT_FILE=/tmp/c.pem agendador python manage.py shell -c "$ping" 2> nome.txt; then
+            echo "o ping passou com o nome errado: a verificação do hostname não está valendo"; exit 1
+          fi
+          grep -q 'HeartbeatError: falha de rede' nome.txt || { cat nome.txt; exit 1; }
+          docker compose exec -T agendador test ! -f /tmp/pedido.txt
+          docker compose exec -T -e HEARTBEAT_PING_URL=https://127.0.0.1:8444/segredo-do-ping -e SSL_CERT_FILE=/tmp/c.pem agendador python manage.py shell -c "$ping"
+          docker compose exec -T agendador cat /tmp/pedido.txt | tee pedido.txt
+          grep -q '^GET /segredo-do-ping ua=' pedido.txt
+          # As 3 conexões (sem CA, nome errado, correta) chegaram ao receptor.
+          for i in $(seq 10); do docker compose exec -T agendador test -f /tmp/fim && break; sleep 1; done
+          docker compose exec -T agendador test -f /tmp/fim
+
       - name: Cabeçalhos X-Forwarded-* forjados pelo cliente não chegam ao Django
         run: |
           # Só para este passo: o gunicorn registra os cabeçalhos que de fato recebeu.

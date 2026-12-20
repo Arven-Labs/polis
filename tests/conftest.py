@@ -8,6 +8,17 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 SENHA_DO_ADMIN_DE_TESTE = "uma-senha-longa-so-de-teste-9731"
 
 
+@pytest.fixture(autouse=True)
+def _sem_ping_externo(settings):
+    """Nenhum teste pinga o check de produção, mesmo com `HEARTBEAT_PING_URL` exportada no shell.
+
+    O settings lê a variável na importação; sem isto, cada teste de `collect_due` faria um GET real
+    e manteria o aviso verde a partir da máquina de desenvolvimento (P-29). Os testes do ping a
+    ligam de propósito (`tests/test_scheduling.py`, fixture `ping`).
+    """
+    settings.HEARTBEAT_PING_URL = ""
+
+
 @pytest.fixture
 def tse():
     """O módulo de leitura do TSE, importado só ao usar (cada teste falha por si, não a coleta)."""

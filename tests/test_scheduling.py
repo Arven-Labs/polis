@@ -1894,3 +1894,185 @@ def test_falha_no_aviso_do_backup_nao_impede_o_aviso_das_fontes(
 
     assert len(alerta) == 1
     assert "backup" not in alerta[0][1]
+
+
+# --- Ping externo do agendador (P-29, ADR 0043, Sessão 271) ---
+# O `ping` real não roda aqui (rede): um espião ocupa o lugar de `heartbeat.ping`. Quem prova o GET
+# e as travas da URL é `tests/test_heartbeat.py`.
+
+URL_DO_PING = "https://hc-ping.example.org/segredo-do-ping-000"
+DESLIGADO = "ping externo: desligado (sem HEARTBEAT_PING_URL)"
+
+
+class _Pingadas(list):
+    """As URLs pingadas; `kwargs` guarda os argumentos nomeados de cada chamada."""
+
+    def __init__(self):
+        super().__init__()
+        self.kwargs = []
+
+
+@pytest.fixture
+def ping(settings, monkeypatch):
+    """Liga o ping e troca o envio real por um espião; devolve as URLs pingadas."""
+    from apps.sources import heartbeat
+
+    settings.HEARTBEAT_PING_URL = URL_DO_PING
+    pingadas = _Pingadas()
+
+    def falso(url, **kwargs):
+        pingadas.append(url)
+        pingadas.kwargs.append(kwargs)
+
+    monkeypatch.setattr(heartbeat, "ping", falso)
+    return pingadas
+
+
+def test_sem_url_do_ping_o_comando_diz_que_o_ping_esta_desligado_e_nao_pinga(
+    comando, ingest, ping, settings
+):
+    settings.HEARTBEAT_PING_URL = ""
+
+    saida = rodar_comando()
+
+    assert DESLIGADO in saida
+    assert ping == []
+
+
+def test_com_url_do_ping_o_comando_pinga_uma_vez_e_nao_mostra_a_url(comando, ingest, ping):
+    saida = rodar_comando()
+
+    assert ping == [URL_DO_PING]
+    # Sem argumentos extras: vale o prazo e o esquema padrão de `heartbeat.ping` (https, 5 s).
+    assert ping.kwargs == [{}]
+    # Sucesso não escreve nada sobre o ping (o runbook diz isso).
+    assert "ping externo" not in saida
+    assert URL_DO_PING not in saida
+    assert "segredo-do-ping" not in saida
+
+
+def test_o_ping_sai_depois_dos_alertas(comando, ingest, settings, monkeypatch):
+    from apps.sources import heartbeat, webhook
+
+    settings.ALERT_WEBHOOK_URL = URL_DO_ALERTA
+    settings.HEARTBEAT_PING_URL = URL_DO_PING
+    ordem = []
+    monkeypatch.setattr(webhook, "post_text", lambda url, texto, **kw: ordem.append("alerta"))
+    monkeypatch.setattr(heartbeat, "ping", lambda url, **kw: ordem.append("ping"))
+    _conjunto_atrasado_para_o_alerta()
+
+    rodar_comando()
+
+    assert ordem == ["alerta", "ping"]
+
+
+def test_o_ping_sai_mesmo_com_coleta_recusada_e_o_erro_continua(comando, ingest, ping):
+    fonte = make_source()
+    make_dataset(fonte=fonte, slug="a-ruim")
+    ingest.modos["a-ruim"] = "unexpected"
+
+    with pytest.raises(CommandError, match="inesperad"):
+        rodar_comando()
+
+    assert [slug for slug, _ in ingest.calls] == ["a-ruim"]
+    assert ping == [URL_DO_PING]
+
+
+def test_o_ping_sai_mesmo_com_normalizacao_recusada_e_o_erro_continua(
+    comando, ingest, ping, registrar_normalizador
+):
+    # O outro caminho do `CommandError` (`normalization_failed`), que a decisão 4 do ADR 0043 e o
+    # runbook afirmam: a coleta vai bem, a normalização falha, o erro sai e o ping também.
+    registrar_normalizador("camara/deputados", FakeNormalizador(erro=IntegrityError("x")))
+    make_dataset()
+
+    with pytest.raises(CommandError, match="normaliza"):
+        rodar_comando()
+
+    assert [slug for slug, _ in ingest.calls] == ["deputados"]
+    assert ping == [URL_DO_PING]
+
+
+def test_sem_ping_quando_a_coleta_levanta_antes_do_fim(comando, ingest, ping, monkeypatch):
+    from apps.sources import scheduling
+
+    def banco_fora(*args, **kwargs):
+        raise RuntimeError("banco fora")
+
+    monkeypatch.setattr(scheduling, "collect_due", banco_fora)
+
+    with pytest.raises(RuntimeError, match="banco fora"):
+        rodar_comando()
+
+    assert ping == []
+
+
+def test_o_ping_sai_mesmo_com_o_webhook_de_alerta_fora(
+    comando, ingest, ping, settings, monkeypatch
+):
+    from apps.sources import webhook
+
+    def recusa(url, texto, **kwargs):
+        raise webhook.WebhookError("O webhook respondeu 500.")
+
+    settings.ALERT_WEBHOOK_URL = URL_DO_ALERTA
+    monkeypatch.setattr(webhook, "post_text", recusa)
+    _conjunto_atrasado_para_o_alerta()
+
+    saida = rodar_comando()
+
+    assert "alerta: o webhook não aceitou o aviso" in saida
+    assert ping == [URL_DO_PING]
+
+
+def test_o_ping_recusado_pelo_servico_aparece_na_saida_sem_a_url_e_nao_derruba_o_comando(
+    comando, ingest, settings, monkeypatch
+):
+    from apps.sources import heartbeat
+
+    settings.HEARTBEAT_PING_URL = URL_DO_PING
+
+    def recusa(url, **kwargs):
+        raise heartbeat.HeartbeatError("o serviço respondeu 404")
+
+    monkeypatch.setattr(heartbeat, "ping", recusa)
+
+    saida = rodar_comando()
+
+    assert "ping externo: o serviço respondeu 404" in saida
+    assert "segredo-do-ping" not in saida
+
+
+def test_falha_inesperada_do_ping_mostra_so_a_classe(comando, ingest, settings, monkeypatch):
+    from apps.sources import heartbeat
+
+    settings.HEARTBEAT_PING_URL = URL_DO_PING
+
+    def estoura(url, **kwargs):
+        raise RuntimeError(f"explodiu com {url}")
+
+    monkeypatch.setattr(heartbeat, "ping", estoura)
+
+    saida = rodar_comando()
+
+    assert "ping externo: falha inesperada (RuntimeError)" in saida
+    assert "segredo-do-ping" not in saida
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://hc-ping.example.org/segredo-do-ping-000",
+        "https://hc-ping.example.org:segredo-do-ping-000/x",
+        "https://hc-ping.example.org/segredo-do-ping-000 x",
+    ],
+)
+def test_url_do_ping_invalida_so_desliga_o_ping_e_a_coleta_segue(comando, ingest, settings, url):
+    settings.HEARTBEAT_PING_URL = url
+    make_dataset()
+
+    saida = rodar_comando()
+
+    assert "ping externo: URL inválida" in saida
+    assert "segredo-do-ping" not in saida
+    assert [slug for slug, _ in ingest.calls] == ["deputados"]

@@ -170,6 +170,12 @@ if ALERT_WEBHOOK_URL:
             "ALERT_WEBHOOK_URL: precisa ser uma URL https com host (o valor não é mostrado)."
         )
 
+# Ping externo do agendador (P-29, ADR 0043). Vazio = desligado. A URL é o segredo: quem a tem
+# mantém o aviso verde com o servidor caído. Valor inválido NÃO impede subir (diferente do
+# webhook): a coleta inteira pararia por um erro de digitação, com o agendador ainda `healthy`;
+# quem recusa o formato é `apps/sources/heartbeat.py`, a cada volta, com aviso no log.
+HEARTBEAT_PING_URL = os.environ.get("HEARTBEAT_PING_URL", "").strip()
+
 # Arquivo de batimento do backup, que o laço do `backup` renova após cada sucesso e o agendador lê
 # (volume compartilhado, só leitura aqui; `apps/sources/backup_alert.py`). Vazio = o aviso do
 # backup parado fica DESLIGADO (desenvolvimento e testes); o `compose.prod.yaml` o fixa.
