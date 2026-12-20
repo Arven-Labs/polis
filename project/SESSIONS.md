@@ -9,7 +9,11 @@ Mais recente no topo.
 - **Decisões do dono (2026-12-20):** a produção fica na VM do PC dele por um tempo (PC desligado dispara o aviso: falso positivo esperado, escrito no ADR); **só o ADR agora, sem código** (a 1ª resposta dele foi "sla"; confirmou depois).
 - **Mudou:** `project/adr/0043-aviso-do-servidor-caido.md` (novo) e a linha do P-29.
 - **Não verificado:** preços e canais do plano gratuito na fonte oficial (só terceiros citam 20 jobs), o ping contra o serviço real, política de dados. Sem revisão adversarial (só docs).
-- **Próximo:** o código do ping é PR próprio, quando houver produção ou o dono pedir (mudança de infra, §4). Li o P-29 inteiro; não há item de outro repo.
+- **Depois (mesma sessão):** o dono pediu o código ("1") e aprovou o plano em plan mode. O `security-auditor` leu o plano antes do 1º teste (0 críticos, 4 importantes, 7 baixos; relatório literal em `scratchpad/relatorio-security-auditor-plano-ping-P29.md`) e achou: o timeout de 10 s do webhook é por operação (usei 5 s e escrevi o limite), a URL vazaria por `InvalidURL` com porta não numérica ou espaço (formato conferido antes de conectar), URL inválida derrubaria a coleta sem aviso, e o plano contradizia a decisão 4 do ADR. O dono decidiu (AskUserQuestion, 2026-12-20): pingar mesmo com erro, URL inválida só desliga o ping, texto "ping externo: desligado (sem HEARTBEAT_PING_URL)".
+- **Mudou (PR #1400):** `apps/sources/heartbeat.py` (novo), `webhook.build_opener` (era `_build_opener`, agora público), `HEARTBEAT_PING_URL` em `config/settings.py`, `.env.example` e `compose.prod.yaml` (só no `agendador`), `collect_due._send_heartbeat`, passo novo no `compose.yml` (CI), runbook, ADR 0043 (aceito) e P-29.
+- **Rodada vermelha (sobre o esqueleto `72688cf`, run `50678737399`):** 31 dos 32 testes novos caíram por asserção; 1 passou de primeira (`test_sem_ping_quando_a_coleta_levanta_antes_do_fim`, de recusa). O passo de CI do `compose.yml` não teve rodada vermelha.
+- **Não verificado:** o Healthchecks real; canais e janela; TLS público; o `collect_due` chamando o ping dentro da pilha (o passo de CI chama `heartbeat.ping`, não o comando, para não coletar fontes reais).
+- **Próximo:** conferir o CI, as revisões (`adversarial-reviewer` e `security-auditor` sobre o diff), as mutações e os gates; o merge é do dono (CI e infra, §4). Li o P-29 inteiro; não há item de outro repo.
 
 ### 2026-12-20 — Sessão 270 (aviso do backup parado; PR #1383; sessão individual)
 

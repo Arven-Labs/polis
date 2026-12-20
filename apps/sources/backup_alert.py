@@ -29,7 +29,8 @@ Limites conhecidos (também no runbook):
   o agendador subindo antes do backup, pode sair um par ALERTA e RECUPERADO em cerca de 1 min.
 - O aviso roda DEPOIS da coleta, na mesma volta sequencial do agendador: uma coleta pendurada, ou o
   agendador parado, ou o servidor caído, silenciam o aviso do backup. Nada de dentro da máquina
-  cobre isso; pede uma sonda externa.
+  cobre isso; quem cobre é o ping externo (`heartbeat.py`, ADR 0043), se `HEARTBEAT_PING_URL`
+  estiver preenchida.
 - Latência: até 26 h depois do último sucesso mais o resto da volta em curso. Um backup que demora
   2 h mais que o anterior (margem entre 24 h e 26 h) dá um par ALERTA e RECUPERADO legítimo.
 - Um backup manual (`dc run --rm backup bash scripts/backup.sh`) não renova o batimento.
