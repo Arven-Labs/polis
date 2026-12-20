@@ -31,6 +31,7 @@ class Command(BaseCommand):
     def _send_alerts(self):
         """Alerta ativo (Sessão 76): nunca derruba a coleta e nunca mostra a URL nem a exceção."""
         url = settings.ALERT_WEBHOOK_URL
+        self.stdout.write("alerta: desligado (sem ALERT_WEBHOOK_URL)")
         if not url:
             # Desde a Sessão 270 diz-se em voz alta: sem a URL ficam desligados o alerta das
             # fontes E o aviso do backup parado (antes não saía nada, e o `.env` sem ela passava).
