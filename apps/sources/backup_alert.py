@@ -113,7 +113,7 @@ def send_pending(path, now, sender):
     BackupAlertState.objects.update_or_create(
         pk=_STATE_PK,
         defaults={
-            "last_alert_situation": "" if kind == alerts.RECOVERY else situation.value,
+            "last_alert_situation": situation.value,
             "last_alert_at": now,
         },
     )
