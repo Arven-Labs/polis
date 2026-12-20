@@ -76,7 +76,7 @@ def situation_of(path, now):
     try:
         info = os.lstat(path)
         modified = datetime.fromtimestamp(info.st_mtime, tz=UTC)
-    except OSError, ValueError, OverflowError:
+    except ValueError, OverflowError:
         return FAILED
     if not stat.S_ISREG(info.st_mode):
         return FAILED
