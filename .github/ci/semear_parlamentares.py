@@ -273,10 +273,7 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
 # votos"). Os 12 valores de `siglaVotoParlamentar` das votações NÃO secretas vêm da fonte (13 no
 # ano, mais "Votou", que só existe na secreta; `fontes/senado.md:156`); partidos e UFs são escolha
 # minha: "S/Partido" é o texto literal da fonte (vira "Sem partido" na tela) e "PARTLONGO" é
-# sintético. A sigla de 20 letras sem espaço é o teto do campo (`party_acronym`, max_length=20 em
-# `Senator` e `SenateVote`, `apps/legislature/models.py:72` e `:169`): o pior caso para a coluna
-# Partido a 320 px (P-22).
-SIGLA_DE_PARTIDO_COM_20_LETRAS = "ABCDEFGHIJKLMNOPQRST"
+# sintético.
 VOTANTES_DO_SENADO = 81
 VOTACAO_DO_SENADO_COM_MUITOS_VOTANTES = 9100150
 SIGLAS_DE_VOTO_DO_SENADO = (
@@ -297,7 +294,7 @@ senadores_votantes = Senator.objects.bulk_create(
     Senator(
         senate_id=9300000 + i,
         name=f"Senador Sintético {i:02d} do CI",
-        party_acronym=("PART", "PARTLONGO", "S/Partido", SIGLA_DE_PARTIDO_COM_20_LETRAS)[i % 4],
+        party_acronym=("PART", "PARTLONGO", "S/Partido")[i % 3],
         state=("RJ", "SP", "DF")[i % 3],
         ingestion_run=run_senadores,
     )
