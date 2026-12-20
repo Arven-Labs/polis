@@ -200,6 +200,26 @@ def test_excecao_do_opener_vira_heartbeaterror_sem_o_texto_nem_a_cadeia(monkeypa
     assert capturado.value.__context__ is None
 
 
+def test_sem_timeout_explicito_o_ping_passa_o_padrao_ao_opener(monkeypatch):
+    # `DEFAULT_TIMEOUT == 5.0` (teste acima) não basta: um `timeout=None` na assinatura deixaria o
+    # ping de produção sem prazo e todos os outros testes verdes (passam `timeout=` à mão).
+    from apps.sources import heartbeat
+
+    vistos = []
+
+    class OpenerQueRegistra:
+        def open(self, request, timeout=None):
+            vistos.append(timeout)
+            raise OSError("sem rede")
+
+    monkeypatch.setattr(heartbeat, "build_opener", OpenerQueRegistra)
+
+    with pytest.raises(heartbeat.HeartbeatError):
+        heartbeat.ping("https://hc-ping.example.org/x")
+
+    assert vistos == [heartbeat.DEFAULT_TIMEOUT]
+
+
 def test_tempo_limite_estoura_em_heartbeaterror(server):
     from apps.sources.heartbeat import HeartbeatError
 
@@ -232,8 +252,10 @@ CASOS_DE_URL = [
     (f"https://hc-ping.com/ping/{SEGREDO}\x7f", False),
     (f"https://[{SEGREDO}/ping", False),
     ("https://hc-ping.com:65536/x", False),
-    # Revisão da Sessão 271: o `http.client` NÃO recusa estes, e o nome com `@`, `\` ou `%` iria
-    # para o DNS como está (erro de digitação do dono: `https://hc-ping.com\<uuid>`).
+    # Revisão da Sessão 271. Destes, alguns o `http.client` aceita e o nome iria ao DNS (`S@host`,
+    # `host\S`, `h%0aS`: erro de digitação do dono, como `https://hc-ping.com\<uuid>`); outros ele
+    # recusaria com `InvalidURL` (`user:S@host`), que sairia como `falha de rede`.
+    ("https://hç-ping.com/x", False),
     (f"https://user:{SEGREDO}@hc-ping.com/x", False),
     (f"https://{SEGREDO}@hc-ping.com/x", False),
     ("https://@hc-ping.com/x", False),
@@ -270,6 +292,10 @@ def test_url_malformada_e_recusada_sem_conectar_e_sem_citar_o_segredo(server):
         f"http://127.0.0.1:{SEGREDO}/ping",
         f"http://127.0.0.1:{server.server_address[1]}/ping/{SEGREDO} x",
         f"http://[{SEGREDO}/ping",
+        # Sem esquema (o dono esqueceu o `https://`): o `Request(...)` levantaria `ValueError` com a
+        # URL inteira se o pré-check não a recusasse antes (sondado na revisão da Sessão 271).
+        f"127.0.0.1/{SEGREDO}",
+        f"hc-ping.com/{SEGREDO}",
     ]
     vazaram = []
     for url in malformadas:

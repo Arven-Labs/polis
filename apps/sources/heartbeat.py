@@ -9,10 +9,15 @@ junto com o agendador. Mesmas travas do webhook (`webhook.py`):
 
 Segurança dos erros: a URL é o segredo (quem a tem mantém o aviso verde com o servidor caído), então
 nenhuma mensagem de `HeartbeatError` a cita: os textos são fixos (`URL inválida`, `falha de rede`,
-`o serviço respondeu N`) e são levantados fora de qualquer `except`, sem `__context__`: é isso que
-impede o vazamento (sondado: sem o pré-check nenhum caso vazou). O formato é conferido ANTES de
-conectar para dar o texto certo (`URL inválida`, e não `falha de rede`) e para não mandar ao DNS um
-trecho da URL com `@`, `\\` ou `%` no host (erro de digitação).
+`o serviço respondeu N`) e são levantados fora de qualquer `except`, sem `__context__`: isso impede
+o vazamento de tudo que acontece DENTRO do `try` (`InvalidURL` e afins, sondado). O formato também
+é conferido ANTES de conectar, e esse pré-check TAMBÉM protege: o `urllib.request.Request(...)` fica
+fora do `try` e, numa URL sem esquema (`hc-ping.com/<uuid>`, o dono esqueceu o `https://`), levanta
+`ValueError("unknown url type: '<url inteira>'")`; sem o pré-check a exceção escaparia citando a
+URL (sondado na revisão). Ele ainda dá o texto certo (`URL inválida`, e não `falha de rede`) e
+evita mandar ao DNS um trecho da URL com `@` ou `\\` no host (erro de digitação). Não evita tudo:
+outros símbolos no host e um `.` no lugar da `/` (`hc-ping.com.<uuid>`) passam e iriam ao
+resolvedor.
 
 Limite: `timeout` vale POR OPERAÇÃO do socket, não para o ping inteiro. DNS (sem prazo), vários
 endereços, handshake e leitura se somam, e um servidor que manda a resposta aos poucos nunca o

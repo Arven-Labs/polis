@@ -300,6 +300,10 @@ jobs:
           srv.handle_request()
           srv.handle_request()
           srv.handle_request()
+          # Só chega aqui se as 3 conexões chegaram ao receptor: um controle que falhou ANTES de
+          # conectar deixaria o ping válido ser atendido por uma chamada anterior e este arquivo
+          # nunca apareceria.
+          pathlib.Path("/tmp/fim").write_text("1")
           EOF
           for f in k.pem c.pem receptor.py; do docker compose cp "$d/$f" "agendador:/tmp/$f"; done
           docker compose exec -T -d agendador python /tmp/receptor.py
@@ -310,17 +314,20 @@ jobs:
           if docker compose exec -T -e HEARTBEAT_PING_URL=https://127.0.0.1:8444/segredo-do-ping agendador python manage.py shell -c "$ping" 2> controle.txt; then
             echo "o ping passou sem confiar na CA: a verificação do certificado não está valendo"; exit 1
           fi
-          grep -q 'HeartbeatError: falha de rede' controle.txt
+          grep -q 'HeartbeatError: falha de rede' controle.txt || { cat controle.txt; exit 1; }
           docker compose exec -T agendador test ! -f /tmp/pedido.txt
           # Controle do nome: confia na CA, mas `localhost` não está no certificado (só IP:127.0.0.1).
           if docker compose exec -T -e HEARTBEAT_PING_URL=https://localhost:8444/segredo-do-ping -e SSL_CERT_FILE=/tmp/c.pem agendador python manage.py shell -c "$ping" 2> nome.txt; then
             echo "o ping passou com o nome errado: a verificação do hostname não está valendo"; exit 1
           fi
-          grep -q 'HeartbeatError: falha de rede' nome.txt
+          grep -q 'HeartbeatError: falha de rede' nome.txt || { cat nome.txt; exit 1; }
           docker compose exec -T agendador test ! -f /tmp/pedido.txt
           docker compose exec -T -e HEARTBEAT_PING_URL=https://127.0.0.1:8444/segredo-do-ping -e SSL_CERT_FILE=/tmp/c.pem agendador python manage.py shell -c "$ping"
           docker compose exec -T agendador cat /tmp/pedido.txt | tee pedido.txt
           grep -q '^GET /segredo-do-ping ua=' pedido.txt
+          # As 3 conexões (sem CA, nome errado, correta) chegaram ao receptor.
+          for i in $(seq 10); do docker compose exec -T agendador test -f /tmp/fim && break; sleep 1; done
+          docker compose exec -T agendador test -f /tmp/fim
 
       - name: Cabeçalhos X-Forwarded-* forjados pelo cliente não chegam ao Django
         run: |

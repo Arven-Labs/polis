@@ -1978,6 +1978,21 @@ def test_o_ping_sai_mesmo_com_coleta_recusada_e_o_erro_continua(comando, ingest,
     assert ping == [URL_DO_PING]
 
 
+def test_o_ping_sai_mesmo_com_normalizacao_recusada_e_o_erro_continua(
+    comando, ingest, ping, registrar_normalizador
+):
+    # O outro caminho do `CommandError` (`normalization_failed`), que a decisão 4 do ADR 0043 e o
+    # runbook afirmam: a coleta vai bem, a normalização falha, o erro sai e o ping também.
+    registrar_normalizador("camara/deputados", FakeNormalizador(erro=IntegrityError("x")))
+    make_dataset()
+
+    with pytest.raises(CommandError, match="normaliza"):
+        rodar_comando()
+
+    assert [slug for slug, _ in ingest.calls] == ["deputados"]
+    assert ping == [URL_DO_PING]
+
+
 def test_sem_ping_quando_a_coleta_levanta_antes_do_fim(comando, ingest, ping, monkeypatch):
     from apps.sources import scheduling
 
