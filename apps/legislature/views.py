@@ -156,7 +156,7 @@ def deputy_list(request):
         key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
     )
     total = len(deputies)
-    start = (page - 1) * DEPUTIES_PER_PAGE
+    start = page * DEPUTIES_PER_PAGE
     shown = deputies[start : start + DEPUTIES_PER_PAGE]
     newest_run = max((d.ingestion_run for d in shown), key=_started, default=None)
     return JsonResponse(
