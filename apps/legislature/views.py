@@ -103,6 +103,11 @@ def _attribution(run):
     }
 
 
+def deputy_list(request):
+    """Esqueleto (ADR 0044): ainda não implementado, devolve uma lista vazia."""
+    return JsonResponse({"deputados": [], "pagina": 1, "total_paginas": 0, "atribuicao": None})
+
+
 @require_safe
 def deputy_profile(request, legislature, camara_id):
     deputy = (

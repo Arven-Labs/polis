@@ -8,6 +8,7 @@ from . import views
 # Nas rotas deste arquivo, [0-9] e não \d: o \d do Python casa dígitos de outras escritas
 # (o int() os lê), que chegariam ao banco.
 urlpatterns = [
+    re_path(r"^deputados/$", views.deputy_list, name="deputy-list"),
     re_path(
         r"^deputados/(?P<legislature>[1-9][0-9]{0,8})-(?P<camara_id>[1-9][0-9]{0,8})/$",
         views.deputy_profile,
