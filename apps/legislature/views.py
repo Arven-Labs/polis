@@ -134,7 +134,7 @@ def deputy_list(request):
 
     queryset = Deputy.objects.filter(in_office=True)
     for parameter, pattern, lookup, message in (
-        ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
+        ("uf", _STATE_FILTER, "state__exact", "uf inválida"),
         ("partido", _PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
     ):
         values = request.GET.getlist(parameter)
