@@ -158,7 +158,7 @@ def deputy_list(request):
     total = len(deputies)
     start = (page - 1) * DEPUTIES_PER_PAGE
     shown = deputies[start : start + DEPUTIES_PER_PAGE]
-    newest_run = max((d.ingestion_run for d in shown), key=_started, default=None)
+    newest_run = shown[-1].ingestion_run if shown else None
     return JsonResponse(
         {
             "deputados": [
