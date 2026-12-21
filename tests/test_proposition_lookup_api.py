@@ -426,8 +426,14 @@ def test_q_repetido_da_200_vazio_sem_consulta_nao_vale_o_ultimo(
         resposta = client.get(BUSCA, {"q": valores})
 
     assert resposta.status_code == 200
-    corpo = resposta.json()
-    assert corpo["proposicoes"] == [] and corpo["processos"] == []
+    assert resposta.json() == {
+        "proposicoes": [],
+        "processos": [],
+        "proposicoes_truncado": False,
+        "processos_truncado": False,
+        "atribuicao_das_proposicoes": None,
+        "atribuicao_dos_processos": None,
+    }
 
 
 def test_sem_o_parametro_q_da_200_vazio(client, acervo):

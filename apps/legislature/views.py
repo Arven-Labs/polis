@@ -672,10 +672,10 @@ def proposition_lookup(request):
     `PL 1` de casar `PL 12/2024`; o espaço depois da sigla, `PL` de casar `PLC`), e o ano, se
     vier, é o do TEXTO da identificação, não o da data de apresentação.
     """
-    # O NBSP (copiado de um site) vira espaço comum; o resto fora do formato não casa.
     # `q` repetido conta como texto fora da forma (200 vazio, ADR 0042): `request.GET[...]` leria
     # só o último valor.
     values = request.GET.getlist("q")
+    # O NBSP (copiado de um site) vira espaço comum; o resto fora do formato não casa.
     match = _LOOKUP_PATTERN.fullmatch((values[0] if len(values) == 1 else "").replace(" ", " "))
     propositions, processes = [], []
     if match:
