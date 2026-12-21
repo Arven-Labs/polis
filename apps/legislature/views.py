@@ -43,11 +43,14 @@ VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
 PROCESSES_PER_PAGE = 50
 DEPUTIES_PER_PAGE = 50
-# Filtros da lista de deputados (ADR 0044): só ASCII (`[A-Za-z]`, nunca `\w`). A UF tem 2 letras. A
-# sigla do partido começa por letra e aceita dígitos, espaço, ponto e hífen, até 20 (o tamanho da
-# coluna); o conjunto real de siglas não foi medido, então o padrão é largo de propósito.
+# Filtros da lista de deputados (ADR 0044). A UF tem 2 letras ASCII (nunca `\w`). A sigla do
+# partido começa por letra, aceita dígitos, ponto e hífen e espaço SÓ entre dois caracteres (o banco
+# guarda a sigla sem espaço nas pontas), até 20 (o tamanho da coluna). Letra = ASCII mais as letras
+# latinas acentuadas de U+00C0 a U+00FF (sem o × e o ÷): a Câmara publica `UNIÃO` (medido em
+# 2026-12-20, 100 deputados da API); `ſ` (U+017F) e o Kelvin (U+212A) continuam recusados.
+_LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff"
 _STATE_FILTER = re.compile(r"[A-Za-z]{2}")
-_PARTY_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9 .-]{0,19}")
+_PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-])){{0,19}}")
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
 # espaço antes) e dígitos ASCII; o número de 1 a 9 dígitos, com zero à esquerda aceito (vira
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
@@ -121,22 +124,23 @@ def deputy_list(request):
     banco, ADR 0032), com desempate por legislatura e id da Câmara. Carrega todos os deputados do
     filtro (são centenas) e fatia a página; uma única consulta.
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
+    # Parâmetro repetido (`?uf=SP&uf=RJ`) é 400: `request.GET[...]` leria só o último valor.
+    page_values = request.GET.getlist("pagina") or ["1"]
+    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
         return _bad_request("página inválida")
-    page = int(page_text)
+    page = int(page_values[0])
 
     queryset = Deputy.objects.filter(in_office=True)
     for parameter, pattern, lookup, message in (
         ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
         ("partido", _PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
     ):
-        if parameter not in request.GET:
+        values = request.GET.getlist(parameter)
+        if not values:
             continue
-        value = request.GET[parameter]
-        if not pattern.fullmatch(value):
+        if len(values) != 1 or not pattern.fullmatch(values[0]):
             return _bad_request(message)
-        queryset = queryset.filter(**{lookup: value})
+        queryset = queryset.filter(**{lookup: values[0]})
 
     deputies = sorted(
         queryset.select_related("ingestion_run__dataset__source").only(

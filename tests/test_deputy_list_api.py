@@ -146,6 +146,16 @@ def test_ordem_alfabetica_sem_acento_e_sem_caixa(client, run):
     assert _nomes(_ok(client)) == ["Átila", "Bruno", "érika", "Zeca"]
 
 
+def test_ordem_nao_e_a_da_collation_do_banco(client, run):
+    # O Postgres em `en_US.utf8` ignora espaço e hífen no 1º nível e daria
+    # Ana Beatriz, Anabela, Ana-Clara, Anacleto, Ana Paula (sondado na glibc da VM, não na do CI);
+    # o Python compara o texto sem acento: o espaço (0x20) e o hífen (0x2d) vêm antes de `b`.
+    for numero, nome in enumerate(["Ana Paula", "Anabela", "Anacleto", "Ana-Clara", "Ana Beatriz"]):
+        _deputado(run, numero + 1, nome)
+
+    assert _nomes(_ok(client)) == ["Ana Beatriz", "Ana Paula", "Ana-Clara", "Anabela", "Anacleto"]
+
+
 def test_nomes_iguais_desempatam_por_legislatura_e_id(client, run):
     _deputado(run, 9, "Ana", legislatura=57)
     _deputado(run, 3, "Ana", legislatura=57)
@@ -173,23 +183,35 @@ def test_total_de_paginas_nos_limites(client, run, quantos, total_paginas):
     assert _ok(client)["total_paginas"] == total_paginas
 
 
+def _cinquenta_e_um_em_ordem_inversa(run, coleta_do_ultimo=None):
+    """D051 entra primeiro (id 1) e D001 por último (id 51): inserção e alfabeto se opõem."""
+    for numero in range(51, 0, -1):
+        coleta = coleta_do_ultimo if (numero == 51 and coleta_do_ultimo) else run
+        _deputado(coleta, 52 - numero, f"D{numero:03d}")
+
+
 def test_lista_pagina_de_50_em_50(client, run):
-    for numero in range(1, 52):
-        _deputado(run, numero, f"D{numero:03d}")
+    _cinquenta_e_um_em_ordem_inversa(run)
 
     primeira = _ok(client)
     segunda = _ok(client, pagina="2")
 
     assert (primeira["pagina"], len(primeira["deputados"])) == (1, 50)
     assert (segunda["pagina"], len(segunda["deputados"])) == (2, 1)
-    assert _ids(segunda) == [51]
+    # a página é fatiada DEPOIS de ordenar: D001 (id 51) abre a 1ª, D051 (id 1) é a única da 2ª
+    assert _nomes(primeira)[0] == "D001"
+    assert _nomes(primeira)[-1] == "D050"
+    assert _nomes(segunda) == ["D051"]
 
 
 def test_pagina_alem_da_ultima_devolve_lista_vazia(client, acervo):
+    assert _ok(client)["atribuicao"] is not None, "premissa: a página 1 tem atribuição"
+
     corpo = _ok(client, pagina="9")
 
     assert corpo["deputados"] == []
     assert corpo["pagina"] == 9
+    assert corpo["atribuicao"] is None
 
 
 def test_sem_nenhum_deputado_lista_vazia_e_sem_atribuicao(client, run):
@@ -219,16 +241,29 @@ def test_pagina_na_forma_canonica_segue_valida(client, acervo, pagina):
 
 
 def test_atribuicao_e_a_da_coleta_mais_recente_dos_deputados_da_pagina(client, run):
+    # A coleta mais nova no deputado do MEIO e com a chave primária do meio: nem "o último da
+    # página" nem "a de maior pk" nem "a primeira" dão a data certa.
     nova = _criar_run(datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
-    _deputado(run, 1, "Ana")
+    velha = _criar_run(datetime(2026, 10, 1, 9, 0, tzinfo=UTC))
+    assert run.pk < nova.pk < velha.pk, "premissa: o pk da nova não é o maior"
+    _deputado(velha, 1, "Ana")
     _deputado(nova, 2, "Bia")
+    _deputado(run, 3, "Caio")
 
     corpo = _ok(client)
 
     assert corpo["atribuicao"]["coletado_em"] == nova.started_at.isoformat()
-    assert corpo["atribuicao"]["coletado_em"] != run.started_at.isoformat(), (
-        "premissa: duas coletas"
-    )
+
+
+def test_atribuicao_de_cada_pagina_e_a_dos_deputados_dela(client, run):
+    nova = _criar_run(datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
+    _cinquenta_e_um_em_ordem_inversa(run, coleta_do_ultimo=nova)  # a nova é D051, da página 2
+
+    primeira = _ok(client)
+    segunda = _ok(client, pagina="2")
+
+    assert primeira["atribuicao"]["coletado_em"] == run.started_at.isoformat()
+    assert segunda["atribuicao"]["coletado_em"] == nova.started_at.isoformat()
 
 
 def test_atribuicao_olha_so_os_da_pagina_filtrada(client, run):
@@ -290,7 +325,29 @@ def test_filtro_de_partido_acha_sigla_com_espaco_e_ponto(client, run):
     assert _ids(_ok(client, partido="S.Part.")) == [2]
 
 
+def test_filtro_de_partido_acha_sigla_com_acento(client, run):
+    # `UNIÃO` é a sigla que a API da Câmara publica (medido em 2026-12-20, 100 deputados).
+    _deputado(run, 1, "Ana", "UNIÃO")
+    _deputado(run, 2, "Bia", "UNIAO")
+
+    assert _ids(_ok(client, partido="UNIÃO")) == [1]
+    assert _ids(_ok(client, partido="união")) == [1]
+
+
+def test_parametro_repetido_da_400_nao_vale_o_ultimo(client, acervo):
+    _ok(client, uf="SP")  # controle
+
+    for consulta in ("uf=SPP&uf=SP", "uf=SP&uf=SPP", "uf=SP&uf=RJ"):
+        resposta = client.get(f"{LISTA}?{consulta}")
+        assert (resposta.status_code, resposta.json()) == (400, {"erro": "uf inválida"}), consulta
+    resposta = client.get(f"{LISTA}?partido=PT&partido=PL")
+    assert (resposta.status_code, resposta.json()) == (400, {"erro": "partido inválido"})
+    resposta = client.get(f"{LISTA}?pagina=1&pagina=2")
+    assert (resposta.status_code, resposta.json()) == (400, {"erro": "página inválida"})
+
+
 def test_filtro_de_partido_o_ponto_nao_e_curinga(client, run):
+    # Fixa que o lookup é igualdade (`iexact`): se virasse regex (`iregex`), o `.` casaria o `X`.
     _deputado(run, 1, "Ana", "S.Part.")
     _deputado(run, 2, "Bia", "SXPart.")
 
@@ -335,7 +392,12 @@ def test_filtro_sem_resultado_da_lista_vazia_e_sem_atribuicao(client, acervo):
         ("partido", "%", "partido inválido"),
         ("partido", "PT%", "partido inválido"),
         ("partido", "1PT", "partido inválido"),
-        ("partido", "Partído", "partido inválido"),
+        ("partido", "Part\u017fdo", "partido inválido"),  # ſ (U+017F) não é letra aceita
+        ("partido", "PT\u212a", "partido inválido"),  # sinal de Kelvin (U+212A)
+        ("partido", "P×T", "partido inválido"),  # × (U+00D7) fica fora do intervalo
+        ("partido", "PT ", "partido inválido"),  # espaço no fim: o banco não guarda assim
+        ("partido", " PT", "partido inválido"),
+        ("partido", "PC  do B", "partido inválido"),  # espaço duplo
         ("partido", "P" * 21, "partido inválido"),
         ("partido", "\u00a0PT", "partido inválido"),
         ("partido", "PT\n", "partido inválido"),
