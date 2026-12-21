@@ -50,7 +50,7 @@ DEPUTIES_PER_PAGE = 50
 # 2026-12-20: 513 deputados, 21 siglas, a maior com 13 caracteres, todas aceitas); `ſ` (U+017F) e
 # o Kelvin (U+212A) continuam recusados. A caixa não conta no filtro (`iexact`), o acento conta:
 # `uniao` não acha `UNIÃO` (decisão do dono, ADR 0044).
-_LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff"
+_LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f7-\u00ff"
 _STATE_FILTER = re.compile(r"[A-Za-z]{2}")
 _PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-])){{0,19}}")
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
