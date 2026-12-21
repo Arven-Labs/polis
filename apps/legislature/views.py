@@ -153,7 +153,7 @@ def deputy_list(request):
             "state",
             *_ATTRIBUTION_FIELDS,
         ),
-        key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+        key=lambda d: (d.legislature_id, d.camara_id),
     )
     total = len(deputies)
     start = (page - 1) * DEPUTIES_PER_PAGE
