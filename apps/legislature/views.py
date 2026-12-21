@@ -132,7 +132,7 @@ def deputy_list(request):
         return _bad_request("página inválida")
     page = int(page_values[0])
 
-    queryset = Deputy.objects.filter(in_office=True)
+    queryset = Deputy.objects.all()
     for parameter, pattern, lookup, message in (
         ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
         ("partido", _PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
