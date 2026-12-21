@@ -676,7 +676,7 @@ def proposition_lookup(request):
     # só o último valor.
     values = request.GET.getlist("q")
     # O NBSP (copiado de um site) vira espaço comum; o resto fora do formato não casa.
-    match = _LOOKUP_PATTERN.fullmatch((values[0] if len(values) == 1 else "").replace(" ", " "))
+    match = _LOOKUP_PATTERN.fullmatch((values[-1] if values else "").replace(" ", " "))
     propositions, processes = [], []
     if match:
         acronym, number, year = match.groups()
