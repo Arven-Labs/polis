@@ -151,7 +151,6 @@ def deputy_list(request):
             "name",
             "party_acronym",
             "state",
-            *_ATTRIBUTION_FIELDS,
         ),
         key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
     )
