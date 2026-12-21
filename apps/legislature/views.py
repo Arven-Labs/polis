@@ -58,7 +58,9 @@ _PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-
 # porque a fonte usa `S/Partido` para quem não tem partido (medido em 2026-12-21: 81 senadores, 14
 # siglas, a maior com 12 caracteres). O tamanho total (até 20, a coluna) é conferido por lookahead.
 _SENATE_SEGMENT = rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-]))*"
-_SENATE_PARTY_FILTER = re.compile(rf"(?=.{{1,20}}\Z){_SENATE_SEGMENT}(?:/{_SENATE_SEGMENT})?")
+_SENATE_PARTY_FILTER = re.compile(
+    rf"(?=.{{1,20}}\Z){_SENATE_SEGMENT}(?:/(?:[0-9.-]|{_SENATE_SEGMENT}))?"
+)
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
 # espaço antes) e dígitos ASCII; o número de 1 a 9 dígitos, com zero à esquerda aceito (vira
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
