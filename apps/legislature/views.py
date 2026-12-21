@@ -611,7 +611,7 @@ def camara_proposition_list(request):
         values = request.GET.getlist(parameter)
         if not values:
             continue
-        if len(values) != 1 or not pattern.fullmatch(values[0]):
+        if not all(pattern.fullmatch(v) for v in values):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: values[0]})
 
