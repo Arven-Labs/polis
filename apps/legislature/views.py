@@ -52,7 +52,7 @@ DEPUTIES_PER_PAGE = 50
 # `uniao` não acha `UNIÃO` (decisão do dono, ADR 0044).
 _LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff"
 _STATE_FILTER = re.compile(r"[A-Za-z]{2}")
-_PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-])){{0,19}}")
+_PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| ){{0,19}}")
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
 # espaço antes) e dígitos ASCII; o número de 1 a 9 dígitos, com zero à esquerda aceito (vira
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
