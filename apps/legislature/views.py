@@ -231,7 +231,7 @@ def senator_list(request):
         return _bad_request("página inválida")
     page = int(page_values[0])
 
-    queryset = Senator.objects.filter(in_office=True)
+    queryset = Senator.objects.all()
     for parameter, pattern, lookup, message in (
         ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
         ("partido", _SENATE_PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
