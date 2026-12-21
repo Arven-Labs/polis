@@ -145,7 +145,7 @@ def deputy_list(request):
         queryset = queryset.filter(**{lookup: values[0]})
 
     deputies = sorted(
-        queryset.select_related("ingestion_run__dataset__source").only(
+        queryset.only(
             "legislature_id",
             "camara_id",
             "name",
