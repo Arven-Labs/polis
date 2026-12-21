@@ -436,6 +436,8 @@ def senator_votes(request, senate_id):
     0030, por item). Partido e UF são os do momento do voto, não os do perfil. Senador fora de
     `Senator` dá 404, como o perfil, mesmo que tenha votado.
     """
+    request.GET = request.GET.copy()
+    request.GET.setlist("pagina", request.GET.getlist("pagina")[-1:])
     page = _page_number(request)
     if page is None:
         return _bad_request("página inválida")
