@@ -144,16 +144,17 @@ def deputy_list(request):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: values[0]})
 
-    deputies = sorted(
-        queryset.select_related("ingestion_run__dataset__source").only(
+    deputies = list(
+        queryset.select_related("ingestion_run__dataset__source")
+        .only(
             "legislature_id",
             "camara_id",
             "name",
             "party_acronym",
             "state",
             *_ATTRIBUTION_FIELDS,
-        ),
-        key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+        )
+        .order_by("name", "legislature_id", "camara_id"),
     )
     total = len(deputies)
     start = (page - 1) * DEPUTIES_PER_PAGE
