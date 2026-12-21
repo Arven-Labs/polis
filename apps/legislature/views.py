@@ -598,7 +598,7 @@ def camara_proposition_list(request):
     """
     # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
     page_values = request.GET.getlist("pagina") or ["1"]
-    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+    if not _PAGE_PATTERN.fullmatch(page_values[0]):
         return _bad_request("página inválida")
     page = int(page_values[0])
 
