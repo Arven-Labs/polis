@@ -1014,6 +1014,22 @@ def test_pagina_na_forma_canonica_segue_valida(client, nominal, pagina):
     assert corpo["pagina"] == int(pagina)
 
 
+@pytest.mark.parametrize(
+    "consulta",
+    ["pagina=2&pagina=1", "pagina=1&pagina=1", "pagina=abc&pagina=1", "pagina=1&pagina=abc"],
+)
+def test_pagina_repetida_da_400_nao_vale_a_ultima(
+    client, nominal, django_assert_num_queries, consulta
+):
+    _ok(client, LISTA)  # controle
+
+    with django_assert_num_queries(0):
+        resposta = client.get(f"{LISTA}?{consulta}")
+
+    assert resposta.status_code == 400
+    assert resposta.json() == {"erro": "página inválida"}
+
+
 def test_atribuicao_da_lista_e_a_da_coleta_mais_recente_da_pagina(client, run):
     nova = _criar_run(started_at=datetime(2026, 11, 25, 9, 0, tzinfo=UTC))
     _votacao(run, "1-1", voted_on=date(2026, 1, 1))

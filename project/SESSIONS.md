@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-21 — Sessão 275 (P-30: parâmetro repetido nas listas de votações, nos históricos de votos e na consulta por identificação; PR #1492; sessão individual)
+
+- **Pedido:** "segue a recomendação" da abertura. O polis não conta para o marco (produto da vez: anchor). Sem plan mode (repete a receita do #1478); commits assinados (`-s`, autorizado na Sessão 272).
+- **Mudou:** `pagina` repetida é 400 em `senate_voting_list`, `senator_votes`, `camara_voting_list` e `deputy_votes`; a leitura virou o helper `_page_number`, usado nas oito listas (`apps/legislature/views.py`). `q` repetido em `proposition_lookup` é 200 vazio sem consulta. ADR 0030 (decisão 4) e ADR 0042 (decisão 3) atualizados. Sem migração, CI ou texto de tela.
+- **Decisão do dono:** eu tinha recomendado 400 também para o `q`; o ADR 0042 diz que a rota nunca dá 400, perguntei e ele escolheu 200 vazio.
+- **Rodada vermelha (`f05efcd`, só os testes):** 14 falhas, todas na asserção de 0 consultas (status e corpo vêm depois e não chegaram a rodar); 5 casos passaram de primeira (caracterização). **O teste do `q` mudou depois dela** (passou a comparar o corpo inteiro, a pedido dos revisores): a versão final não teve rodada vermelha medida.
+- **Revisões (`security-auditor` e `adversarial-reviewer` em `8a8d725`):** 0 críticos, nada a corrigir na lógica. Aplicados em `e6e9d4a`: ADRs, P-30, posição do comentário do NBSP e o teste do `q`.
+- **Mutações (8 sobre `e6e9d4a`, PRs #1493 a #1500, fechados sem merge):** as 8 caíram nos testes previstos (20, 20, 3, 3, 3, 3, 2 e 2), só `Tests` lido.
+- **Não verificado:** clientes da API fora deste repositório; chamada por HTTP real; o 400 do Django para mais de 1000 campos na query (anterior ao PR, apontado pelo auditor).
+- **Próximo:** no P-30 sobra `person_search` (`apps/elections/views.py:162-164`), que ainda lê o último valor; mudar é decisão do dono.
+
 ### 2026-12-21 — Sessão 274 (P-30, fatia A: parâmetro repetido é 400 nas listas das proposições da Câmara e dos processos do Senado; PR #1478; sessão individual)
 
 - **Pedido:** "vamos de p30". Li o que cada pendência pede (`views.py`, `web/app/`, `apps/elections/search.py`) e perguntei qual fatia; o dono escolheu **A** (a recomendada). O polis não conta para o marco (produto da vez: anchor, `docs/produto-da-vez.md`). É mudança de comportamento de rota existente, decidida por ele ao escolher a fatia; commits assinados (`-s`, autorizado na Sessão 272).

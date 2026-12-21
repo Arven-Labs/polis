@@ -110,6 +110,17 @@ def _or_none(value):
     return value or None
 
 
+def _page_number(request):
+    """A página pedida em `?pagina=` (1 se ausente), ou None se o valor não vale.
+
+    Parâmetro repetido (`?pagina=abc&pagina=1`) não vale: `request.GET[...]` leria só o último.
+    """
+    values = request.GET.getlist("pagina") or ["1"]
+    if len(values) != 1 or not _PAGE_PATTERN.fullmatch(values[0]):
+        return None
+    return int(values[0])
+
+
 def _attribution(run):
     dataset = run.dataset
     return {
@@ -132,12 +143,11 @@ def deputy_list(request):
     banco, ADR 0032), com desempate por legislatura e id da Câmara. Carrega todos os deputados do
     filtro (são centenas) e fatia a página; uma única consulta.
     """
-    # Parâmetro repetido (`?uf=SP&uf=RJ`) é 400: `request.GET[...]` leria só o último valor.
-    page_values = request.GET.getlist("pagina") or ["1"]
-    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+    page = _page_number(request)
+    if page is None:
         return _bad_request("página inválida")
-    page = int(page_values[0])
 
+    # Parâmetro repetido (`?uf=SP&uf=RJ`) é 400: `request.GET[...]` leria só o último valor.
     queryset = Deputy.objects.filter(in_office=True)
     for parameter, pattern, lookup, message in (
         ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
@@ -225,12 +235,11 @@ def senator_list(request):
     Carrega todos os senadores do filtro (81 na lista atual) e fatia a página; uma única consulta.
     O item não tem legislatura: a chave do senador é só o código (o mandato atravessa duas).
     """
-    # Parâmetro repetido é 400: request.GET["x"] leria só o último valor.
-    page_values = request.GET.getlist("pagina") or ["1"]
-    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+    page = _page_number(request)
+    if page is None:
         return _bad_request("página inválida")
-    page = int(page_values[0])
 
+    # Parâmetro repetido é 400: request.GET["x"] leria só o último valor.
     queryset = Senator.objects.filter(in_office=True)
     for parameter, pattern, lookup, message in (
         ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
@@ -315,12 +324,9 @@ def senate_voting_list(request):
     Página além da última devolve a lista vazia (200), não 404: quem percorre as páginas num laço
     para ao ver a lista vazia. A atribuição é a da coleta mais recente entre as votações da página.
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
-        return JsonResponse(
-            {"erro": "página inválida"}, status=400, json_dumps_params={"ensure_ascii": False}
-        )
-    page = int(page_text)
+    page = _page_number(request)
+    if page is None:
+        return _bad_request("página inválida")
 
     total = SenateVoting.objects.count()
     start = (page - 1) * VOTINGS_PER_PAGE
@@ -430,12 +436,9 @@ def senator_votes(request, senate_id):
     0030, por item). Partido e UF são os do momento do voto, não os do perfil. Senador fora de
     `Senator` dá 404, como o perfil, mesmo que tenha votado.
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
-        return JsonResponse(
-            {"erro": "página inválida"}, status=400, json_dumps_params={"ensure_ascii": False}
-        )
-    page = int(page_text)
+    page = _page_number(request)
+    if page is None:
+        return _bad_request("página inválida")
 
     senator = Senator.objects.filter(senate_id=senate_id).first()
     if senator is None:
@@ -506,12 +509,9 @@ def camara_voting_list(request):
     outras só têm os totais da fonte. A ordem é determinística: o id da votação é único (mas é
     ordenado como texto, não como número).
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
-        return JsonResponse(
-            {"erro": "página inválida"}, status=400, json_dumps_params={"ensure_ascii": False}
-        )
-    page = int(page_text)
+    page = _page_number(request)
+    if page is None:
+        return _bad_request("página inválida")
 
     total = CamaraVoting.objects.count()
     start = (page - 1) * VOTINGS_PER_PAGE
@@ -596,12 +596,11 @@ def camara_proposition_list(request):
     consultado. A ordem é determinística: ano (sem ano por último), número e id da Câmara, do
     maior para o menor. Sem `ementa`: o texto da fonte é longo e não cabe numa lista de 50 linhas.
     """
-    # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
-    page_values = request.GET.getlist("pagina") or ["1"]
-    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+    page = _page_number(request)
+    if page is None:
         return _bad_request("página inválida")
-    page = int(page_values[0])
 
+    # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
     queryset = CamaraProposition.objects.all()
     for parameter, pattern, lookup, message in (
         ("tipo", _TYPE_FILTER, "type_acronym__iexact", "tipo inválido"),
@@ -673,8 +672,11 @@ def proposition_lookup(request):
     `PL 1` de casar `PL 12/2024`; o espaço depois da sigla, `PL` de casar `PLC`), e o ano, se
     vier, é o do TEXTO da identificação, não o da data de apresentação.
     """
+    # `q` repetido conta como texto fora da forma (200 vazio, ADR 0042): `request.GET[...]` leria
+    # só o último valor.
+    values = request.GET.getlist("q")
     # O NBSP (copiado de um site) vira espaço comum; o resto fora do formato não casa.
-    match = _LOOKUP_PATTERN.fullmatch(request.GET.get("q", "").replace(" ", " "))
+    match = _LOOKUP_PATTERN.fullmatch((values[0] if len(values) == 1 else "").replace(" ", " "))
     propositions, processes = [], []
     if match:
         acronym, number, year = match.groups()
@@ -869,12 +871,9 @@ def deputy_votes(request, legislature, camara_id):
     aprovação). Ambas são nulas numa página sem votos. O nome do deputado vem de outro conjunto,
     citado no perfil.
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
-        return JsonResponse(
-            {"erro": "página inválida"}, status=400, json_dumps_params={"ensure_ascii": False}
-        )
-    page = int(page_text)
+    page = _page_number(request)
+    if page is None:
+        return _bad_request("página inválida")
 
     deputy = Deputy.objects.filter(legislature_id=legislature, camara_id=camara_id).first()
     if deputy is None:
@@ -1034,12 +1033,11 @@ def senate_process_list(request):
     `MPV 2167-53/2001` foi visto): um processo sem a sigla e o espaço no começo não casa o filtro
     de `tipo`, e aparece sem filtro. `ano=0000` é inválido (400).
     """
-    # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
-    page_values = request.GET.getlist("pagina") or ["1"]
-    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+    page = _page_number(request)
+    if page is None:
         return _bad_request("página inválida")
-    page = int(page_values[0])
 
+    # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
     queryset = SenateProcess.objects.all()
     acronyms = request.GET.getlist("tipo")
     if acronyms:
