@@ -243,15 +243,16 @@ def senator_list(request):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: values[0]})
 
-    senators = sorted(
-        queryset.select_related("ingestion_run__dataset__source").only(
+    senators = list(
+        queryset.select_related("ingestion_run__dataset__source")
+        .only(
             "senate_id",
             "name",
             "party_acronym",
             "state",
             *_ATTRIBUTION_FIELDS,
-        ),
-        key=lambda s: (_alphabetical_key(s.name), s.senate_id),
+        )
+        .order_by("name", "senate_id"),
     )
     total = len(senators)
     start = (page - 1) * SENATORS_PER_PAGE
