@@ -166,7 +166,7 @@ def deputy_list(request):
                     "legislatura": d.legislature_id,
                     "id_camara": d.camara_id,
                     "nome": d.name,
-                    "partido": _or_none(d.party_acronym),
+                    "partido": d.party_acronym,
                     "uf": d.state,
                 }
                 for d in shown
