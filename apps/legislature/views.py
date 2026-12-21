@@ -254,7 +254,7 @@ def senator_list(request):
         key=lambda s: (_alphabetical_key(s.name), s.senate_id),
     )
     total = len(senators)
-    start = (page - 1) * SENATORS_PER_PAGE
+    start = page * SENATORS_PER_PAGE
     shown = senators[start : start + SENATORS_PER_PAGE]
     newest_run = max((s.ingestion_run for s in shown), key=_started, default=None)
     return JsonResponse(
