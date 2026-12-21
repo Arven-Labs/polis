@@ -116,7 +116,7 @@ def _page_number(request):
     Parâmetro repetido (`?pagina=abc&pagina=1`) não vale: `request.GET[...]` leria só o último.
     """
     values = request.GET.getlist("pagina") or ["1"]
-    if len(values) != 1 or not _PAGE_PATTERN.fullmatch(values[0]):
+    if not _PAGE_PATTERN.fullmatch(values[0]):
         return None
     return int(values[0])
 
