@@ -509,6 +509,8 @@ def camara_voting_list(request):
     outras só têm os totais da fonte. A ordem é determinística: o id da votação é único (mas é
     ordenado como texto, não como número).
     """
+    request.GET = request.GET.copy()
+    request.GET.setlist("pagina", request.GET.getlist("pagina")[-1:])
     page = _page_number(request)
     if page is None:
         return _bad_request("página inválida")
