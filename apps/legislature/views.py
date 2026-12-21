@@ -1050,7 +1050,7 @@ def senate_process_list(request):
         queryset = queryset.filter(identification__istartswith=f"{acronyms[0]} ")
     years = request.GET.getlist("ano")
     if years:
-        if len(years) != 1 or not _PRESENTATION_YEAR_FILTER.fullmatch(years[0]):
+        if not all(_PRESENTATION_YEAR_FILTER.fullmatch(y) for y in years):
             return _bad_request("ano inválido")
         queryset = queryset.filter(presented_on__year=int(years[0]))
 
