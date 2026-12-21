@@ -302,8 +302,9 @@ def test_filtros_combinam_por_e_nao_por_ou(client, acervo):
 
 
 def test_filtro_nao_traz_quem_saiu_da_lista(client, acervo):
-    # Eva é PT e SP, mas está fora da lista de exercício
-    assert 5 not in _ids(_ok(client, uf="SP", partido="PT"))
+    # Eva é PT e SP, mas está fora da lista de exercício; Ana (mesmo filtro) existe: premissa
+    assert Deputy.objects.filter(state="SP", party_acronym="PT").count() == 2
+    assert _ids(_ok(client, uf="SP", partido="PT")) == [1]
 
 
 def test_total_de_paginas_conta_so_os_filtrados(client, run):

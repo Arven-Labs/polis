@@ -1,4 +1,5 @@
-"""API interna de leitura do perfil do deputado (ADR 0015, decisão 2; ADR 0021, decisão 4).
+"""API interna de leitura do perfil e da lista dos deputados (ADR 0015, decisão 2; ADR 0021,
+decisão 4; a lista, ADR 0044).
 
 Não é a API pública do ADR 0013: não é contrato, não é documentada e só deve ser alcançável pela
 rede privada do Compose. O que sai é montado campo a campo, numa lista explícita: campo novo em
@@ -41,6 +42,12 @@ from .models import (
 VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
 PROCESSES_PER_PAGE = 50
+DEPUTIES_PER_PAGE = 50
+# Filtros da lista de deputados (ADR 0044): só ASCII (`[A-Za-z]`, nunca `\w`). A UF tem 2 letras. A
+# sigla do partido começa por letra e aceita dígitos, espaço, ponto e hífen, até 20 (o tamanho da
+# coluna); o conjunto real de siglas não foi medido, então o padrão é largo de propósito.
+_STATE_FILTER = re.compile(r"[A-Za-z]{2}")
+_PARTY_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9 .-]{0,19}")
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
 # espaço antes) e dígitos ASCII; o número de 1 a 9 dígitos, com zero à esquerda aceito (vira
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
@@ -103,9 +110,67 @@ def _attribution(run):
     }
 
 
+@require_safe
 def deputy_list(request):
-    """Esqueleto (ADR 0044): ainda não implementado, devolve uma lista vazia."""
-    return JsonResponse({"deputados": [], "pagina": 1, "total_paginas": 0, "atribuicao": None})
+    """Deputados em exercício, 50 por página (ADR 0044).
+
+    Só entra quem está em exercício (`in_office`, ADR 0027): quem saiu da lista continua acessível
+    pelo perfil, por id. Filtros opcionais `uf` e `partido`, combinados por E e sem diferença de
+    caixa; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem é
+    alfabética pelo nome, sem acento e sem caixa, feita em Python (não depende da collation do
+    banco, ADR 0032), com desempate por legislatura e id da Câmara. Carrega todos os deputados do
+    filtro (são centenas) e fatia a página; uma única consulta.
+    """
+    page_text = request.GET.get("pagina", "1")
+    if not _PAGE_PATTERN.fullmatch(page_text):
+        return _bad_request("página inválida")
+    page = int(page_text)
+
+    queryset = Deputy.objects.filter(in_office=True)
+    for parameter, pattern, lookup, message in (
+        ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
+        ("partido", _PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
+    ):
+        if parameter not in request.GET:
+            continue
+        value = request.GET[parameter]
+        if not pattern.fullmatch(value):
+            return _bad_request(message)
+        queryset = queryset.filter(**{lookup: value})
+
+    deputies = sorted(
+        queryset.select_related("ingestion_run__dataset__source").only(
+            "legislature_id",
+            "camara_id",
+            "name",
+            "party_acronym",
+            "state",
+            *_ATTRIBUTION_FIELDS,
+        ),
+        key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+    )
+    total = len(deputies)
+    start = (page - 1) * DEPUTIES_PER_PAGE
+    shown = deputies[start : start + DEPUTIES_PER_PAGE]
+    newest_run = max((d.ingestion_run for d in shown), key=_started, default=None)
+    return JsonResponse(
+        {
+            "deputados": [
+                {
+                    "legislatura": d.legislature_id,
+                    "id_camara": d.camara_id,
+                    "nome": d.name,
+                    "partido": _or_none(d.party_acronym),
+                    "uf": d.state,
+                }
+                for d in shown
+            ],
+            "pagina": page,
+            "total_paginas": (total + DEPUTIES_PER_PAGE - 1) // DEPUTIES_PER_PAGE,
+            "atribuicao": _attribution(newest_run) if newest_run else None,
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
 
 
 @require_safe
