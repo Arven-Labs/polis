@@ -243,7 +243,7 @@ def senator_list(request):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: values[0]})
 
-    senators = sorted(
+    senators = list(
         queryset.select_related("ingestion_run__dataset__source").only(
             "senate_id",
             "name",
@@ -251,11 +251,13 @@ def senator_list(request):
             "state",
             *_ATTRIBUTION_FIELDS,
         ),
-        key=lambda s: (_alphabetical_key(s.name), s.senate_id),
     )
     total = len(senators)
     start = (page - 1) * SENATORS_PER_PAGE
-    shown = senators[start : start + SENATORS_PER_PAGE]
+    shown = sorted(
+        senators[start : start + SENATORS_PER_PAGE],
+        key=lambda s: (_alphabetical_key(s.name), s.senate_id),
+    )
     newest_run = max((s.ingestion_run for s in shown), key=_started, default=None)
     return JsonResponse(
         {
