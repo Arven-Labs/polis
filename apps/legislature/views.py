@@ -207,6 +207,11 @@ def deputy_profile(request, legislature, camara_id):
     )
 
 
+def senator_list(request):
+    """Esqueleto (ADR 0045): ainda não implementado, devolve uma lista vazia."""
+    return JsonResponse({"senadores": [], "pagina": 1, "total_paginas": 0, "atribuicao": None})
+
+
 @require_safe
 def senator_profile(request, senate_id):
     """Perfil do senador (ADR 0028): mesma semântica de `em_exercicio` e `saiu_da_lista_em`."""
