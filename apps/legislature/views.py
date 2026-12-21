@@ -256,7 +256,7 @@ def senator_list(request):
     total = len(senators)
     start = (page - 1) * SENATORS_PER_PAGE
     shown = senators[start : start + SENATORS_PER_PAGE]
-    newest_run = max((s.ingestion_run for s in shown), key=_started, default=None)
+    newest_run = max((s.ingestion_run for s in senators), key=_started, default=None)
     return JsonResponse(
         {
             "senadores": [
