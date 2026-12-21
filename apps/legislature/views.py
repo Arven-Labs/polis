@@ -269,7 +269,7 @@ def senator_list(request):
                 for s in shown
             ],
             "pagina": page,
-            "total_paginas": (total + SENATORS_PER_PAGE - 1) // SENATORS_PER_PAGE,
+            "total_paginas": total // SENATORS_PER_PAGE,
             "atribuicao": _attribution(newest_run) if newest_run else None,
         },
         json_dumps_params={"ensure_ascii": False},
