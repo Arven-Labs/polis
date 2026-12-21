@@ -591,15 +591,16 @@ def camara_proposition_list(request):
     """Proposições que as votações da Câmara citam, 50 por página (ADR 0040).
 
     Não é o universo das proposições da Câmara: só entra o que uma votação coletada cita. Filtros
-    opcionais `tipo`, `ano` e `numero`, combinados por E; um valor fora do padrão é 400 (nunca é
-    ignorado: `?ano=24` devolvendo tudo pareceria um filtro que funcionou) e nada é consultado. A
-    ordem é determinística: ano (sem ano por último), número e id da Câmara, do maior para o menor.
-    Sem `ementa`: o texto da fonte é longo e não cabe numa lista de 50 linhas.
+    opcionais `tipo`, `ano` e `numero`, combinados por E; um valor fora do padrão ou repetido é
+    400 (nunca é ignorado: `?ano=24` devolvendo tudo pareceria um filtro que funcionou) e nada é
+    consultado. A ordem é determinística: ano (sem ano por último), número e id da Câmara, do
+    maior para o menor. Sem `ementa`: o texto da fonte é longo e não cabe numa lista de 50 linhas.
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
+    # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
+    page_values = request.GET.getlist("pagina") or ["1"]
+    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
         return _bad_request("página inválida")
-    page = int(page_text)
+    page = int(page_values[0])
 
     queryset = CamaraProposition.objects.all()
     for parameter, pattern, lookup, message in (
@@ -607,12 +608,12 @@ def camara_proposition_list(request):
         ("ano", _YEAR_FILTER, "year", "ano inválido"),
         ("numero", _NUMBER_FILTER, "number", "número inválido"),
     ):
-        if parameter not in request.GET:
+        values = request.GET.getlist(parameter)
+        if not values:
             continue
-        value = request.GET[parameter]
-        if not pattern.fullmatch(value):
+        if len(values) != 1 or not pattern.fullmatch(values[0]):
             return _bad_request(message)
-        queryset = queryset.filter(**{lookup: value})
+        queryset = queryset.filter(**{lookup: values[0]})
 
     total = queryset.count()
     start = (page - 1) * PROPOSITIONS_PER_PAGE
@@ -1024,33 +1025,34 @@ def senate_process_list(request):
     Não é o universo dos processos do Senado: só entra o que uma votação coletada cita (ADR 0036).
     Filtros opcionais `tipo` (a sigla no começo da identificação, como `PEC` em `PEC 1/2026`, sem
     diferença de caixa) e `ano` (o ano da data de apresentação, não o do texto da identificação),
-    combinados por E; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem
-    é determinística: data de apresentação e código do processo, do maior para o menor. Sem
-    `ementa` (ADR 0038, decisão 2). A identificação tem a sigla e um espaço no começo nas formas
-    medidas, da forma de `PEC 1/2026`, `REQ 1/2026 - CDIR`, `PL 1/2026 (Substitutivo-CD)` e
-    `R.S 1/2026` (`fontes/senado-processo-ids.md`, 3.467 itens de `?ano=2026`), mas 40 dos
-    processos em tramitação não têm "SIGLA número/" no começo (só `MPV 2167-53/2001` foi visto):
-    um processo sem a sigla e o espaço no começo não casa o filtro de `tipo`, e aparece sem
-    filtro. `ano=0000` é inválido (400).
+    combinados por E; um valor fora do padrão ou repetido é 400 (nunca é ignorado) e nada é
+    consultado. A ordem é determinística: data de apresentação e código do processo, do maior para
+    o menor. Sem `ementa` (ADR 0038, decisão 2). A identificação tem a sigla e um espaço no começo
+    nas formas medidas, da forma de `PEC 1/2026`, `REQ 1/2026 - CDIR`,
+    `PL 1/2026 (Substitutivo-CD)` e `R.S 1/2026` (`fontes/senado-processo-ids.md`, 3.467 itens de
+    `?ano=2026`), mas 40 dos processos em tramitação não têm "SIGLA número/" no começo (só
+    `MPV 2167-53/2001` foi visto): um processo sem a sigla e o espaço no começo não casa o filtro
+    de `tipo`, e aparece sem filtro. `ano=0000` é inválido (400).
     """
-    page_text = request.GET.get("pagina", "1")
-    if not _PAGE_PATTERN.fullmatch(page_text):
+    # Parâmetro repetido (`?tipo=1PL&tipo=PL`) é 400: `request.GET[...]` leria só o último valor.
+    page_values = request.GET.getlist("pagina") or ["1"]
+    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
         return _bad_request("página inválida")
-    page = int(page_text)
+    page = int(page_values[0])
 
     queryset = SenateProcess.objects.all()
-    if "tipo" in request.GET:
-        acronym = request.GET["tipo"]
-        if not _SENATE_TYPE_FILTER.fullmatch(acronym):
+    acronyms = request.GET.getlist("tipo")
+    if acronyms:
+        if len(acronyms) != 1 or not _SENATE_TYPE_FILTER.fullmatch(acronyms[0]):
             return _bad_request("tipo inválido")
         # Com o espaço, `PL` não casa `PLC 7/2024`. O Django escapa os curingas do LIKE de
         # qualquer forma; o padrão ASCII só mantém a entrada pequena e previsível.
-        queryset = queryset.filter(identification__istartswith=f"{acronym} ")
-    if "ano" in request.GET:
-        year = request.GET["ano"]
-        if not _PRESENTATION_YEAR_FILTER.fullmatch(year):
+        queryset = queryset.filter(identification__istartswith=f"{acronyms[0]} ")
+    years = request.GET.getlist("ano")
+    if years:
+        if len(years) != 1 or not _PRESENTATION_YEAR_FILTER.fullmatch(years[0]):
             return _bad_request("ano inválido")
-        queryset = queryset.filter(presented_on__year=int(year))
+        queryset = queryset.filter(presented_on__year=int(years[0]))
 
     total = queryset.count()
     start = (page - 1) * PROCESSES_PER_PAGE
