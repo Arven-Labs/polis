@@ -871,6 +871,8 @@ def deputy_votes(request, legislature, camara_id):
     aprovação). Ambas são nulas numa página sem votos. O nome do deputado vem de outro conjunto,
     citado no perfil.
     """
+    request.GET = request.GET.copy()
+    request.GET.setlist("pagina", request.GET.getlist("pagina")[-1:])
     page = _page_number(request)
     if page is None:
         return _bad_request("página inválida")
