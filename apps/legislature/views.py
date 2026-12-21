@@ -251,7 +251,7 @@ def senator_list(request):
             "state",
             *_ATTRIBUTION_FIELDS,
         ),
-        key=lambda s: (_alphabetical_key(s.name), s.senate_id),
+        key=lambda s: (_alphabetical_key(s.name),),
     )
     total = len(senators)
     start = (page - 1) * SENATORS_PER_PAGE
