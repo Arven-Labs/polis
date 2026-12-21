@@ -7,8 +7,9 @@ alfabética pelo nome, sem acento e sem diferença de caixa, feita em Python (AD
 sintéticos. Filtro fora do padrão dá 400, nunca é ignorado em silêncio. Os testes de 400 pedem antes
 um 200 de controle: sem isso, uma rota que não existe passaria por "erro esperado".
 
-O conjunto real de siglas de partido não foi medido (o padrão do filtro é largo de propósito) e a
-lista com dado real não foi vista: a coleta de produção está desabilitada (P-24, P-16).
+As 21 siglas reais da API da Câmara (2026-12-20, 513 deputados) passam no padrão do filtro; a
+caixa não conta no filtro e o acento conta (`uniao` não acha `UNIÃO`, decisão do dono). A lista com
+dado real não foi vista: a coleta de produção está desabilitada (P-24, P-16).
 """
 
 from datetime import UTC, datetime
@@ -150,6 +151,7 @@ def test_ordem_nao_e_a_da_collation_do_banco(client, run):
     # O Postgres em `en_US.utf8` ignora espaço e hífen no 1º nível e daria
     # Ana Beatriz, Anabela, Ana-Clara, Anacleto, Ana Paula (sondado na glibc da VM, não na do CI);
     # o Python compara o texto sem acento: o espaço (0x20) e o hífen (0x2d) vêm antes de `b`.
+    # Prova contra libc `en_US` (o do CI) e, com o teste acima, contra `C`; não contra ICU.
     for numero, nome in enumerate(["Ana Paula", "Anabela", "Anacleto", "Ana-Clara", "Ana Beatriz"]):
         _deputado(run, numero + 1, nome)
 
@@ -332,6 +334,14 @@ def test_filtro_de_partido_acha_sigla_com_acento(client, run):
 
     assert _ids(_ok(client, partido="UNIÃO")) == [1]
     assert _ids(_ok(client, partido="união")) == [1]
+    # decisão do dono (2026-12-20): a caixa não conta, o acento conta
+    assert _ids(_ok(client, partido="uniao")) == [2]
+
+
+def test_filtro_de_partido_aceita_letra_acentuada_no_comeco(client, run):
+    _deputado(run, 1, "Ana", "Épico")
+
+    assert _ids(_ok(client, partido="Épico")) == [1]
 
 
 def test_parametro_repetido_da_400_nao_vale_o_ultimo(client, acervo):
@@ -395,6 +405,9 @@ def test_filtro_sem_resultado_da_lista_vazia_e_sem_atribuicao(client, acervo):
         ("partido", "Part\u017fdo", "partido inválido"),  # ſ (U+017F) não é letra aceita
         ("partido", "PT\u212a", "partido inválido"),  # sinal de Kelvin (U+212A)
         ("partido", "P×T", "partido inválido"),  # × (U+00D7) fica fora do intervalo
+        ("partido", "P÷T", "partido inválido"),  # ÷ (U+00F7) também
+        ("partido", "UNIA\u0303O", "partido inválido"),  # NFD: A + U+0303; a fonte manda NFC
+        ("partido", "S/Partido", "partido inválido"),  # sigla do Senado: não vale aqui
         ("partido", "PT ", "partido inválido"),  # espaço no fim: o banco não guarda assim
         ("partido", " PT", "partido inválido"),
         ("partido", "PC  do B", "partido inválido"),  # espaço duplo

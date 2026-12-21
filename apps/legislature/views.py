@@ -46,8 +46,10 @@ DEPUTIES_PER_PAGE = 50
 # Filtros da lista de deputados (ADR 0044). A UF tem 2 letras ASCII (nunca `\w`). A sigla do
 # partido começa por letra, aceita dígitos, ponto e hífen e espaço SÓ entre dois caracteres (o banco
 # guarda a sigla sem espaço nas pontas), até 20 (o tamanho da coluna). Letra = ASCII mais as letras
-# latinas acentuadas de U+00C0 a U+00FF (sem o × e o ÷): a Câmara publica `UNIÃO` (medido em
-# 2026-12-20, 100 deputados da API); `ſ` (U+017F) e o Kelvin (U+212A) continuam recusados.
+# do Latin-1 de U+00C0 a U+00FF (sem o × e o ÷): a Câmara publica `UNIÃO` e `MISSÃO` (medido em
+# 2026-12-20: 513 deputados, 21 siglas, a maior com 13 caracteres, todas aceitas); `ſ` (U+017F) e
+# o Kelvin (U+212A) continuam recusados. A caixa não conta no filtro (`iexact`), o acento conta:
+# `uniao` não acha `UNIÃO` (decisão do dono, ADR 0044).
 _LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff"
 _STATE_FILTER = re.compile(r"[A-Za-z]{2}")
 _PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-])){{0,19}}")
