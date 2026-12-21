@@ -213,7 +213,6 @@ def deputy_profile(request, legislature, camara_id):
     )
 
 
-@require_safe
 def senator_list(request):
     """Senadores em exercício, 50 por página (ADR 0045; molde de `deputy_list`, ADR 0044).
 
