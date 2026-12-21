@@ -172,7 +172,7 @@ def deputy_list(request):
                 for d in shown
             ],
             "pagina": page,
-            "total_paginas": (total + DEPUTIES_PER_PAGE - 1) // DEPUTIES_PER_PAGE,
+            "total_paginas": total // DEPUTIES_PER_PAGE,
             "atribuicao": _attribution(newest_run) if newest_run else None,
         },
         json_dumps_params={"ensure_ascii": False},
