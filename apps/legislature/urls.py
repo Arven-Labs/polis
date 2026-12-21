@@ -19,6 +19,7 @@ urlpatterns = [
         views.deputy_votes,
         name="deputy-votes",
     ),
+    re_path(r"^senadores/$", views.senator_list, name="senator-list"),
     # Código do Senado de 1 a 9 dígitos (cabe no int32 do parser); o resto é 404 sem banco.
     re_path(
         r"^senadores/(?P<senate_id>[1-9][0-9]{0,8})/$",

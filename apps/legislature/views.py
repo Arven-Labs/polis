@@ -1,5 +1,5 @@
-"""API interna de leitura do perfil e da lista dos deputados (ADR 0015, decisão 2; ADR 0021,
-decisão 4; a lista, ADR 0044).
+"""API interna de leitura do perfil e da lista dos deputados e dos senadores (ADR 0015, decisão 2;
+ADR 0021, decisão 4; as listas, ADR 0044 e 0045).
 
 Não é a API pública do ADR 0013: não é contrato, não é documentada e só deve ser alcançável pela
 rede privada do Compose. O que sai é montado campo a campo, numa lista explícita: campo novo em
@@ -43,6 +43,7 @@ VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
 PROCESSES_PER_PAGE = 50
 DEPUTIES_PER_PAGE = 50
+SENATORS_PER_PAGE = 50
 # Filtros da lista de deputados (ADR 0044). A UF tem 2 letras ASCII (nunca `\w`). A sigla do
 # partido começa por letra, aceita dígitos, ponto e hífen e espaço SÓ entre dois caracteres (o banco
 # guarda a sigla sem espaço nas pontas), até 20 (o tamanho da coluna). Letra = ASCII mais as letras
@@ -53,6 +54,11 @@ DEPUTIES_PER_PAGE = 50
 _LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff"
 _STATE_FILTER = re.compile(r"[A-Za-z]{2}")
 _PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-])){{0,19}}")
+# Filtro `partido` dos senadores (ADR 0045): o mesmo, mais UMA barra entre dois trechos não vazios,
+# porque a fonte usa `S/Partido` para quem não tem partido (medido em 2026-12-21: 81 senadores, 14
+# siglas, a maior com 12 caracteres). O tamanho total (até 20, a coluna) é conferido por lookahead.
+_SENATE_SEGMENT = rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-]))*"
+_SENATE_PARTY_FILTER = re.compile(rf"(?=.{{1,20}}\Z){_SENATE_SEGMENT}(?:/{_SENATE_SEGMENT})?")
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
 # espaço antes) e dígitos ASCII; o número de 1 a 9 dígitos, com zero à esquerda aceito (vira
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
@@ -202,6 +208,69 @@ def deputy_profile(request, legislature, camara_id):
                 else None,
             },
             "atribuicao": _attribution(deputy.ingestion_run),
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
+
+
+@require_safe
+def senator_list(request):
+    """Senadores em exercício, 50 por página (ADR 0045; molde de `deputy_list`, ADR 0044).
+
+    Só entra quem está em exercício (`in_office`, ADR 0027 e 0028): quem saiu da lista continua
+    acessível pelo perfil, por id. Filtros opcionais `uf` e `partido`, combinados por E e sem
+    diferença de caixa (o acento conta); um valor fora do padrão ou repetido é 400 (nunca é
+    ignorado) e nada é consultado. A ordem é alfabética pelo nome, sem acento e sem caixa, feita em
+    Python (não depende da collation do banco, ADR 0032), com desempate pelo código do Senado.
+    Carrega todos os senadores do filtro (81 na lista atual) e fatia a página; uma única consulta.
+    O item não tem legislatura: a chave do senador é só o código (o mandato atravessa duas).
+    """
+    # Parâmetro repetido é 400: request.GET["x"] leria só o último valor.
+    page_values = request.GET.getlist("pagina") or ["1"]
+    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+        return _bad_request("página inválida")
+    page = int(page_values[0])
+
+    queryset = Senator.objects.filter(in_office=True)
+    for parameter, pattern, lookup, message in (
+        ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
+        ("partido", _SENATE_PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
+    ):
+        values = request.GET.getlist(parameter)
+        if not values:
+            continue
+        if len(values) != 1 or not pattern.fullmatch(values[0]):
+            return _bad_request(message)
+        queryset = queryset.filter(**{lookup: values[0]})
+
+    senators = sorted(
+        queryset.select_related("ingestion_run__dataset__source").only(
+            "senate_id",
+            "name",
+            "party_acronym",
+            "state",
+            *_ATTRIBUTION_FIELDS,
+        ),
+        key=lambda s: (_alphabetical_key(s.name), s.senate_id),
+    )
+    total = len(senators)
+    start = (page - 1) * SENATORS_PER_PAGE
+    shown = senators[start : start + SENATORS_PER_PAGE]
+    newest_run = max((s.ingestion_run for s in shown), key=_started, default=None)
+    return JsonResponse(
+        {
+            "senadores": [
+                {
+                    "id_senado": s.senate_id,
+                    "nome": s.name,
+                    "partido": _or_none(s.party_acronym),
+                    "uf": s.state,
+                }
+                for s in shown
+            ],
+            "pagina": page,
+            "total_paginas": (total + SENATORS_PER_PAGE - 1) // SENATORS_PER_PAGE,
+            "atribuicao": _attribution(newest_run) if newest_run else None,
         },
         json_dumps_params={"ensure_ascii": False},
     )
