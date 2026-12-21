@@ -12,6 +12,7 @@ Mais recente no topo.
 - **Mutações (8 sobre `e6e9d4a`, PRs #1493 a #1500, fechados sem merge):** as 8 caíram nos testes previstos (20, 20, 3, 3, 3, 3, 2 e 2), só `Tests` lido.
 - **Não verificado:** clientes da API fora deste repositório; chamada por HTTP real; o 400 do Django para mais de 1000 campos na query (anterior ao PR, apontado pelo auditor).
 - **Próximo:** no P-30 sobra `person_search` (`apps/elections/views.py:162-164`), que ainda lê o último valor; mudar é decisão do dono.
+- **Dependências (mesma sessão, o dono autorizou):** #1451 (`next` 16.5.1 para 16.5.3; a 16.5.2 corrige 8 advisories, nenhum explorável aqui pela leitura do `security-auditor`) e #1450 (`ruff` 0.17.7 para 0.17.8, só dev). O CI do #1450 era anterior ao #1492; o `ruff` 0.17.8 rodou limpo sobre `73e99ba` antes do merge. CI da `main` verde em `1cf2c8e`. Achado do auditor, anterior aos dois: P-31.
 
 ### 2026-12-21 — Sessão 274 (P-30, fatia A: parâmetro repetido é 400 nas listas das proposições da Câmara e dos processos do Senado; PR #1478; sessão individual)
 
