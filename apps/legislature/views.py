@@ -1,4 +1,5 @@
-"""API interna de leitura do perfil do deputado (ADR 0015, decisão 2; ADR 0021, decisão 4).
+"""API interna de leitura do perfil e da lista dos deputados (ADR 0015, decisão 2; ADR 0021,
+decisão 4; a lista, ADR 0044).
 
 Não é a API pública do ADR 0013: não é contrato, não é documentada e só deve ser alcançável pela
 rede privada do Compose. O que sai é montado campo a campo, numa lista explícita: campo novo em
@@ -41,6 +42,17 @@ from .models import (
 VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
 PROCESSES_PER_PAGE = 50
+DEPUTIES_PER_PAGE = 50
+# Filtros da lista de deputados (ADR 0044). A UF tem 2 letras ASCII (nunca `\w`). A sigla do
+# partido começa por letra, aceita dígitos, ponto e hífen e espaço SÓ entre dois caracteres (o banco
+# guarda a sigla sem espaço nas pontas), até 20 (o tamanho da coluna). Letra = ASCII mais as letras
+# do Latin-1 de U+00C0 a U+00FF (sem o × e o ÷): a Câmara publica `UNIÃO` e `MISSÃO` (medido em
+# 2026-12-20: 513 deputados, 21 siglas, a maior com 13 caracteres, todas aceitas); `ſ` (U+017F) e
+# o Kelvin (U+212A) continuam recusados. A caixa não conta no filtro (`iexact`), o acento conta:
+# `uniao` não acha `UNIÃO` (decisão do dono, ADR 0044).
+_LETTER = r"A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff"
+_STATE_FILTER = re.compile(r"[A-Za-z]{2}")
+_PARTY_FILTER = re.compile(rf"[{_LETTER}](?:[{_LETTER}0-9.-]| (?=[{_LETTER}0-9.-])){{0,19}}")
 # Atalho de busca por identificação (`proposition_lookup`, ADR 0042): espaço comum (o NBSP vira
 # espaço antes) e dígitos ASCII; o número de 1 a 9 dígitos, com zero à esquerda aceito (vira
 # `int`), e o ano com 4 dígitos. `fullmatch`: nada de `$`, que casaria antes de um `\n` final.
@@ -101,6 +113,70 @@ def _attribution(run):
         "url_origem": run.source_url,
         "licenca": {"id": _or_none(dataset.license_id), "url": _or_none(dataset.license_url)},
     }
+
+
+@require_safe
+def deputy_list(request):
+    """Deputados em exercício, 50 por página (ADR 0044).
+
+    Só entra quem está em exercício (`in_office`, ADR 0027): quem saiu da lista continua acessível
+    pelo perfil, por id. Filtros opcionais `uf` e `partido`, combinados por E e sem diferença de
+    caixa; um valor fora do padrão é 400 (nunca é ignorado) e nada é consultado. A ordem é
+    alfabética pelo nome, sem acento e sem caixa, feita em Python (não depende da collation do
+    banco, ADR 0032), com desempate por legislatura e id da Câmara. Carrega todos os deputados do
+    filtro (são centenas) e fatia a página; uma única consulta.
+    """
+    # Parâmetro repetido (`?uf=SP&uf=RJ`) é 400: `request.GET[...]` leria só o último valor.
+    page_values = request.GET.getlist("pagina") or ["1"]
+    if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
+        return _bad_request("página inválida")
+    page = int(page_values[0])
+
+    queryset = Deputy.objects.filter(in_office=True)
+    for parameter, pattern, lookup, message in (
+        ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
+        ("partido", _PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
+    ):
+        values = request.GET.getlist(parameter)
+        if not values:
+            continue
+        if len(values) != 1 or not pattern.fullmatch(values[0]):
+            return _bad_request(message)
+        queryset = queryset.filter(**{lookup: values[0]})
+
+    deputies = sorted(
+        queryset.select_related("ingestion_run__dataset__source").only(
+            "legislature_id",
+            "camara_id",
+            "name",
+            "party_acronym",
+            "state",
+            *_ATTRIBUTION_FIELDS,
+        ),
+        key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+    )
+    total = len(deputies)
+    start = (page - 1) * DEPUTIES_PER_PAGE
+    shown = deputies[start : start + DEPUTIES_PER_PAGE]
+    newest_run = max((d.ingestion_run for d in shown), key=_started, default=None)
+    return JsonResponse(
+        {
+            "deputados": [
+                {
+                    "legislatura": d.legislature_id,
+                    "id_camara": d.camara_id,
+                    "nome": d.name,
+                    "partido": _or_none(d.party_acronym),
+                    "uf": d.state,
+                }
+                for d in shown
+            ],
+            "pagina": page,
+            "total_paginas": (total + DEPUTIES_PER_PAGE - 1) // DEPUTIES_PER_PAGE,
+            "atribuicao": _attribution(newest_run) if newest_run else None,
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
 
 
 @require_safe
