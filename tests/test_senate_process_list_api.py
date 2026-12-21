@@ -305,6 +305,14 @@ def test_parametro_numero_nao_e_filtro_e_e_ignorado(client, acervo):
     assert _codigos(_ok(client, LISTA, numero="100")) == _codigos(_ok(client, LISTA))
 
 
+def test_parametro_numero_repetido_tambem_e_ignorado(client, acervo):
+    # a view não lê `numero`: repeti-lo não vira 400 (ele não é filtro, ADR 0041)
+    resposta = client.get(f"{LISTA}?numero=1&numero=2")
+
+    assert resposta.status_code == 200
+    assert _codigos(resposta.json()) == _codigos(_ok(client, LISTA))
+
+
 @pytest.mark.parametrize(
     ("filtro", "valor", "erro"),
     [
@@ -373,14 +381,14 @@ def test_o_filtro_malformado_vence_a_pagina_valida_e_nada_e_consultado(
     [
         ("tipo=PL&tipo=PEC", "tipo inválido"),  # os dois valem: o último não decide
         ("tipo=1PL&tipo=PL", "tipo inválido"),  # o 1º não vale e o último vale: passava com `PL`
-        ("tipo=PL&tipo=1PL", "tipo inválido"),  # o 1º vale e o último não
+        ("tipo=PL&tipo=1PL", "tipo inválido"),  # o 1º vale e o último não (já era 400: caracteriza)
         ("tipo=PL&tipo=PL", "tipo inválido"),  # o mesmo valor repetido também é 400
         ("ano=2024&ano=2025", "ano inválido"),
         ("ano=24&ano=2024", "ano inválido"),
-        ("ano=2024&ano=24", "ano inválido"),
+        ("ano=2024&ano=24", "ano inválido"),  # já era 400: caracteriza
         ("pagina=1&pagina=2", "página inválida"),
         ("pagina=0&pagina=1", "página inválida"),
-        ("pagina=1&pagina=0", "página inválida"),
+        ("pagina=1&pagina=0", "página inválida"),  # já era 400: caracteriza
         ("pagina=1&pagina=1", "página inválida"),
     ],
 )

@@ -379,16 +379,17 @@ def test_o_filtro_malformado_vence_a_pagina_valida_e_nada_e_consultado(
     [
         ("tipo=PL&tipo=PEC", "tipo inválido"),  # os dois valem: o último não decide
         ("tipo=1PL&tipo=PL", "tipo inválido"),  # o 1º não vale e o último vale: passava com `PL`
-        ("tipo=PL&tipo=1PL", "tipo inválido"),  # o 1º vale e o último não
+        ("tipo=PL&tipo=1PL", "tipo inválido"),  # o 1º vale e o último não (já era 400: caracteriza)
         ("tipo=PL&tipo=PL", "tipo inválido"),  # o mesmo valor repetido também é 400
         ("ano=2024&ano=2025", "ano inválido"),
         ("ano=24&ano=2024", "ano inválido"),
-        ("ano=2024&ano=24", "ano inválido"),
+        ("ano=2024&ano=24", "ano inválido"),  # já era 400: caracteriza
         ("numero=1&numero=2", "número inválido"),
         ("numero=01&numero=2", "número inválido"),
+        ("numero=1&numero=1", "número inválido"),  # o mesmo valor: só o `len != 1` o recusa
         ("pagina=1&pagina=2", "página inválida"),
         ("pagina=0&pagina=1", "página inválida"),
-        ("pagina=1&pagina=0", "página inválida"),
+        ("pagina=1&pagina=0", "página inválida"),  # já era 400: caracteriza
         ("pagina=1&pagina=1", "página inválida"),
     ],
 )
