@@ -144,7 +144,7 @@ def deputy_list(request):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: values[0]})
 
-    deputies = sorted(
+    deputies = list(
         queryset.select_related("ingestion_run__dataset__source").only(
             "legislature_id",
             "camara_id",
@@ -153,11 +153,13 @@ def deputy_list(request):
             "state",
             *_ATTRIBUTION_FIELDS,
         ),
-        key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
     )
     total = len(deputies)
     start = (page - 1) * DEPUTIES_PER_PAGE
-    shown = deputies[start : start + DEPUTIES_PER_PAGE]
+    shown = sorted(
+        deputies[start : start + DEPUTIES_PER_PAGE],
+        key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+    )
     newest_run = max((d.ingestion_run for d in shown), key=_started, default=None)
     return JsonResponse(
         {
