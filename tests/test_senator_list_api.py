@@ -113,12 +113,12 @@ def test_lista_so_com_as_chaves_explicitas(client, acervo):
 
 
 def test_item_da_lista_com_os_campos_do_senador(client, run):
-    _senador(run, 5012, "Zeca Dirceu", "PT", "PR")
+    _senador(run, 5012, "Zeca Montenegro", "PT", "PR")
 
     assert _ok(client)["senadores"] == [
         {
             "id_senado": 5012,
-            "nome": "Zeca Dirceu",
+            "nome": "Zeca Montenegro",
             "partido": "PT",
             "uf": "PR",
         }
@@ -381,13 +381,17 @@ def test_filtro_de_partido_aceita_letra_acentuada_no_comeco(client, run):
 def test_parametro_repetido_da_400_nao_vale_o_ultimo(client, acervo):
     _ok(client, uf="SP")  # controle
 
-    for consulta in ("uf=SPP&uf=SP", "uf=SP&uf=SPP", "uf=SP&uf=RJ"):
+    for consulta in ("uf=SPP&uf=SP", "uf=SP&uf=SPP", "uf=SP&uf=RJ", "uf=SP&uf=SP"):
         resposta = client.get(f"{LISTA}?{consulta}")
         assert (resposta.status_code, resposta.json()) == (400, {"erro": "uf inválida"}), consulta
-    resposta = client.get(f"{LISTA}?partido=PT&partido=PL")
-    assert (resposta.status_code, resposta.json()) == (400, {"erro": "partido inválido"})
-    resposta = client.get(f"{LISTA}?pagina=1&pagina=2")
-    assert (resposta.status_code, resposta.json()) == (400, {"erro": "página inválida"})
+    erro_partido = {"erro": "partido inválido"}
+    for consulta in ("partido=PT&partido=PL", "partido=PT&partido=PT"):
+        resposta = client.get(f"{LISTA}?{consulta}")
+        assert (resposta.status_code, resposta.json()) == (400, erro_partido), consulta
+    erro_pagina = {"erro": "página inválida"}
+    for consulta in ("pagina=1&pagina=2", "pagina=1&pagina=1"):
+        resposta = client.get(f"{LISTA}?{consulta}")
+        assert (resposta.status_code, resposta.json()) == (400, erro_pagina), consulta
 
 
 def test_filtro_de_partido_o_ponto_nao_e_curinga(client, run):
@@ -445,6 +449,12 @@ def test_filtro_sem_resultado_da_lista_vazia_e_sem_atribuicao(client, acervo):
         ("partido", "S/", "partido inválido"),  # nada depois da barra
         ("partido", "/Partido", "partido inválido"),  # a barra não abre a sigla
         ("partido", "S /Partido", "partido inválido"),  # espaço antes da barra
+        ("partido", "S/ Partido", "partido inválido"),  # espaço depois da barra
+        ("partido", "A/B/C", "partido inválido"),  # duas barras entre trechos não vazios
+        ("partido", "S/Part/ido", "partido inválido"),
+        ("partido", "S/1", "partido inválido"),  # cada trecho começa por letra
+        ("partido", "S/.", "partido inválido"),
+        ("partido", "S/" + "P" * 19, "partido inválido"),  # 21 com a barra: o teto é do total
         ("partido", "PT ", "partido inválido"),  # espaço no fim: o banco não guarda assim
         ("partido", " PT", "partido inválido"),
         ("partido", "PC  do B", "partido inválido"),  # espaço duplo
@@ -464,6 +474,14 @@ def test_filtro_fora_do_padrao_da_400_e_nunca_e_ignorado(client, acervo, paramet
 
 def test_partido_no_limite_de_20_caracteres_e_aceito(client, run):
     sigla = "P" * 20
+    _senador(run, 1, "Ana", sigla)
+
+    assert _ids(_ok(client, partido=sigla)) == [1]
+
+
+def test_partido_com_barra_no_limite_de_20_caracteres_e_aceito(client, run):
+    sigla = "S/" + "P" * 18
+    assert len(sigla) == 20  # premissa
     _senador(run, 1, "Ana", sigla)
 
     assert _ids(_ok(client, partido=sigla)) == [1]

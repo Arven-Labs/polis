@@ -225,6 +225,7 @@ def senator_list(request):
     Carrega todos os senadores do filtro (81 na lista atual) e fatia a página; uma única consulta.
     O item não tem legislatura: a chave do senador é só o código (o mandato atravessa duas).
     """
+    # Parâmetro repetido é 400: request.GET["x"] leria só o último valor.
     page_values = request.GET.getlist("pagina") or ["1"]
     if len(page_values) != 1 or not _PAGE_PATTERN.fullmatch(page_values[0]):
         return _bad_request("página inválida")
