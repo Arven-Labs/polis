@@ -238,7 +238,7 @@ def test_pagina_na_forma_canonica_segue_valida(client, acervo, pagina):
 # --- Atribuição e consultas ----------------------------------------------------------------------
 
 
-def test_atribuicao_e_a_da_coleta_mais_recente_dos_senadors_da_pagina(client, run):
+def test_atribuicao_e_a_da_coleta_mais_recente_dos_senadores_da_pagina(client, run):
     # A coleta mais nova no senador do MEIO e com a chave primária do meio: nem "o último da
     # página" nem "a de maior pk" nem "a primeira" dão a data certa.
     nova = _criar_run(datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
@@ -253,7 +253,7 @@ def test_atribuicao_e_a_da_coleta_mais_recente_dos_senadors_da_pagina(client, ru
     assert corpo["atribuicao"]["coletado_em"] == nova.started_at.isoformat()
 
 
-def test_atribuicao_de_cada_pagina_e_a_dos_senadors_dela(client, run):
+def test_atribuicao_de_cada_pagina_e_a_dos_senadores_dela(client, run):
     nova = _criar_run(datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
     _cinquenta_e_um_em_ordem_inversa(run, coleta_do_ultimo=nova)  # a nova é D051, da página 2
 
