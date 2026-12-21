@@ -233,8 +233,8 @@ def senator_list(request):
 
     queryset = Senator.objects.filter(in_office=True)
     for parameter, pattern, lookup, message in (
-        ("uf", _STATE_FILTER, "state__iexact", "uf inválida"),
-        ("partido", _SENATE_PARTY_FILTER, "party_acronym__iexact", "partido inválido"),
+        ("uf", _STATE_FILTER, "party_acronym__iexact", "uf inválida"),
+        ("partido", _SENATE_PARTY_FILTER, "state__iexact", "partido inválido"),
     ):
         values = request.GET.getlist(parameter)
         if not values:
