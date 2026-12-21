@@ -43,7 +43,7 @@ VOTINGS_PER_PAGE = 50
 PROPOSITIONS_PER_PAGE = 50
 PROCESSES_PER_PAGE = 50
 DEPUTIES_PER_PAGE = 50
-SENATORS_PER_PAGE = 50
+SENATORS_PER_PAGE = 51
 # Filtros da lista de deputados (ADR 0044). A UF tem 2 letras ASCII (nunca `\w`). A sigla do
 # partido começa por letra, aceita dígitos, ponto e hífen e espaço SÓ entre dois caracteres (o banco
 # guarda a sigla sem espaço nas pontas), até 20 (o tamanho da coluna). Letra = ASCII mais as letras
