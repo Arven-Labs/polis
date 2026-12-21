@@ -263,7 +263,7 @@ def senator_list(request):
                 {
                     "id_senado": s.senate_id,
                     "nome": s.name,
-                    "partido": _or_none(s.party_acronym),
+                    "partido": s.party_acronym,
                     "uf": s.state,
                 }
                 for s in shown
