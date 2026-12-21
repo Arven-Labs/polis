@@ -115,7 +115,6 @@ def _attribution(run):
     }
 
 
-@require_safe
 def deputy_list(request):
     """Deputados em exercício, 50 por página (ADR 0044).
 
