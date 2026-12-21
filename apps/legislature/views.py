@@ -244,7 +244,7 @@ def senator_list(request):
         queryset = queryset.filter(**{lookup: values[0]})
 
     senators = sorted(
-        queryset.select_related("ingestion_run__dataset__source").only(
+        queryset.only(
             "senate_id",
             "name",
             "party_acronym",
