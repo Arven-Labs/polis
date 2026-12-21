@@ -346,6 +346,22 @@ def test_pagina_na_forma_canonica_segue_valida(client, historico, pagina):
     assert corpo["pagina"] == int(pagina)
 
 
+@pytest.mark.parametrize(
+    "consulta",
+    ["pagina=2&pagina=1", "pagina=1&pagina=1", "pagina=abc&pagina=1", "pagina=1&pagina=abc"],
+)
+def test_pagina_repetida_da_400_nao_vale_a_ultima(
+    client, historico, django_assert_num_queries, consulta
+):
+    _ok(client, _url())  # controle
+
+    with django_assert_num_queries(0):
+        resposta = client.get(f"{_url()}?{consulta}")
+
+    assert resposta.status_code == 400
+    assert resposta.json() == {"erro": "página inválida"}
+
+
 @pytest.mark.parametrize("metodo", ["post", "put", "patch", "delete"])
 def test_so_aceita_leitura(client, historico, metodo):
     _ok(client, _url())  # controle

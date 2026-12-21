@@ -544,6 +544,22 @@ def test_pagina_malformada_da_400(client, historico, pagina):
     assert resposta.json() == {"erro": "página inválida"}
 
 
+@pytest.mark.parametrize(
+    "consulta",
+    ["pagina=2&pagina=1", "pagina=1&pagina=1", "pagina=abc&pagina=1", "pagina=1&pagina=abc"],
+)
+def test_pagina_repetida_da_400_nao_vale_a_ultima(
+    client, historico, django_assert_num_queries, consulta
+):
+    _ok(client, _url())  # controle
+
+    with django_assert_num_queries(0):
+        resposta = client.get(f"{_url()}?{consulta}")
+
+    assert resposta.status_code == 400
+    assert resposta.json() == {"erro": "página inválida"}
+
+
 @pytest.mark.parametrize("pagina", ["abc", "0"])
 def test_pagina_malformada_de_deputado_inexistente_da_400_e_nao_404(client, historico, pagina):
     """Fixa a ordem "página inválida (400) antes de procurar o deputado (404)".

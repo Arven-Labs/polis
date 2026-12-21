@@ -413,6 +413,23 @@ def test_texto_que_nao_e_identificacao_da_200_vazio_nunca_400(client, acervo):
     assert achados == {}
 
 
+@pytest.mark.parametrize(
+    "valores",
+    [["PL 100/2024", "PL 100/2024"], ["Maria", "PL 100/2024"], ["PL 100/2024", "Maria"]],
+)
+def test_q_repetido_da_200_vazio_sem_consulta_nao_vale_o_ultimo(
+    client, acervo, django_assert_num_queries, valores
+):
+    assert _buscar(client, "PL 100/2024")["proposicoes"], "controle: a rota acha algo"
+
+    with django_assert_num_queries(0):
+        resposta = client.get(BUSCA, {"q": valores})
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["proposicoes"] == [] and corpo["processos"] == []
+
+
 def test_sem_o_parametro_q_da_200_vazio(client, acervo):
     assert _buscar(client, "PL 100/2024")["proposicoes"], "controle: a rota acha algo"
     resposta = client.get(BUSCA)
