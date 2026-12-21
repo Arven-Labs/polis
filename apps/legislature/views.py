@@ -239,7 +239,7 @@ def senator_list(request):
         values = request.GET.getlist(parameter)
         if not values:
             continue
-        if len(values) != 1 or not pattern.fullmatch(values[0]):
+        if not pattern.fullmatch(values[0]):
             return _bad_request(message)
         queryset = queryset.filter(**{lookup: values[0]})
 
