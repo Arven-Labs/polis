@@ -324,6 +324,8 @@ def senate_voting_list(request):
     Página além da última devolve a lista vazia (200), não 404: quem percorre as páginas num laço
     para ao ver a lista vazia. A atribuição é a da coleta mais recente entre as votações da página.
     """
+    request.GET = request.GET.copy()
+    request.GET.setlist("pagina", request.GET.getlist("pagina")[-1:])
     page = _page_number(request)
     if page is None:
         return _bad_request("página inválida")
