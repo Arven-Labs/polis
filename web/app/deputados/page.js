@@ -6,7 +6,7 @@ import {
 } from "../../lib/api.js";
 import Atribuicao from "../pessoas/[id]/Atribuicao.js";
 
-// Sem cache: quem a fonte retirar (lápide, ADR 0005) precisa sumir na hora.
+// Sem cache: quem sair da lista de exercício (`in_office`, ADR 0027) precisa sumir na hora.
 export const dynamic = "force-dynamic";
 
 export const metadata = {

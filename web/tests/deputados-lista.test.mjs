@@ -130,14 +130,16 @@ function padraoDaApi() {
 
 const PARTIDOS = [
   "PT", "pt", "UNIÃO", "MISSÃO", "PC do B", "PC.do-B", "S.PART", "A1", "A".repeat(20),
-  "A".repeat(21), "S/Partido", "1PT", "-PT", "PT  B", "P_T", "Pſ", "PTK", "a×b", "UNIÃO",
-  "<b>", "PT&uf=RJ",
+  "A".repeat(21), "S/Partido", "1PT", "-PT", "PT  B", "P_T", "Pſ", "a×b", "<b>", "PT&uf=RJ",
+  // Por escape, para o editor não normalizar: NFD, o sinal Kelvin, ÷, inicial e minúscula acentuadas.
+  "UNIA\u0303O", "PT\u212a", "a\u00f7b", "\u00c9T", "uni\u00e3o",
 ];
 
 test("partido: o front aceita e recusa exatamente o que a API aceita e recusa", async () => {
   const daApi = padraoDaApi();
   const aceitos = PARTIDOS.filter((texto) => daApi.test(texto));
   assert.ok(aceitos.length >= 8 && aceitos.length < PARTIDOS.length, "premissa: há dos dois lados");
+  assert.equal(new Set(PARTIDOS).size, PARTIDOS.length, "premissa: não há caso repetido");
 
   const errados = [];
   for (const partido of PARTIDOS) {
@@ -151,9 +153,22 @@ test("partido: o front aceita e recusa exatamente o que a API aceita e recusa", 
   assert.deepEqual(errados, []);
 });
 
+test("formulário: GET para a própria lista, com os dois campos rotulados e o botão", async () => {
+  const pagina = marcacao((await abrir(CAMINHO)).html);
+  const formulario = pagina.match(/<form[^>]*role="search"[\s\S]*?<\/form>/)?.[0] ?? "";
+
+  assert.match(formulario, /<form[^>]*method="get"/);
+  assert.match(formulario, /<form[^>]*action="\/deputados\/"/);
+  assert.match(formulario, /<label for="uf">UF<\/label><select[^>]*name="uf"/);
+  assert.ok(formulario.includes('<option value="" selected="">Todas as UFs</option>'), formulario);
+  assert.match(formulario, /<label for="partido">Partido \(sigla\)<\/label><input[^>]*name="partido"/);
+  assert.match(formulario, /<button type="submit">Filtrar<\/button>/);
+});
+
 test("UF fora das 27 mostra o aviso e não consulta a API", async () => {
   const errados = [];
-  for (const uf of ["XX", "S", "SPP", "S1", "ZZ"]) {
+  // `ſp` (s longo) vira `SP` no `toUpperCase()`: o teste de ASCII vem antes.
+  for (const uf of ["XX", "S", "SPP", "S1", "ZZ", "%C5%BFp"]) {
     const { status, html } = await abrir(`${CAMINHO}?uf=${uf}`);
     const pagina = marcacao(html);
     if (status !== 200 || api.chamadas.length !== 0 || !pagina.includes(INVALIDO)) errados.push(uf);
@@ -175,6 +190,9 @@ test("vazio com filtro, sem filtro e além da última página: cada um diz o seu
   assert.ok(comFiltro.includes("Nenhum deputado com estes filtros."));
   assert.ok(comFiltro.includes('<a href="/deputados/">Limpar filtros</a>'));
 
+  const soPartido = marcacao((await com(lista(VAZIA), `${CAMINHO}?partido=uniao`)).html);
+  assert.ok(soPartido.includes("Nenhum deputado com estes filtros."));
+
   const semFiltro = marcacao((await com(lista(VAZIA))).html);
   assert.ok(semFiltro.includes("Nenhum deputado coletado ainda."));
   assert.ok(!semFiltro.includes("com estes filtros"));
@@ -188,8 +206,11 @@ test("vazio com filtro, sem filtro e além da última página: cada um diz o seu
 
 test("páginas: anterior e próxima levam os filtros; nas pontas, só uma", async () => {
   const em = async (pagina) =>
-    marcacao((await com(lista({ pagina, total_paginas: 3 }), `${CAMINHO}?uf=SP&pagina=${pagina}`)).html);
-  const link = (pagina, texto) => `<a href="/deputados/?uf=SP&amp;pagina=${pagina}">${texto}</a>`;
+    marcacao(
+      (await com(lista({ pagina, total_paginas: 3 }), `${CAMINHO}?uf=SP&partido=UNI%C3%83O&pagina=${pagina}`)).html,
+    );
+  const link = (pagina, texto) =>
+    `<a href="/deputados/?uf=SP&amp;partido=UNI%C3%83O&amp;pagina=${pagina}">${texto}</a>`;
 
   const primeira = await em(1);
   assert.ok(primeira.includes(link(2, "Próxima")) && !primeira.includes("Anterior</a>"));
@@ -209,6 +230,9 @@ test("resposta fora do formato ou erro da API dá 500, sem o endereço da API", 
     "legislatura longa": { status: 200, corpo: lista({ deputados: [item({ legislatura: 1234567890 })] }) },
     "sem nome": { status: 200, corpo: lista({ deputados: [item({ nome: null })] }) },
     "partido número": { status: 200, corpo: lista({ deputados: [item({ partido: 13 })] }) },
+    "uf nula": { status: 200, corpo: lista({ deputados: [item({ uf: null })] }) },
+    "página texto": { status: 200, corpo: lista({ pagina: "1" }) },
+    "sem total de páginas": { status: 200, corpo: { deputados: [item()], pagina: 1, atribuicao: null } },
     "sem lista": { status: 200, corpo: { pagina: 1, total_paginas: 1, atribuicao: null } },
     "atribuição torta": { status: 200, corpo: lista({ atrib: {} }) },
     "erro 500": { status: 500, corpo: { erro: "x" } },
