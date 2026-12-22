@@ -278,9 +278,9 @@ dd {
    links com folga na coluna de 704 px de então; com 1rem eles não cabiam (medido na foto do CI).
    Desde a margem (P-28, tarefa 3) a coluna na tela abaixo de 64rem tem 40rem (640 px de conteúdo),
    então os links (os 5 de então, ~651 px de texto) quebram ENTRE eles em qualquer largura abaixo de
-   64rem; na tela a partir de 64rem o topo ocupa a grade inteira (952 px de conteúdo) e, com 5 links,
-   cabia tudo numa linha, inclusive o botão de tema. O 6º link ("Deputados", P-30) não foi medido
-   nessa conta (na impressão o topo é escondido). */
+   64rem; na tela a partir de 64rem o topo ocupa a grade inteira (952 px de conteúdo) e cabe tudo
+   numa linha, inclusive o botão de tema e o 6º link, "Deputados" (visto na foto do CI a 1280 px;
+   na impressão o topo é escondido). */
 .topo nav {
   display: flex;
   flex-wrap: wrap;
