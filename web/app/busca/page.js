@@ -50,7 +50,7 @@ function Resultados({ resultados, comFiltro, haParlamentares }) {
     );
   }
   const nome = haParlamentares ? "candidatura" : "resultado";
-  // A API corta sem avisar: quando vem o máximo, o número não é o total.
+  // A API corta sem avisar: quando vem o máximo, o número pode não ser o total.
   const teto =
     resultados.length === MAXIMO_DE_PESSOAS
       ? ` (a lista mostra no máximo ${MAXIMO_DE_PESSOAS})`
