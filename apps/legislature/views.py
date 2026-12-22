@@ -772,7 +772,7 @@ def _search_parliamentarians(query_words):
     texto do usuário não vira SQL.
     """
     deputies = (
-        Deputy.objects.filter(in_office=True)
+        Deputy.objects.filter()
         .select_related("ingestion_run__dataset__source")
         .only(
             "legislature_id",
