@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-22 — Sessão 279 (P-30 C: busca de parlamentar por nome, só API; PR #1528; sessão individual)
+
+- **Pedido:** "sim" à recomendação. Plano aprovado, lido antes por `arquiteto` e `security-auditor`. Não conta para o marco (produto da vez: anchor).
+- **Decisões do dono:** só em exercício; começo de palavra, sem tolerar erro; sem corte; `davila` acha "D'Ávila" (ADR 0046).
+- **Testes:** rodada vermelha em `c55f3a4` (21 falharam; o de `POST` passou de primeira; 9 dos 21 caíram na premissa). Depois mudaram: o caso do byte nulo (o teste esperava errado) e os reforços do revisor (atribuição no meio da ordem nas duas casas, dígitos, desempate por legislatura), verdes de primeira.
+- **Revisões (em `bd7f41d`):** nenhum defeito no código. O revisor achou testes fracos, corrigidos, e a lista de apóstrofos sem medição: 594 nomes reais, nenhum apóstrofo (ADR 0046).
+- **Mutações (14 sobre `3f8d223`, #1529 a #1543 sem o #1538, fechadas):** todas derrubaram o teste previsto (sem `in_office` em cada casa; contém; OU; sem o mínimo; `q` repetido; sem o corte; normaliza antes; sem o apóstrofo; atribuição de todas as linhas; `min` no Senado; campo fora do `only`; sem a legislatura; sem dígitos). O #1538 foi refeito: a linha passava de 100 colunas.
+- **Não aplicado:** a consulta "em exercício" e a ordem seguem repetidas entre as listas e a busca (sugestão do revisor).
+- **Não verificado:** o tempo da rota com o banco cheio; dado real.
+- **Próximo:** a tela da busca (texto seu; antes de publicar, medir e decidir limite de taxa, linha do P-30 no `PENDING.md`), ou nada no polis.
+
 ### 2026-12-22 — Sessão 278 (P-30: tela `/senado/senadores/`; PR #1518; sessão individual)
 
 - **Pedido:** "bora". Plano aprovado; textos, link no menu e "Sem partido" escolhidos pelo dono. Não conta para o marco (produto da vez: anchor).
