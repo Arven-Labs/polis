@@ -169,6 +169,8 @@ const PARTIDOS = [
   "S/Partido", `${"A".repeat(9)}/${"B".repeat(10)}`, `${"A".repeat(10)}/${"B".repeat(10)}`, "PT/\u00c9",
   "S/1", "S/.", "S//Partido", "S/", "/Partido", "S /Partido", "S/ Partido", "A/B/C",
   "1PT", "PT  B", "P_T", "<b>", "PT&uf=RJ",
+  // O trecho depois da barra, cláusula por cláusula.
+  "S/-A", "S/A  B", "PC/do B", "S/A1", "S/A-B.C", "a\u00d7b",
   // Por escape, para o editor não normalizar: NFD, o sinal Kelvin, ÷ e inicial acentuada.
   "UNIA\u0303O", "PT\u212a", "a\u00f7b", "\u00c9T",
 ];
@@ -229,13 +231,33 @@ test("senadores: vazio com filtro, sem filtro e além da última página, cada u
   );
   assert.ok(alem.includes("Nenhum senador nesta página."));
   assert.ok(alem.includes('<a href="/senado/senadores/?uf=AC">Voltar para a primeira página</a>'));
+  assert.ok(!alem.includes('class="paginas"'), "sem navegação além do fim");
+});
+
+test("senadores: HTML no nome e no filtro sai como texto", async () => {
+  const ataque = '"><script>alert(1)</script>';
+  const { html } = await com(
+    lista({ senadores: [item({ nome: ataque })] }),
+    `${CAMINHO}?partido=${encodeURIComponent(ataque)}`,
+  );
+  const semFiltro = (await com(lista({ senadores: [item({ nome: ataque })] }))).html;
+
+  assert.ok(semFiltro.includes("&lt;script&gt;alert(1)&lt;/script&gt;"), "premissa: o nome aparece");
+  assert.ok(!html.includes(ataque) && !semFiltro.includes(ataque));
 });
 
 test("páginas de senadores: levam os filtros como foram digitados; nas pontas, só uma", async () => {
-  const em = async (pagina) =>
-    marcacao(
-      (await com(lista({ pagina, total_paginas: 3 }), `${CAMINHO}?uf=sp&partido=Sem+partido&pagina=${pagina}`)).html,
+  const em = async (pagina) => {
+    const { html } = await com(
+      lista({ pagina, total_paginas: 3 }),
+      `${CAMINHO}?uf=sp&partido=Sem+partido&pagina=${pagina}`,
     );
+    // A página pedida e a tradução chegam à API em cada uma.
+    assert.deepEqual(api.chamadas, [
+      `GET /internal/v1/senadores/?uf=SP&partido=S%2FPartido&pagina=${pagina}`,
+    ]);
+    return marcacao(html);
+  };
   const link = (pagina, texto) =>
     `<a href="/senado/senadores/?uf=SP&amp;partido=Sem+partido&amp;pagina=${pagina}">${texto}</a>`;
 

@@ -44,19 +44,19 @@ function regraUnica(seletor) {
 }
 
 // No flex o espaço em branco entre os `<a>` do JSX some, então o afastamento vem do `gap`. Os
-// valores são exatos: `gap: 0.5rem` (um valor) também afastaria na linha, mas abriria 0.5rem entre
-// as linhas. 0.5rem na horizontal porque 1rem fazia a barra passar da antiga coluna de 704 px
-// (foto do CI); hoje abaixo de 64rem a coluna tem 640 px e os links já quebram entre si, e a
+// valores são exatos: `gap: 0.4rem` (um valor) também afastaria na linha, mas abriria 0.4rem entre
+// as linhas. 0.4rem na horizontal porque com 7 links e 0.5rem o botão de tema quebrava a 1280 px no
+// tema claro (foto do CI);hoje abaixo de 64rem a coluna tem 640 px e os links já quebram entre si, e a
 // partir de 64rem o topo ocupa a grade de 952 px (o comentário de `.topo nav` no CSS diz isso). O
 // CONJUNTO de propriedades também é exato: `column-gap`, `flex-flow` ou `flex-direction` na mesma
 // regra desfariam o efeito com as três lidas intactas.
 // Não há `white-space: nowrap` nos links de propósito: no flex cada link já vai INTEIRO para a
 // linha seguinte, e o `nowrap` só faria a página ganhar rolagem horizontal com texto ampliado.
-test(".topo nav é flex com quebra de linha e afastamento de 0 na vertical e 0.5rem na horizontal", () => {
+test(".topo nav é flex com quebra de linha e afastamento de 0 na vertical e 0.4rem na horizontal", () => {
   const decl = regraUnica(".topo nav");
   assert.deepEqual(
     [decl.get("display"), decl.get("flex-wrap"), decl.get("gap")],
-    [["flex"], ["wrap"], ["0 0.5rem"]]
+    [["flex"], ["wrap"], ["0 0.4rem"]]
   );
   assert.deepEqual([...decl.keys()].sort(), ["display", "flex-wrap", "gap", "margin-top"]);
 });
