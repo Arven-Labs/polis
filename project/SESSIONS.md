@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-22 — Sessão 281 (P-30: parâmetro repetido na busca de pessoas; PR #1568; sessão individual)
+
+- **Pedido:** "bora continuar". Sem plan mode (receita do #1478 e do #1492). Não conta para o marco (produto da vez: anchor).
+- **Decisão do dono:** em `/internal/v1/busca/`, `uf` ou `partido` repetido é 400 e `q` repetido é 200 vazio, ambos sem consulta (ADR 0016). Com os dois, vale o 400 (suposição minha). As mensagens `uf inválida` e `partido inválido` são as das listas.
+- **Testes:** rodada vermelha em `1b2a40e` (10 falharam; `q=maria&q=` passou de primeira). Depois da revisão entraram vazio por último e `partido` repetido sem `q` válido (`64b5710`): a versão final não teve rodada vermelha medida; a prova desses são as mutações.
+- **Revisões (`security-auditor` e `adversarial-reviewer` em `10f47de`):** 0 críticos. A lacuna de teste achada pelo revisor foi fechada; depois dela só mudaram testes e documentos.
+- **Mutações (8 sobre `64b5710`, #1569 a #1576, fechadas):** as 8 derrubaram os testes previstos (12, 4, 2, 6, 2, 2, 2 e 12), só `Tests` lido.
+- **Não mudado:** com UF de fato inválida a rota segue em 200 vazio, e o 400 de `?uf=SP&uf=SP` diz "uf inválida" (apontado pelo revisor). A ordem das mensagens com os dois filtros repetidos não tem teste.
+- **Não verificado:** clientes da rota fora deste repositório; chamada HTTP real.
+- **Próximo:** antes de abrir ao público, a medição do P-30 (linha do item no `PENDING.md`), ou nada no polis.
+
 ### 2026-12-22 — Sessão 280 (P-30: parlamentares em exercício na tela `/busca/`; PR #1544; sessão individual)
 
 - **Pedido:** tela da busca de parlamentar. Plano aprovado, lido antes pelo `arquiteto`. Não conta para o marco (produto da vez: anchor). A sessão parou depois de publicar as mutações; outra a retomou no mesmo dia, a pedido do dono.

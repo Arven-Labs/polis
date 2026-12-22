@@ -410,12 +410,57 @@ def test_so_filtro_sem_texto_nao_busca(client, run):
     assert client.get(URL, {"uf": "SP"}).json() == {"resultados": []}
 
 
-def test_filtro_repetido_na_url_usa_um_valor_so_sem_erro(client, run):
+@pytest.mark.parametrize(
+    "campo,valores,erro",
+    [
+        ("uf", ["SP", "RJ"], "uf inválida"),
+        ("uf", ["SP", "SP"], "uf inválida"),
+        ("uf", ["", "SP"], "uf inválida"),
+        # Vazio por último era o pior caso: o filtro sumia e vinha gente de todo lugar.
+        ("uf", ["SP", ""], "uf inválida"),
+        ("partido", ["PT", "PL"], "partido inválido"),
+        ("partido", ["PT", "PT"], "partido inválido"),
+        ("partido", ["", "PT"], "partido inválido"),
+        ("partido", ["PT", ""], "partido inválido"),
+    ],
+)
+def test_filtro_repetido_na_url_e_400_sem_consultar(client, run, campo, valores, erro):
     _duas_marias(run)
+    assert _filtrar(client, "maria", **{campo: valores[-1]}), "premissa: um valor só acha alguém"
 
-    nomes = _filtrar(client, "maria", uf=["SP", "RJ"])
+    with CaptureQueriesContext(connection) as consultas:
+        resposta = client.get(URL, {"q": "maria", campo: valores})
 
-    assert nomes in (["MARIA A"], ["MARIA B"]), "nunca a união dos dois"
+    assert len(consultas) == 0
+    assert resposta.status_code == 400
+    assert resposta.json() == {"erro": erro}
+
+
+@pytest.mark.parametrize("valores", [["maria", "maria"], ["", "maria"], ["maria", ""]])
+def test_q_repetido_na_url_e_200_vazio_sem_consultar(client, run, valores):
+    _duas_marias(run)
+    assert _nomes(client, "maria"), "premissa: um q só acha alguém"
+
+    with CaptureQueriesContext(connection) as consultas:
+        resposta = client.get(URL, {"q": valores})
+
+    assert len(consultas) == 0
+    assert resposta.status_code == 200
+    assert resposta.json() == {"resultados": []}
+
+
+@pytest.mark.parametrize("q", [[], ["maria", "maria"]])
+@pytest.mark.parametrize(
+    "campo,valores,erro",
+    [("uf", ["SP", "RJ"], "uf inválida"), ("partido", ["PT", "PL"], "partido inválido")],
+)
+def test_filtro_repetido_e_400_mesmo_sem_um_q_valido(client, run, q, campo, valores, erro):
+    with CaptureQueriesContext(connection) as consultas:
+        resposta = client.get(URL, {"q": q, campo: valores})
+
+    assert len(consultas) == 0
+    assert resposta.status_code == 400
+    assert resposta.json() == {"erro": erro}
 
 
 @pytest.mark.parametrize("campo", ["uf", "partido"])
