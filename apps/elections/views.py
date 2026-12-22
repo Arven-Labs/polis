@@ -156,10 +156,18 @@ def _candidacy(candidacy, file_dates):
 
 @require_safe
 def person_search(request):
+    # Parâmetro repetido: `request.GET.get` leria só o último valor. Filtro repetido é 400, como
+    # nas listas; `q` repetido é 200 vazio, como nas outras buscas (ADRs 0042 e 0046).
+    for name, message in (("uf", "uf inválida"), ("partido", "partido inválido")):
+        if len(request.GET.getlist(name)) > 1:
+            return JsonResponse(
+                {"erro": message}, status=400, json_dumps_params={"ensure_ascii": False}
+            )
+    texts = request.GET.getlist("q")
     return JsonResponse(
         {
             "resultados": buscar(
-                request.GET.get("q", ""),
+                texts[0] if len(texts) == 1 else "",
                 uf=request.GET.get("uf"),
                 partido=request.GET.get("partido"),
             )
