@@ -25,3 +25,11 @@ O ADR 0044 entregou a lista dos deputados em exercício. Falta a do Senado: hoje
 - Quem tem `em_exercicio=false` (licença, titular de volta) não aparece; a lista não diz o motivo.
 - A ordenação carrega todos os senadores do filtro (81 hoje); não escala para milhares.
 - **Não verificado:** a lista com dado real num navegador (a coleta de produção está desabilitada, P-24); o locale do banco de produção (com ctype `C`, `?partido=união` daria lista vazia); o tempo com a tabela cheia (81 linhas, não medi); as siglas de outro dia.
+
+## Atualização da Sessão 278: a tela `/senado/senadores/` (PR #1518)
+O "sem tela" valeu até aqui. O dono aprovou o plano e escolheu textos, título e o link "Senadores" no menu.
+- A tela valida `uf` (uma das 27) e `partido` (o mesmo padrão de `_SENATE_PARTY_FILTER`, unidos por um teste que lê `views.py`) antes de chamar a API.
+- **"Sem partido" digitado vale como `S/Partido`** (escolha do dono), sem diferença de caixa e só o texto exato. Limite: `S/ Partido`, `Sem  partido` (dois espaços) e tabulação caem no aviso de filtro inválido.
+- O front aceita código de senador de até 9 dígitos, como a rota do perfil; a coleta aceita até 10. Um código de 10 dígitos daria 500 na lista inteira (os vistos têm 4).
+- Com 7 links, o vão do menu passou a 0.4rem (escolha do dono): com 0.5rem o botão "Fundo escuro" quebrava a linha no tema claro.
+- **Não verificado:** a tela num navegador (não está nas fotos do CI) e com dado real (P-24).

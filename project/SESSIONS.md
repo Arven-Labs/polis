@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-22 — Sessão 278 (P-30: tela `/senado/senadores/`; PR #1518; sessão individual)
+
+- **Pedido:** "bora". Plano aprovado; textos, link no menu e "Sem partido" escolhidos pelo dono. Não conta para o marco (produto da vez: anchor).
+- **Mudou:** `web/app/senado/senadores/page.js` (nova), `prepararFiltrosDeSenadores` e `buscarSenadores` em `web/lib/api.js`, link no menu, vão do menu (`globals.css`), ADR 0045.
+- **Testes:** rodada vermelha em `429bf2a` (12 testes novos por asserção; no `ponta-a-ponta`, 4). O 7º link quebrou o botão de tema no tema claro (visto na foto); o dono escolheu apertar o vão, com teste no navegador vermelho antes (`1c967fd`).
+- **Revisões (`security-auditor` e `adversarial-reviewer` em `e03af73`):** nenhum defeito no código; o revisor achou que nenhum teste conferia a página pedida à API, corrigido. Depois delas mudaram testes, o vão do CSS e documentos.
+- **Mutações (9 sobre `c0d869d`, #1519 a #1527, fechadas):** as 9 caíram no teste previsto.
+- **Não verificado:** a tela num navegador e com dado real.
+- **Próximo:** no P-30 sobra a busca de parlamentar por nome (nível alto; linha do item no `PENDING.md`), ou nada no polis.
+
 ### 2026-12-21 — Sessão 277 (P-32: aparar os filtros do front sem custo quadrático; PR #1513; sessão individual)
 
 - **Pedido:** "bora continuar". Escolhi o P-32 (sem texto de tela). Não conta para o marco (produto da vez: anchor).
