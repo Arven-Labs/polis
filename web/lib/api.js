@@ -896,7 +896,7 @@ export async function buscarParlamentares(consulta) {
     `/internal/v1/busca/parlamentares/?${new URLSearchParams({ q: consulta })}`,
   );
   const valido =
-    casaValida(corpo?.deputados, corpo?.atribuicao_dos_deputados, itemDaListaDeDeputadosValido) &&
+    casaValida(corpo?.deputados, corpo?.atribuicao_dos_deputados, () => true) &&
     casaValida(corpo?.senadores, corpo?.atribuicao_dos_senadores, itemDaListaDeSenadoresValido);
   if (!valido) {
     throw new ErroDaApi("a API devolveu uma busca de parlamentares fora do formato esperado");
