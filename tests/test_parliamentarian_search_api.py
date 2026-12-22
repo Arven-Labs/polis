@@ -259,8 +259,10 @@ def test_texto_hostil_vem_vazio_com_200(client):
     _deputado(1, "Ana Alves")
     assert _nomes(_buscar(client, "ana"))[0] == ["Ana Alves"], "premissa"
 
-    for q in ("' OR 1=1 --", "an\x00a", "\U0001f600\U0001f600"):
+    for q in ("' OR 1=1 --", "an\x00zz", "\U0001f600\U0001f600"):
         assert _buscar(client, q) == VAZIO, repr(q)
+    # O byte nulo é só um separador de palavras.
+    assert _nomes(_buscar(client, "an\x00a"))[0] == ["Ana Alves"]
 
 
 def test_outros_parametros_sao_ignorados(client):
