@@ -119,7 +119,7 @@ export default async function Deputados({ searchParams }) {
           <ol className="resultados">
             {corpo.deputados.map((deputado) => (
               <li key={`${deputado.legislatura}-${deputado.id_camara}`}>
-                <a href={`${CAMINHO}${deputado.legislatura}-${deputado.id_camara}/`}>
+                <a href={`${CAMINHO}${deputado.id_camara}/`}>
                   {deputado.nome}
                 </a>
                 <span className="detalhe">
