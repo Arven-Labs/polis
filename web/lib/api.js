@@ -627,7 +627,7 @@ const FILTROS_DE_PROPOSICOES = [
 // tiraria também NBSP e outros separadores Unicode, que a API recusaria. O `(?<!…)` faz a ponta
 // final só começar no primeiro branco de uma sequência: sem ele o custo cresce com o quadrado do
 // tamanho (P-32), e o texto vem da URL.
-const PONTAS_EM_BRANCO = /^[ \t\r\n]+|(?<![ \t\r\n])[ \t\r\n]+$/g;
+const PONTAS_EM_BRANCO = /^[ \t\r\n\f]+|(?<![ \t\r\n\f])[ \t\r\n\f]+$/g;
 
 // `valores`: só os filtros válidos e não vazios, na ordem que vai à API. `digitados`: o que o
 // usuário escreveu, sem as pontas em branco, para o formulário devolver o campo. `invalido`:
