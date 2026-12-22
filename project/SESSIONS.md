@@ -8,9 +8,10 @@ Mais recente no topo.
 - **Mudou:** `web/app/senado/senadores/page.js` (nova), `prepararFiltrosDeSenadores` e `buscarSenadores` em `web/lib/api.js`, link no menu, vão do menu (`globals.css`), ADR 0045.
 - **Testes:** rodada vermelha em `429bf2a` (12 testes novos por asserção; no `ponta-a-ponta`, 4). O 7º link quebrou o botão de tema no tema claro (visto na foto); o dono escolheu apertar o vão, com teste no navegador vermelho antes (`1c967fd`).
 - **Revisões (`security-auditor` e `adversarial-reviewer` em `e03af73`):** nenhum defeito no código; o revisor achou que nenhum teste conferia a página pedida à API, corrigido. Depois delas mudaram testes, o vão do CSS e documentos.
-- **Mutações (9 sobre `c0d869d`, #1519 a #1527, fechadas):** as 9 caíram no teste previsto.
+- **Passaram de primeira (caracterização):** tema escuro, 2ª página no e2e, escape de HTML, chamada à API por página, navegação além do fim e as entradas novas do padrão. Só a chamada por página tem mutação.
+- **Mutações (9 sobre `c0d869d`, fechadas), todas caíram no previsto:** sem a tradução (#1519); padrão sem a barra (#1520); partido cru na tela (#1521); link sem o id (#1522); paginação com o valor traduzido (#1523); vazio sem olhar o partido (#1524); sem o link no menu (#1525); página fixa em 1 (#1526); vão de volta a 0.5rem (#1527).
 - **Não verificado:** a tela num navegador e com dado real.
-- **Próximo:** no P-30 sobra a busca de parlamentar por nome (nível alto; linha do item no `PENDING.md`), ou nada no polis.
+- **Próximo:** candidato do P-30, a busca de parlamentar por nome (nível alto; a linha do item no `PENDING.md` lista também os outros), ou nada no polis.
 
 ### 2026-12-21 — Sessão 277 (P-32: aparar os filtros do front sem custo quadrático; PR #1513; sessão individual)
 
