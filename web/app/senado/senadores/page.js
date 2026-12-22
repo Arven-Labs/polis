@@ -122,7 +122,7 @@ export default async function Senadores({ searchParams }) {
           <ol className="resultados">
             {corpo.senadores.map((senador) => (
               <li key={senador.id_senado}>
-                <a href={`${CAMINHO}${senador.id_senado}/`}>{senador.nome}</a>
+                <a href={CAMINHO}>{senador.nome}</a>
                 <span className="detalhe">
                   {[senador.uf, partidoParaExibir(senador.partido)].filter(Boolean).join(" · ")}
                 </span>
