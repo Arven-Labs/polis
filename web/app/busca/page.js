@@ -213,13 +213,13 @@ function Parlamentares({ achados, haPessoas }) {
       {achados.atribuicao_dos_deputados && (
         <Atribuicao
           atribuicao={achados.atribuicao_dos_deputados}
-          titulo="Origem dos dados: deputados da Câmara"
+          titulo="Origem dos dados: senadores"
         />
       )}
       {achados.atribuicao_dos_senadores && (
         <Atribuicao
           atribuicao={achados.atribuicao_dos_senadores}
-          titulo="Origem dos dados: senadores"
+          titulo="Origem dos dados: deputados da Câmara"
         />
       )}
     </section>
