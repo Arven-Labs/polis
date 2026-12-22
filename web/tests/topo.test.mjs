@@ -89,7 +89,7 @@ test("só .topo nav declara quebra, direção e afastamento no topo, e só flex-
 // Alvo de toque (brief de 2026-12-12, achado 5: ~44 px, proposta do brief; o mínimo do WCAG 2.2,
 // 2.5.8 AA, é 24 px, e os 44 px são do 2.5.5 AAA): o link é item de flex, então a altura é a da
 // linha (1.5 × 16 px = 24 px, calculado, não medido) e o padding vertical de 0.625rem a leva a
-// 44 px. Só na vertical: na horizontal o padding alargaria os 5 links e faria a barra quebrar
+// 44 px. Só na vertical: na horizontal o padding alargaria os links e faria a barra quebrar
 // mais cedo (ver o comentário de `.topo nav`). O CONJUNTO
 // de propriedades é exato: `display: contents`, `line-height`, `font` ou `position: absolute` na
 // mesma regra desfariam o alvo com o padding intacto.

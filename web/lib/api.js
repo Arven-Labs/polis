@@ -649,6 +649,26 @@ export function prepararFiltrosDeProcessos(parametros) {
   return prepararFiltros(parametros, FILTROS_DE_PROCESSOS);
 }
 
+// A sigla do partido na lista de deputados: o mesmo padrão de `_PARTY_FILTER`, em
+// `apps/legislature/views.py` (ADR 0044). `web/tests/deputados-lista.test.mjs` compara os dois.
+const LETRA = "A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff";
+const PADRAO_DO_PARTIDO_DE_DEPUTADO = new RegExp(
+  `^[${LETRA}](?:[${LETRA}0-9.-]| (?=[${LETRA}0-9.-])){0,19}$`,
+  "u",
+);
+
+export function prepararFiltrosDeDeputados(parametros) {
+  const filtros = prepararFiltros(parametros, [
+    ["uf", { test: (texto) => /^[A-Za-z]{2}$/.test(texto) && UFS.includes(texto.toUpperCase()) }],
+    ["partido", PADRAO_DO_PARTIDO_DE_DEPUTADO],
+  ]);
+  // O `select` e a API recebem a mesma UF, em maiúscula.
+  if (filtros.valores.uf) {
+    filtros.valores.uf = filtros.digitados.uf = filtros.valores.uf.toUpperCase();
+  }
+  return filtros;
+}
+
 function prepararFiltros(parametros, filtros) {
   const valores = {};
   const digitados = {};
@@ -723,6 +743,35 @@ function listaDeProcessosDoSenadoValida(corpo) {
     Number.isInteger(corpo.total_paginas) &&
     (corpo.atribuicao === null || atribuicaoValida(corpo.atribuicao))
   );
+}
+
+// Legislatura e id viram `href`, então só o par que a rota do perfil aceita.
+function itemDaListaDeDeputadosValido(item) {
+  return (
+    Number.isInteger(item?.legislatura) &&
+    Number.isInteger(item.id_camara) &&
+    idDeDeputadoValido(`${item.legislatura}-${item.id_camara}`) &&
+    typeof item.nome === "string" &&
+    textoOuNulo(item.partido) &&
+    typeof item.uf === "string"
+  );
+}
+
+// `filtros` vem de `prepararFiltrosDeDeputados` (`valores`). A lista nunca é 404 na API.
+export async function buscarDeputados(filtros, pagina) {
+  const consulta = new URLSearchParams(filtros);
+  consulta.set("pagina", String(pagina));
+  const corpo = await lerDaApi(`/internal/v1/deputados/?${consulta}`);
+  const valido =
+    Array.isArray(corpo?.deputados) &&
+    corpo.deputados.every(itemDaListaDeDeputadosValido) &&
+    Number.isInteger(corpo.pagina) &&
+    Number.isInteger(corpo.total_paginas) &&
+    (corpo.atribuicao === null || atribuicaoValida(corpo.atribuicao));
+  if (!valido) {
+    throw new ErroDaApi("a API devolveu uma lista de deputados fora do formato esperado");
+  }
+  return corpo;
 }
 
 // `filtros` vem de `prepararFiltrosDeProcessos` (`valores`). A lista nunca é 404 na API.
