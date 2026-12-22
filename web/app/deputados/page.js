@@ -22,7 +22,7 @@ const NOTA_DO_ESCOPO =
 
 // O endereço da lista com os filtros e, se houver, a página; sem `pagina`, o da primeira.
 function endereco(valores, pagina) {
-  const consulta = new URLSearchParams(valores);
+  const consulta = new URLSearchParams(valores && {});
   if (pagina !== undefined) consulta.set("pagina", String(pagina));
   const texto = consulta.toString();
   return texto ? `${CAMINHO}?${texto}` : CAMINHO;
