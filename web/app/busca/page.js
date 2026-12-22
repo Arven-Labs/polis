@@ -248,8 +248,7 @@ export default async function Busca({ searchParams }) {
   // `FALHOU` é um valor verdadeiro: a falha não pode contar como seção na tela.
   const haParlamentares =
     achados !== null &&
-    achados !== FALHOU &&
-    (achados.deputados.length > 0 || achados.senadores.length > 0);
+    (achados === FALHOU || achados.deputados.length > 0 || achados.senadores.length > 0);
 
   return (
     <>
