@@ -761,7 +761,7 @@ def _name_matches(name, query_words):
 
     Com apóstrofo, o nome vale dos dois jeitos: "D'Ávila" tem as palavras `d`, `avila` e `davila`.
     """
-    words = _words(name) + _words(name.translate(_APOSTROPHES))
+    words = _words(name)
     return all(any(word.startswith(wanted) for word in words) for wanted in query_words)
 
 
