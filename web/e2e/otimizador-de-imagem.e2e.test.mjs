@@ -1,0 +1,22 @@
+// O front não usa `next/image`, mas o servidor do Next atende `/_next/image` por padrão (P-31). Aqui o
+// servidor de produção REAL tem de recusar o endpoint. Não prova o que o proxy da frente repassa.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const FRONT_BASE = process.env.FRONT_BASE ?? "http://127.0.0.1:3000";
+
+async function status(caminho) {
+  return (await fetch(`${FRONT_BASE}${caminho}`, { redirect: "manual" })).status;
+}
+
+test("/_next/image não existe no front (404), com qualquer origem de imagem", async () => {
+  assert.equal(await status("/"), 200, "premissa: o front está no ar");
+
+  const errados = [];
+  for (const origem of ["/favicon.ico", "/nao-existe.png", "https://example.com/a.png"]) {
+    const caminho = `/_next/image?url=${encodeURIComponent(origem)}&w=640&q=75`;
+    const recebido = await status(caminho);
+    if (recebido !== 404) errados.push(`${caminho} -> ${recebido}`);
+  }
+  assert.deepEqual(errados, []);
+});
