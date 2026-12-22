@@ -101,7 +101,7 @@ export default async function Senadores({ searchParams }) {
 
   let corpo = null;
   if (!invalido) {
-    corpo = await buscarSenadores(valores, prepararPagina(parametros?.pagina));
+    corpo = await buscarSenadores(valores, prepararPagina(undefined));
   }
 
   return (
