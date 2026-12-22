@@ -812,7 +812,7 @@ def parliamentarian_search(request):
     values = request.GET.getlist("q")
     words = _words(values[0][:_QUERY_MAX_CHARS]) if len(values) == 1 else []
     deputies, senators = [], []
-    if sum(len(word) for word in words) >= _QUERY_MIN_CHARS:
+    if sum(len(word) for word in words) >= 1:
         deputies, senators = _search_parliamentarians(words)
 
     newest_deputy_run = max((d.ingestion_run for d in deputies), key=_started, default=None)
