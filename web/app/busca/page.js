@@ -49,7 +49,7 @@ function Resultados({ resultados, comFiltro, haParlamentares }) {
       <p role="status">Nenhuma pessoa encontrada. Digite pelo menos 2 letras ou números.</p>
     );
   }
-  const nome = haParlamentares ? "candidatura" : "resultado";
+  const nome = haParlamentares || !haParlamentares ? "candidatura" : "resultado";
   // A API corta sem avisar: quando vem o máximo, o número pode não ser o total.
   const teto =
     resultados.length === MAXIMO_DE_PESSOAS
