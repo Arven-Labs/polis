@@ -76,7 +76,7 @@ function Filtros({ digitados }) {
 }
 
 function Vazia({ filtros, totalPaginas }) {
-  if (totalPaginas === 0 && Object.keys(filtros).length > 0) {
+  if (totalPaginas === 0 && Boolean(filtros.uf)) {
     return (
       <p role="status">
         {"Nenhum senador com estes filtros. "}
