@@ -16,7 +16,7 @@
 // teste vermelho não bloqueia o merge.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { abrirAba, abrirPagina, avaliar, iniciarChrome } from "./cdp.mjs";
+import { abrirAba, abrirPagina, avaliar, definirTema, iniciarChrome } from "./cdp.mjs";
 
 const PORTA = 9333;
 const ALTURA_MINIMA = 44;
@@ -65,10 +65,31 @@ async function medirLinks(largura, caminho, seletor) {
 const abaixoDoAlvo = (links) =>
   links.filter((l) => l.altura < ALTURA_MINIMA).map((l) => `${l.texto}: ${l.altura}`);
 
+// A partir de 64rem o topo tem 952 px fixos, e links e botão de tema cabem numa linha nos dois
+// temas ("Fundo escuro" é o rótulo mais largo). O cookie é do perfil inteiro: volta a `escuro`.
+for (const tema of ["claro", "escuro"]) {
+  test(`a 1280 px, no tema ${tema}, os links e o botão de tema ficam numa linha só`, async () => {
+    const aba = await abrirAba(PORTA);
+    try {
+      await definirTema(aba, tema);
+      await abrirPagina(aba, "/camara/proposicoes/", 1280);
+      const itens = await avaliar(aba, medir(".topo nav a, .topo nav button"));
+      console.log(`topo, tema ${tema}:`, JSON.stringify(itens));
+      assert.equal(itens.length, 8, `premissa: 7 links e o botão, achei ${itens.length}`);
+      assert.equal(itens.at(-1).texto, `Fundo ${tema === "claro" ? "escuro" : "claro"}`);
+      const centros = itens.map((i) => i.centroDoTexto);
+      assert.ok(Math.max(...centros) - Math.min(...centros) < 20, "o topo quebrou em duas linhas");
+    } finally {
+      await definirTema(aba, "escuro");
+      await aba.fechar();
+    }
+  });
+}
+
 for (const largura of LARGURAS) {
-  test(`a ${largura} px os 6 links da barra do topo têm ${ALTURA_MINIMA} px de altura ou mais`, async () => {
+  test(`a ${largura} px os 7 links da barra do topo têm ${ALTURA_MINIMA} px de altura ou mais`, async () => {
     const links = await medirLinks(largura, "/camara/proposicoes/", ".topo nav a");
-    assert.equal(links.length, 6, `esperava 6 links em .topo nav, achei ${links.length}`);
+    assert.equal(links.length, 7, `esperava 7 links em .topo nav, achei ${links.length}`);
     assert.deepEqual(abaixoDoAlvo(links), [], "links abaixo do alvo");
   });
 

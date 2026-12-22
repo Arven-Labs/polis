@@ -659,10 +659,34 @@ const PADRAO_DO_PARTIDO_DE_DEPUTADO = new RegExp(
   "u",
 );
 
+const FILTRO_DE_UF = {
+  test: (texto) => /^[A-Za-z]{2}$/.test(texto) && UFS.includes(texto.toUpperCase()),
+};
+
 export function prepararFiltrosDeDeputados(parametros) {
+  return prepararFiltrosDeParlamentares(parametros, PADRAO_DO_PARTIDO_DE_DEPUTADO);
+}
+
+// Nos senadores a sigla pode ter UMA barra (`S/Partido`): o mesmo padrão de `_SENATE_PARTY_FILTER`
+// (ADR 0045). `web/tests/senadores-lista.test.mjs` compara os dois.
+const TRECHO_DA_SIGLA_DO_SENADO = `[${LETRA}](?:[${LETRA}0-9.-]| (?=[${LETRA}0-9.-]))*`;
+const PADRAO_DO_PARTIDO_DE_SENADOR = new RegExp(
+  `^(?=.{1,20}$)${TRECHO_DA_SIGLA_DO_SENADO}(?:/${TRECHO_DA_SIGLA_DO_SENADO})?$`,
+  "u",
+);
+
+// A tela mostra "Sem partido" onde a fonte escreve `S/Partido` (`partidoParaExibir`): quem digita o
+// que leu tem de achar. Só o valor enviado muda; o campo devolve o que foi digitado.
+export function prepararFiltrosDeSenadores(parametros) {
+  const filtros = prepararFiltrosDeParlamentares(parametros, PADRAO_DO_PARTIDO_DE_SENADOR);
+  if (/^sem partido$/i.test(filtros.valores.partido ?? "")) filtros.valores.partido = "S/Partido";
+  return filtros;
+}
+
+function prepararFiltrosDeParlamentares(parametros, padraoDoPartido) {
   const filtros = prepararFiltros(parametros, [
-    ["uf", { test: (texto) => /^[A-Za-z]{2}$/.test(texto) && UFS.includes(texto.toUpperCase()) }],
-    ["partido", PADRAO_DO_PARTIDO_DE_DEPUTADO],
+    ["uf", FILTRO_DE_UF],
+    ["partido", padraoDoPartido],
   ]);
   // O `select` e a API recebem a mesma UF, em maiúscula.
   if (filtros.valores.uf) {
@@ -772,6 +796,34 @@ export async function buscarDeputados(filtros, pagina) {
     (corpo.atribuicao === null || atribuicaoValida(corpo.atribuicao));
   if (!valido) {
     throw new ErroDaApi("a API devolveu uma lista de deputados fora do formato esperado");
+  }
+  return corpo;
+}
+
+// O código vira `href`, então só o que a rota do perfil aceita.
+function itemDaListaDeSenadoresValido(item) {
+  return (
+    Number.isInteger(item?.id_senado) &&
+    codigoDeSenadorValido(String(item.id_senado)) &&
+    typeof item.nome === "string" &&
+    textoOuNulo(item.partido) &&
+    typeof item.uf === "string"
+  );
+}
+
+// `filtros` vem de `prepararFiltrosDeSenadores` (`valores`). A lista nunca é 404 na API.
+export async function buscarSenadores(filtros, pagina) {
+  const consulta = new URLSearchParams(filtros);
+  consulta.set("pagina", String(pagina));
+  const corpo = await lerDaApi(`/internal/v1/senadores/?${consulta}`);
+  const valido =
+    Array.isArray(corpo?.senadores) &&
+    corpo.senadores.every(itemDaListaDeSenadoresValido) &&
+    Number.isInteger(corpo.pagina) &&
+    Number.isInteger(corpo.total_paginas) &&
+    (corpo.atribuicao === null || atribuicaoValida(corpo.atribuicao));
+  if (!valido) {
+    throw new ErroDaApi("a API devolveu uma lista de senadores fora do formato esperado");
   }
   return corpo;
 }
