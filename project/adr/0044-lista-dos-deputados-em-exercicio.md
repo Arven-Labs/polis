@@ -26,3 +26,10 @@ Hoje só se chega a um deputado pelo detalhe de uma votação (`tem_perfil`) ou 
 - Um deputado que volta à lista volta a aparecer; quem saiu não aparece e não há aviso.
 - Filtrar por texto de sigla torna o formato dela um contrato: sigla nova com caractere fora do padrão dá 400 no filtro (a lista sem filtro continua).
 - **Não verificado:** a lista com dado real num navegador (a coleta de produção está desabilitada, P-24), o conjunto real de siglas, o tempo da consulta com a tabela cheia (uma consulta de ~500 linhas; não medi).
+
+## Atualização da Sessão 275: a tela `/deputados/` (PR #1503)
+O "sem tela" da decisão 1 valeu até aqui. O dono aprovou o plano e escolheu os textos, o título "Deputados em exercício" e o link "Deputados" no menu.
+- A tela valida `uf` (uma das 27) e `partido` (o mesmo padrão de `_PARTY_FILTER`, unidos por um teste que lê `views.py`) antes de chamar a API; fora disso mostra um aviso e não consulta.
+- Parâmetro repetido na URL da **página** usa o primeiro valor, como nas outras telas (a API recebe um só); `?pagina=` inválida vira 1.
+- Item: nome com link para o perfil e "UF · partido".
+- **Não verificado:** a tela num navegador (não está nas fotos do CI; só o menu foi visto, a 1280 px) e com dado real (P-24).

@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-21 — Sessão 276 (P-30: tela `/deputados/`; PR #1503; sessão individual)
+
+- **Pedido:** "o que fazemos de código aqui?" e, sobre a recomendação, "manda bala". Plano aprovado; textos, título e link no menu escolhidos pelo dono. Não conta para o marco (produto da vez: anchor).
+- **Mudou:** `web/app/deputados/page.js` (nova), `prepararFiltrosDeDeputados` e `buscarDeputados` em `web/lib/api.js`, link no menu, ADR 0044. Sem mudança na API, no banco ou em workflows.
+- **Testes:** rodada vermelha em `2637bcd` (10 testes novos por asserção, e o e2e). O link novo derrubou 3 testes que afirmavam "nenhum `/deputados/` na página" e o e2e que contava 5 links: ajustados sem afrouxar o que provam. Reforço pedido pelo revisor em `7da695b` (NFD, Kelvin, envio do formulário, `partido` na paginação): esses casos novos não tiveram rodada vermelha própria.
+- **Revisões (`security-auditor` e `adversarial-reviewer` em `6cad159`):** 0 críticos. O achado de custo quadrático é anterior ao PR: P-32. Depois delas só mudaram testes, um comentário e documentos.
+- **Mutações (9 sobre `7da695b`, #1504 a #1512, fechadas):** as 9 caíram no teste previsto, só o job `web` lido.
+- **Não verificado:** a tela num navegador (só o menu, visto na foto do CI a 1280 px) e com dado real.
+- **Próximo:** tela `/senadores/`, mesmo molde (textos do dono), ou nada no polis.
+
 ### 2026-12-21 — Sessão 275 (P-30: parâmetro repetido nas listas de votações, nos históricos de votos e na consulta por identificação; PR #1492; sessão individual)
 
 - **Pedido:** "segue a recomendação" da abertura. O polis não conta para o marco (produto da vez: anchor). Sem plan mode (repete a receita do #1478); commits assinados (`-s`, autorizado na Sessão 272).
