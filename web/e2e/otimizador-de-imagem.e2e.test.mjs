@@ -10,7 +10,7 @@ async function status(caminho) {
 }
 
 test("/_next/image não existe no front (404), com qualquer origem de imagem", async () => {
-  assert.equal(await status("/"), 200, "premissa: o front está no ar");
+  assert.equal(await status("/saude/"), 200, "premissa: o front está no ar");
 
   const errados = [];
   for (const origem of ["/favicon.ico", "/nao-existe.png", "https://example.com/a.png"]) {
