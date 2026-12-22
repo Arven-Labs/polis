@@ -58,7 +58,7 @@ export default async function RootLayout({ children }) {
             <strong>polis</strong>: {DESCRITOR}
           </p>
           <nav aria-label="Principal">
-            <a href="/busca/">Buscar</a> <a href="/deputados/">Deputados</a>{" "}
+            <a href="/busca/">Buscar</a>{" "}
             <a href="/senado/votacoes/">Votações do Senado</a>{" "}
             <a href="/senado/processos/">Processos do Senado</a>{" "}
             <a href="/camara/votacoes/">Votações da Câmara</a>{" "}
