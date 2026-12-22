@@ -41,8 +41,28 @@ function limpo(html) {
   return html.replaceAll("<!-- -->", "");
 }
 
+const CAMINHO_DOS_PARLAMENTARES = "/internal/v1/busca/parlamentares/";
+
+// A página também pergunta pelos parlamentares (ADR 0046): aqui a rota responde sem ninguém, para
+// estes testes continuarem falando só da busca de pessoas.
+function rotear(resposta) {
+  const ninguem = {
+    deputados: [],
+    senadores: [],
+    atribuicao_dos_deputados: null,
+    atribuicao_dos_senadores: null,
+  };
+  return (req) =>
+    req.url.startsWith(CAMINHO_DOS_PARLAMENTARES) ? { status: 200, corpo: ninguem } : resposta;
+}
+
+// Só as chamadas da busca de pessoas. A ordem de chegada das duas rotas não é garantida.
+function dePessoas(chamadas) {
+  return chamadas.filter((chamada) => !chamada.includes(CAMINHO_DOS_PARLAMENTARES));
+}
+
 async function buscar(consulta, resposta = lista(resultado()), { base = front.base } = {}) {
-  api.resposta = () => resposta;
+  api.resposta = rotear(resposta);
   api.chamadas.length = 0;
   const parametro = consulta === undefined ? "" : `?q=${encodeURIComponent(consulta)}`;
   const retorno = await fetch(`${base}/busca/${parametro}`);
@@ -51,8 +71,8 @@ async function buscar(consulta, resposta = lista(resultado()), { base = front.ba
 
 // O `q` que a API recebeu na primeira chamada, já decodificado.
 function qRecebido(chamadas) {
-  assert.ok(chamadas.length >= 1, "a API não foi chamada");
-  const [metodo, caminho] = chamadas[0].split(" ");
+  assert.ok(dePessoas(chamadas).length >= 1, "a API não foi chamada");
+  const [metodo, caminho] = dePessoas(chamadas)[0].split(" ");
   assert.equal(metodo, "GET");
   const url = new URL(caminho, "http://api.teste");
   assert.equal(url.pathname, "/internal/v1/busca/");
@@ -99,7 +119,7 @@ test("com resultados: nomes como link para o perfil e o q certo na API", async (
   assert.equal(status, 200);
   assert.match(html, /<a[^>]*href="\/pessoas\/2026-123\/"[^>]*>MARIA SILVA<\/a>/);
   assert.match(html, /<a[^>]*href="\/pessoas\/2026-456\/"[^>]*>MARIA DA SILVA<\/a>/);
-  assert.deepEqual(chamadas, ["GET /internal/v1/busca/?q=maria+silva"]);
+  assert.deepEqual(dePessoas(chamadas), ["GET /internal/v1/busca/?q=maria+silva"]);
 });
 
 test("UF, partido e ciclo aparecem; UF ou partido nulos somem, sem escrever null", async () => {
@@ -150,7 +170,7 @@ test("q com 500 caracteres: a API recebe no máximo 100", async () => {
 });
 
 test("q repetido: vale o primeiro", async () => {
-  api.resposta = () => lista(resultado());
+  api.resposta = rotear(lista(resultado()));
   api.chamadas.length = 0;
 
   const retorno = await fetch(`${front.base}/busca/?q=ana&q=maria`);
@@ -162,7 +182,7 @@ test("q repetido: vale o primeiro", async () => {
 test("q vazio ou só espaços: só o formulário, sem chamar a API", async () => {
   const controle = await buscar("maria");
   assert.equal(controle.status, 200, "controle: a API precisa estar alcançável");
-  assert.equal(controle.chamadas.length, 1, "controle: com q a API é chamada");
+  assert.equal(dePessoas(controle.chamadas).length, 1, "controle: com q a API é chamada");
 
   for (const consulta of ["", "   "]) {
     const { status, html, chamadas } = await buscar(consulta);
@@ -235,7 +255,7 @@ test("API responde 500: erro 500 genérico, sem o endereço da API", async () =>
   });
 
   assert.equal(status, 500);
-  assert.equal(chamadas.length, 1, "a API não foi chamada");
+  assert.equal(dePessoas(chamadas).length, 1, "a API não foi chamada");
   assert.ok(!html.includes(api.url));
   assert.ok(!html.includes(new URL(api.url).host));
 });
@@ -328,7 +348,7 @@ const SIGLAS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS R
 
 // Como `buscar`, mas com a query string inteira à mão (para repetir parâmetros, mandar lixo etc.).
 async function buscarUrl(query, resposta = lista(resultado())) {
-  api.resposta = () => resposta;
+  api.resposta = rotear(resposta);
   api.chamadas.length = 0;
   const retorno = await fetch(`${front.base}/busca/?${query}`);
   return { status: retorno.status, html: limpo(await retorno.text()), chamadas: [...api.chamadas] };
@@ -336,8 +356,8 @@ async function buscarUrl(query, resposta = lista(resultado())) {
 
 // Os parâmetros da primeira chamada à API, na ordem em que chegaram.
 function paramsRecebidos(chamadas) {
-  assert.ok(chamadas.length >= 1, "a API não foi chamada");
-  const [, caminho] = chamadas[0].split(" ");
+  assert.ok(dePessoas(chamadas).length >= 1, "a API não foi chamada");
+  const [, caminho] = dePessoas(chamadas)[0].split(" ");
   return [...new URL(caminho, "http://api.teste").searchParams.entries()];
 }
 
@@ -380,7 +400,7 @@ test("sem filtros: a chamada à API continua só com o q", async () => {
   const { status, chamadas } = await buscarUrl("q=maria");
 
   assert.equal(status, 200);
-  assert.deepEqual(chamadas, ["GET /internal/v1/busca/?q=maria"]);
+  assert.deepEqual(dePessoas(chamadas), ["GET /internal/v1/busca/?q=maria"]);
 });
 
 test("uf=SP: vai à API depois do q e vem selecionada", async () => {
@@ -522,7 +542,7 @@ test("filtro ativo e lista vazia: a mensagem cita os filtros; sem filtro, o text
   assert.equal(comFiltro.status, 200);
   assert.ok(
     comFiltro.html.includes(
-      "Nenhuma pessoa encontrada com esses filtros. Tente tirar a UF ou o partido.",
+      "Nenhuma candidatura encontrada com esses filtros. Tente tirar a UF ou o partido.",
     ),
   );
 
@@ -608,6 +628,6 @@ test("o rótulo do campo diz que aceita identificação, com o exemplo", async (
   assert.equal(status, 200);
   assert.match(
     html,
-    /<label[^>]*for="q"[^>]*>Nome de urna ou identificação \(ex\.: PL 1234\/2024\)<\/label>/,
+    /<label[^>]*for="q"[^>]*>Nome ou identificação \(ex\.: PL 1234\/2024\)<\/label>/,
   );
 });

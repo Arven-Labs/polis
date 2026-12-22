@@ -845,6 +845,7 @@ export async function buscarProcessosDoSenado(filtros, pagina) {
 // custa uma chamada que volta vazia.
 const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t\xa0]+[0-9]/;
 export const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
+export const MAXIMO_DE_PESSOAS = 20; // o corte da busca de pessoas (MAX_RESULTADOS), sem aviso dela
 
 export function pareceIdentificacao(consulta) {
   return PARECE_IDENTIFICACAO.test(consulta);
@@ -874,6 +875,31 @@ export async function buscarProposicoes(consulta) {
   const corpo = await lerDaApi(`/internal/v1/busca/proposicoes/?${new URLSearchParams({ q: consulta })}`);
   if (!atalhoValido(corpo)) {
     throw new ErroDaApi("a API devolveu um atalho de busca fora do formato esperado");
+  }
+  return corpo;
+}
+
+// Uma casa da busca de parlamentares: lista vazia e atribuição nula andam juntas (ADR 0046), e
+// lista sem origem é recusada (ADR 0015: todo dado mostra a fonte).
+function casaValida(lista, atribuicao, itemValido) {
+  return (
+    Array.isArray(lista) &&
+    lista.every(itemValido) &&
+    atribuicaoOuNula(atribuicao) &&
+    lista.length > 0 === (atribuicao !== null)
+  );
+}
+
+// `consulta` vem de `prepararConsulta`. Sem corte; a rota nunca é 404 na API; se vier, é erro.
+export async function buscarParlamentares(consulta) {
+  const corpo = await lerDaApi(
+    `/internal/v1/busca/parlamentares/?${new URLSearchParams({ q: consulta })}`,
+  );
+  const valido =
+    casaValida(corpo?.deputados, corpo?.atribuicao_dos_deputados, itemDaListaDeDeputadosValido) &&
+    casaValida(corpo?.senadores, corpo?.atribuicao_dos_senadores, itemDaListaDeSenadoresValido);
+  if (!valido) {
+    throw new ErroDaApi("a API devolveu uma busca de parlamentares fora do formato esperado");
   }
   return corpo;
 }

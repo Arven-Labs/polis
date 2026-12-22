@@ -94,9 +94,27 @@ function limpo(html) {
   return html.replaceAll("<!-- -->", "");
 }
 
-// Roteia pela rota: o atalho e a busca de pessoas são duas chamadas distintas da mesma página.
+const CAMINHO_DOS_PARLAMENTARES = "/internal/v1/busca/parlamentares/";
+
+function ninguemNoCargo() {
+  return {
+    status: 200,
+    corpo: {
+      deputados: [],
+      senadores: [],
+      atribuicao_dos_deputados: null,
+      atribuicao_dos_senadores: null,
+    },
+  };
+}
+
+// Roteia pela rota: o atalho, os parlamentares (ADR 0046) e a busca de pessoas são chamadas
+// distintas da mesma página.
 async function buscar(consulta, { resposta = atalho(), gente = pessoas(maria()), extra = "" } = {}) {
-  api.resposta = (req) => (req.url.startsWith(CAMINHO_DO_ATALHO) ? resposta : gente);
+  api.resposta = (req) => {
+    if (req.url.startsWith(CAMINHO_DOS_PARLAMENTARES)) return ninguemNoCargo();
+    return req.url.startsWith(CAMINHO_DO_ATALHO) ? resposta : gente;
+  };
   api.chamadas.length = 0;
   const parametro = consulta === undefined ? "" : `?q=${encodeURIComponent(consulta)}${extra}`;
   const retorno = await fetch(`${front.base}/busca/${parametro}`);
@@ -153,7 +171,10 @@ for (const consulta of ["maria silva", "Maria", "PL", "1234", "joão da silva 2"
 
     assert.equal(status, 200, "controle: a página precisa existir");
     assert.equal(chamadasDoAtalho(chamadas).length, 0);
-    assert.ok(chamadas.length >= 1, "controle: a busca de pessoas foi chamada");
+    assert.ok(
+      chamadas.some((chamada) => chamada.startsWith("GET /internal/v1/busca/?q=")),
+      "controle: a busca de pessoas foi chamada",
+    );
     assert.equal(contar(html, TITULO_DA_SECAO), 0);
   });
 }
