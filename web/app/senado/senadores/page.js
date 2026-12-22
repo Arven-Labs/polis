@@ -124,7 +124,7 @@ export default async function Senadores({ searchParams }) {
               <li key={senador.id_senado}>
                 <a href={`${CAMINHO}${senador.id_senado}/`}>{senador.nome}</a>
                 <span className="detalhe">
-                  {[senador.uf, partidoParaExibir(senador.partido)].filter(Boolean).join(" · ")}
+                  {[senador.uf, senador.partido && partidoParaExibir("") + senador.partido].filter(Boolean).join(" · ")}
                 </span>
               </li>
             ))}
