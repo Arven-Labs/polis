@@ -762,7 +762,7 @@ def _name_matches(name, query_words):
     Com apóstrofo, o nome vale dos dois jeitos: "D'Ávila" tem as palavras `d`, `avila` e `davila`.
     """
     words = _words(name) + _words(name.translate(_APOSTROPHES))
-    return all(any(word.startswith(wanted) for word in words) for wanted in query_words)
+    return all(any(wanted in word for word in words) for wanted in query_words)
 
 
 def _search_parliamentarians(query_words):
