@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-22
 
-**Estado:** plano aprovado pelo dono em 2026-12-22 (Sessão 279). Só a API interna: sem tela. Nada é público (P-16).
+**Estado:** plano aprovado pelo dono em 2026-12-22 (Sessão 279, a API; Sessão 280, a tela, no fim deste arquivo). Nada é público (P-16).
 
 ## Contexto
 As listas (ADRs 0044 e 0045) filtram por UF e partido, mas não há como achar um parlamentar pelo nome (P-30).
@@ -32,3 +32,20 @@ As listas (ADRs 0044 e 0045) filtram por UF e partido, mas não há como achar u
 - A resposta não distingue "consulta curta demais" de "ninguém achado".
 - Sem limite de taxa e sem corte: aceitável só enquanto a rota é interna (P-30).
 - **Não verificado:** o tempo da rota com o banco cheio; a busca contra dado real (a coleta de produção está desabilitada, P-24).
+
+## Atualização (Sessão 280): a tela
+
+Decisões do dono em 2026-12-22:
+- A seção fica **dentro de `/busca/`**, entre o atalho por identificação (ADR 0042) e as pessoas. Sem tela nem link novo no menu (o 7º link já quebrou o topo no tema claro).
+- Com **UF ou partido válidos** a seção some e a rota não é chamada: ela não filtra por eles.
+- Rótulo do campo: `Nome ou identificação (ex.: PL 1234/2024)`.
+- Com a seção na tela, a lista de pessoas conta **candidaturas** ("3 candidaturas", "Nenhuma candidatura encontrada com esse nome."). Com filtro e sem ninguém, também "candidatura": "pessoa" negaria um parlamentar que o filtro escondeu.
+- A busca de pessoas corta em 20 sem avisar; com exatamente 20 o título diz `(a lista mostra no máximo 20)`.
+- Falha da rota vira nota e o resto da página responde, como no atalho.
+- "Antes de publicar, medir o tempo e decidir limite de taxa" vale para **abrir ao público**, não para esta tela.
+
+**Limites da tela:**
+- Com filtro, a seção some **sem aviso**, e "UF e partido só refinam a busca" não diz que os parlamentares saem.
+- Uma rota **lenta** (não só em erro) atrasa toda busca sem filtro em até 5 s. A produção tem 2 workers síncronos (`Dockerfile.prod`), e a fila pode estourar o prazo da busca de pessoas, que derruba a página (inferência, não medido). Antes de abrir ao público, medir a **página `/busca/` com concorrência**, não só a rota.
+- Com a rota em falha e sem pessoas, "Nenhuma pessoa encontrada" continua abaixo da nota de falha.
+- A tela não foi vista num navegador; o `ponta-a-ponta` confere o HTML com dado sintético.

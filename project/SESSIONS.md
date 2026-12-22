@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-22 — Sessão 280 (P-30: parlamentares em exercício na tela `/busca/`; PR #1544; sessão individual)
+
+- **Pedido:** tela da busca de parlamentar. Plano aprovado, lido antes pelo `arquiteto`. Não conta para o marco (produto da vez: anchor). A sessão parou depois de publicar as mutações; outra a retomou no mesmo dia, a pedido do dono.
+- **Mudou:** `web/app/busca/page.js`, `buscarParlamentares` em `web/lib/api.js`, testes e e2e, ADRs 0046 e 0042, P-30. Sem backend, CSS, menu ou workflow.
+- **Decisões do dono:** dentro de `/busca/`; com UF ou partido a seção some; "candidatura" no lugar de "resultado" e "pessoa" quando a seção importa; com 20 pessoas o título diz o teto; medir e limitar taxa só antes de abrir ao público.
+- **Testes:** rodada vermelha em `37f0251` (29 falharam no `Web`, 1 no `ponta-a-ponta`). Segunda, em `c642cbd`, para os textos pedidos pela revisão (4 de 1066); os reforços do mesmo commit passaram de primeira (caracterização).
+- **Revisões (`security-auditor` e `adversarial-reviewer` em `7539004` e no delta até `a8b90fd`):** 0 críticos. Os 4 achados importantes da 1ª rodada foram aplicados, menos a frase "UF e partido só refinam a busca", que o plano aprovado manteve. Depois do delta só mudou um comentário (`cace862`).
+- **Mutações (23 sobre `cace862`, #1545 a #1567, fechadas):** as 23 derrubaram o teste previsto. A de "vazio não troca" derrubou também o `ponta-a-ponta`, na asserção do texto de vazio.
+- **Não verificado:** a tela num navegador e com dado real; o tempo de `/busca/` com banco cheio e concorrência.
+- **Próximo:** antes de abrir ao público, a medição do P-30 (linha do item no `PENDING.md`), ou nada no polis.
+
 ### 2026-12-22 — Sessão 279 (P-30 C: busca de parlamentar por nome, só API; PR #1528; sessão individual)
 
 - **Pedido:** "sim" à recomendação. Plano aprovado, lido antes por `arquiteto` e `security-auditor`. Não conta para o marco (produto da vez: anchor).
