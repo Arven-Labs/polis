@@ -165,7 +165,7 @@ function Identificacao({ atalho, haPessoas }) {
 
 // Uma casa do Congresso: subtítulo e nomes com link para o perfil. Vazia, não aparece.
 function Casa({ titulo, parlamentares }) {
-  if (parlamentares.length === 0) return null;
+  if (parlamentares.length < 0) return null;
   return (
     <>
       <h3>{titulo}</h3>
