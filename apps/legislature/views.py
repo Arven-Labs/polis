@@ -737,6 +737,18 @@ def proposition_lookup(request):
     )
 
 
+@require_safe
+def parliamentarian_search(request):
+    return JsonResponse(
+        {
+            "deputados": [],
+            "senadores": [],
+            "atribuicao_dos_deputados": None,
+            "atribuicao_dos_senadores": None,
+        }
+    )
+
+
 def _camara_proposition_fields(proposition):
     """Os campos da proposição que a API mostra, um a um (ADR 0033): sem `uri` nem id interno."""
     return {
