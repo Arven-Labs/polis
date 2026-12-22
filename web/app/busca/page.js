@@ -234,7 +234,8 @@ export default async function Busca({ searchParams }) {
   const comFiltro = Boolean(uf || partido);
   // As chamadas não dependem uma da outra. O atalho só roda quando a consulta parece uma
   // identificação, e UF e partido não o alcançam (só refinam o nome). A rota dos parlamentares não
-  // filtra por UF nem partido, então com um deles a seção some (decisão do dono, ADR 0046).
+  // filtra por UF nem partido, então com um deles a seção some e uma nota diz por quê (decisões do
+  // dono, ADR 0046).
   const [resultados, atalho, achados] = consulta
     ? await Promise.all([
         buscarPessoas(consulta, { uf, partido }),

@@ -163,7 +163,11 @@ test("a ordem na página é atalho, parlamentares, pessoas", async () => {
   assert.deepEqual(posicoes, [...posicoes].sort((a, b) => a - b));
 });
 
-for (const filtro of ["uf=SP", "partido=PT"]) {
+// Conta o elemento, não o texto solto, que também vai no payload RSC do Next.
+const NOTA_DO_FILTRO =
+  '<p class="nota">Os parlamentares em exercício só aparecem na busca sem UF e partido.</p>';
+
+for (const filtro of ["uf=SP", "partido=PT", "uf=SP&partido=PT"]) {
   test(`com ${filtro} a seção some e a rota não é chamada`, async () => {
     const controle = await buscar("?q=silva");
     assert.equal(contar(controle.html, TITULO), 1, "controle: sem filtro a seção aparece");
@@ -173,6 +177,7 @@ for (const filtro of ["uf=SP", "partido=PT"]) {
     assert.equal(comFiltro.status, 200);
     assert.deepEqual(comFiltro.chamadas, []);
     semSecao(comFiltro);
+    assert.equal(contar(comFiltro.html, NOTA_DO_FILTRO), 1, "a nota no lugar da seção");
   });
 }
 
@@ -182,10 +187,6 @@ test("uf que não existe é ignorada, então a seção aparece", async () => {
   assert.equal(chamadas.length, 1);
   assert.equal(contar(html, TITULO), 1);
 });
-
-// Conta o elemento, não o texto solto, que também vai no payload RSC do Next.
-const NOTA_DO_FILTRO =
-  '<p class="nota">Os parlamentares em exercício só aparecem na busca sem UF e partido.</p>';
 
 for (const filtro of ["uf=SP", "partido=PT"]) {
   for (const [caso, gente] of [
@@ -208,7 +209,16 @@ for (const filtro of ["uf=SP", "partido=PT"]) {
 }
 
 test("sem filtro que valha, ou sem q, a nota do filtro não aparece", async () => {
-  for (const query of ["?q=silva", "?q=silva&uf=XX", "?uf=SP", ""]) {
+  // `uf=&partido=` é o endereço que o formulário gera sem filtro.
+  const queries = [
+    "?q=silva",
+    "?q=silva&uf=XX",
+    "?q=silva&partido=%20%20",
+    "?q=silva&uf=&partido=",
+    "?uf=SP",
+    "",
+  ];
+  for (const query of queries) {
     const { status, html } = await buscar(query);
 
     assert.equal(status, 200, query);
