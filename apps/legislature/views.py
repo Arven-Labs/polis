@@ -132,6 +132,25 @@ def _attribution(run):
     }
 
 
+def _deputy_item(deputy):
+    return {
+        "legislatura": deputy.legislature_id,
+        "id_camara": deputy.camara_id,
+        "nome": deputy.name,
+        "partido": _or_none(deputy.party_acronym),
+        "uf": deputy.state,
+    }
+
+
+def _senator_item(senator):
+    return {
+        "id_senado": senator.senate_id,
+        "nome": senator.name,
+        "partido": _or_none(senator.party_acronym),
+        "uf": senator.state,
+    }
+
+
 @require_safe
 def deputy_list(request):
     """Deputados em exercício, 50 por página (ADR 0044).
@@ -177,16 +196,7 @@ def deputy_list(request):
     newest_run = max((d.ingestion_run for d in shown), key=_started, default=None)
     return JsonResponse(
         {
-            "deputados": [
-                {
-                    "legislatura": d.legislature_id,
-                    "id_camara": d.camara_id,
-                    "nome": d.name,
-                    "partido": _or_none(d.party_acronym),
-                    "uf": d.state,
-                }
-                for d in shown
-            ],
+            "deputados": [_deputy_item(d) for d in shown],
             "pagina": page,
             "total_paginas": (total + DEPUTIES_PER_PAGE - 1) // DEPUTIES_PER_PAGE,
             "atribuicao": _attribution(newest_run) if newest_run else None,
@@ -268,15 +278,7 @@ def senator_list(request):
     newest_run = max((s.ingestion_run for s in shown), key=_started, default=None)
     return JsonResponse(
         {
-            "senadores": [
-                {
-                    "id_senado": s.senate_id,
-                    "nome": s.name,
-                    "partido": _or_none(s.party_acronym),
-                    "uf": s.state,
-                }
-                for s in shown
-            ],
+            "senadores": [_senator_item(s) for s in shown],
             "pagina": page,
             "total_paginas": (total + SENATORS_PER_PAGE - 1) // SENATORS_PER_PAGE,
             "atribuicao": _attribution(newest_run) if newest_run else None,
