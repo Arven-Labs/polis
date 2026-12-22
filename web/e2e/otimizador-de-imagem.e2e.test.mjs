@@ -5,8 +5,10 @@ import { test } from "node:test";
 
 const FRONT_BASE = process.env.FRONT_BASE ?? "http://127.0.0.1:3000";
 
+// Segue o redirecionamento: com `trailingSlash`, `/_next/image` responde 308 para `/_next/image/`, e
+// só o destino diz se o otimizador existe.
 async function status(caminho) {
-  return (await fetch(`${FRONT_BASE}${caminho}`, { redirect: "manual" })).status;
+  return (await fetch(`${FRONT_BASE}${caminho}`)).status;
 }
 
 test("/_next/image não existe no front (404), com qualquer origem de imagem", async () => {
