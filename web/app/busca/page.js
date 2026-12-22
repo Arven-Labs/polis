@@ -290,15 +290,15 @@ export default async function Busca({ searchParams }) {
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
       {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
-      {(haParlamentares || achados === FALHOU) && (
-        <Parlamentares achados={achados} haPessoas={resultados.length > 0} />
-      )}
       {resultados && (
         <Resultados
           resultados={resultados}
           comFiltro={comFiltro}
           haParlamentares={haParlamentares}
         />
+      )}
+      {(haParlamentares || achados === FALHOU) && (
+        <Parlamentares achados={achados} haPessoas={resultados.length > 0} />
       )}
     </>
   );
