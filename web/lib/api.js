@@ -653,7 +653,7 @@ export function prepararFiltrosDeProcessos(parametros) {
 // `apps/legislature/views.py` (ADR 0044). `web/tests/deputados-lista.test.mjs` compara os dois.
 const LETRA = "A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff";
 const PADRAO_DO_PARTIDO_DE_DEPUTADO = new RegExp(
-  `^[${LETRA}](?:[${LETRA}0-9.-]| (?=[${LETRA}0-9.-])){0,19}$`,
+  `^[${LETRA}](?:[${LETRA}0-9.-]| (?=[${LETRA}0-9.-])){0,20}$`,
   "u",
 );
 
