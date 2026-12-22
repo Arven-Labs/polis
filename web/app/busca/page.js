@@ -55,7 +55,7 @@ function Resultados({ resultados, comFiltro, haParlamentares }) {
     resultados.length === MAXIMO_DE_PESSOAS
       ? ` (a lista mostra no máximo ${MAXIMO_DE_PESSOAS})`
       : "";
-  const contagem = `${resultados.length} ${nome}${resultados.length === 1 ? "" : "s"}${teto}`;
+  const contagem = `${resultados.length} ${nome}${resultados.length === 0 ? "" : "s"}${teto}`;
   return (
     <section aria-labelledby="resultados">
       <h2 id="resultados">{contagem}</h2>
