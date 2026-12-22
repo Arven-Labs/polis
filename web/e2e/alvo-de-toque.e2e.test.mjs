@@ -66,9 +66,9 @@ const abaixoDoAlvo = (links) =>
   links.filter((l) => l.altura < ALTURA_MINIMA).map((l) => `${l.texto}: ${l.altura}`);
 
 for (const largura of LARGURAS) {
-  test(`a ${largura} px os 5 links da barra do topo têm ${ALTURA_MINIMA} px de altura ou mais`, async () => {
+  test(`a ${largura} px os 6 links da barra do topo têm ${ALTURA_MINIMA} px de altura ou mais`, async () => {
     const links = await medirLinks(largura, "/camara/proposicoes/", ".topo nav a");
-    assert.equal(links.length, 5, `esperava 5 links em .topo nav, achei ${links.length}`);
+    assert.equal(links.length, 6, `esperava 6 links em .topo nav, achei ${links.length}`);
     assert.deepEqual(abaixoDoAlvo(links), [], "links abaixo do alvo");
   });
 

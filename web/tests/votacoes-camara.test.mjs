@@ -1453,7 +1453,8 @@ for (const [nome, extra, idCamara] of [
     assert.deepEqual(tabela(html, "Votos").linhas, [
       [`Deputado sem perfil (id ${idCamara})`, "ABC", "Sim"],
     ]);
-    assert.ok(!html.includes('href="/deputados/'));
+    // Link de perfil (`/deputados/<…>`); o `href="/deputados/"` do menu do topo não é perfil.
+    assert.doesNotMatch(html, /href="\/deputados\/[^"]/);
   });
 }
 
