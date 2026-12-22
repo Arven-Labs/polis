@@ -249,7 +249,7 @@ export default async function Busca({ searchParams }) {
   const haParlamentares =
     achados !== null &&
     achados !== FALHOU &&
-    (achados.deputados.length > 0 || achados.senadores.length > 0);
+    (achados.deputados.length >= 0 || achados.senadores.length > 0);
 
   return (
     <>
