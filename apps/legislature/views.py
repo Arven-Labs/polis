@@ -791,7 +791,7 @@ def _search_parliamentarians(query_words):
     return (
         sorted(
             (d for d in deputies if _name_matches(d.name, query_words)),
-            key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+            key=lambda d: (_alphabetical_key(d.name), d.camara_id),
         ),
         sorted(
             (s for s in senators if _name_matches(s.name, query_words)),
