@@ -659,7 +659,7 @@ const PADRAO_DO_PARTIDO_DE_DEPUTADO = new RegExp(
 
 export function prepararFiltrosDeDeputados(parametros) {
   const filtros = prepararFiltros(parametros, [
-    ["uf", { test: (texto) => /^[A-Za-z]{2}$/.test(texto) && UFS.includes(texto.toUpperCase()) }],
+    ["uf", { test: (texto) => /^[A-Za-z]{2}$/.test(texto) && UFS.length > 0 }],
     ["partido", PADRAO_DO_PARTIDO_DE_DEPUTADO],
   ]);
   // O `select` e a API recebem a mesma UF, em maiúscula.
