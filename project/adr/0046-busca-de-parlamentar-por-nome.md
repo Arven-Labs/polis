@@ -1,0 +1,34 @@
+# 0046: Busca de parlamentar em exercício pelo nome (API interna): em Python, por começo de palavra, sem corte
+
+**Data:** 2026-12-22
+
+**Estado:** plano aprovado pelo dono em 2026-12-22 (Sessão 279). Só a API interna: sem tela. Nada é público (P-16).
+
+## Contexto
+As listas (ADRs 0044 e 0045) filtram por UF e partido, mas não há como achar um parlamentar pelo nome (P-30).
+
+## Decisão
+1. `GET /internal/v1/busca/parlamentares/?q=`: duas listas, `deputados` e `senadores`, com os itens das listas, e a atribuição de cada casa (a da coleta mais recente dos achados; `null` se a casa vem vazia).
+2. **Só em exercício** (escolha do dono), como nas listas.
+3. **Cada palavra da consulta é começo de alguma palavra do nome**, sem acento e sem caixa; sem tolerância a erro de digitação (escolha do dono). "ana" acha "Anastácia", não "Mariana".
+4. **Sem corte** (escolha do dono): devolve todos os que casam. Com ordem alfabética, um corte esconderia o nome procurado.
+5. **Apóstrofo** (`'`, U+2019, U+2018, U+02BC): o nome vale dos dois jeitos, então `davila`, `d'avila` e `avila` acham "D'Ávila" (escolha do dono).
+6. `q` ausente ou repetido, ou com menos de 2 letras ou dígitos: 200 vazio, sem consultar o banco (como o ADR 0042). `q` é cortado em 100 caracteres **antes** de normalizar. Sem teto de palavras. Outros parâmetros são ignorados.
+7. **Comparação em Python**, sobre os em exercício (hoje 594): duas consultas, nenhum texto do usuário no SQL, sem migração.
+
+## Alternativas e desvios
+- **Substitui** o "com a função de busca de `elections`" do ADR 0044: aquela regra é o par do índice de pessoas (ADR 0016), e mudá-la por causa de um nome de parlamentar dessincronizaria o índice.
+- **Desvia do ADR 0012** (busca no PostgreSQL): são centenas de linhas, sem índice que compense.
+- Descartados: SQL com `f_busca_normaliza`; `?nome=` nas duas listas (duas chamadas, e o 0044 a descartou); módulo de tokenização compartilhado.
+
+## Nomes reais (medido em 2026-12-22)
+`GET /api/v2/deputados?itens=1000` (513) e `/dadosabertos/senador/lista/atual` (81), só contagem de caracteres depois de tirar os acentos, fora de letra, dígito e espaço: ponto (18), hífen (1) e **nenhum apóstrofo** nem `ø`, `ß` ou `Ł`. Maior nome: 35 caracteres, 6 palavras. A regra do apóstrofo não muda nada hoje. A medição não foi versionada.
+
+## Limites
+- Ponto e hífen separam palavras: "jr" não acha "J.R. Silva"; "analu" não acha "Ana-Luiza".
+- "d'avila" não acha um "Davila" sem apóstrofo. Grafias como `´`, crase ou o apóstrofo de largura total não juntam.
+- `ø`, `Ł` e caracteres invisíveis partem a palavra; `ß` vira `ss`.
+- Palavras repetidas não exigem palavras distintas: `a a` acha todo nome com uma palavra começada por "a".
+- A resposta não distingue "consulta curta demais" de "ninguém achado".
+- Sem limite de taxa e sem corte: aceitável só enquanto a rota é interna (P-30).
+- **Não verificado:** o tempo da rota com o banco cheio; a busca contra dado real (a coleta de produção está desabilitada, P-24).

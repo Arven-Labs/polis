@@ -1,5 +1,5 @@
 """API interna de leitura do perfil e da lista dos deputados e dos senadores (ADR 0015, decisão 2;
-ADR 0021, decisão 4; as listas, ADR 0044 e 0045).
+ADR 0021, decisão 4; as listas, ADR 0044 e 0045; a busca por nome, ADR 0046).
 
 Não é a API pública do ADR 0013: não é contrato, não é documentada e só deve ser alcançável pela
 rede privada do Compose. O que sai é montado campo a campo, numa lista explícita: campo novo em

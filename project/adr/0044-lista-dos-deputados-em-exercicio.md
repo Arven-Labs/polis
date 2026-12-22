@@ -19,7 +19,7 @@ Hoje só se chega a um deputado pelo detalhe de uma votação (`tem_perfil`) ou 
 - **Todos, com `em_exercicio` no item:** descartada pelo dono; na troca de legislatura (a 58, 2027) toda a lista da 57 apareceria "fora".
 - **Ordenar no banco (`ORDER BY name`):** descartada; depende da collation, e "Átila" pode cair depois de "Zeca".
 - **Sem filtros, ou só `uf`:** descartadas pelo dono.
-- **Busca por nome nesta rota:** descartada; é outra fatia, em rota própria, com a função de busca de `elections` (ADR 0042).
+- **Busca por nome nesta rota:** descartada; é outra fatia, em rota própria, com a função de busca de `elections` (ADR 0042). (Feita na Sessão 279, ADR 0046, **sem** a função de `elections`.)
 
 ## Consequências
 - Na troca de legislatura (a 58, em 2027) a carga mais recente que trouxer a 58 (só a `latest_run` tira alguém de exercício, `normalization.py:127-129`; reprocessar uma carga velha não mexe) grava os novos e tira a 57 de exercício na mesma transação (`normalization.py:125-145`, ADR 0027): a lista passa de uma para a outra, sem janela vazia no banco. Enquanto a fonte publicar a 57, a lista é a da 57. Nunca li a fonte na troca real.

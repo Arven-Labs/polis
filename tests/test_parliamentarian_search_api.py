@@ -56,9 +56,9 @@ def _criar_run(slug, started_at=ANTIGA):
     )
 
 
-def _deputado(camara_id, nome, em_exercicio=True, run=None, partido="PT"):
+def _deputado(camara_id, nome, em_exercicio=True, run=None, partido="PT", legislatura=57):
     return Deputy.objects.create(
-        legislature_id=57,
+        legislature_id=legislatura,
         camara_id=camara_id,
         name=nome,
         party_acronym=partido,
@@ -180,11 +180,23 @@ def test_nomes_iguais_desempatam_pelo_id(client):
     _deputado(3, "Ana")
     _senador(8, "Ana")
     _senador(2, "Ana")
+    # A legislatura desempata antes do id.
+    _deputado(1, "Ana", legislatura=58)
 
     corpo = _buscar(client, "ana")
 
-    assert [d["id_camara"] for d in corpo["deputados"]] == [3, 9]
+    assert [(d["legislatura"], d["id_camara"]) for d in corpo["deputados"]] == [
+        (57, 3),
+        (57, 9),
+        (58, 1),
+    ]
     assert [s["id_senado"] for s in corpo["senadores"]] == [2, 8]
+
+
+def test_digitos_fazem_parte_da_palavra(client):
+    _deputado(1, "João 13")
+
+    assert not _errados(client, [("13", ["João 13"]), ("joao 14", [])])
 
 
 def test_atribuicao_sai_so_dos_achados_e_casa_vazia_e_nula(client):
@@ -197,9 +209,17 @@ def test_atribuicao_sai_so_dos_achados_e_casa_vazia_e_nula(client):
     assert so_antiga["atribuicao_dos_deputados"]["coletado_em"] == ANTIGA.isoformat()
     assert so_antiga["atribuicao_dos_senadores"] is None
 
+    # A coleta mais nova fica no MEIO da ordem alfabética, nas duas casas.
     _deputado(3, "Ana Nova", run=nova)
+    _deputado(4, "Ana Zilda", run=antiga)
+    senado_nova = _criar_run("senado", NOVA)
+    _senador(2, "Ana Bela")
+    _senador(3, "Ana Meio", run=senado_nova)
+    _senador(4, "Ana Zulmira")
+
     as_duas = _buscar(client, "ana")
     assert as_duas["atribuicao_dos_deputados"]["coletado_em"] == NOVA.isoformat()
+    assert as_duas["atribuicao_dos_senadores"]["coletado_em"] == NOVA.isoformat()
 
     so_senado = _buscar(client, "carla")
     assert so_senado["atribuicao_dos_deputados"] is None
@@ -261,8 +281,12 @@ def test_texto_hostil_vem_vazio_com_200(client):
 
     for q in ("' OR 1=1 --", "an\x00zz", "\U0001f600\U0001f600"):
         assert _buscar(client, q) == VAZIO, repr(q)
-    # O byte nulo é só um separador de palavras.
-    assert _nomes(_buscar(client, "an\x00a"))[0] == ["Ana Alves"]
+
+
+def test_o_byte_nulo_so_separa_palavras(client):
+    _deputado(1, "Ana Alves")
+
+    assert not _errados(client, [("an\x00a", ["Ana Alves"])])
 
 
 def test_outros_parametros_sao_ignorados(client):
