@@ -106,6 +106,13 @@ _SENATE_TYPE_FILTER = re.compile(r"[A-Za-z][A-Za-z0-9.-]{0,9}")
 _PRESENTATION_YEAR_FILTER = re.compile(r"(?!0000)[0-9]{4}")
 
 
+# Busca de parlamentar por nome (ADR 0046).
+_QUERY_MAX_CHARS = 100
+_QUERY_MIN_CHARS = 2
+_NAME_WORD = re.compile(r"[a-z0-9]+")
+_APOSTROPHES = str.maketrans("", "", "'\u2019\u2018\u02bc")
+
+
 def _or_none(value):
     return value or None
 
@@ -570,8 +577,18 @@ def _alphabetical_key(name):
     """
     if name is None:
         return (True, "")
-    decomposed = unicodedata.normalize("NFKD", name)
-    return (False, "".join(c for c in decomposed if not unicodedata.combining(c)).casefold())
+    return (False, _fold(name))
+
+
+def _fold(text):
+    """O texto sem acento e sem diferença de caixa (NFKD, sem marcas, `casefold`)."""
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+
+def _words(text):
+    """As palavras `[a-z0-9]+` do texto, sem acento e sem caixa."""
+    return _NAME_WORD.findall(_fold(text))
 
 
 def _camara_proposition_order(link):
@@ -739,15 +756,79 @@ def proposition_lookup(request):
     )
 
 
+def _name_matches(name, query_words):
+    """Cada palavra da consulta é começo de alguma palavra do nome.
+
+    Com apóstrofo, o nome vale dos dois jeitos: "D'Ávila" tem as palavras `d`, `avila` e `davila`.
+    """
+    words = _words(name) + _words(name.translate(_APOSTROPHES))
+    return all(any(word.startswith(wanted) for word in words) for wanted in query_words)
+
+
+def _search_parliamentarians(query_words):
+    """Deputados e senadores em exercício cujo nome casa, em ordem alfabética (ADR 0046).
+
+    Duas consultas, cada uma com todos os em exercício (centenas); a comparação é em Python, e o
+    texto do usuário não vira SQL.
+    """
+    deputies = (
+        Deputy.objects.filter(in_office=True)
+        .select_related("ingestion_run__dataset__source")
+        .only(
+            "legislature_id",
+            "camara_id",
+            "name",
+            "party_acronym",
+            "state",
+            *_ATTRIBUTION_FIELDS,
+        )
+    )
+    senators = (
+        Senator.objects.filter(in_office=True)
+        .select_related("ingestion_run__dataset__source")
+        .only("senate_id", "name", "party_acronym", "state", *_ATTRIBUTION_FIELDS)
+    )
+    return (
+        sorted(
+            (d for d in deputies if _name_matches(d.name, query_words)),
+            key=lambda d: (_alphabetical_key(d.name), d.legislature_id, d.camara_id),
+        ),
+        sorted(
+            (s for s in senators if _name_matches(s.name, query_words)),
+            key=lambda s: (_alphabetical_key(s.name), s.senate_id),
+        ),
+    )
+
+
 @require_safe
 def parliamentarian_search(request):
+    """Parlamentares em exercício pelo nome: `?q=` (ADR 0046).
+
+    Cada palavra da consulta é começo de alguma palavra do nome, sem acento e sem caixa; sem
+    tolerância a erro de digitação e sem corte. `q` ausente ou repetido, ou com menos de 2 letras
+    ou dígitos, é 200 vazio sem consultar o banco (como o atalho de proposições, ADR 0042). A
+    consulta é cortada em `_QUERY_MAX_CHARS` ANTES de normalizar (um caractere pode virar 18).
+    """
+    values = request.GET.getlist("q")
+    words = _words(values[0][:_QUERY_MAX_CHARS]) if len(values) == 1 else []
+    deputies, senators = [], []
+    if sum(len(word) for word in words) >= _QUERY_MIN_CHARS:
+        deputies, senators = _search_parliamentarians(words)
+
+    newest_deputy_run = max((d.ingestion_run for d in deputies), key=_started, default=None)
+    newest_senator_run = max((s.ingestion_run for s in senators), key=_started, default=None)
     return JsonResponse(
         {
-            "deputados": [],
-            "senadores": [],
-            "atribuicao_dos_deputados": None,
-            "atribuicao_dos_senadores": None,
-        }
+            "deputados": [_deputy_item(d) for d in deputies],
+            "senadores": [_senator_item(s) for s in senators],
+            "atribuicao_dos_deputados": (
+                _attribution(newest_deputy_run) if newest_deputy_run else None
+            ),
+            "atribuicao_dos_senadores": (
+                _attribution(newest_senator_run) if newest_senator_run else None
+            ),
+        },
+        json_dumps_params={"ensure_ascii": False},
     )
 
 
