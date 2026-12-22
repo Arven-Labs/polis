@@ -878,6 +878,31 @@ export async function buscarProposicoes(consulta) {
   return corpo;
 }
 
+// Uma casa da busca de parlamentares: lista vazia e atribuição nula andam juntas (ADR 0046), e
+// lista sem origem é recusada (ADR 0015: todo dado mostra a fonte).
+function casaValida(lista, atribuicao, itemValido) {
+  return (
+    Array.isArray(lista) &&
+    lista.every(itemValido) &&
+    atribuicaoOuNula(atribuicao) &&
+    lista.length > 0 === (atribuicao !== null)
+  );
+}
+
+// `consulta` vem de `prepararConsulta`. Sem corte; a rota nunca é 404 na API; se vier, é erro.
+export async function buscarParlamentares(consulta) {
+  const corpo = await lerDaApi(
+    `/internal/v1/busca/parlamentares/?${new URLSearchParams({ q: consulta })}`,
+  );
+  const valido =
+    casaValida(corpo?.deputados, corpo?.atribuicao_dos_deputados, itemDaListaDeDeputadosValido) &&
+    casaValida(corpo?.senadores, corpo?.atribuicao_dos_senadores, itemDaListaDeSenadoresValido);
+  if (!valido) {
+    throw new ErroDaApi("a API devolveu uma busca de parlamentares fora do formato esperado");
+  }
+  return corpo;
+}
+
 const PADRAO_DA_DATA_HORA = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/;
 
 // `data_hora` vem com o deslocamento (`-03:00`); sem ele a hora seria ambígua. `sequencia` nula é

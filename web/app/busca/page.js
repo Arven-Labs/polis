@@ -1,6 +1,7 @@
 import {
   ErroDaApi,
   UFS,
+  buscarParlamentares,
   buscarPessoas,
   MAXIMO_DO_ATALHO,
   buscarProposicoes,
@@ -10,6 +11,7 @@ import {
   prepararUf,
 } from "../../lib/api.js";
 import { dataBr } from "../../lib/formatar.js";
+import { partidoParaExibir } from "../../lib/siglas.js";
 import Atribuicao from "../pessoas/[id]/Atribuicao.js";
 
 // Sem cache: quem a fonte retirar (lápide, ADR 0005) precisa sumir na hora.
@@ -29,8 +31,13 @@ function Parecido({ resultado }) {
   return resultado.aproximado ? <span className="detalhe">nome parecido</span> : null;
 }
 
-function Resultados({ resultados, comFiltro }) {
+// Com a seção de parlamentares na tela, o que esta lista conta são candidaturas.
+function Resultados({ resultados, comFiltro, haParlamentares }) {
   if (resultados.length === 0) {
+    // `haParlamentares` nunca vem com filtro: com UF ou partido a seção não existe.
+    if (haParlamentares) {
+      return <p role="status">Nenhuma candidatura encontrada com esse nome.</p>;
+    }
     return comFiltro ? (
       <p role="status">
         Nenhuma pessoa encontrada com esses filtros. Tente tirar a UF ou o partido.
@@ -39,7 +46,8 @@ function Resultados({ resultados, comFiltro }) {
       <p role="status">Nenhuma pessoa encontrada. Digite pelo menos 2 letras ou números.</p>
     );
   }
-  const contagem = `${resultados.length} ${resultados.length === 1 ? "resultado" : "resultados"}`;
+  const nome = haParlamentares ? "candidatura" : "resultado";
+  const contagem = `${resultados.length} ${nome}${resultados.length === 1 ? "" : "s"}`;
   return (
     <section aria-labelledby="resultados">
       <h2 id="resultados">{contagem}</h2>
@@ -61,9 +69,9 @@ function Resultados({ resultados, comFiltro }) {
   );
 }
 
-const FALHOU = Symbol("atalho falhou");
+const FALHOU = Symbol("a API falhou");
 
-function falhaDoAtalho(erro) {
+function falhaDaApi(erro) {
   if (erro instanceof ErroDaApi) return FALHOU;
   throw erro;
 }
@@ -147,29 +155,100 @@ function Identificacao({ atalho, haPessoas }) {
   );
 }
 
+// Uma casa do Congresso: subtítulo e nomes com link para o perfil. Vazia, não aparece.
+function Casa({ titulo, parlamentares }) {
+  if (parlamentares.length === 0) return null;
+  return (
+    <>
+      <h3>{titulo}</h3>
+      <ol className="resultados">
+        {parlamentares.map(({ href, nome, uf, partido }) => (
+          <li key={href}>
+            <a href={href}>{nome}</a>
+            <span className="detalhe">{[uf, partido].filter(Boolean).join(" · ")}</span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+// Parlamentares em exercício pelo nome (ADR 0046). Vêm antes das pessoas, sem corte.
+function Parlamentares({ achados, haPessoas }) {
+  if (achados === FALHOU) {
+    return haPessoas ? (
+      <p className="nota">
+        A busca de parlamentares não respondeu agora; as pessoas abaixo vêm das candidaturas.
+      </p>
+    ) : (
+      <p className="nota">A busca de parlamentares não respondeu agora. Tente de novo em instantes.</p>
+    );
+  }
+  const deputados = achados.deputados.map((deputado) => ({
+    href: `/deputados/${deputado.legislatura}-${deputado.id_camara}/`,
+    nome: deputado.nome,
+    uf: deputado.uf,
+    partido: deputado.partido,
+  }));
+  const senadores = achados.senadores.map((senador) => ({
+    href: `/senado/senadores/${senador.id_senado}/`,
+    nome: senador.nome,
+    uf: senador.uf,
+    partido: partidoParaExibir(senador.partido),
+  }));
+  if (deputados.length === 0 && senadores.length === 0) return null;
+  return (
+    <section aria-labelledby="parlamentares">
+      <h2 id="parlamentares">Parlamentares em exercício</h2>
+      <Casa titulo="Câmara dos Deputados" parlamentares={deputados} />
+      <Casa titulo="Senado Federal" parlamentares={senadores} />
+      {achados.atribuicao_dos_deputados && (
+        <Atribuicao
+          atribuicao={achados.atribuicao_dos_deputados}
+          titulo="Origem dos dados: deputados da Câmara"
+        />
+      )}
+      {achados.atribuicao_dos_senadores && (
+        <Atribuicao
+          atribuicao={achados.atribuicao_dos_senadores}
+          titulo="Origem dos dados: senadores"
+        />
+      )}
+    </section>
+  );
+}
+
 export default async function Busca({ searchParams }) {
   const { q, uf: ufBruta, partido: partidoBruto } = await searchParams;
   const consulta = prepararConsulta(q);
   const uf = prepararUf(ufBruta);
   const partido = prepararPartido(partidoBruto);
   const comFiltro = Boolean(uf || partido);
-  // As duas chamadas não dependem uma da outra; o atalho só roda quando a consulta parece uma
-  // identificação, e UF e partido não o alcançam (só refinam o nome).
-  const [resultados, atalho] = consulta
+  // As chamadas não dependem uma da outra. O atalho só roda quando a consulta parece uma
+  // identificação, e UF e partido não o alcançam (só refinam o nome). A rota dos parlamentares não
+  // filtra por UF nem partido, então com um deles a seção some (decisão do dono, ADR 0046).
+  const [resultados, atalho, achados] = consulta
     ? await Promise.all([
         buscarPessoas(consulta, { uf, partido }),
-        // Falha da API no atalho não derruba a busca de pessoas (decisão do dono, ADR 0042). Só
-        // `ErroDaApi`: um erro de programação continua subindo, para o 500 e o log do servidor.
-        pareceIdentificacao(consulta) ? buscarProposicoes(consulta).catch(falhaDoAtalho) : null,
+        // Falha da API no atalho ou nos parlamentares não derruba a busca de pessoas (decisão do
+        // dono, ADR 0042 e 0046). Só `ErroDaApi`: um erro de programação continua subindo, para o
+        // 500 e o log do servidor.
+        pareceIdentificacao(consulta) ? buscarProposicoes(consulta).catch(falhaDaApi) : null,
+        comFiltro ? null : buscarParlamentares(consulta).catch(falhaDaApi),
       ])
-    : [null, null];
+    : [null, null, null];
+  // `FALHOU` é um valor verdadeiro: a falha não pode contar como seção na tela.
+  const haParlamentares =
+    achados !== null &&
+    achados !== FALHOU &&
+    (achados.deputados.length > 0 || achados.senadores.length > 0);
 
   return (
     <>
       <h1>Buscar</h1>
       <form action="/busca/" method="get" role="search" className="busca">
         <div className="campo campo-nome">
-          <label htmlFor="q">Nome de urna ou identificação (ex.: PL 1234/2024)</label>
+          <label htmlFor="q">Nome ou identificação (ex.: PL 1234/2024)</label>
           <input id="q" name="q" type="search" maxLength={100} defaultValue={consulta} />
         </div>
         <div className="campo">
@@ -203,7 +282,14 @@ export default async function Busca({ searchParams }) {
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
       {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
-      {resultados && <Resultados resultados={resultados} comFiltro={comFiltro} />}
+      {achados && <Parlamentares achados={achados} haPessoas={resultados.length > 0} />}
+      {resultados && (
+        <Resultados
+          resultados={resultados}
+          comFiltro={comFiltro}
+          haParlamentares={haParlamentares}
+        />
+      )}
     </>
   );
 }
