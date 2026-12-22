@@ -10,7 +10,7 @@ Mais recente no topo.
 - **Revisões (`security-auditor` e `adversarial-reviewer` em `6cad159`):** 0 críticos. O achado de custo quadrático é anterior ao PR: P-32. Depois delas só mudaram testes, um comentário e documentos.
 - **Mutações (9 sobre `7da695b`, #1504 a #1512, fechadas):** as 9 caíram no teste previsto, só o job `web` lido.
 - **Não verificado:** a tela num navegador (só o menu, visto na foto do CI a 1280 px) e com dado real.
-- **Próximo:** tela `/senadores/`, mesmo molde (textos do dono), ou nada no polis.
+- **Próximo:** tela `/senadores/`, mesmo molde (textos do dono; linha do P-30 no `PENDING.md`), ou nada no polis.
 
 ### 2026-12-21 — Sessão 275 (P-30: parâmetro repetido nas listas de votações, nos históricos de votos e na consulta por identificação; PR #1492; sessão individual)
 
