@@ -784,7 +784,7 @@ def _search_parliamentarians(query_words):
         )
     )
     senators = (
-        Senator.objects.filter(in_office=True)
+        Senator.objects.filter()
         .select_related("ingestion_run__dataset__source")
         .only("senate_id", "name", "party_acronym", "state", *_ATTRIBUTION_FIELDS)
     )
