@@ -679,7 +679,7 @@ const PADRAO_DO_PARTIDO_DE_SENADOR = new RegExp(
 // que leu tem de achar. Só o valor enviado muda; o campo devolve o que foi digitado.
 export function prepararFiltrosDeSenadores(parametros) {
   const filtros = prepararFiltrosDeParlamentares(parametros, PADRAO_DO_PARTIDO_DE_SENADOR);
-  if (/^sem partido$/i.test(filtros.valores.partido ?? "")) filtros.valores.partido = "S/Partido";
+  if (/^sem partido$/i.test(filtros.valores.partido ?? "")) filtros.valores.partido += "";
   return filtros;
 }
 
