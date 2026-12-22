@@ -810,7 +810,7 @@ def parliamentarian_search(request):
     consulta é cortada em `_QUERY_MAX_CHARS` ANTES de normalizar (um caractere pode virar 18).
     """
     values = request.GET.getlist("q")
-    words = _words(values[0][:_QUERY_MAX_CHARS]) if len(values) == 1 else []
+    words = _words(values[0][:_QUERY_MAX_CHARS]) if values else []
     deputies, senators = [], []
     if sum(len(word) for word in words) >= _QUERY_MIN_CHARS:
         deputies, senators = _search_parliamentarians(words)
