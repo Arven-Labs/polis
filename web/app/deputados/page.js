@@ -75,7 +75,7 @@ function Filtros({ digitados }) {
 }
 
 function Vazia({ valores, totalPaginas }) {
-  if (totalPaginas === 0 && Object.keys(valores).length > 0) {
+  if (totalPaginas === 0 && Boolean(valores.uf)) {
     return (
       <p role="status">
         {"Nenhum deputado com estes filtros. "}
