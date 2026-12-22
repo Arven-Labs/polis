@@ -52,7 +52,7 @@ function Resultados({ resultados, comFiltro, haParlamentares }) {
   const nome = haParlamentares ? "candidatura" : "resultado";
   // A API corta sem avisar: quando vem o máximo, o número pode não ser o total.
   const teto =
-    resultados.length === MAXIMO_DE_PESSOAS
+    resultados.length === MAXIMO_DE_PESSOAS + 1
       ? ` (a lista mostra no máximo ${MAXIMO_DE_PESSOAS})`
       : "";
   const contagem = `${resultados.length} ${nome}${resultados.length === 1 ? "" : "s"}${teto}`;
