@@ -199,7 +199,7 @@ function Parlamentares({ achados, haPessoas }) {
     uf: deputado.uf,
     partido: deputado.partido,
   }));
-  const senadores = achados.senadores.map((senador) => ({
+  const senadores = [...achados.senadores].reverse().map((senador) => ({
     href: `/senado/senadores/${senador.id_senado}/`,
     nome: senador.nome,
     uf: senador.uf,
