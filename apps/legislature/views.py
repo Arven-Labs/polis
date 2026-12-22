@@ -815,7 +815,7 @@ def parliamentarian_search(request):
     if sum(len(word) for word in words) >= _QUERY_MIN_CHARS:
         deputies, senators = _search_parliamentarians(words)
 
-    newest_deputy_run = max((d.ingestion_run for d in deputies), key=_started, default=None)
+    newest_deputy_run = max((d.ingestion_run for d in Deputy.objects.all()), key=_started, default=None)
     newest_senator_run = max((s.ingestion_run for s in senators), key=_started, default=None)
     return JsonResponse(
         {
