@@ -159,7 +159,7 @@ def person_search(request):
     # Parâmetro repetido: `request.GET.get` leria só o último valor. Filtro repetido é 400, como
     # nas listas; `q` repetido é 200 vazio, como nas outras buscas (ADRs 0042 e 0046).
     for name, message in (("uf", "uf inválida"), ("partido", "partido inválido")):
-        if len(request.GET.getlist(name)) > 1:
+        if len(request.GET.getlist(name)) > 1 and request.GET.get(name):
             return JsonResponse(
                 {"erro": message}, status=400, json_dumps_params={"ensure_ascii": False}
             )
