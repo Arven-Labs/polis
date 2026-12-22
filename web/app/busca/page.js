@@ -203,7 +203,7 @@ function Parlamentares({ achados, haPessoas }) {
     href: `/senado/senadores/${senador.id_senado}/`,
     nome: senador.nome,
     uf: senador.uf,
-    partido: partidoParaExibir(senador.partido),
+    partido: partidoParaExibir(senador.partido) && senador.partido,
   }));
   return (
     <section aria-labelledby="parlamentares">
