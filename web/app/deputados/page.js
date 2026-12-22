@@ -43,7 +43,7 @@ function Navegacao({ valores, pagina, totalPaginas }) {
 
 function Filtros({ digitados }) {
   return (
-    <form action={CAMINHO} method="get" role="search" className="busca">
+    <form action={"/busca/"} method="get" role="search" className="busca">
       <div className="campo">
         <label htmlFor="uf">UF</label>
         <select id="uf" name="uf" defaultValue={digitados.uf}>
