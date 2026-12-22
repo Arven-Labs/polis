@@ -46,9 +46,8 @@ function regraUnica(seletor) {
 // No flex o espaço em branco entre os `<a>` do JSX some, então o afastamento vem do `gap`. Os
 // valores são exatos: `gap: 0.4rem` (um valor) também afastaria na linha, mas abriria 0.4rem entre
 // as linhas. 0.4rem na horizontal porque com 7 links e 0.5rem o botão de tema quebrava a 1280 px no
-// tema claro (foto do CI); hoje
-//abaixo de 64rem a coluna tem 640 px e os links já quebram entre si, e a
-// partir de 64rem o topo ocupa a grade de 952 px (o comentário de `.topo nav` no CSS diz isso). O
+// tema claro (foto do CI); hoje abaixo de 64rem a coluna tem 640 px e os links já quebram entre si,
+// e a partir de 64rem o topo ocupa a grade de 952 px (o comentário de `.topo nav` no CSS diz isso). O
 // CONJUNTO de propriedades também é exato: `column-gap`, `flex-flow` ou `flex-direction` na mesma
 // regra desfariam o efeito com as três lidas intactas.
 // Não há `white-space: nowrap` nos links de propósito: no flex cada link já vai INTEIRO para a
