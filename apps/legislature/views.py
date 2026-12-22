@@ -109,7 +109,7 @@ _PRESENTATION_YEAR_FILTER = re.compile(r"(?!0000)[0-9]{4}")
 # Busca de parlamentar por nome (ADR 0046).
 _QUERY_MAX_CHARS = 100
 _QUERY_MIN_CHARS = 2
-_NAME_WORD = re.compile(r"[a-z0-9]+")
+_NAME_WORD = re.compile(r"[a-z]+")
 _APOSTROPHES = str.maketrans("", "", "'\u2019\u2018\u02bc")
 
 
