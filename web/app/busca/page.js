@@ -36,7 +36,7 @@ function Parecido({ resultado }) {
 function Resultados({ resultados, comFiltro, haParlamentares }) {
   if (resultados.length === 0) {
     // `haParlamentares` nunca vem com filtro: com UF ou partido a seção não existe.
-    if (haParlamentares) {
+    if (haParlamentares && comFiltro) {
       return <p role="status">Nenhuma candidatura encontrada com esse nome.</p>;
     }
     // "Candidatura" e não "pessoa": pode haver um parlamentar em exercício que a seção escondida
