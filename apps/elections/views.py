@@ -167,7 +167,7 @@ def person_search(request):
     return JsonResponse(
         {
             "resultados": buscar(
-                texts[0] if len(texts) == 1 else "",
+                texts[-1] if texts else "",
                 uf=request.GET.get("uf"),
                 partido=request.GET.get("partido"),
             )
