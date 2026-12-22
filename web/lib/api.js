@@ -845,6 +845,7 @@ export async function buscarProcessosDoSenado(filtros, pagina) {
 // custa uma chamada que volta vazia.
 const PARECE_IDENTIFICACAO = /^[A-Za-z][A-Za-z0-9.-]{0,9}[ \t\xa0]+[0-9]/;
 export const MAXIMO_DO_ATALHO = 20; // o corte da API por fonte (LOOKUP_MAX)
+export const MAXIMO_DE_PESSOAS = 20; // o corte da busca de pessoas (MAX_RESULTADOS), sem aviso dela
 
 export function pareceIdentificacao(consulta) {
   return PARECE_IDENTIFICACAO.test(consulta);

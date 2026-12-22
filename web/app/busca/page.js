@@ -3,6 +3,7 @@ import {
   UFS,
   buscarParlamentares,
   buscarPessoas,
+  MAXIMO_DE_PESSOAS,
   MAXIMO_DO_ATALHO,
   buscarProposicoes,
   pareceIdentificacao,
@@ -38,16 +39,23 @@ function Resultados({ resultados, comFiltro, haParlamentares }) {
     if (haParlamentares) {
       return <p role="status">Nenhuma candidatura encontrada com esse nome.</p>;
     }
+    // "Candidatura" e não "pessoa": pode haver um parlamentar em exercício que a seção escondida
+    // por causa do filtro mostraria (ADR 0046).
     return comFiltro ? (
       <p role="status">
-        Nenhuma pessoa encontrada com esses filtros. Tente tirar a UF ou o partido.
+        Nenhuma candidatura encontrada com esses filtros. Tente tirar a UF ou o partido.
       </p>
     ) : (
       <p role="status">Nenhuma pessoa encontrada. Digite pelo menos 2 letras ou números.</p>
     );
   }
   const nome = haParlamentares ? "candidatura" : "resultado";
-  const contagem = `${resultados.length} ${nome}${resultados.length === 1 ? "" : "s"}`;
+  // A API corta sem avisar: quando vem o máximo, o número não é o total.
+  const teto =
+    resultados.length === MAXIMO_DE_PESSOAS
+      ? ` (a lista mostra no máximo ${MAXIMO_DE_PESSOAS})`
+      : "";
+  const contagem = `${resultados.length} ${nome}${resultados.length === 1 ? "" : "s"}${teto}`;
   return (
     <section aria-labelledby="resultados">
       <h2 id="resultados">{contagem}</h2>
@@ -173,7 +181,8 @@ function Casa({ titulo, parlamentares }) {
   );
 }
 
-// Parlamentares em exercício pelo nome (ADR 0046). Vêm antes das pessoas, sem corte.
+// Parlamentares em exercício pelo nome (ADR 0046). Vêm antes das pessoas, sem corte. Quem chama só
+// monta com achados ou com a falha.
 function Parlamentares({ achados, haPessoas }) {
   if (achados === FALHOU) {
     return haPessoas ? (
@@ -196,7 +205,6 @@ function Parlamentares({ achados, haPessoas }) {
     uf: senador.uf,
     partido: partidoParaExibir(senador.partido),
   }));
-  if (deputados.length === 0 && senadores.length === 0) return null;
   return (
     <section aria-labelledby="parlamentares">
       <h2 id="parlamentares">Parlamentares em exercício</h2>
@@ -282,7 +290,9 @@ export default async function Busca({ searchParams }) {
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
       {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
-      {achados && <Parlamentares achados={achados} haPessoas={resultados.length > 0} />}
+      {(haParlamentares || achados === FALHOU) && (
+        <Parlamentares achados={achados} haPessoas={resultados.length > 0} />
+      )}
       {resultados && (
         <Resultados
           resultados={resultados}
