@@ -242,7 +242,7 @@ export default async function Busca({ searchParams }) {
         // dono, ADR 0042 e 0046). Só `ErroDaApi`: um erro de programação continua subindo, para o
         // 500 e o log do servidor.
         pareceIdentificacao(consulta) ? buscarProposicoes(consulta).catch(falhaDaApi) : null,
-        comFiltro ? null : buscarParlamentares(consulta).catch(falhaDaApi),
+        comFiltro ? null : buscarParlamentares(String(q)).catch(falhaDaApi),
       ])
     : [null, null, null];
   // `FALHOU` é um valor verdadeiro: a falha não pode contar como seção na tela.
