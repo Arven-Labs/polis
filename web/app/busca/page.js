@@ -43,7 +43,7 @@ function Resultados({ resultados, comFiltro, haParlamentares }) {
     // por causa do filtro mostraria (ADR 0046).
     return comFiltro ? (
       <p role="status">
-        Nenhuma candidatura encontrada com esses filtros. Tente tirar a UF ou o partido.
+        Nenhuma pessoa encontrada com esses filtros. Tente tirar a UF ou o partido.
       </p>
     ) : (
       <p role="status">Nenhuma pessoa encontrada. Digite pelo menos 2 letras ou números.</p>
