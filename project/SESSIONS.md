@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-21 — Sessão 277 (P-32: aparar os filtros do front sem custo quadrático; PR #1513; sessão individual)
+
+- **Pedido:** "bora continuar". Escolhi o P-32 (sem texto de tela). Não conta para o marco (produto da vez: anchor).
+- **Mudou:** uma linha em `web/lib/api.js` (`PONTAS_EM_BRANCO` ganhou um lookbehind). Vale para os filtros de `/deputados/`, `/camara/proposicoes/` e `/senado/processos/`, que passam pela mesma função.
+- **Testes:** rodada vermelha em `41d5c40`: o teste de custo caiu por asserção (100 mil brancos: 4,5 a 6,8 s); com a correção, 1 a 2 ms. O de equivalência é caracterização, verde de primeira. No mesmo run o `ponta-a-ponta` caiu porque o Chrome do runner não abriu a porta; passou no commit seguinte. Os casos `\v`, `\f` e BOM (`420515a`, pedidos na revisão) não tiveram rodada vermelha própria.
+- **Alcance real:** o Node corta a URL em ~16 KB, então o custo antigo era de ~0,1 s por pedido, não os segundos do teste.
+- **Revisões (`security-auditor` e `adversarial-reviewer` em `986b1e2`):** 0 críticos ou importantes. Depois delas só mudou o teste.
+- **Mutações (4 sobre `420515a`, #1514 a #1517, fechadas):** as 4 caíram no teste previsto, só o job `web` lido.
+- **Próximo:** tela `/senadores/` (textos do dono; linha do P-30 no `PENDING.md`), ou nada no polis.
+
 ### 2026-12-21 — Sessão 276 (P-30: tela `/deputados/`; PR #1503; sessão individual)
 
 - **Pedido:** "o que fazemos de código aqui?" e, sobre a recomendação, "manda bala". Plano aprovado; textos, título e link no menu escolhidos pelo dono. Não conta para o marco (produto da vez: anchor).
