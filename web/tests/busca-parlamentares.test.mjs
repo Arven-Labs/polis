@@ -2,6 +2,7 @@
 // Dados todos sintéticos. O que mais importa: a seção vem entre o atalho e as pessoas; some com UF
 // ou partido; um id só vira link se a rota do perfil o aceitar; e a falha dela não derruba a página.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
 import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
@@ -275,6 +276,7 @@ for (const [descricao, achados] of Object.entries({
     atribuicao_dos_deputados: atribuicao("Deputados sintéticos"),
   }),
   "origem ausente": parlamentares({ atribuicao_dos_senadores: undefined }),
+  "origem sem fonte nem conjunto": parlamentares({ atribuicao_dos_deputados: {} }),
   "sem a lista de deputados": {
     status: 200,
     corpo: { senadores: [], atribuicao_dos_deputados: null, atribuicao_dos_senadores: null },
@@ -305,6 +307,7 @@ test("só senadores: só o subtítulo e a origem do Senado", async () => {
   assert.deepEqual(origensDaPagina(html), [
     ["Origem dos dados: senadores", "Senadores sintéticos"],
   ]);
+  await contaComoSecao(parlamentares({ deputados: [] }));
 });
 
 test("só deputados: só o subtítulo e a origem da Câmara", async () => {
@@ -315,6 +318,87 @@ test("só deputados: só o subtítulo e a origem da Câmara", async () => {
   assert.deepEqual(origensDaPagina(html), [
     ["Origem dos dados: deputados da Câmara", "Deputados sintéticos"],
   ]);
+  await contaComoSecao(parlamentares({ senadores: [] }));
+});
+
+// Uma casa só já é seção: a contagem e o vazio de pessoas falam de candidaturas.
+async function contaComoSecao(achados) {
+  const comGente = await buscar("?q=silva", { achados });
+  assert.ok(comGente.html.includes('<h2 id="resultados">1 candidatura</h2>'));
+  const semGente = await buscar("?q=silva", { achados, gente: pessoas() });
+  assert.ok(semGente.html.includes(SEM_CANDIDATURA));
+}
+
+test("sem corte: todos os nomes, na ordem em que a API os mandou", async () => {
+  const deputados = Array.from({ length: 25 }, (_, i) => deputado({ id_camara: 900 - i }));
+  const senadores = Array.from({ length: 22 }, (_, i) => senador({ id_senado: 700 - i }));
+  const { html } = await buscar("?q=silva", {
+    achados: parlamentares({ deputados, senadores }),
+  });
+
+  const links = [...html.matchAll(/href="(\/(?:deputados\/57-|senado\/senadores\/)[0-9]+\/)"/g)];
+  assert.deepEqual(
+    links.map(([, href]) => href),
+    [
+      ...deputados.map((d) => `/deputados/57-${d.id_camara}/`),
+      ...senadores.map((s) => `/senado/senadores/${s.id_senado}/`),
+    ],
+  );
+});
+
+const vinte = (quantas) => pessoas(...Array.from({ length: quantas }, (_, i) => pessoa(`2026-${i + 1}`)));
+const TETO = "(a lista mostra no máximo 20)";
+
+for (const [casos, achados, nome] of [
+  ["com parlamentares", parlamentares(), "candidaturas"],
+  ["sem parlamentares", NINGUEM(), "resultados"],
+]) {
+  test(`o título diz o teto só quando vêm 20 pessoas, ${casos}`, async () => {
+    const cheia = await buscar("?q=silva", { achados, gente: vinte(20) });
+    assert.ok(cheia.html.includes(`<h2 id="resultados">20 ${nome} ${TETO}</h2>`));
+
+    const quase = await buscar("?q=silva", { achados, gente: vinte(19) });
+    assert.ok(quase.html.includes(`<h2 id="resultados">19 ${nome}</h2>`));
+  });
+}
+
+test("o teto do título é o da API", () => {
+  const fonte = readFileSync(new URL("../../apps/elections/search.py", import.meta.url), "utf8");
+  const daApi = /^MAX_RESULTADOS = ([0-9]+)$/m.exec(fonte);
+  assert.ok(daApi, "premissa: MAX_RESULTADOS em search.py");
+  const front = readFileSync(new URL("../lib/api.js", import.meta.url), "utf8");
+
+  assert.equal(
+    /export const MAXIMO_DE_PESSOAS = ([0-9]+);/.exec(front)?.[1],
+    daApi[1],
+  );
+});
+
+test("o q vai à rota preparado e codificado, e repetido vale o primeiro", async () => {
+  const especial = await buscar(`?q=${encodeURIComponent("  joão & uf=SP  ")}`);
+  assert.equal(especial.chamadas.length, 1);
+  const url = new URL(especial.chamadas[0].split(" ")[1], "http://api.teste");
+  assert.deepEqual([...url.searchParams.entries()], [["q", "joão & uf=SP"]]);
+
+  const repetido = await buscar("?q=ana&q=maria");
+  assert.deepEqual(repetido.chamadas, ["GET /internal/v1/busca/parlamentares/?q=ana"]);
+});
+
+test("só a rota dos parlamentares trava: a página responde, com a nota e as pessoas", async () => {
+  const lento = await iniciarNext({ apiUrl: api.url, env: { API_TIMEOUT_MS: "1500" } });
+  try {
+    api.resposta = (req) =>
+      req.url.startsWith(CAMINHO_DOS_PARLAMENTARES) ? { travar: true } : pessoas(pessoa());
+
+    const retorno = await fetch(`${lento.base}/busca/?q=silva`);
+    const html = limpo(await retorno.text());
+
+    assert.equal(retorno.status, 200);
+    assert.equal(contar(html, notaDeFalha(NOTA_DA_FALHA)), 1);
+    assert.match(html, /href="\/pessoas\/2026-123\/"/);
+  } finally {
+    lento.parar();
+  }
 });
 
 test("as duas casas: cada origem com o título certo, deputados primeiro", async () => {

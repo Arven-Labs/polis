@@ -542,7 +542,7 @@ test("filtro ativo e lista vazia: a mensagem cita os filtros; sem filtro, o text
   assert.equal(comFiltro.status, 200);
   assert.ok(
     comFiltro.html.includes(
-      "Nenhuma pessoa encontrada com esses filtros. Tente tirar a UF ou o partido.",
+      "Nenhuma candidatura encontrada com esses filtros. Tente tirar a UF ou o partido.",
     ),
   );
 
