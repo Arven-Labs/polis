@@ -15,7 +15,8 @@ test("/_next/image não existe no front (404), com qualquer origem de imagem", a
   assert.equal(await status("/saude/"), 200, "premissa: o front está no ar");
 
   const errados = [];
-  for (const origem of ["/favicon.ico", "/nao-existe.png", "https://example.com/a.png"]) {
+  // Origem local que EXISTE: para uma inexistente o otimizador ligado também responde 404.
+  for (const origem of ["/saude/", "https://example.com/a.png"]) {
     const caminho = `/_next/image?url=${encodeURIComponent(origem)}&w=640&q=75`;
     const recebido = await status(caminho);
     if (recebido !== 404) errados.push(`${caminho} -> ${recebido}`);
