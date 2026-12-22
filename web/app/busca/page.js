@@ -193,7 +193,7 @@ function Parlamentares({ achados, haPessoas }) {
       <p className="nota">A busca de parlamentares não respondeu agora. Tente de novo em instantes.</p>
     );
   }
-  const deputados = achados.deputados.map((deputado) => ({
+  const deputados = achados.deputados.slice(0, 20).map((deputado) => ({
     href: `/deputados/${deputado.legislatura}-${deputado.id_camara}/`,
     nome: deputado.nome,
     uf: deputado.uf,
