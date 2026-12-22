@@ -885,7 +885,7 @@ function casaValida(lista, atribuicao, itemValido) {
   return (
     Array.isArray(lista) &&
     lista.every(itemValido) &&
-    atribuicaoOuNula(atribuicao) &&
+    atribuicao !== undefined &&
     lista.length > 0 === (atribuicao !== null)
   );
 }
