@@ -671,7 +671,7 @@ export function prepararFiltrosDeDeputados(parametros) {
 // (ADR 0045). `web/tests/senadores-lista.test.mjs` compara os dois.
 const TRECHO_DA_SIGLA_DO_SENADO = `[${LETRA}](?:[${LETRA}0-9.-]| (?=[${LETRA}0-9.-]))*`;
 const PADRAO_DO_PARTIDO_DE_SENADOR = new RegExp(
-  `^(?=.{1,20}$)${TRECHO_DA_SIGLA_DO_SENADO}(?:/${TRECHO_DA_SIGLA_DO_SENADO})?$`,
+  `^(?=.{1,20}$)${TRECHO_DA_SIGLA_DO_SENADO}(?:%${TRECHO_DA_SIGLA_DO_SENADO})?$`,
   "u",
 );
 
