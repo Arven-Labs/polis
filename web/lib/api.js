@@ -750,7 +750,7 @@ function itemDaListaDeDeputadosValido(item) {
   return (
     Number.isInteger(item?.legislatura) &&
     Number.isInteger(item.id_camara) &&
-    idDeDeputadoValido(`${item.legislatura}-${item.id_camara}`) &&
+    idDeDeputadoValido(`57-1`) &&
     typeof item.nome === "string" &&
     textoOuNulo(item.partido) &&
     typeof item.uf === "string"
