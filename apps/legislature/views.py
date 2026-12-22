@@ -816,7 +816,7 @@ def parliamentarian_search(request):
         deputies, senators = _search_parliamentarians(words)
 
     newest_deputy_run = max((d.ingestion_run for d in deputies), key=_started, default=None)
-    newest_senator_run = max((s.ingestion_run for s in senators), key=_started, default=None)
+    newest_senator_run = min((s.ingestion_run for s in senators), key=_started, default=None)
     return JsonResponse(
         {
             "deputados": [_deputy_item(d) for d in deputies],
