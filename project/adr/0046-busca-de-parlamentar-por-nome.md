@@ -86,3 +86,56 @@ Decisões do dono em 2026-12-22:
 - Uma rota **lenta** (não só em erro) atrasa toda busca sem filtro em até 5 s. A produção tem 2 workers síncronos (`Dockerfile.prod`), e a fila pode estourar o prazo da busca de pessoas, que derruba a página (inferência). ~~Antes de abrir ao público, medir a **página `/busca/` com concorrência**, não só a rota.~~ **Medida na Sessão 283** (acima), com a rota saudável; a rota **lenta** em si não foi forçada.
 - Com a rota em falha e sem pessoas, "Nenhuma pessoa encontrada" continua abaixo da nota de falha.
 - A tela não foi vista num navegador; o `ponta-a-ponta` confere o HTML com dado sintético.
+
+## Atualização (Sessão 284): a SQL da consulta curta
+
+Job `carga` do workflow `Carga da busca` (run 51425579179, commit `3c22fca`), Postgres 18 em
+serviço do runner de 4 vCPU, dados sintéticos do `semear.py`. `EXPLAIN` roda duas vezes e a
+tabela traz o plano da segunda (cache quente); `buscar()` também roda duas vezes e o tempo
+impresso é o da segunda. Só para decidir se a reserva por trigramas seria chamada, o script roda
+mais uma vez o caminho por tokens (como `search.buscar`); nas consultas curtas, a reserva só é
+explicada quando é esse o caso. `buscar()` mede o caminho Python + Django + SQL;
+`EXPLAIN (ANALYZE, BUFFERS)` mede só a SQL do caminho por tokens. O run medido rodou `VACUUM
+(ANALYZE)` no banco inteiro e ainda explicava a reserva nas três amostras sem o gate; o commit
+`f02014c` passou a limitar o `VACUUM` a `elections_person, elections_candidacy` e a aplicar o gate
+também às amostras (o caminho das consultas curtas não mudou). As quatro consultas retornaram 20
+resultados e **nenhuma chamou a reserva por trigramas** (`20 exatos >= 5`, o
+`MINIMO_DE_RESULTADOS`).
+
+| curta | pessoas | linhas do GIN | `buscar()` ms | EXPLAIN ms | plano ms | ordenação | buffers (hit/read) | temp (read/written) |
+|---|---|---|---|---|---|---|---|---|
+| `ma` | 300 mil | 36.114 | 86,6 | 84,3 | 0,27 | quicksort, 1.919 kB | 4.661 / 0 | — |
+| `an` | 300 mil | 16.127 | 46,8 | 43,0 | 0,27 | quicksort, 725 kB | 4.578 / 0 | — |
+| `si` | 300 mil | 13.270 | 38,2 | 37,9 | 0,29 | quicksort, 640 kB | 4.510 / 0 | — |
+| `ro` | 300 mil | 20.748 | 52,8 | 52,5 | 0,26 | quicksort, 1.064 kB | 4.623 / 0 | — |
+| `ma` | 3 milhões | 362.742 | 1.213,4 | 1.249,4 | 0,30 | external merge (6,6; 6,5 e 9,3 MB) | 387 / 41.986 | 1.424 / 2.805 |
+| `an` | 3 milhões | 161.939 | 633,2 | 623,1 | 0,32 | external merge (3,1; 4,0 e 2,9 MB) | 397 / 41.122 | 947 / 1.253 |
+| `si` | 3 milhões | 131.148 | 532,9 | 528,8 | 0,30 | líder external merge 2,9 MB; workers quicksort 3,8 e 4,0 MB | 387 / 40.290 | 258 / 359 |
+| `ro` | 3 milhões | 207.351 | 759,2 | 787,5 | 0,31 | external merge (3,9; 3,7 e 5,2 MB) | 384 / 41.702 | 1.242 / 1.608 |
+
+"ordenação" traz o `Sort Method` do nó líder e, quando houver, os dois workers depois dele; as
+linhas de 300 mil trazem só o do líder.
+
+- **O planejador não é o custo** (0,26 a 0,32 ms). A busca no índice GIN é barata: 2,9 a 4,6 ms a
+  300 mil e 31,6 a 56,5 ms a 3 milhões (a 3 milhões, 51 a 144 blocos lidos).
+- **O custo é a varredura e a ordenação de todas as linhas que casam o prefixo:** o `Bitmap Heap
+  Scan` paralelo devolve 131.148 a 362.742 linhas a 3 milhões (13.270 a 36.114 a 300 mil), e o
+  `LIMIT 20` não permite parar antes: o `ORDER BY` (no `Sort Key` do plano: primeiro critério
+  `btrim(regexp_replace(f_busca_normaliza(p.public_name), ' +', ' ', 'g')) = 'ma'` DESC; depois
+  `length(p.public_name)` e `p.id`) ordena todas elas. A 3 milhões isso lê 40.290 a 41.986 blocos
+  (`shared read`, ~330 MB), a maior parte no heap de `elections_person` (só no `ma`, o `Heap
+  Blocks: exact` dos três processos soma ~41,8 mil), e derrama a ordenação em disco (2,9 a 9,3 MB
+  por nó); a 300 mil tudo cabe na memória do banco (4.510 a 4.661 blocos, todos `shared hit`, e
+  quicksort de 0,6 a 1,9 MB).
+- **O tempo de `buscar()` acompanha o da SQL:** a diferença entre as duas medições é de 0,3 a
+  3,8 ms a 300 mil e de ~4 a 36 ms a 3 milhões (com sinal invertido em `ma` e `ro`, pela variação
+  do run); o Python/Django não é o custo. Os 668 ms a 1,2 s da página `?q=ma` sozinha em outros
+  runs (Atualização da Sessão 283, acima) são consistentes com isso, mas a página não foi
+  decomposta neste run: o que está medido aqui é que `buscar('ma')` sozinho já leva ~1,2 s a 3
+  milhões.
+- **Limites:** execução sequencial (não sob carga; a página sob concorrência está na Sessão 283),
+  um run, runner de 4 vCPU, dados sintéticos, `EXPLAIN (ANALYZE)` da segunda chamada. `VACUUM
+  (ANALYZE)` só rodou antes (como no job `pagina`); o efeito dele isolado não foi medido. A rota
+  HTTP sozinha (gunicorn/JSON) e as consultas curtas com filtro não foram medidas.
+- **O que fazer com a consulta curta** (mínimo de letras, teto ou outra ordenação, índice) **é
+  decisão do dono**; o P-30 segue aberto.
