@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 286 (P-30: decisão sobre a consulta curta; PR #1591; sessão individual)
+
+- **Pedido:** "segue a recomendação"; à pergunta, o dono escolheu "Aceitar o limite e adiar (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Decisão do dono (2026-12-23):** a consulta curta da busca de pessoas (`/internal/v1/busca/`, `apps/elections/search.py`) fica como está — mínimo de 2 letras úteis, `ORDER BY` com `LIMIT 20` e reserva por trigramas —, sem mudança de código. A decisão volta no teste de carga antes de abrir ao público (ADR 0010), junto com o limite de taxa (P-30). Opções medidas nas Sessões 284 e 285 e não adotadas agora: mínimo de 3 ou 4 letras (a 3 milhões, 3 letras ainda custam 149,3–629,0 ms; 4 letras quebram nomes de 3 letras), corte de 5.000 candidatos antes de ordenar (22,6–47,3 ms, amostra arbitrária que pode perder o nome exato e o mais curto) e sem `ORDER BY` (0,098–0,169 ms, resultado arbitrário e caso raro não medido).
+- **Feito:** só registro (`SESSIONS.md`, `PENDING.md`, Atualização do ADR 0046). Nenhum teste ou código rodado nesta sessão.
+- **Não verificado:** o tempo da consulta curta no volume real (21.017 pessoas); os números são os das Sessões 283–285 (dado sintético, runner de 4 vCPU).
+- **Próximo:** antes de abrir ao público, o teste de carga (ADR 0010) com a decisão de limite de taxa e consulta curta; até lá, nada no polis.
+
 ### 2026-12-23 — Sessão 285 (P-30: variantes da consulta curta; PR #1590; sessão individual)
 
 - **Pedido:** "bora continuar"; à pergunta, o dono escolheu "Medir variantes primeiro (Recomendada)". Não conta para o marco (produto da vez: anchor).
