@@ -139,3 +139,77 @@ linhas de 300 mil trazem só o do líder.
   HTTP sozinha (gunicorn/JSON) e as consultas curtas com filtro não foram medidas.
 - **O que fazer com a consulta curta** (mínimo de letras, teto ou outra ordenação, índice) **é
   decisão do dono**; o P-30 segue aberto.
+
+## Atualização (Sessão 285): alternativas para a consulta curta
+
+Job `carga` do workflow `Carga da busca` (run 51444167559, commit `31e558c`), Postgres 18 do
+runner, dados sintéticos, `VACUUM (ANALYZE) elections_person, elections_candidacy` antes de medir,
+2ª chamada (cache quente), `EXPLAIN (ANALYZE, BUFFERS)` e `buscar()` como na Sessão 284. É um
+run mais rápido que o da Sessão 284 a 3 milhões (as mesmas 2 letras deram 339,0 a 776,5 ms no
+`EXPLAIN` aqui — 356,5 a 779,5 ms em `buscar()` —, contra 528,8 a 1.249,4 ms no `EXPLAIN` lá):
+as comparações valem dentro deste run. As consultas curtas e os
+prefixos de 3 e 4 letras retornaram 20 resultados e nenhuma chamou a reserva por trigramas
+(`20 exatos >= 5`); das três amostras, só `erro` a 3 milhões chamou a reserva (como na Sessão
+284).
+
+**Prefixos de 3 e 4 letras (consulta atual, ordem preservada; planejador de 0,24 a 0,30 ms):**
+
+| consulta | letras | 300 mil: GIN / `buscar()` ms / EXPLAIN ms / ordenação | 3 milhões: GIN / `buscar()` ms / EXPLAIN ms / buffers (hit/read) / ordenação |
+|---|---|---|---|
+| `ma` | 2 | 36.114 / 87,5 / 87,7 / quicksort 1.084 kB | 362.742 / 779,5 / 776,5 / 401/41.992 / external merge 6,8 MB |
+| `an` | 2 | 16.127 / 50,2 / 45,3 / quicksort 529 kB | 161.939 / 391,3 / 392,2 / 420/41.119 / external merge 3,1 MB |
+| `si` | 2 | 13.270 / 39,3 / 39,2 / quicksort 470 kB | 131.148 / 356,5 / 339,0 / 403/40.294 / quicksort 4,0 MB |
+| `ro` | 2 | 20.748 / 55,1 / 54,5 / quicksort 607 kB | 207.351 / 479,1 / 484,4 / 407/41.699 / external merge 3,9 MB |
+| `mar` | 3 | 28.344 / 70,3 / 68,7 / quicksort 1.286 kB | 283.210 / 629,0 / 640,7 / 407/41.899 / external merge 5,5 MB |
+| `sil` | 3 | 4.245 / 18,8 / 17,5 / quicksort 277 kB | 41.880 / 149,3 / 155,7 / 410/26.603 / quicksort 1,9 MB |
+| `ant` | 3 | 8.411 / 28,5 / 27,8 / quicksort 498 kB | 84.196 / 251,7 / 236,4 / 424/36.415 / quicksort 2,7 MB |
+| `rod` | 3 | 8.349 / 28,4 / 27,3 / quicksort 505 kB | 83.644 / 237,8 / 236,2 / 405/36.329 / quicksort 2,8 MB |
+| `mari` | 4 | 8.600 / 28,3 / 27,5 / quicksort 501 kB | 84.907 / 236,2 / 236,4 / 404/36.689 / quicksort 2,7 MB |
+| `silv` | 4 | 3.754 / 17,5 / 16,3 / quicksort 261 kB | 37.405 / 133,5 / 133,9 / 415/24.865 / quicksort 1,3 MB |
+| `anto` | 4 | 8.411 / 28,0 / 27,5 / quicksort 496 kB | 84.196 / 235,8 / 242,1 / 424/36.415 / quicksort 2,8 MB |
+| `rodr` | 4 | 7.952 / 27,0 / 26,4 / quicksort 493 kB | 79.150 / 226,2 / 234,3 / 417/35.681 / quicksort 2,6 MB |
+
+"ordenação" traz o `Sort Method` do nó líder. A 3 milhões, em `ma`, `an` e `ro` os dois workers
+também fazem `external merge`; em `si` o líder e o worker 0 fazem `quicksort` (4,0 e 3,9 MB) e o
+worker 1 faz `external merge` (2,8 MB; `temp read=250 written=352`). A 300 mil todos ordenam em
+memória.
+
+**Variantes só de medição das curtas (mudam o resultado; não foram para o produto):**
+
+| variante | 300 mil: EXPLAIN ms / buffers | 3 milhões: EXPLAIN ms / buffers |
+|---|---|---|
+| `ma` sem `ORDER BY` (20 arbitrários) | 0,094 / hit 124 | 0,098 / hit 124 |
+| `an` sem `ORDER BY` | 0,136 / hit 128 | 0,113 / hit 125 |
+| `si` sem `ORDER BY` | 0,114 / hit 127 | 0,169 / hit 132 |
+| `ro` sem `ORDER BY` | 0,101 / hit 125 | 0,124 / hit 124 |
+| `ma` corte de 5.000 antes de ordenar | 23,7 / hit 716 | 22,6 / hit 87, read 710 |
+| `an` corte de 5.000 | 22,5 / hit 1.399 | 47,3 / hit 1.442 |
+| `si` corte de 5.000 | 22,6 / hit 1.644 | 46,5 / hit 1.698 |
+| `ro` corte de 5.000 | 22,8 / hit 1.134 | 26,0 / hit 98, read 1.104 |
+
+- **Aumentar o mínimo para 3 ou 4 letras reduz, mas não resolve.** A 3 milhões, em `buscar()`, 3
+  letras ainda custam 149,3 ms (`sil`) a 629,0 ms (`mar`, 283.210 linhas, só ~19% mais rápido
+  que `ma`; 155,7 a 640,7 ms no `EXPLAIN`); 4 letras custam 133,5 a 236,2 ms (133,9 a 242,1 ms no
+  `EXPLAIN`). Os de 3 letras leem 26,6 a 41,9 mil blocos e ordenam 41,9 a 283,2 mil linhas; os de
+  4 letras, 25 a 37 mil blocos e 37 a 85 mil linhas: o custo continua sendo a leitura do heap e a
+  ordenação de dezenas de milhares de linhas. A 300 mil, 3 e 4 letras ficam em `buscar()` de 17,5
+  a 70,3 ms (2 letras, 39,3 a 87,5 ms; `EXPLAIN` de 16,3 a 68,7 ms).
+- **Sem o `ORDER BY`, o custo some** (0,09 a 0,17 ms nos dois volumes): o planejador escolhe
+  `Seq Scan` e o `LIMIT 20` para depois de achar 20 linhas que casam (ex.: em `ma`, 154 linhas
+  lidas). **Muda o resultado:** os 20 vêm na ordem física, sem "nome exato primeiro" nem "mais
+  curto primeiro", e o ganho depende de o prefixo casar muitas linhas; um prefixo de 2 letras raro
+  não foi medido e pode obrigar a seq scan da tabela inteira (ou cair na reserva de trigramas).
+- **Cortar 5.000 candidatos antes de ordenar** fica em 22,6 a 47,3 ms a 3 milhões (22,5 a 23,7 ms
+  a 300 mil). Do total, ~17 a 25 ms são a avaliação da chave de ordenação nas 5.000 linhas (em
+  `ro`, 24,8 ms de 26,0 ms; a 300 mil, ~18 a 19 ms); a varredura varia (seq scan ou GIN conforme a
+  consulta). O `ORDER BY` final para 20 usa `top-N heapsort` de 27 a 28 kB e o join lateral só
+  roda 20 vezes. **Muda o resultado:** é uma amostra arbitrária de 5.000 entre 131 mil e 363 mil,
+  então pode perder nomes curtos e o nome exato; a qualidade não foi medida.
+- **Limites:** só consultas sem filtro (com UF ou partido o custo e a reserva são outros),
+  execução sequencial, dado sintético, um run de runner variável, plano da 2ª chamada. As
+  variantes não foram testadas com consultas raras de 2 letras nem quanto ao resultado que
+  devolvem. A decisão segue com o dono; o P-30 continua aberto.
+
+  Uma variante anterior do corte (commit `d919c24`, run 51442700043) fazia o join lateral nas
+  5.000 linhas e dava 40 a 61 ms a 3 milhões; o commit `31e558c` passou a ordenar as 5.000 antes
+  do join, como na consulta real, e é o que a tabela acima mostra.
