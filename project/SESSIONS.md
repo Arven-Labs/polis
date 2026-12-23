@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 284 (P-30: a SQL da consulta curta; PR #1589; sessão individual)
+
+- **Pedido:** "segue a recomendação" (medir a SQL da consulta curta da busca de pessoas). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `scripts/carga_busca/plano.py` (job `carga` do workflow `Carga da busca`) passa a cronometrar `buscar()` e explicar `ma`, `an`, `si` e `ro` com `EXPLAIN (ANALYZE, BUFFERS)` do caminho por tokens; a reserva por trigramas só é explicada quando é chamada; `VACUUM (ANALYZE)` antes de medir. Sem mudança em `search.py` nem no workflow.
+- **Resultado (run 51425579179, `3c22fca`, Postgres 18 do runner, sintético, 2ª chamada):** o planejador leva 0,3 ms. A 3 milhões o GIN devolve 131.148 a 362.742 linhas e todas são ordenadas antes do `LIMIT 20`, lendo 40.290 a 41.986 blocos (~330 MB) e derramando a ordenação em disco (2,9 a 9,3 MB por nó); `EXPLAIN` de 529 a 1.249 ms, igual ao `buscar()` (533 a 1.213 ms). A 300 mil tudo fica em cache (4.510 a 4.661 blocos, quicksort de 0,6 a 1,9 MB) e 38 a 85 ms. Nenhuma das 4 chamou a reserva.
+- **Não verificado:** sob carga, rota HTTP sozinha, efeito isolado do `VACUUM`, dado real.
+- **Próximo:** decidir o que fazer com a consulta curta e o limite de taxa (decisão do dono), ou nada no polis.
+
 ### 2026-12-22 — Sessão 283 (P-30: carga na página `/busca/`; PR #1588; sessão individual)
 
 - **Pedido:** "quero continuar aqui"; o dono escolheu medir a `/busca/`. Plan mode aprovado. Não conta para o marco (produto da vez: anchor).
