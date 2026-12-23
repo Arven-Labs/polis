@@ -44,17 +44,24 @@ _SEM_ORDEM = (
     + "LIMIT %s"
 )
 
-# Variante com corte de candidatos antes de ordenar: ordena só 5.000 linhas arbitrárias que
-# casam; muda o resultado (pode perder o nome procurado).
+# Variante com corte de candidatos antes de ordenar: corta 5.000 linhas arbitrárias que casam,
+# ordena só essas e junta a candidatura só para as 20 finais; muda o resultado (pode perder o
+# nome procurado).
 _COM_CORTE = """
-WITH candidatos AS (
+WITH candidatos AS MATERIALIZED (
     SELECT p.id, p.cycle_year, p.tse_candidate_id, p.public_name
     FROM elections_person p
     WHERE p.public_name_tsv @@ to_tsquery('simple', %s)
     LIMIT %s
+),
+melhores AS (
+    SELECT * FROM candidatos
+    ORDER BY (btrim(regexp_replace(f_busca_normaliza(public_name), ' +', ' ', 'g')) = %s) DESC,
+             length(public_name), id
+    LIMIT %s
 )
 SELECT p.cycle_year, p.tse_candidate_id, p.public_name, c.state, c.party_acronym
-FROM candidatos p
+FROM melhores p
 LEFT JOIN LATERAL (
     SELECT ca.state, ca.party_acronym
     FROM elections_candidacy ca
@@ -63,9 +70,6 @@ LEFT JOIN LATERAL (
     ORDER BY e.date DESC, e.round DESC
     LIMIT 1
 ) c ON true
-ORDER BY (btrim(regexp_replace(f_busca_normaliza(p.public_name), ' +', ' ', 'g')) = %s) DESC,
-         length(p.public_name), p.id
-LIMIT %s
 """
 
 
