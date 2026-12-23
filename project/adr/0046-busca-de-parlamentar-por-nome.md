@@ -145,8 +145,9 @@ linhas de 300 mil trazem só o do líder.
 Job `carga` do workflow `Carga da busca` (run 51444167559, commit `31e558c`), Postgres 18 do
 runner, dados sintéticos, `VACUUM (ANALYZE) elections_person, elections_candidacy` antes de medir,
 2ª chamada (cache quente), `EXPLAIN (ANALYZE, BUFFERS)` e `buscar()` como na Sessão 284. É um
-run mais rápido que o da Sessão 284 a 3 milhões (as mesmas 2 letras deram 339 a 780 ms aqui,
-contra 529 a 1.249 ms lá): as comparações valem dentro deste run. As consultas curtas e os
+run mais rápido que o da Sessão 284 a 3 milhões (as mesmas 2 letras deram 339,0 a 776,5 ms no
+`EXPLAIN` aqui — 356,5 a 779,5 ms em `buscar()` —, contra 528,8 a 1.249,4 ms no `EXPLAIN` lá):
+as comparações valem dentro deste run. As consultas curtas e os
 prefixos de 3 e 4 letras retornaram 20 resultados e nenhuma chamou a reserva por trigramas
 (`20 exatos >= 5`); das três amostras, só `erro` a 3 milhões chamou a reserva (como na Sessão
 284).
