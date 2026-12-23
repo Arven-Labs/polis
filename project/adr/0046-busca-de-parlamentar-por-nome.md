@@ -168,8 +168,10 @@ prefixos de 3 e 4 letras retornaram 20 resultados e nenhuma chamou a reserva por
 | `anto` | 4 | 8.411 / 28,0 / 27,5 / quicksort 496 kB | 84.196 / 235,8 / 242,1 / 424/36.415 / quicksort 2,8 MB |
 | `rodr` | 4 | 7.952 / 27,0 / 26,4 / quicksort 493 kB | 79.150 / 226,2 / 234,3 / 417/35.681 / quicksort 2,6 MB |
 
-"ordenação" traz o `Sort Method` do nó líder (os workers ficam de fora; no `ma` e no `an` também
-são `external merge`).
+"ordenação" traz o `Sort Method` do nó líder. A 3 milhões, em `ma`, `an` e `ro` os dois workers
+também fazem `external merge`; em `si` o líder e o worker 0 fazem `quicksort` (4,0 e 3,9 MB) e o
+worker 1 faz `external merge` (2,8 MB; `temp read=250 written=352`). A 300 mil todos ordenam em
+memória.
 
 **Variantes só de medição das curtas (mudam o resultado; não foram para o produto):**
 
@@ -184,22 +186,24 @@ são `external merge`).
 | `si` corte de 5.000 | 22,6 / hit 1.644 | 46,5 / hit 1.698 |
 | `ro` corte de 5.000 | 22,8 / hit 1.134 | 26,0 / hit 98, read 1.104 |
 
-- **Aumentar o mínimo para 3 ou 4 letras reduz, mas não resolve.** A 3 milhões, 3 letras ainda
-  custam 150 ms (`sil`) a 641 ms (`mar`, 283.210 linhas, só ~17% mais rápido que `ma`); 4 letras
-  custam 134 a 242 ms e ainda leem 25 a 37 mil blocos; o custo continua sendo a leitura do heap e
-  a ordenação de dezenas de milhares de linhas (a 4 letras ainda são 37 a 85 mil linhas). A
-  300 mil, 3 e 4 letras ficam em 16 a 70 ms (2 letras, 39 a 88 ms).
+- **Aumentar o mínimo para 3 ou 4 letras reduz, mas não resolve.** A 3 milhões, em `buscar()`, 3
+  letras ainda custam 149,3 ms (`sil`) a 629,0 ms (`mar`, 283.210 linhas, só ~19% mais rápido
+  que `ma`; 155,7 a 640,7 ms no `EXPLAIN`); 4 letras custam 133,5 a 236,2 ms (133,9 a 242,1 ms no
+  `EXPLAIN`). Os de 3 letras leem 26,6 a 41,9 mil blocos e ordenam 41,9 a 283,2 mil linhas; os de
+  4 letras, 25 a 37 mil blocos e 37 a 85 mil linhas: o custo continua sendo a leitura do heap e a
+  ordenação de dezenas de milhares de linhas. A 300 mil, 3 e 4 letras ficam em `buscar()` de 17,5
+  a 70,3 ms (2 letras, 39,3 a 87,5 ms; `EXPLAIN` de 16,3 a 68,7 ms).
 - **Sem o `ORDER BY`, o custo some** (0,09 a 0,17 ms nos dois volumes): o planejador escolhe
   `Seq Scan` e o `LIMIT 20` para depois de achar 20 linhas que casam (ex.: em `ma`, 154 linhas
   lidas). **Muda o resultado:** os 20 vêm na ordem física, sem "nome exato primeiro" nem "mais
   curto primeiro", e o ganho depende de o prefixo casar muitas linhas; um prefixo de 2 letras raro
   não foi medido e pode obrigar a seq scan da tabela inteira (ou cair na reserva de trigramas).
 - **Cortar 5.000 candidatos antes de ordenar** fica em 22,6 a 47,3 ms a 3 milhões (22,5 a 23,7 ms
-  a 300 mil). Do total, ~17 a 21 ms são avaliar a chave de ordenação (`f_busca_normaliza` +
-  `regexp_replace`) nas 5.000 linhas; a varredura varia (seq scan ou GIN conforme a consulta). O
-  `ORDER BY` final para 20 usa `top-N heapsort` de 27 a 28 kB e o join lateral só roda 20 vezes.
-  **Muda o resultado:** é uma amostra arbitrária de 5.000 entre 131 mil e 363 mil, então pode
-  perder nomes curtos e o nome exato; a qualidade não foi medida.
+  a 300 mil). Do total, ~17 a 25 ms são a avaliação da chave de ordenação nas 5.000 linhas (em
+  `ro`, 24,8 ms de 26,0 ms; a 300 mil, ~18 a 19 ms); a varredura varia (seq scan ou GIN conforme a
+  consulta). O `ORDER BY` final para 20 usa `top-N heapsort` de 27 a 28 kB e o join lateral só
+  roda 20 vezes. **Muda o resultado:** é uma amostra arbitrária de 5.000 entre 131 mil e 363 mil,
+  então pode perder nomes curtos e o nome exato; a qualidade não foi medida.
 - **Limites:** só consultas sem filtro (com UF ou partido o custo e a reserva são outros),
   execução sequencial, dado sintético, um run de runner variável, plano da 2ª chamada. As
   variantes não foram testadas com consultas raras de 2 letras nem quanto ao resultado que

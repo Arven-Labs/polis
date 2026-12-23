@@ -35,8 +35,8 @@ TAMANHOS = {
 }
 CORTE_CANDIDATOS = 5000
 
-# Variante sem o `ORDER BY` caro: o `LIMIT 20` para assim que o bitmap heap scan achar 20
-# linhas; muda o resultado (20 arbitrários).
+# Variante sem o `ORDER BY` caro: o `LIMIT 20` para assim que a varredura achar 20 linhas (nos
+# planos medidos, `Seq Scan`); muda o resultado (20 arbitrários).
 _SEM_ORDEM = (
     search._SELECT
     + "WHERE p.public_name_tsv @@ to_tsquery('simple', %s)"
@@ -46,7 +46,8 @@ _SEM_ORDEM = (
 
 # Variante com corte de candidatos antes de ordenar: corta 5.000 linhas arbitrárias que casam,
 # ordena só essas e junta a candidatura só para as 20 finais; muda o resultado (pode perder o
-# nome procurado).
+# nome procurado). O LATERAL e a expressão do ORDER BY são cópia literal de `search._SELECT` e
+# `search._POR_TOKENS` (sem filtros): se eles mudarem, atualizar aqui.
 _COM_CORTE = """
 WITH candidatos AS MATERIALIZED (
     SELECT p.id, p.cycle_year, p.tse_candidate_id, p.public_name
