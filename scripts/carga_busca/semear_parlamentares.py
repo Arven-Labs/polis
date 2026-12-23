@@ -42,7 +42,8 @@ def _execucao(slug, nome):
 
 
 def main():
-    # O script vai na imagem de produção: não pode pôr parlamentares falsos num banco com dados.
+    # O script vai na imagem de produção: não mistura falsos com parlamentares já carregados. Não
+    # protege um banco que ainda não os tem.
     if Deputy.objects.exists() or Senator.objects.exists():
         sys.exit("recusado: o banco já tem parlamentares; use um banco descartável e vazio")
     rnd = random.Random(42)  # noqa: S311

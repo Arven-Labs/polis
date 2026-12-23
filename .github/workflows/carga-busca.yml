@@ -1,7 +1,7 @@
 name: Carga da busca
 
 # Medição de carga da busca de pessoas (ADR 0010, 0016): dados SINTÉTICOS, 10 buscas/s a taxa fixa,
-# 3 repetições por volume. Roda num runner de CI (2 vCPU compartilhados, não é o VPS do ADR 0011):
+# 3 repetições por volume. Roda num runner de CI (vCPU compartilhadas, não é o VPS do ADR 0011):
 # serve para comparar antes e depois e dar a ordem de grandeza, não para provar o p95 de produção.
 # Build e carga só no CI (ADR 0009 do workspace). Não é exigido no ruleset.
 on:

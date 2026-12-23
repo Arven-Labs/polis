@@ -47,10 +47,11 @@ Job `pagina` do workflow `Carga da busca`, run 51212142571 (commit `73d079c`), d
 | D: 10/s, só consultas de 2 letras, 594 | 452, 618, 966 | 5 s, 100% de falha |
 
 O que isso mostra, neste runner:
-- **A seção custa pouco a 10/s** com as consultas comuns (B contra A): de 3 a 4 ms de p95 a 300 mil e de 15 a 78 ms a 3 milhões.
-- **Consulta curta é o que mais pesa na seção a 300 mil** (D contra o controle): o p95 vai a 2 a 4 vezes, sem passar de 1 s.
-- **A 3 milhões, 10/s de consultas de 2 letras derrubam a página mesmo sem parlamentar nenhum listado.** Página em 500 é falha da busca de pessoas (as outras duas chamadas são capturadas, `web/app/busca/page.js`), então a causa não é esta rota. O tempo de uma consulta dessas sozinha não foi medido.
-- **A capacidade a 3 milhões fica entre 10 e 20 buscas/s** com as consultas comuns.
+- **A seção custa pouco a 10/s** frente à meta de 1,5 s (B contra A, consultas comuns): a mediana sobe de 11 a 12 ms a 300 mil (cerca de 30%) e de 20 a 31 ms a 3 milhões. O p95 do total quase não muda a 300 mil (3 a 4 ms) porque é puxado pelas buscas com filtro (20% do total), que não chamam a rota; na classe `prefixo`, que a chama, sobe de 19 a 28 ms (50 a 132 ms a 3 milhões).
+- **Consulta curta é o que mais pesa na seção a 300 mil** (D contra o controle): o p95 vai a 2 a 4 vezes. Chegou a 966 ms e variou muito entre repetições; não é folga.
+- **A 3 milhões, 10/s de consultas de 2 letras derrubam a página mesmo sem parlamentar nenhum listado** (o controle de D cai igual). A página em 500 mostra que a chamada que estourou o prazo foi a de pessoas. Uma página `?q=ma`, sozinha, levou de 670 a 749 ms (166 a 193 ms a 300 mil), pelos horários das premissas no log; com 2 workers, isso não sustenta 10/s. A consulta SQL isolada não foi medida.
+- **A capacidade a 3 milhões fica entre 10 e 20 buscas/s** com as consultas comuns, medido só com os 594: não houve 20/s sem parlamentares.
+- A 300 mil e 30/s houve também de 2 a 8 páginas degradadas por rodada.
 
 Passar aqui não aprova o ADR 0010: o volume é menor que o alvo e o ambiente não é o de produção. O limite de taxa segue por decidir (P-30).
 
