@@ -213,3 +213,14 @@ memória.
   Uma variante anterior do corte (commit `d919c24`, run 51442700043) fazia o join lateral nas
   5.000 linhas e dava 40 a 61 ms a 3 milhões; o commit `31e558c` passou a ordenar as 5.000 antes
   do join, como na consulta real, e é o que a tabela acima mostra.
+
+## Atualização (Sessão 286): decisão do dono sobre a consulta curta
+
+Em 2026-12-23 o dono escolheu **aceitar o limite e adiar**: a consulta curta da busca de pessoas
+(`/internal/v1/busca/`, `apps/elections/search.py`) segue como está — mínimo de 2 letras úteis,
+`ORDER BY` com `LIMIT 20` e reserva por trigramas —, sem mudança de código. A decisão volta no
+teste de carga antes de abrir ao público (ADR 0010), junto com o limite de taxa (P-30). As
+opções medidas nas Sessões 284 e 285 não foram adotadas agora: mínimo de 3 ou 4 letras (a 3
+milhões, 3 letras ainda custam 149,3–629,0 ms; 4 letras quebram nomes de 3 letras), corte de
+5.000 antes de ordenar (22,6–47,3 ms, amostra arbitrária que pode perder o nome exato e o mais
+curto) e sem `ORDER BY` (0,098–0,169 ms, resultado arbitrário e caso raro não medido).
