@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 287 (P-30: decisão sobre o limite de taxa da busca; PR #1592; sessão individual)
+
+- **Pedido:** "bora continuar"; à pergunta, o dono escolheu "Adiar para o teste de carga (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Decisão do dono (2026-12-23):** o limite de taxa da `/busca/` fica para o teste de carga antes de abrir ao público (ADR 0010), junto do ADR de abertura (domínio/HSTS) e do que já tinha ficado da consulta curta (Sessão 286) — nada em código agora. Mecanismo e número saem do teste de carga. Opções não adotadas agora: limite por IP no front (Next.js; um processo Node, estado em memória, número não medido) e limite na borda no Caddy com imagem própria (`mholt/caddy-ratelimit`; a `caddy:2.10.2-alpine` padrão não traz `rate_limit`, e seria dependência nova + Compose/CI).
+- **Lido para decidir:** `Caddyfile:17-19,31-34` (`/internal/*` 404; o Caddy é o único ponto público e põe `X-Forwarded-*`), `compose.prod.yaml:183-194` (Caddy 2.10.2, porta só em 127.0.0.1), `Dockerfile.prod:14,34` (2 workers), `web/Dockerfile:21` (um Node), `web/app/busca/page.js:241-246` (só atalho e parlamentares tratam `ErroDaApi`), ADRs 0010/0013/0046 e as medições das Sessões 283–285.
+- **Feito:** só registro (`PENDING.md`, `SESSIONS.md`, Atualização do ADR 0046). Nenhum teste ou código rodado.
+- **Não verificado:** nenhum valor de taxa com tráfego real (as medições são sintéticas das Sessões 283–285); a forma de interceptar no Next 16.5.3 e o comportamento do `caddy-ratelimit` não foram medidos; a página sob 429 não é tratada hoje.
+- **Próximo:** antes de abrir ao público, o ADR de abertura com domínio/HSTS e o teste de carga (ADR 0010) que decide mecanismo e número do limite de taxa; até lá, nada no polis.
+
 ### 2026-12-23 — Sessão 286 (P-30: decisão sobre a consulta curta; PR #1591; sessão individual)
 
 - **Pedido:** "segue a recomendação"; à pergunta, o dono escolheu "Aceitar o limite e adiar (Recomendada)". Não conta para o marco (produto da vez: anchor).

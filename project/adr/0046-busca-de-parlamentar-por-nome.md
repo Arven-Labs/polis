@@ -224,3 +224,18 @@ opções medidas nas Sessões 284 e 285 não foram adotadas agora: mínimo de 3 
 milhões, 3 letras ainda custam 149,3–629,0 ms; 4 letras quebram nomes de 3 letras), corte de
 5.000 antes de ordenar (22,6–47,3 ms, amostra arbitrária que pode perder o nome exato e o mais
 curto) e sem `ORDER BY` (0,098–0,169 ms, resultado arbitrário e caso raro não medido).
+
+## Atualização (Sessão 287): decisão do dono sobre o limite de taxa
+
+Em 2026-12-23 o dono escolheu **adiar para o teste de carga** o limite de taxa da `/busca/`
+(P-30): nada em código agora; mecanismo e número saem do teste de carga antes de abrir ao
+público (ADR 0010), junto do ADR de abertura (domínio/HSTS), como já tinha ficado a consulta
+curta (Sessão 286). Opções apresentadas e não adotadas agora: limite por IP no front (Next.js;
+um processo Node só, `web/Dockerfile:21`, estado em memória, número não medido) e limite na
+borda no Caddy com imagem própria (`mholt/caddy-ratelimit`; a `caddy:2.10.2-alpine` padrão não
+traz `rate_limit` — módulo de terceiros que exige `xcaddy` —, e seria dependência nova +
+mudança em Compose/CI). A produção segue fechada em `127.0.0.1:8443`
+(`compose.prod.yaml:194`) e `/internal/*` é 404 no Caddy (`Caddyfile:17-19`). Nenhuma opção por
+IP cobre tráfego distribuído nem a falta de folga medida a 3 milhões (Sessão 283); isso fica
+para o teste de carga. A tela sob 429 não é tratada hoje: só o atalho e os parlamentares
+capturam `ErroDaApi` (`web/app/busca/page.js:241-246`).
