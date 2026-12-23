@@ -45,7 +45,8 @@ Decisões do dono em 2026-12-22:
 - "Antes de publicar, medir o tempo e decidir limite de taxa" vale para **abrir ao público**, não para esta tela.
 
 **Limites da tela:**
-- Com filtro, a seção some **sem aviso**, e "UF e partido só refinam a busca" não diz que os parlamentares saem.
+- ~~Com filtro, a seção some **sem aviso**.~~ **Sessão 282 (decisão do dono):** com busca e UF ou partido válidos, uma nota no lugar da seção diz "Os parlamentares em exercício só aparecem na busca sem UF e partido." A frase não afirma que há algum: a rota não é chamada. Em tela larga a nota vai para a margem, como as outras (`globals.css`); não vista num navegador.
+- Sem nome e com filtro, "UF e partido só refinam a busca" continua sem dizer que os parlamentares saem.
 - Uma rota **lenta** (não só em erro) atrasa toda busca sem filtro em até 5 s. A produção tem 2 workers síncronos (`Dockerfile.prod`), e a fila pode estourar o prazo da busca de pessoas, que derruba a página (inferência, não medido). Antes de abrir ao público, medir a **página `/busca/` com concorrência**, não só a rota.
 - Com a rota em falha e sem pessoas, "Nenhuma pessoa encontrada" continua abaixo da nota de falha.
 - A tela não foi vista num navegador; o `ponta-a-ponta` confere o HTML com dado sintético.

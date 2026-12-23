@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-22 — Sessão 282 (P-30: nota do filtro na `/busca/`; PR #1577; sessão individual)
+
+- **Pedido:** "bora seguir aqui". Sem plan mode (mudança de uma nota). Não conta para o marco (produto da vez: anchor).
+- **Decisão do dono:** com busca e UF ou partido, a nota "Os parlamentares em exercício só aparecem na busca sem UF e partido." ocupa o lugar da seção (ADR 0046), reabrindo o limite aceito na Sessão 280.
+- **Testes:** rodada vermelha em `0877a54` (4 falharam; o de "não aparece" passou de primeira). Depois da revisão entraram a nota na busca por nome, os dois filtros juntos e o filtro vazio (`d3500f4`): essas asserções não tiveram rodada vermelha; a prova são as mutações.
+- **Revisão (`adversarial-reviewer` em `9e15a55`):** 0 críticos; a lacuna de teste foi fechada. Depois dela mudaram testes, um comentário e documentos.
+- **Mutações (10 sobre `d3500f4`, #1578 a #1587, fechadas):** as 10 derrubaram os testes previstos (4, 7, 3, 1, 1, 1, 3, 1, 2 e 4), só `Web` lido.
+- **Não mudado:** sem nome e com filtro, "UF e partido só refinam a busca" não diz que os parlamentares saem (limite no ADR 0046).
+- **Não verificado:** a tela num navegador; em tela larga a nota vai para a margem.
+- **Próximo:** antes de abrir ao público, a medição do P-30 (linha do item no `PENDING.md`), ou nada no polis.
+
 ### 2026-12-22 — Sessão 281 (P-30: parâmetro repetido na busca de pessoas; PR #1568; sessão individual)
 
 - **Pedido:** "bora continuar". Sem plan mode (receita do #1478 e do #1492). Não conta para o marco (produto da vez: anchor).
