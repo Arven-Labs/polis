@@ -62,7 +62,7 @@ O que se repetiu nos cinco runs:
 
 O que depende do run:
 - **10/s de consultas comuns a 3 milhões:** sem falha em quatro runs; no mais lento, falha com a seção vazia e mais ainda com os 594. Não há folga a 10/s.
-- **O custo da seção (B contra A, por repetição):** a mediana sobe de 4 a 12 ms a 300 mil (16 a 35%) e de 15 a 53 ms a 3 milhões, nos runs sem falha. **Perto da saturação o custo não é pequeno:** no run lento a falha passa de 35 a 46% para 83 a 94%. Na classe `prefixo`, que chama a rota, o p95 muda de -4 a 28 ms a 300 mil e sobe de 20 a 132 ms a 3 milhões.
+- **O custo da seção (B contra A, por repetição):** a mediana sobe de 4 a 12 ms a 300 mil (16 a 35%) e de 15 a 53 ms a 3 milhões, nos runs sem falha. **Perto da saturação o custo não é pequeno:** no run lento a falha passa de 35 a 46% para 83 a 94%. Na classe `prefixo`, que chama a rota, o p95 muda de -4 a 28 ms a 300 mil e sobe de 20 a 153 ms a 3 milhões.
 - **30/s a 300 mil:** falhou em dois runs (com 1 a 8 páginas degradadas por rodada); nos outros três não houve falha.
 - **Consultas curtas na seção a 300 mil (D contra o controle):** de 1,7 a 4 vezes o p95 em dois runs; de 1,01 a 1,16 nos outros três.
 - **Uma página `?q=ma`, sozinha** (pelos horários das premissas no log): 668 a 787 ms a 3 milhões em quatro runs e 1,1 a 1,2 s no lento; 96 a 193 ms a 300 mil. Com 2 workers, isso não sustenta 10/s dessas consultas a 3 milhões.
