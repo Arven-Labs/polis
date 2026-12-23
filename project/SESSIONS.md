@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 285 (P-30: variantes da consulta curta; PR #1590; sessão individual)
+
+- **Pedido:** "bora continuar"; à pergunta, o dono escolheu "Medir variantes primeiro (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Feito:** `scripts/carga_busca/plano.py` (job `carga` do workflow `Carga da busca`) passou a medir, sem mudar o produto, prefixos de 3 e 4 letras (`mar`/`mari`, `sil`/`silv`, `ant`/`anto`, `rod`/`rodr`) e duas variantes só de medição das curtas (`ma`/`an`/`si`/`ro`): sem `ORDER BY` (20 arbitrários) e corte de 5.000 candidatos antes de ordenar. O corte foi corrigido em `31e558c` (ordena as 5.000 antes do join lateral, como a consulta real; a 1ª versão fazia 5.000 joins laterais).
+- **Resultado (run 51444167559, `31e558c`, Postgres 18 do runner, sintético, 2ª chamada):** o planejador fica em 0,24–0,30 ms. A 3 milhões, 3 letras custam 149–641 ms e 4 letras 134–242 ms (contra 339–780 ms das 2 letras no mesmo run, mais rápido que o da Sessão 284); os prefixos ainda leem 25–37 mil blocos e ordenam 37–85 mil linhas. Sem `ORDER BY`, 0,09–0,17 ms (Seq Scan com `LIMIT 20`, resultado arbitrário). Corte de 5.000: 23–47 ms (dos quais ~17–21 ms são a chave de ordenação nas 5.000 linhas). A 300 mil: 3/4 letras 16–70 ms (2 letras 39–88 ms), sem `ORDER BY` 0,09–0,14 ms, corte 22–24 ms. Nenhuma curta ou prefixo chamou a reserva; das amostras, só `erro` a 3 milhões.
+- **Não verificado:** consultas raras de 2 letras nas variantes, a qualidade do resultado das variantes, consultas com filtro, execução sob carga, dado real; tempos absolutos variam entre runs do runner.
+- **Próximo:** decidir o que fazer com a consulta curta e o limite de taxa (decisão do dono), ou nada no polis.
+
 ### 2026-12-23 — Sessão 284 (P-30: a SQL da consulta curta; PR #1589; sessão individual)
 
 - **Pedido:** "segue a recomendação" (medir a SQL da consulta curta da busca de pessoas). Não conta para o marco (produto da vez: anchor).
