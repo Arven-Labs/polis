@@ -8,6 +8,7 @@ rota percorre os 594 nos dois casos. Nenhum dado real.
 """
 
 import random
+import sys
 
 # Importar `semear` também faz o `django.setup()`.
 from semear import NOMES, PARTIDOS, SOBRENOMES, UFS
@@ -41,6 +42,9 @@ def _execucao(slug, nome):
 
 
 def main():
+    # O script vai na imagem de produção: não pode pôr parlamentares falsos num banco com dados.
+    if Deputy.objects.exists() or Senator.objects.exists():
+        sys.exit("recusado: o banco já tem parlamentares; use um banco descartável e vazio")
     rnd = random.Random(42)  # noqa: S311
 
     def comum(i):

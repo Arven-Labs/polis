@@ -294,6 +294,6 @@ jobs:
           saida = json.load(open('$RUNNER_TEMP/sem-api.json'))
           assert saida['total']['n'] > 0 and 'ok' not in saida['resultados'], saida['resultados']"
 
-      - name: Logs da API e do front, se o passo falhar
-        if: failure()
+      - name: Logs da API e do front, se o job não passar
+        if: ${{ !success() }} # também no cancelamento pelo limite de tempo
         run: tail -n 40 "$RUNNER_TEMP/gunicorn.log" "$RUNNER_TEMP/front.log" || true

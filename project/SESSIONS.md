@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-22 — Sessão 283 (P-30: carga na página `/busca/`; PR #1588; sessão individual)
+
+- **Pedido:** "quero continuar aqui"; o dono escolheu medir a `/busca/`. Plan mode aprovado. Não conta para o marco (produto da vez: anchor).
+- **Feito:** job `pagina` no `Carga da busca` (front, gunicorn com 2 workers, 594 parlamentares sintéticos), `semear_parlamentares.py` e modo página no `carga.py`. Sem código de produto.
+- **Resultado:** tabela no ADR 0046. A seção custa pouco a 10/s; a 3 milhões a busca de pessoas não aguenta 20/s, nem 10/s de consultas de 2 letras. Controles do próprio job: sem a tabela de deputados, 25 de 25 páginas degradadas; com a API fora, 25 de 25 em 500.
+- **Revisão:** `adversarial-reviewer` (ordem fixa dos cenários, falhas nos percentis, conexão reusada, contagem com os links do menu: corrigidos em `73d079c`, onde a medição rodou) e `security-auditor` (nada acima de baixo; o semeador passou a recusar banco com parlamentares). Depois da medição mudaram só a impressão do gerador, essa trava e o `if` do passo de logs.
+- **Em aberto, do dono:** limite de taxa; a consulta curta; `concurrency` no workflow (são 4 jobs por push, sem cancelar os antigos).
+- **Próximo:** o tempo de uma consulta de 2 letras a 3 milhões, sozinha, ou nada no polis.
+
 ### 2026-12-22 — Sessão 282 (P-30: nota do filtro na `/busca/`; PR #1577; sessão individual)
 
 - **Pedido:** "bora seguir aqui". Sem plan mode (mudança de uma nota). Não conta para o marco (produto da vez: anchor).

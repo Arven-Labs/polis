@@ -175,9 +175,15 @@ def main():
         "por_classe": {c: resumo(tempos[c], erros[c]) for c in classes},
     }
     if pagina:
-        saida["so_ok"] = resumo(tempos_ok, 0)
+        so_ok = resumo(tempos_ok, 0)
+        del so_ok["erros"]  # seria sempre 0, e lido ao lado do p95 pareceria "sem falhas"
+        saida["so_ok"] = so_ok
         saida["degradadas"] = resultados["degradada"]
         saida["resultados"] = dict(sorted(resultados.items()))
+        # ADR 0010, só o que este runner permite: p95 de até 1,5 s sem falha nem degradada.
+        saida["dentro_do_criterio"] = (
+            bool(todos) and len(tempos_ok) == len(todos) and so_ok["p95_ms"] <= 1500
+        )
     print(json.dumps(saida, ensure_ascii=False, indent=2))
 
 
