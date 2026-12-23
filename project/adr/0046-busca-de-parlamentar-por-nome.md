@@ -37,35 +37,35 @@ As listas (ADRs 0044 e 0045) filtram por UF e partido, mas não há como achar u
 
 Job `pagina` do workflow `Carga da busca`, dado sintético, runner de 4 vCPU que divide gerador, front, API (gunicorn, 2 workers) e banco; sem Caddy nem TLS; sem o atalho por identificação. Carga aberta, 3 repetições de 60 s. p95 em ms, da menor à maior repetição; "5 s" é o prazo do front, com a página em 500.
 
-O job rodou quatro vezes com o que é medido igual (entre os commits mudaram a impressão do gerador, a trava do semeador, o `if` do passo de logs e texto): runs 51212142571 (`73d079c`), 51217214908 (`6e9ed29`), 51217242137 (`b66997d`) e 51217662343 (`e5dda4c`). **Os números variam muito entre runs.** A causa não foi medida; a hipótese é o hardware do runner (os quatro imprimem `nproc: 4` e a mesma imagem). O run 51210847797 fica fora: o método era outro.
+A tabela junta cinco runs com o que é medido igual (entre os commits mudaram a impressão do gerador, a trava do semeador, o `if` do passo de logs e texto): 51212142571 (`73d079c`), 51217214908 (`6e9ed29`), 51217242137 (`b66997d`), 51217662343 (`e5dda4c`) e 51225295339 (`86e6de2`). **Os números variam muito entre runs.** A causa não foi medida; a hipótese é o hardware do runner (todos imprimem `nproc: 4` e a mesma imagem). O run 51210847797 fica fora: o método era outro. Todo push no PR roda o job de novo; os runs posteriores a esses cinco não entram aqui.
 
-| 300 mil pessoas | run 51212142571 | os outros três runs |
+| 300 mil pessoas | runs 51212142571 e 51225295339 | os outros três runs |
 |---|---|---|
-| A: 10/s, seção vazia | 72 a 75 | 44 a 64 |
-| B: 10/s, 594 parlamentares | 76 a 78 | 47 a 68 |
-| C: 20/s, 594 | 94 a 97 | 46 a 72 |
-| C: 30/s, 594 | 75 a 80% de falha | sem falha, p95 de 52 a 559 |
-| D controle: 10/s, só consultas de 2 letras, seção vazia | 208 a 228 | 82 a 147 |
-| D: 10/s, só consultas de 2 letras, 594 | 452 a 966 | 86 a 170 |
+| A: 10/s, seção vazia | 69 a 75 | 44 a 64 |
+| B: 10/s, 594 parlamentares | 73 a 78 | 47 a 68 |
+| C: 20/s, 594 | 86 a 97 | 46 a 72 |
+| C: 30/s, 594 | 68 a 80% de falha | sem falha, p95 de 52 a 559 |
+| D controle: 10/s, só consultas de 2 letras, seção vazia | 195 a 228 | 82 a 147 |
+| D: 10/s, só consultas de 2 letras, 594 | 332 a 966 | 86 a 170 |
 
-| 3 milhões | runs 51212142571, 51217242137, 51217662343 | run 51217214908 (mais lento) |
+| 3 milhões | os outros quatro runs | run 51217214908 (mais lento) |
 |---|---|---|
-| A: 10/s, seção vazia | 415 a 490 | 35 a 46% de falha |
-| B: 10/s, 594 parlamentares | 451 a 546 | 83 a 94% de falha |
+| A: 10/s, seção vazia | 415 a 510 | 35 a 46% de falha |
+| B: 10/s, 594 parlamentares | 451 a 575 | 83 a 94% de falha |
 | C: 20/s e 30/s, 594 | 5 s, 100% de falha | 5 s, 100% de falha |
 | D controle e D: 10/s, só consultas de 2 letras | 5 s, 100% de falha | 5 s, 100% de falha |
 
-O que se repetiu nos quatro runs:
+O que se repetiu nos cinco runs:
 - **A 3 milhões, 20/s derrubam a página** (100% de falha), medido só com os 594: não houve 20/s sem parlamentares.
 - **A 3 milhões, 10/s de consultas de 2 letras derrubam a página mesmo sem parlamentar nenhum listado** (o controle de D cai igual). A página em 500 mostra que a chamada que estourou o prazo foi a de pessoas. A consulta SQL isolada não foi medida.
 - A 300 mil e 10/s (A, B, D controle e D) e a 20/s, nenhuma rodada falhou.
 
 O que depende do run:
-- **10/s de consultas comuns a 3 milhões:** sem falha em três runs; no mais lento, falha com a seção vazia e mais ainda com os 594. Não há folga a 10/s.
+- **10/s de consultas comuns a 3 milhões:** sem falha em quatro runs; no mais lento, falha com a seção vazia e mais ainda com os 594. Não há folga a 10/s.
 - **O custo da seção (B contra A, por repetição):** a mediana sobe de 4 a 12 ms a 300 mil (16 a 35%) e de 15 a 53 ms a 3 milhões, nos runs sem falha. **Perto da saturação o custo não é pequeno:** no run lento a falha passa de 35 a 46% para 83 a 94%. Na classe `prefixo`, que chama a rota, o p95 muda de -4 a 28 ms a 300 mil e sobe de 20 a 132 ms a 3 milhões.
-- **30/s a 300 mil:** falhou só no primeiro run (com 2 a 8 páginas degradadas por rodada); nos outros não houve falha.
-- **Consultas curtas na seção a 300 mil (D contra o controle):** 2 a 4 vezes o p95 no primeiro run; 1,01 a 1,16 nos outros três. O aumento grande não se reproduziu.
-- **Uma página `?q=ma`, sozinha** (pelos horários das premissas no log): 668 a 757 ms a 3 milhões em três runs e 1,1 a 1,2 s no lento; 96 a 193 ms a 300 mil. Com 2 workers, isso não sustenta 10/s dessas consultas a 3 milhões.
+- **30/s a 300 mil:** falhou em dois runs (com 1 a 8 páginas degradadas por rodada); nos outros três não houve falha.
+- **Consultas curtas na seção a 300 mil (D contra o controle):** de 1,7 a 4 vezes o p95 em dois runs; de 1,01 a 1,16 nos outros três.
+- **Uma página `?q=ma`, sozinha** (pelos horários das premissas no log): 668 a 787 ms a 3 milhões em quatro runs e 1,1 a 1,2 s no lento; 96 a 193 ms a 300 mil. Com 2 workers, isso não sustenta 10/s dessas consultas a 3 milhões.
 
 Passar aqui não aprova o ADR 0010: o volume é menor que o alvo e o ambiente não é o de produção. O limite de taxa segue por decidir (P-30).
 
