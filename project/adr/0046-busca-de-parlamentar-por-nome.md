@@ -47,7 +47,7 @@ Job `pagina` do workflow `Carga da busca`, run 51212142571 (commit `73d079c`), d
 | D: 10/s, só consultas de 2 letras, 594 | 452, 618, 966 | 5 s, 100% de falha |
 
 O que isso mostra, neste runner:
-- **A seção custa pouco a 10/s** com as consultas comuns (B contra A): até 3 ms de p95 a 300 mil e de 14 a 78 ms a 3 milhões.
+- **A seção custa pouco a 10/s** com as consultas comuns (B contra A): de 3 a 4 ms de p95 a 300 mil e de 15 a 78 ms a 3 milhões.
 - **Consulta curta é o que mais pesa na seção a 300 mil** (D contra o controle): o p95 vai a 2 a 4 vezes, sem passar de 1 s.
 - **A 3 milhões, 10/s de consultas de 2 letras derrubam a página mesmo sem parlamentar nenhum listado.** Página em 500 é falha da busca de pessoas (as outras duas chamadas são capturadas, `web/app/busca/page.js`), então a causa não é esta rota. O tempo de uma consulta dessas sozinha não foi medido.
 - **A capacidade a 3 milhões fica entre 10 e 20 buscas/s** com as consultas comuns.
