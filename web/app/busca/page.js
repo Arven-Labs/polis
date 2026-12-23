@@ -291,7 +291,7 @@ export default async function Busca({ searchParams }) {
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
       {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
-      {consulta && comFiltro && (
+      {consulta && comFiltro && false && (
         <p className="nota">Os parlamentares em exercício só aparecem na busca sem UF e partido.</p>
       )}
       {(haParlamentares || achados === FALHOU) && (
