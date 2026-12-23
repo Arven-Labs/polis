@@ -290,10 +290,10 @@ export default async function Busca({ searchParams }) {
       {!consulta && comFiltro && (
         <p role="status">Digite um nome para buscar. UF e partido só refinam a busca.</p>
       )}
-      {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
       {consulta && comFiltro && (
         <p className="nota">Os parlamentares em exercício só aparecem na busca sem UF e partido.</p>
       )}
+      {atalho && <Identificacao atalho={atalho} haPessoas={resultados.length > 0} />}
       {(haParlamentares || achados === FALHOU) && (
         <Parlamentares achados={achados} haPessoas={resultados.length > 0} />
       )}
