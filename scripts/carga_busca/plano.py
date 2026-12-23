@@ -96,7 +96,8 @@ def medir_curtas():
 
 def main(caminho):
     # Depois da carga o autovacuum pode cair em cima da medição; o job `pagina` já faz o mesmo
-    # antes de medir. Só as tabelas semeadas. Autocommit: `VACUUM` não roda dentro de transação.
+    # antes de medir. Só as duas tabelas da busca. Autocommit: `VACUUM` não roda dentro de
+    # transação.
     with connection.cursor() as cursor:
         cursor.execute("VACUUM (ANALYZE) elections_person, elections_candidacy")
     with open(caminho, encoding="utf-8") as arquivo:

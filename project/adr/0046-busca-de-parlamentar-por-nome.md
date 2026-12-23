@@ -90,14 +90,17 @@ Decisões do dono em 2026-12-22:
 ## Atualização (Sessão 284): a SQL da consulta curta
 
 Job `carga` do workflow `Carga da busca` (run 51425579179, commit `3c22fca`), Postgres 18 em
-serviço do runner de 4 vCPU, dados sintéticos do `semear.py`, `VACUUM (ANALYZE)` das tabelas
-semeadas antes de medir. `EXPLAIN` roda duas vezes e a tabela traz o plano da segunda (cache
-quente); `buscar()` também roda duas vezes e o tempo impresso é o da segunda. Só para decidir se a
-reserva por trigramas seria chamada, o script roda mais uma vez o caminho por tokens (como
-`search.buscar`); a reserva só é explicada quando é esse o caso. `buscar()` mede o caminho
-Python + Django + SQL; `EXPLAIN (ANALYZE, BUFFERS)` mede só a SQL do caminho por tokens. As
-quatro consultas retornaram 20 resultados e **nenhuma chamou a reserva por trigramas**
-(`20 exatos >= 5`, o `MINIMO_DE_RESULTADOS`).
+serviço do runner de 4 vCPU, dados sintéticos do `semear.py`. `EXPLAIN` roda duas vezes e a
+tabela traz o plano da segunda (cache quente); `buscar()` também roda duas vezes e o tempo
+impresso é o da segunda. Só para decidir se a reserva por trigramas seria chamada, o script roda
+mais uma vez o caminho por tokens (como `search.buscar`); nas consultas curtas, a reserva só é
+explicada quando é esse o caso. `buscar()` mede o caminho Python + Django + SQL;
+`EXPLAIN (ANALYZE, BUFFERS)` mede só a SQL do caminho por tokens. O run medido rodou `VACUUM
+(ANALYZE)` no banco inteiro e ainda explicava a reserva nas três amostras sem o gate; o commit
+`f02014c` passou a limitar o `VACUUM` a `elections_person, elections_candidacy` e a aplicar o gate
+também às amostras (o caminho das consultas curtas não mudou). As quatro consultas retornaram 20
+resultados e **nenhuma chamou a reserva por trigramas** (`20 exatos >= 5`, o
+`MINIMO_DE_RESULTADOS`).
 
 | curta | pessoas | linhas do GIN | `buscar()` ms | EXPLAIN ms | plano ms | ordenação | buffers (hit/read) | temp (read/written) |
 |---|---|---|---|---|---|---|---|---|
@@ -117,8 +120,8 @@ linhas de 300 mil trazem só o do líder.
   300 mil e 31,6 a 56,5 ms a 3 milhões (a 3 milhões, 51 a 144 blocos lidos).
 - **O custo é a varredura e a ordenação de todas as linhas que casam o prefixo:** o `Bitmap Heap
   Scan` paralelo devolve 131.148 a 362.742 linhas a 3 milhões (13.270 a 36.114 a 300 mil), e o
-  `LIMIT 20` não permite parar antes: o `ORDER BY` (no `Sort Key` do plano: desempate por
-  `btrim(regexp_replace(f_busca_normaliza(p.public_name), ' +', ' ', 'g')) = 'ma'` DESC, depois
+  `LIMIT 20` não permite parar antes: o `ORDER BY` (no `Sort Key` do plano: primeiro critério
+  `btrim(regexp_replace(f_busca_normaliza(p.public_name), ' +', ' ', 'g')) = 'ma'` DESC; depois
   `length(p.public_name)` e `p.id`) ordena todas elas. A 3 milhões isso lê 40.290 a 41.986 blocos
   (`shared read`, ~330 MB), a maior parte no heap de `elections_person` (só no `ma`, o `Heap
   Blocks: exact` dos três processos soma ~41,8 mil), e derrama a ordenação em disco (2,9 a 9,3 MB
