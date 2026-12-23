@@ -97,10 +97,12 @@ jobs:
           grep -E -A6 'Traceback|Error' "$RUNNER_TEMP/api.log" | head -60 || true
 
   # A página `/busca/` inteira (ADR 0046, P-30): front em modo de produção e API com gunicorn e 2
-  # workers síncronos, como no `Dockerfile.prod`. Gerador, front, API e banco dividem o runner e não
-  # há Caddy nem TLS: serve para COMPARAR cenários, não para prever o p95 do VPS. O job não fica
-  # vermelho por latência; só por premissa que não vale. O atalho por identificação não entra (as
-  # consultas são nomes).
+  # workers síncronos, como no `Dockerfile.prod`. Serve para COMPARAR cenários. Passar aqui NÃO
+  # aprova o ADR 0010: diferem da produção o runner (ver `nproc`), que aqui divide gerador, front,
+  # API e banco; não há Caddy, TLS, agendador nem backup; o gerador não pede CSS nem fontes; o
+  # Python é o do uv; o log de acesso do gunicorn fica ligado; o volume é menor que o alvo. O job
+  # não fica vermelho por latência, só por premissa que não vale. O atalho por identificação não
+  # entra (as consultas são nomes).
   pagina:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -164,12 +166,16 @@ jobs:
         run: |
           uv run --locked python scripts/carga_busca/semear.py ${{ matrix.linhas }} "$RUNNER_TEMP/consultas.txt"
           uv run --locked python scripts/carga_busca/semear_parlamentares.py
+          # Antes de medir, para o autovacuum da carga não cair em cima das primeiras rodadas.
+          uv run --locked python manage.py shell -c \
+            "from django.db import connection as c; c.cursor().execute('VACUUM (ANALYZE)')"
           # Pior caso: 2 letras que são começo de muitos nomes parlamentares.
           printf 'ma\nan\nsi\nro\n' > "$RUNNER_TEMP/curtas.txt"
 
-      # A: parlamentares fora do exercício (a rota responde vazio). B: os 594. Alternados a cada
-      # repetição, para o cache quente não favorecer um lado. D é o pior caso, com o mesmo controle.
-      # API e front sobem de novo a cada rodada: a fila que uma sobrecarga deixa não passa adiante.
+      # A: parlamentares fora do exercício (a rota é chamada e responde vazio). B: os 594. Na
+      # repetição par a ordem de cada par se inverte, para o cache quente não favorecer sempre o
+      # mesmo lado. D é o pior caso, com o mesmo controle. API e front sobem de novo a cada rodada:
+      # a fila que uma sobrecarga deixa não passa adiante.
       - name: Carga na página, 3 repetições
         shell: bash # com `pipefail`: sem ele, o `| tee` esconde a falha do gerador
         run: |
@@ -205,13 +211,16 @@ jobs:
           Senator.objects.update(in_office=$1)"
           }
           premissa() {  # 1 se a seção tem de estar lá, 0 se não; e a consulta
-            html="$(curl -fsS "http://127.0.0.1:3000/busca/?q=$2")"
+            html="$(curl -fsS "http://127.0.0.1:3000/busca/?q=$2")" \
+              || { echo "premissa: a página falhou (q=$2)"; exit 1; }
             tem=0; grep -qF 'id="parlamentares"' <<<"$html" && tem=1
             [ "$tem" = "$1" ] || { echo "premissa: seção=$tem, esperada $1 (q=$2)"; exit 1; }
             candidaturas=0; grep -qF 'id="resultados"' <<<"$html" && candidaturas=1
             # `silva` tem de trazer candidaturas; para as curtas só se anota.
             [ "$2" != silva ] || [ "$candidaturas" = 1 ] || { echo "premissa: sem candidaturas"; exit 1; }
-            nomes="$( { grep -oE 'href="/(deputados|senado/senadores)/' <<<"$html" || true; } | wc -l)"
+            # Com o dígito: o menu tem links para `/deputados/` e `/senado/senadores/`.
+            nomes="$( { grep -oE 'href="/(deputados|senado/senadores)/[0-9]' <<<"$html" || true; } | wc -l)"
+            [ "$((nomes > 0))" = "$1" ] || { echo "premissa: $nomes parlamentares (q=$2)"; exit 1; }
             echo "premissa ok: q=$2, seção=$tem, $nomes parlamentares, candidaturas=$candidaturas" \
               | tee -a "$GITHUB_STEP_SUMMARY"
           }
@@ -226,19 +235,52 @@ jobs:
             CARGA_ALVO=pagina CARGA_CLASSES="$6" python3 scripts/carga_busca/carga.py \
               http://127.0.0.1:3000 "$5" "$3" 60 10 "$4" | tee -a "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
+            for pid in "$API_PID" "$FRONT_PID"; do
+              kill -0 "$pid" 2>/dev/null || echo "ATENÇÃO: um processo morreu na rodada" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+            done
             derruba
+            {
+              echo "respostas da API por status nesta rodada:"
+              grep -oE '" [0-9]{3} ' "$RUNNER_TEMP/api.log" | sort | uniq -c || true
+              echo "WORKER TIMEOUT: $(grep -c 'WORKER TIMEOUT' "$RUNNER_TEMP/gunicorn.log" || true)"
+              grep -hE -A6 'Traceback|Error' "$RUNNER_TEMP/gunicorn.log" "$RUNNER_TEMP/front.log" \
+                | head -20 || true
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            rm -f "$RUNNER_TEMP/api.log"
           }
 
           todas="$RUNNER_TEMP/consultas.txt"
           curtas="$RUNNER_TEMP/curtas.txt"
+          a() { rodada "A (parlamentares: seção vazia)" False 10 "$r" "$todas" ""; }
+          b() { rodada "B (594 parlamentares)" True 10 "$r" "$todas" ""; }
+          dc() { rodada "D controle (consultas curtas, seção vazia)" False 10 "$r" "$curtas" exata; }
+          d() { rodada "D (consultas curtas, 594 parlamentares)" True 10 "$r" "$curtas" exata; }
           for r in 1 2 3; do
-            rodada "A (sem parlamentares)" False 10 "$r" "$todas" ""
-            rodada "B (594 parlamentares)" True 10 "$r" "$todas" ""
+            if [ "$r" = 2 ]; then b; a; else a; b; fi
             rodada "C (594 parlamentares)" True 20 "$r" "$todas" ""
             rodada "C (594 parlamentares)" True 30 "$r" "$todas" ""
-            rodada "D controle (consultas curtas, sem parlamentares)" False 10 "$r" "$curtas" exata
-            rodada "D (consultas curtas, 594 parlamentares)" True 10 "$r" "$curtas" exata
+            if [ "$r" = 2 ]; then d; dc; else dc; d; fi
           done
+
+          # Controle da página degradada: sem a tabela de deputados só a rota de parlamentares falha,
+          # e toda página tem de contar como "degradada".
+          tabela() {  # de, para
+            .venv/bin/python manage.py shell -c \
+              "from django.db import connection as c; c.cursor().execute('ALTER TABLE $1 RENAME TO $2')"
+          }
+          parlamentares True
+          sobe
+          tabela legislature_deputy legislature_deputy_fora
+          CARGA_ALVO=pagina CARGA_CLASSES=exata python3 scripts/carga_busca/carga.py \
+            http://127.0.0.1:3000 "$todas" 5 5 0 1 | tee "$RUNNER_TEMP/degradada.json"
+          tabela legislature_deputy_fora legislature_deputy
+          derruba
+          rm -f "$RUNNER_TEMP/api.log"
+          python3 -c "
+          import json
+          saida = json.load(open('$RUNNER_TEMP/degradada.json'))
+          assert saida['degradadas'] == saida['total']['n'] > 0, saida['resultados']"
 
           # Controle do próprio gerador: com a API fora do ar, nada pode contar como "ok".
           parlamentares True
@@ -252,10 +294,6 @@ jobs:
           saida = json.load(open('$RUNNER_TEMP/sem-api.json'))
           assert saida['total']['n'] > 0 and 'ok' not in saida['resultados'], saida['resultados']"
 
-      - name: Logs da API e do front
-        if: always()
-        run: |
-          echo "respostas da API por status:"
-          grep -oE '" [0-9]{3} ' "$RUNNER_TEMP/api.log" | sort | uniq -c || true
-          echo "erros da última rodada (primeiras 40 linhas):"
-          grep -hE -A6 'Traceback|Error|TIMEOUT' "$RUNNER_TEMP/gunicorn.log" "$RUNNER_TEMP/front.log" | head -40 || true
+      - name: Logs da API e do front, se o passo falhar
+        if: failure()
+        run: tail -n 40 "$RUNNER_TEMP/gunicorn.log" "$RUNNER_TEMP/front.log" || true

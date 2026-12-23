@@ -12,8 +12,10 @@ Imprime um JSON com p50/p95/p99 por classe e no total, erros e o atraso máximo 
 Variáveis de ambiente (ADR 0046):
   CARGA_ALVO=pagina: pede a página `/busca/` do front, não a API. O tempo conta a partir do
     instante AGENDADO (a espera por uma thread livre entra na medida), há 512 threads em vez de 64,
-    e a saída separa as falhas por tipo e conta as páginas 200 "degradadas" (parlamentares ou
-    atalho não responderam), que não entram em `erros`.
+    cada pedido abre uma conexão (uma reusada que o front já fechou viraria falha falsa), e a saída
+    separa as falhas por tipo, conta as páginas 200 "degradadas" (parlamentares ou atalho não
+    responderam, fora de `erros`) e traz em `so_ok` os percentis só das respostas boas (`total`
+    mistura as falhas, rápidas ou presas no prazo).
   CARGA_CLASSES=exata,prefixo: sorteia só essas classes.
 """
 
@@ -71,7 +73,7 @@ def classificar_pagina(status, corpo):
 
 def buscar(base, caminho, pagina=False, agendado=None):
     destino = urlparse(base)
-    conexao = getattr(_local, "c", None)
+    conexao = None if pagina else getattr(_local, "c", None)
     if conexao is None:
         conexao = _local.c = http.client.HTTPConnection(destino.hostname, destino.port, timeout=30)
     inicio = time.perf_counter() if agendado is None else agendado
@@ -125,6 +127,7 @@ def main():
     tempos = {c: [] for c in classes}
     erros = dict.fromkeys(classes, 0)
     resultados = Counter()
+    tempos_ok = []
     atrasos = []
     trava = threading.Lock()
     medindo = threading.Event()
@@ -136,6 +139,8 @@ def main():
             with trava:
                 tempos[classe].append(dt)
                 resultados[resultado] += 1
+                if resultado == "ok":
+                    tempos_ok.append(dt)
                 if resultado not in ("ok", "degradada"):
                     erros[classe] += 1
 
@@ -170,6 +175,7 @@ def main():
         "por_classe": {c: resumo(tempos[c], erros[c]) for c in classes},
     }
     if pagina:
+        saida["so_ok"] = resumo(tempos_ok, 0)
         saida["degradadas"] = resultados["degradada"]
         saida["resultados"] = dict(sorted(resultados.items()))
     print(json.dumps(saida, ensure_ascii=False, indent=2))
