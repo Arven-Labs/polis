@@ -257,7 +257,8 @@ def test_mesmo_arquivo_de_votos_com_a_mesma_allowlist_nao_e_relido():
     dados = zip_de({BRASIL: csv_bytes([linha(sq="100")])})
     primeira = ingest(dataset, FakeClient(dados))
     segunda = ingest(dataset, FakeClient(dados))
-    assert (primeira.rows_loaded, segunda.rows_loaded) == (1, 0)
+    terceira = ingest(dataset, FakeClient(dados))
+    assert [run.rows_loaded for run in (primeira, segunda, terceira)] == [1, 0, 0]
     assert (segunda.rows_read, segunda.sha256_original) == (0, primeira.sha256_original)
     assert RawRecord.objects.count() == 1
 

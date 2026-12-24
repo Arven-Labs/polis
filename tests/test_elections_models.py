@@ -184,12 +184,22 @@ def test_admin_nao_mostra_os_campos_internos_de_identidade_no_detalhe_da_pessoa(
         social_name=NOME_SOCIAL_SECRETO,
         civil_name="Nome Civil Secreto",
         birth_date=date(1975, 3, 4),
-        birth_state="SP",
+        birth_state="MG",
     )
     resposta = admin_client.get(f"/admin/elections/person/{pessoa.pk}/change/")
     assert resposta.status_code == 200
     texto = resposta.content.decode()
-    for valor in (NOME_SOCIAL_SECRETO, "Nome Civil Secreto", "1975-03-04"):
+    assert "Fulano da Urna" in texto
+    for valor in (
+        NOME_SOCIAL_SECRETO,
+        "Nome Civil Secreto",
+        "1975-03-04",
+        "04/03/1975",
+        "nome social (interno)",
+        "nome civil (interno)",
+        "data de nascimento (interno)",
+        "UF de nascimento (interno)",
+    ):
         assert valor not in texto
 
 

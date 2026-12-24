@@ -43,6 +43,9 @@ REQUIRED_COLUMNS = (
     "QT_VOTOS_NOMINAIS_VALIDOS",
     "NM_TIPO_DESTINACAO_VOTOS",
 )
+# Coluna sintética acrescentada a cada linha somada (fora da allowlist; a ingestão precisa dela
+# para reconhecer o mesmo arquivo, Sessão 291).
+COUNT_COLUMN = "LINHAS_SOMADAS"
 
 # Um voto por linha chega a 6 dígitos (maior medido: 122.538); 12 dígitos cabem em qualquer soma e
 # mantêm longe o limite de conversão de inteiros do Python.
@@ -125,7 +128,7 @@ class ZipCsvSumReader(ZipCsvReader):
                     "QT_VOTOS_NOMINAIS": str(nominal),
                     "QT_VOTOS_NOMINAIS_VALIDOS": str(valid),
                     "NM_TIPO_DESTINACAO_VOTOS": destination,
-                    "LINHAS_SOMADAS": str(lines),
+                    COUNT_COLUMN: str(lines),
                 },
             )
 

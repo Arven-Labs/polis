@@ -188,6 +188,14 @@ def test_marcadores_do_tse_na_data_e_na_uf_de_nascimento_viram_ausentes(tse, mar
     assert resultado.person["birth_state"] == ""
 
 
+def test_uf_fora_das_27_e_ano_extremo_sao_aceitos_como_formato(tse):
+    # Decisão de formato (docstring de `_optional_uf`/`_optional_date`): a UF não é conferida
+    # contra as 27 (o TSE usa BR em outras colunas) e a data não tem faixa de ano.
+    resultado = tse.parse_row(linha(SG_UF_NASCIMENTO="ZZ", DT_NASCIMENTO="01/01/0001"))
+    assert resultado.person["birth_state"] == "ZZ"
+    assert resultado.person["birth_date"] == date(1, 1, 1)
+
+
 def test_data_e_uf_de_nascimento_reais_sao_guardadas(tse):
     resultado = tse.parse_row(linha(DT_NASCIMENTO="29/02/1984", SG_UF_NASCIMENTO="RJ"))
     assert resultado.person["birth_date"] == date(1984, 2, 29)

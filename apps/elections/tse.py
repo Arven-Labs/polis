@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
+from apps.sources.zip_csv_sum import COUNT_COLUMN
+
 from .models import Candidacy, CandidacyVotes, Election, Person
 
 SOURCE_TIMEZONE = ZoneInfo("America/Sao_Paulo")
@@ -256,7 +258,7 @@ def parse_votes_row(values):
             "destination": _required_text(
                 values, "NM_TIPO_DESTINACAO_VOTOS", _limit(CandidacyVotes, "destination")
             ),
-            "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
+            "rows_summed": _required_int(values, COUNT_COLUMN, INT32, minimum=1),
             "source_generated_at": datetime.combine(
                 _generated_date(values, "DT_GERACAO"),
                 _time(values, "HH_GERACAO"),

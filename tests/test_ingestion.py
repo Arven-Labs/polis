@@ -367,13 +367,16 @@ def test_arquivo_igual_ao_da_ultima_carga_nao_e_relido():
 
 def test_allowlist_maior_rele_o_mesmo_arquivo_e_guarda_a_coluna_nova():
     # ADR 0005, decisão 6; ADR 0047: mudar a allowlist exige reler o arquivo, senão a coluna
-    # nova nunca entra (o bruto só tem as colunas que foram lidas na carga anterior).
+    # nova nunca entra (o bruto só tem as colunas que foram lidas na carga anterior). A carga
+    # do arquivo igual no meio (0 linhas) não pode esconder o bruto da primeira carga.
     dataset = make_dataset()
     dados = make_zip(
         {"cand_AC.csv": "SQ_CANDIDATO;NM_URNA_CANDIDATO;DT_NASCIMENTO\n1;ANA;01/02/1980\n"}
     )
     primeira = ingest(dataset, FakeClient(dados))
     assert primeira.rows_loaded == 1
+    igual = ingest(dataset, FakeClient(dados))
+    assert (igual.rows_read, igual.rows_loaded) == (0, 0)
     dataset.allowed_columns = ["SQ_CANDIDATO", "NM_URNA_CANDIDATO", "DT_NASCIMENTO"]
     dataset.save(update_fields=["allowed_columns"])
     segunda = ingest(dataset, FakeClient(dados))
@@ -435,6 +438,19 @@ def test_execucao_sem_linhas_nao_conta_na_retencao():
     assert RawRecord.objects.filter(run=repetida).count() == 0
     for run in (run_a, run_b, run_c):
         assert RawRecord.objects.filter(run=run).count() == 1
+
+
+def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
+    dataset = make_dataset()
+    dados = make_zip({"cand_AC.csv": CABECALHO + "\n"})
+    primeira = ingest(dataset, FakeClient(dados))
+    segunda = ingest(dataset, FakeClient(dados))
+    assert (primeira.state, segunda.state) == (
+        IngestionRun.State.SUCCEEDED,
+        IngestionRun.State.SUCCEEDED,
+    )
+    assert (primeira.rows_loaded, segunda.rows_loaded) == (0, 0)
+    assert RawRecord.objects.count() == 0
 
 
 # --- Checagem de licença no CKAN (ADR 0008, decisão 2) ---

@@ -260,9 +260,11 @@ def _same_as_last_load(dataset, sha256):
 
     O bruto só guarda as colunas que foram lidas: se a allowlist mudou desde a última carga, o
     mesmo arquivo precisa ser relido para trazer as colunas novas (ou deixar de guardar as que
-    saíram). Carga sem linhas (arquivo só com cabeçalho) não guarda coluna nenhuma, então o mesmo
-    SHA continua igual. Limite: a retenção mantém o bruto das cargas anteriores; coluna que saiu
-    da allowlist só some delas depois que saírem da retenção (ADR 0005, decisão 11).
+    saíram). Uma execução de arquivo igual grava 0 linhas: o bruto a comparar é o da última carga
+    com linhas do mesmo SHA. Sem nenhuma carga com linhas para o SHA (arquivo só com cabeçalho),
+    não há coluna gravada a comparar e o arquivo pode ser pulado. Limite: a retenção mantém o
+    bruto das cargas anteriores; coluna que saiu da allowlist só some delas depois que saírem da
+    retenção (ADR 0005, decisão 11).
     """
     last = (
         IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
@@ -271,13 +273,25 @@ def _same_as_last_load(dataset, sha256):
     )
     if last is None or last.sha256_original != sha256:
         return False
+    stored = last
     if last.rows_loaded == 0:
-        return True
-    sample = RawRecord.objects.filter(run=last).values_list("values", flat=True).first()
+        stored = (
+            IngestionRun.objects.filter(
+                dataset=dataset,
+                state=IngestionRun.State.SUCCEEDED,
+                rows_loaded__gt=0,
+                sha256_original=sha256,
+            )
+            .order_by("-started_at", "-pk")
+            .first()
+        )
+        if stored is None:
+            return True
+    sample = RawRecord.objects.filter(run=stored).values_list("values", flat=True).first()
     # O leitor de votos do TSE soma por candidato e acrescenta `LINHAS_SOMADAS` às colunas lidas.
     expected = set(dataset.allowed_columns)
     if dataset.format == dataset.Format.ZIP_CSV_SUM:
-        expected.add("LINHAS_SOMADAS")
+        expected.add(zip_csv_sum.COUNT_COLUMN)
     return sample is not None and set(sample) == expected
 
 
