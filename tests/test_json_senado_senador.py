@@ -333,29 +333,28 @@ def test_o_mesmo_conteudo_com_resposta_em_outra_ordem_e_campos_fora_nao_muda_o_s
 
 
 def test_o_mudar_nome_data_ou_uf_muda_o_conteudo(tmp_path):
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    (tmp_path / "c").mkdir()
-    base = fetch_senate_senators(
-        FakeApi({1: detalhe(1, data="1970-05-06", uf="SP")}),
-        API,
-        tmp_path / "a" / "s.json",
-        {1: NOME_CIVIL},
+    def coleta(sub, *, nome=NOME_CIVIL, data="1970-05-06", uf="SP"):
+        pasta = tmp_path / sub
+        pasta.mkdir()
+        api = FakeApi({1: detalhe(1, data=data, uf=uf)})
+        resultado = fetch_senate_senators(api, API, pasta / "s.json", {1: nome})
+        linha = json.loads(Path(resultado.path).read_text())["dados"][0]
+        return resultado.sha256, linha
+
+    base_sha, base = coleta("base")
+    assert (base["NomeCompletoParlamentar"], base["DataNascimento"], base["UfNaturalidade"]) == (
+        NOME_CIVIL,
+        "1970-05-06",
+        "SP",
     )
-    outro_nome = fetch_senate_senators(
-        FakeApi({1: detalhe(1, data="1970-05-06", uf="SP")}),
-        API,
-        tmp_path / "b" / "s.json",
-        {1: "Outro Nome Civil"},
-    )
-    outra_data_uf = fetch_senate_senators(
-        FakeApi({1: detalhe(1, data="1971-07-08", uf="RJ")}),
-        API,
-        tmp_path / "c" / "s.json",
-        {1: NOME_CIVIL},
-    )
-    assert base.sha256 != outro_nome.sha256
-    assert base.sha256 != outra_data_uf.sha256
+    caso_data, linha_data = coleta("data", data="1971-07-08")
+    caso_uf, linha_uf = coleta("uf", uf="RJ")
+    caso_nome, linha_nome = coleta("nome", nome="Outro Nome Civil")
+    assert caso_data != base_sha and linha_data["DataNascimento"] == "1971-07-08"
+    assert caso_data != base_sha and linha_data["UfNaturalidade"] == "SP"
+    assert caso_uf != base_sha and linha_uf["DataNascimento"] == "1970-05-06"
+    assert caso_uf != base_sha and linha_uf["UfNaturalidade"] == "RJ"
+    assert caso_nome != base_sha and linha_nome["NomeCompletoParlamentar"] == "Outro Nome Civil"
 
 
 def test_nome_data_e_uf_sao_aparados_na_coleta(tmp_path):
@@ -497,6 +496,85 @@ def test_o_teto_do_nome_civil_e_o_do_campo_do_modelo():
     from apps.sources import json_senado_senador
 
     assert json_senado_senador.MAX_NAME_CHARS == (Senator._meta.get_field("civil_name").max_length)
+
+
+def test_as_regras_de_data_e_uf_da_coleta_e_do_parser_sao_as_mesmas():
+    from apps.legislature import senator_identity_parsing as parsing
+    from apps.sources import json_senado_senador as coleta
+
+    datas = [
+        "1943-01-01",
+        "2001-12-31",
+        " 1970-05-06 ",
+        "",
+        "   ",
+        "04/03/1970",
+        "1970-3-6",
+        "19700306",
+        "1970-02-30",
+        "1970-13-01",
+        "1970-00-10",
+        "1970-05-06T00:00:00",
+        "Não divulgável",
+        "1" * 100,
+        None,
+        19700506,
+        True,
+    ]
+    ufs = [
+        "",
+        "   ",
+        "SP",
+        " SP ",
+        "ZZ",
+        "sp",
+        "Sp",
+        "SPX",
+        "S",
+        "S1",
+        "1P",
+        "São Paulo",
+    ]
+    errados = []
+
+    def resultado(fn):
+        try:
+            return True, fn()
+        except parsing.RowError, InvalidJsonError:
+            return False, None
+
+    for valor in datas:
+        coleta_ok, coleta_valor = resultado(lambda v=valor: coleta._valid_date(v))
+        parser_ok, parser_valor = resultado(
+            lambda v=valor: parsing.parse_row(
+                {
+                    "CodigoParlamentar": "1",
+                    "NomeCompletoParlamentar": "Ana",
+                    "DataNascimento": v,
+                    "UfNaturalidade": "SP",
+                }
+            )["birth_date"]
+        )
+        if (coleta_ok, coleta_valor) != (
+            parser_ok,
+            parser_valor.isoformat() if parser_valor else None,
+        ) or (coleta_ok and coleta_valor != valor.strip()):
+            errados.append(("data", valor, coleta_ok, coleta_valor, parser_ok, parser_valor))
+    for valor in ufs:
+        coleta_ok, coleta_valor = resultado(lambda v=valor: coleta._valid_uf(v))
+        parser_ok, parser_valor = resultado(
+            lambda v=valor: parsing.parse_row(
+                {
+                    "CodigoParlamentar": "1",
+                    "NomeCompletoParlamentar": "Ana",
+                    "DataNascimento": "1970-05-06",
+                    "UfNaturalidade": v,
+                }
+            )["birth_state"]
+        )
+        if (coleta_ok, coleta_valor) != (parser_ok, parser_valor):
+            errados.append(("uf", valor, coleta_ok, coleta_valor, parser_ok, parser_valor))
+    assert not errados, errados
 
 
 def test_arquivo_acima_do_teto_recusa(tmp_path, monkeypatch):

@@ -243,6 +243,19 @@ def test_codigo_repetido_e_recusado(tmp_path):
         )
 
 
+def test_nome_civil_nulo_vira_vazio_e_a_identidade_recusa_sem_pedir():
+    dataset = make_dataset()
+    run = ingest(dataset, FakeApi(corpo(identificacao(1, NomeCompletoParlamentar=None))))
+    valor = RawRecord.objects.get(run=run).values["NomeCompletoParlamentar"]
+    assert valor == "", "o leitor JSON grava nulo como texto vazio"
+
+    from apps.sources.json_list import InvalidJsonError
+    from apps.sources.json_senado_senador import senator_names
+
+    with pytest.raises(InvalidJsonError, match="NomeCompletoParlamentar"):
+        senator_names()
+
+
 def test_campo_permitido_ausente_para_a_carga():
     dataset = make_dataset()
     sem_uf = {k: v for k, v in identificacao(1).items() if k != "UfParlamentar"}
