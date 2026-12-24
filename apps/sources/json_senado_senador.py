@@ -68,7 +68,7 @@ def _valid_name(value):
     name = value.strip()
     if not name or len(name) > MAX_NAME_CHARS:
         raise InvalidJsonError("NomeCompletoParlamentar inválido")
-    if any(unicodedata.category(char) == "Cc" for char in name):
+    if any(unicodedata.category(char) == "Cn" for char in name):
         raise InvalidJsonError("NomeCompletoParlamentar inválido")
     return name
 
