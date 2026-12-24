@@ -118,6 +118,11 @@ NORMALIZERS = {
         "apps.legislature.camara_tramitacao_normalization.normalize_latest"
     ),
     "senado/senadores": "apps.legislature.senate_normalization.normalize_latest",
+    # A identidade dos senadores (ADR 0047): o detalhe por código preenche os 3 campos internos
+    # do `Senator` existente; normalizador próprio para não acoplar a lista ao detalhe.
+    "senado/senadores-identidade": (
+        "apps.legislature.senator_identity_normalization.normalize_latest"
+    ),
     "senado/votacoes": "apps.legislature.senate_voting_normalization.normalize_latest",
     "senado/processos": "apps.legislature.senate_process_normalization.normalize_latest",
     # Os informes dos processos têm normalização própria, chave (processo, informe) (ADR 0037).

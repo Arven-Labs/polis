@@ -196,9 +196,10 @@ DATASETS = [
     {
         # Lista dos senadores em exercício: uma resposta só, aninhada (ADR 0028). Sem licença
         # declarada: a base é a decisão do dono, feita no admin com o texto do ADR. Da
-        # `IdentificacaoParlamentar` só 4 campos; ficam de fora e são descartados na leitura o nome
-        # completo (civil), e-mail, telefones, foto, suplentes e mandato (ADR 0005). O sufixo
-        # `.json` escolhe o formato (o cliente não envia `Accept`).
+        # `IdentificacaoParlamentar` entram 4 campos públicos e o nome completo (civil) INTERNO
+        # para a ligação com o TSE (ADR 0047); e-mail, telefones, foto, suplentes e mandato ficam
+        # fora e são descartados na leitura (ADR 0005). O sufixo `.json` escolhe o formato (o
+        # cliente não envia `Accept`).
         "source": "senado",
         "slug": "senadores",
         "name": "Senadores em exercício",
@@ -209,14 +210,42 @@ DATASETS = [
             "NomeParlamentar",
             "SiglaPartidoParlamentar",
             "UfParlamentar",
+            "NomeCompletoParlamentar",
         ],
-        "internal_columns": [],
+        "internal_columns": ["NomeCompletoParlamentar"],
         "license_basis": "owner_decision",
         "license_id": "",
         "license_url": "",
         "license_check_url": "",
         # Uma vez por dia, depois das 08:00 GMT; a política do Senado pede fugir de horários
         # redondos de pico (a coleta é 1 requisição por dia).
+        "schedule_interval_hours": 24,
+        "earliest_hour_utc": 8,
+    },
+    {
+        # Identidade dos senadores (ADR 0047, fatia 1c): um detalhe por código, em série, para
+        # `DataNascimento` e `UfNaturalidade`; o nome civil é copiado do bruto de `senadores`.
+        # Medido em 2026-12-24 (81/81 códigos, 1): 81/81 com `DataNascimento` (`aaaa-mm-dd`, anos
+        # 1943 a 1984) e 73/81 com `UfNaturalidade` (`[A-Z]{2}`, 25 valores; 8 ausentes). Sem
+        # licença declarada: a base é a decisão do dono, no admin. Ficam de fora e são descartados
+        # `Naturalidade` (município), endereço, sexo, e-mail, telefones e serviços (ADR 0005).
+        "source": "senado",
+        "slug": "senadores-identidade",
+        "name": "Identidade dos senadores (detalhe por código)",
+        "url": "https://legis.senado.leg.br/dadosabertos/senador",
+        "format": "json_senado_senador",
+        "allowed_columns": [
+            "CodigoParlamentar",
+            "NomeCompletoParlamentar",
+            "DataNascimento",
+            "UfNaturalidade",
+        ],
+        "internal_columns": ["NomeCompletoParlamentar", "DataNascimento", "UfNaturalidade"],
+        "license_basis": "owner_decision",
+        "license_id": "",
+        "license_url": "",
+        "license_check_url": "",
+        # Uma vez por dia, depois das 08:00 GMT; o agendador espera a lista de `senadores`.
         "schedule_interval_hours": 24,
         "earliest_hour_utc": 8,
     },
