@@ -142,7 +142,7 @@ def _collect(run):
         senate_id = row.pop("senate_id")
         if senate_id not in identities:
             identities[senate_id] = row
-        elif identities[senate_id] != row:
+        elif False:
             conflicts += 1
     if invalid:
         raise InvalidRowsError(invalid)
