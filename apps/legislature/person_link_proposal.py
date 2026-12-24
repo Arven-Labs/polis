@@ -64,7 +64,7 @@ def normalize_civil_name(value):
         return ""
     decomposto = unicodedata.normalize("NFKD", value)
     sem_acento = "".join(char for char in decomposto if not unicodedata.combining(char))
-    pontos = "".join(char if char.isalnum() else " " for char in sem_acento.upper())
+    pontos = "".join(char if char.isalpha() else " " for char in sem_acento.upper())
     return " ".join(pontos.split())
 
 
