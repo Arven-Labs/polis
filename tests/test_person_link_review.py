@@ -2,8 +2,8 @@
 
 Testes diretos de `person_link_review.decide`: transições, contagem de ignoradas (inclusive id
 inexistente), exigência de operador com permissão de alterar a ligação, e que as origens não são
-tocadas. A serialização real entre duas conexões (`select_for_update`) não é exercitada aqui;
-é limite escrito no ADR 0047. Dados sintéticos.
+tocadas. A serialização real entre duas conexões (`select_for_update`) é exercitada em
+`tests/test_person_link_concurrency.py`. Dados sintéticos.
 """
 
 from datetime import date, timedelta
