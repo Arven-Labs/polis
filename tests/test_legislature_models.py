@@ -104,17 +104,17 @@ def test_admin_nao_mostra_os_campos_internos_de_identidade_do_deputado(admin_cli
         birth_state="MG",
     )
 
-    def sem_inputs(html):
+    def sem_csrf(html):
         # O `csrfmiddlewaretoken` é aleatório a cada GET e poderia sortear "MG" em 2 letras.
-        return re.sub(r"<input\b[^>]*>", "", html)
+        return re.sub(r'<input[^>]*name="csrfmiddlewaretoken"[^>]*>', "", html)
 
     detalhe = admin_client.get(f"/admin/legislature/deputy/{ana.pk}/change/")
     assert detalhe.status_code == 200
-    texto = sem_inputs(detalhe.content.decode())
+    texto = sem_csrf(detalhe.content.decode())
     assert "Ana da Câmara" in texto
     assert "nome parlamentar" in texto.lower()
     for caminho in ("/admin/legislature/deputy/", f"/admin/legislature/deputy/{ana.pk}/change/"):
-        texto = sem_inputs(admin_client.get(caminho).content.decode())
+        texto = sem_csrf(admin_client.get(caminho).content.decode())
         for valor in ("Nome Civil Secreto", "1975-03-04", "04/03/1975", "MG"):
             assert valor not in texto, caminho
         for rotulo in (

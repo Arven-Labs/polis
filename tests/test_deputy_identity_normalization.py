@@ -4,10 +4,11 @@ Dados sintéticos com os formatos medidos em 2026-12-24 (`project/fontes/camara.
 `uri` com id no fim, `nomeCivil` em todas, `dataNascimento` em `aaaa-mm-dd` (884 vazias) e
 `ufNascimento` em `[A-Z]{2}` (965 vazias; 1 código fora das 27 UFs em 6 linhas).
 
-Regras: lê a execução mais recente que gravou linhas, sem rede; linha inválida ou conflito não
-grava nada; só toca em `civil_name`, `birth_date` e `birth_state` de `Deputy`; id sem deputado é
-ignorado e contado; reaplica a carga a cada chamada (idempotente) para alcançar deputado que
-chegou depois.
+Regras: lê a carga íntegra mais recente (bem-sucedida, inclusive vazia/só-cabeçalho; falha e
+arquivo igual não retiram), sem rede; linha inválida ou conflito não grava nada; só toca em
+`civil_name`, `birth_date` e `birth_state` de `Deputy`; id sem deputado é ignorado e contado;
+reaplica a carga a cada chamada (idempotente) para alcançar deputado que chegou depois; chave que
+some de carga íntegra é retirada (campos limpos, bruto apagado e lápide), com disjuntor.
 """
 
 import socket
@@ -502,6 +503,94 @@ def test_linha_invalida_com_chave_sumida_nao_retira_nada(dataset, run):
 
     assert not Tombstone.objects.exists()
     assert Deputy().objects.get().civil_name == "Nome Civil da Ana"
+
+
+def test_limite_exato_de_vinte_passa(dataset, run):
+    for camara_id in range(1, 22):
+        deputado(run, camara_id=camara_id)
+    carga(dataset, [identidade(camara_id) for camara_id in range(1, 22)])
+    normalizar()
+    carga(dataset, [identidade(1)])
+
+    resultado = normalize_latest(dataset)
+
+    assert resultado.retired == 20
+    assert Tombstone.objects.count() == 20
+    assert Deputy().objects.exclude(civil_name="").count() == 1
+
+
+@pytest.mark.parametrize(("retiradas", "passa"), [(25, True), (26, False)])
+def test_limite_de_um_por_cento_acima_do_piso(dataset, monkeypatch, retiradas, passa):
+    from apps.legislature import deputy_identity_retirement as retirement
+
+    stored = {str(i) for i in range(1, 2501)}
+    missing = {str(i) for i in range(1, retiradas + 1)}
+    presente = stored - missing
+    monkeypatch.setattr(retirement, "stored_keys", lambda _dataset: stored)
+
+    if passa:
+        assert retirement.plan(dataset, presente, False) == missing
+        return
+    with pytest.raises(retirement.RetirementsHeld, match="26 deputados sumiram") as erro:
+        retirement.plan(dataset, presente, False)
+    assert "limite 25" in str(erro.value)
+
+
+def test_apply_tombstones_nao_limpa_chave_reativada(dataset, run):
+    from django.core.management import call_command
+
+    ana = deputado(run, camara_id=1)
+    carga(dataset, [identidade(1)])
+    normalizar()
+    carga(dataset, [identidade(2)])
+    normalizar()
+    carga(dataset, [identidade(1, nome="Nome Reaparecido")])
+    normalizar()
+
+    saida = StringIO()
+    call_command("apply_tombstones", stdout=saida, stderr=saida)
+
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Reaparecido"
+    assert RawRecord.objects.filter(run__dataset=dataset, values__uri=f"{PREFIXO}1").exists()
+    assert (
+        "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
+        "linhas brutas apagadas 0." in saida.getvalue()
+    )
+
+
+def test_arquivo_igual_escolhe_a_ultima_carga_com_linhas_e_nao_a_mais_antiga(dataset, run):
+    from apps.legislature import deputy_identity_normalization as normalization
+
+    carga(
+        dataset,
+        [identidade(1, nome="Nome A")],
+        started_at=timezone.now() - timedelta(hours=2),
+        sha256_original="a" * 64,
+    )
+    segundo = carga(
+        dataset,
+        [identidade(1, nome="Nome B")],
+        started_at=timezone.now() - timedelta(hours=1),
+        sha256_original="b" * 64,
+    )
+    carga(
+        dataset,
+        [],
+        rows_read=0,
+        rows_loaded=0,
+        started_at=timezone.now(),
+        sha256_original="b" * 64,
+    )
+    ana = deputado(run, camara_id=1)
+
+    assert normalization.latest_run(dataset).pk == segundo.pk
+    resultado = normalization.normalize_latest(dataset)
+
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome B"
+    assert (resultado.retired, resultado.updated) == (0, 1)
+    assert not Tombstone.objects.exists()
 
 
 def test_normalizar_carga_antiga_depois_de_uma_nova_e_recusada(dataset, run):

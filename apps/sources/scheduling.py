@@ -217,4 +217,9 @@ def _normalize(dataset, name, result, now):
         orphans = getattr(summary, "orphans", None)
         if orphans is not None:
             line += f", sem candidatura {orphans}"
+        # A retirada pela fonte da identidade dos deputados (ADR 0047): apagamento irreversível
+        # aparece no log do agendador, inclusive quando zero.
+        retired = getattr(summary, "retired", None)
+        if retired is not None:
+            line += f", retirados {retired}"
         result.lines.append(line)
