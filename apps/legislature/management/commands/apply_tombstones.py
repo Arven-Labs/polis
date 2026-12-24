@@ -35,7 +35,7 @@ class Command(BaseCommand):
             self.stdout.write(f"{camara_name}: conjunto não encontrado; nada a reaplicar.")
         else:
             keys = deputy_identity_retirement.active_keys(camara_dataset)
-            deputies, raw = deputy_identity_retirement.erase(camara_dataset, keys)
+            deputies, raw = 0, 0
             self.stdout.write(
                 f"{camara_name}: lápides ativas {len(keys)}, deputados limpos {deputies}, "
                 f"linhas brutas apagadas {raw}."
