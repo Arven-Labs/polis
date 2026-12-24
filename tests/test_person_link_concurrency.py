@@ -8,10 +8,13 @@ uma conexão não alcançam:
 - proposta × retirada da Câmara (`propose_links` × `deputy_identity_retirement.erase`): a proposta
   trava os `Deputy`; a retirada espera, limpa os campos e apaga a ligação recém-criada;
 - proposta × retirada do TSE (`Person` apagada durante a proposta): o `INSERT` da proposta perde
-  a corrida para a FK e a transação reverte inteira (nenhuma ligação fica).
+  a corrida para a FK (`IntegrityError`, sqlstate 23503) e nenhuma ligação fica no banco.
 
-As paradas da coordenação têm prazo: onde o outro lado está bloqueado no lock do PostgreSQL, o
-lado que segura o lock espera esse prazo e segue; é por isso que cada teste desses leva ~3 s.
+Cada worker abre a conexão antes de o teste começar, e as paradas da coordenação têm prazo (3 s):
+onde o outro lado está bloqueado no lock do PostgreSQL, o lado que segura o lock espera o prazo
+e segue. Os dois primeiros testes levam ~3 s cada nesse caminho; o terceiro coordena por eventos
+e é rápido. O prazo também é a janela de detecção das mutações (sem o lock, os dois lados passam
+antes dele e o teste cai).
 """
 
 import threading
@@ -97,11 +100,18 @@ def _ligar(pessoa, deputado):
 
 
 def _em_duas_conexoes(*funcoes):
-    """Roda cada função numa thread com a própria conexão; devolve (resultados, erros)."""
+    """Roda cada função numa thread com a própria conexão; devolve (resultados, erros).
+
+    Abre cada conexão antes de soltar as funções: os prazos de cada teste medem a query, não o
+    connect.
+    """
     resultados, erros = [None] * len(funcoes), [None] * len(funcoes)
+    prontas = [threading.Event() for _ in funcoes]
 
     def executar(indice, funcao):
         try:
+            connections[connection.alias].ensure_connection()
+            prontas[indice].set()
             resultados[indice] = funcao()
         except Exception as erro:  # devolvido ao teste, não perdido na thread
             erros[indice] = erro
@@ -114,6 +124,8 @@ def _em_duas_conexoes(*funcoes):
     ]
     for thread in threads:
         thread.start()
+    for evento in prontas:
+        assert evento.wait(30.0), "a conexão da thread não abriu"
     for thread in threads:
         thread.join(30.0)
     vivas = [thread.name for thread in threads if thread.is_alive()]
@@ -175,7 +187,11 @@ def test_proposta_e_retirada_da_camara_simultaneas_nao_deixam_ligacao(banco):
 
     def wrapper(execute, sql, params, many, context):
         resultado = execute(sql, params, many, context)
-        if 'FROM "legislature_deputy"' in sql and '"birth_date"' in sql:
+        if (
+            'FROM "legislature_deputy"' in sql
+            and '"birth_date"' in sql
+            and not leu_deputados.is_set()
+        ):
             leu_deputados.set()
             retirada_terminou.wait(PRAZO)
         return resultado
@@ -185,8 +201,11 @@ def test_proposta_e_retirada_da_camara_simultaneas_nao_deixam_ligacao(banco):
             return person_link_proposal.propose_links()
 
     def retirar():
-        assert leu_deputados.wait(PRAZO * 2)
-        return deputy_identity_retirement.erase(dataset, {str(deputado.camara_id)})
+        try:
+            assert leu_deputados.wait(PRAZO * 2), "a proposta não leu legislature_deputy"
+            return deputy_identity_retirement.erase(dataset, {str(deputado.camara_id)})
+        finally:
+            retirada_terminou.set()
 
     resultados, erros = _em_duas_conexoes(propor, retirar)
 
@@ -213,7 +232,7 @@ def test_retirada_do_tse_durante_a_proposta_faz_a_transacao_reverter(banco):
     def wrapper(execute, sql, params, many, context):
         if sql.lstrip().startswith('INSERT INTO "legislature_parliamentarianpersonlink"'):
             vai_inserir.set()
-            assert pessoa_apagada.wait(PRAZO * 2)
+            assert pessoa_apagada.wait(PRAZO * 2), "a retirada do TSE não terminou"
         return execute(sql, params, many, context)
 
     def propor():
@@ -221,7 +240,7 @@ def test_retirada_do_tse_durante_a_proposta_faz_a_transacao_reverter(banco):
             return person_link_proposal.propose_links()
 
     def apagar_pessoa():
-        assert vai_inserir.wait(PRAZO * 2)
+        assert vai_inserir.wait(PRAZO * 2), "a proposta não chegou ao INSERT da ligação"
         pessoa.delete()
         pessoa_apagada.set()
         return True
@@ -230,5 +249,7 @@ def test_retirada_do_tse_durante_a_proposta_faz_a_transacao_reverter(banco):
 
     assert resultados[1] is True
     assert isinstance(erros[0], IntegrityError)
+    causa = erros[0].__cause__
+    assert getattr(causa, "sqlstate", None) == "23503"  # foreign_key_violation (FK de person)
     assert not Person.objects.filter(pk=pessoa.pk).exists()
     assert ParliamentarianPersonLink.objects.count() == 0
