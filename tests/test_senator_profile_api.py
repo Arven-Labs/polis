@@ -92,6 +92,26 @@ def test_so_saem_as_chaves_da_lista_explicita(client, senador):
     assert set(corpo["atribuicao"]["licenca"]) == CHAVES_LICENCA
 
 
+def test_campos_internos_de_identidade_nunca_aparecem_no_perfil(client, run):
+    from datetime import date
+
+    _senador(
+        run,
+        civil_name="Zz Civil Interno",
+        birth_date=date(1975, 3, 4),
+        birth_state="MG",
+    )
+
+    corpo = _perfil(client)
+
+    texto = str(corpo)
+    assert "Zz Civil Interno" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
+    for chave in ("civil_name", "birth_date", "birth_state"):
+        assert chave not in texto
+
+
 def test_nada_de_id_interno_nem_execucao_no_corpo(client, senador):
     _perfil(client)  # controle: sem o 200, um 404 também "não tem id interno"
     texto = client.get(URL).content.decode()

@@ -469,6 +469,105 @@ def test_na_mesma_passada_os_informes_esperam_e_coletam_na_seguinte(agendador, i
     assert [slug for slug, _ in ingest.calls] == ["votacoes", "informes"]
 
 
+# --- Identidade dos senadores espera a lista (ADR 0047, fatia 1c) ---
+
+
+def senado_com_identidade():
+    """`senado/senadores` (não vencido) e `senado/senadores-identidade` (vencido)."""
+    fonte = make_source("senado")
+    senadores = make_dataset(
+        fonte, slug="senadores", earliest=8, next_at=NOW + timedelta(days=1), interval=24
+    )
+    identidade = make_dataset(
+        fonte, slug="senadores-identidade", earliest=0, formato=Dataset.Format.JSON_SENADO_SENADOR
+    )
+    return senadores, identidade
+
+
+def test_identidade_sem_nenhuma_carga_da_lista_espera_sem_criar_execucao(agendador, ingest):
+    _, identidade = senado_com_identidade()
+    vencido = identidade.next_collection_at
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+    assert IngestionRun.objects.count() == 0
+    identidade.refresh_from_db()
+    assert identidade.next_collection_at == vencido
+
+
+def test_lista_que_so_falhou_nao_libera_a_identidade(agendador, ingest):
+    senadores, _ = senado_com_identidade()
+    execucao(senadores, horas(2), horas(2), falhou=True)
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_lista_bem_sucedida_libera_a_identidade_que_nunca_coletou(agendador, ingest):
+    senadores, _ = senado_com_identidade()
+    execucao(senadores, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["senadores-identidade"]
+
+
+def test_lista_mais_velha_que_a_ultima_coleta_da_identidade_nao_libera_de_novo(agendador, ingest):
+    senadores, identidade = senado_com_identidade()
+    execucao(senadores, horas(6), horas(5))
+    execucao(identidade, horas(4), horas(4))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_lista_mais_nova_que_a_ultima_coleta_da_identidade_libera(agendador, ingest):
+    senadores, identidade = senado_com_identidade()
+    execucao(identidade, horas(30), horas(30))
+    execucao(senadores, horas(3), horas(2))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["senadores-identidade"]
+
+
+def test_execucao_da_identidade_que_falhou_nao_trava_a_nova_tentativa(agendador, ingest):
+    senadores, identidade = senado_com_identidade()
+    execucao(identidade, horas(30), horas(30))
+    execucao(senadores, horas(3), horas(3))
+    execucao(identidade, horas(2), horas(2), falhou=True)
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["senadores-identidade"]
+
+
+def test_votacoes_nao_liberam_a_identidade_dos_senadores(agendador, ingest):
+    _, _ = senado_com_identidade()
+    votacoes = make_dataset(
+        Source.objects.get(slug="senado"),
+        slug="votacoes",
+        next_at=NOW + timedelta(days=1),
+    )
+    execucao(votacoes, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_na_mesma_passada_com_a_lista_vencida_a_identidade_coleta_depois(agendador, ingest):
+    senadores, _ = senado_com_identidade()
+    Dataset.objects.filter(pk=senadores.pk).update(next_collection_at=NOW - timedelta(minutes=1))
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["senadores", "senadores-identidade"]
+
+
 @pytest.mark.parametrize("hora_local", [3, 7, 23])
 def test_ao_armar_a_proxima_nunca_cai_antes_da_janela(agendador, ingest, hora_local):
     agora = datetime(2026, 11, 11, hora_local, 10, tzinfo=UTC)

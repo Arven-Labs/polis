@@ -34,6 +34,10 @@ COMANDOS = {
         [("camara", "deputados-identidade")],
     ),
     "normalize_senado": ("apps.legislature.senate_normalization", [("senado", "senadores")]),
+    "normalize_senado_identidade": (
+        "apps.legislature.senator_identity_normalization",
+        [("senado", "senadores-identidade")],
+    ),
     "normalize_senado_votacoes": (
         "apps.legislature.senate_voting_normalization",
         [("senado", "votacoes")],

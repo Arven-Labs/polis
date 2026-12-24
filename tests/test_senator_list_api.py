@@ -65,7 +65,7 @@ def run():
     return _criar_run()
 
 
-def _senador(run, senate_id, nome, partido="PT", uf="SP", em_exercicio=True):
+def _senador(run, senate_id, nome, partido="PT", uf="SP", em_exercicio=True, **extra):
     return Senator.objects.create(
         senate_id=senate_id,
         name=nome,
@@ -73,6 +73,7 @@ def _senador(run, senate_id, nome, partido="PT", uf="SP", em_exercicio=True):
         state=uf,
         in_office=em_exercicio,
         ingestion_run=run,
+        **extra,
     )
 
 
@@ -123,6 +124,29 @@ def test_item_da_lista_com_os_campos_do_senador(client, run):
             "uf": "PR",
         }
     ]
+
+
+def test_campos_internos_de_identidade_nunca_aparecem_na_lista(client, run):
+    from datetime import date
+
+    _senador(
+        run,
+        5012,
+        "Zeca Montenegro",
+        civil_name="Zz Civil Interno",
+        birth_date=date(1975, 3, 4),
+        birth_state="MG",
+    )
+
+    corpo = _ok(client)
+
+    assert _nomes(corpo) == ["Zeca Montenegro"]
+    texto = str(corpo)
+    assert "Zz Civil Interno" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
+    for chave in ("civil_name", "birth_date", "birth_state"):
+        assert chave not in texto
 
 
 def test_quem_saiu_da_lista_de_exercicio_nao_aparece(client, acervo):
