@@ -109,7 +109,7 @@ def latest_run(dataset):
     if latest.rows_loaded > 0:
         return latest
     prior = succeeded.filter(rows_loaded__gt=0).order_by("-started_at", "-pk").first()
-    if prior is not None and prior.sha256_original == latest.sha256_original:
+    if prior is not None:
         return prior
     return latest
 
