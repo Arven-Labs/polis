@@ -43,7 +43,7 @@ def camara_id_from_uri(value):
     if not _ID.fullmatch(suffix):
         return None
     camara_id = int(suffix)
-    if not 0 < camara_id <= INT32:
+    if not 0 < camara_id:
         return None
     return camara_id
 
