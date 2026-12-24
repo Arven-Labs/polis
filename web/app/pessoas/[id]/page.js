@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { buscarPerfil } from "../../../lib/api.js";
+import { buscarParlamentaresDaPessoa, buscarPerfil } from "../../../lib/api.js";
 import { dataBr, diaBrasilia, numeroBr } from "../../../lib/formatar.js";
 import Atribuicao from "./Atribuicao.js";
 
@@ -93,14 +93,36 @@ export default async function Pessoa({ params }) {
   const { id } = await params;
   const perfil = await buscarPerfil(id);
   if (!perfil) notFound();
+  const parlamentares = await buscarParlamentaresDaPessoa(id);
 
   const { pessoa, candidaturas } = perfil;
+  const linksDosParlamentares = [
+    ...parlamentares.deputados.map((deputado) => ({
+      href: `/deputados/${deputado.legislatura}-${deputado.id_camara}/`,
+      texto: `Câmara dos Deputados (legislatura ${deputado.legislatura})`,
+    })),
+    ...parlamentares.senadores.map((senador) => ({
+      href: `/senado/senadores/${senador.id_senado}/`,
+      texto: `Senado Federal (código ${senador.id_senado})`,
+    })),
+  ];
   return (
     <>
       <h1>{pessoa.nome}</h1>
       <p className="identificacao">
         {`Ciclo eleitoral ${pessoa.ciclo}. Identificador no TSE (SQ_CANDIDATO): ${pessoa.id_tse}.`}
       </p>
+      {linksDosParlamentares.length > 0 && (
+        <p>
+          {"Também no Legislativo: "}
+          {linksDosParlamentares.map((link, indice) => (
+            <span key={link.href}>
+              {indice > 0 && "; "}
+              <a href={link.href}>{link.texto}</a>
+            </span>
+          ))}
+        </p>
+      )}
       {candidaturas.map((candidatura) => (
         <Candidatura
           key={`${candidatura.eleicao.codigo}-${candidatura.eleicao.turno}`}

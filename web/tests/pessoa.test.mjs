@@ -86,8 +86,15 @@ function perfil({ nome = "FULANO DE TESTE", candidaturas = [candidatura()], ...e
   };
 }
 
-async function pagina(id = ID, resposta = { status: 200, corpo: perfil() }) {
-  api.resposta = () => resposta;
+const SEM_PARLAMENTARES = { status: 200, corpo: { deputados: [], senadores: [] } };
+
+async function pagina(
+  id = ID,
+  resposta = { status: 200, corpo: perfil() },
+  parlamentares = SEM_PARLAMENTARES,
+) {
+  api.resposta = (req) =>
+    req.url.startsWith(`/internal/v1/pessoas/${id}/parlamentares/`) ? parlamentares : resposta;
   const retorno = await fetch(`${front.base}/pessoas/${id}/`);
   return { status: retorno.status, html: await retorno.text() };
 }
@@ -100,6 +107,99 @@ test("pessoa com uma candidatura: nome, cargo, UF, partido e número de urna", a
   for (const trecho of ["GOVERNADOR", "AM", "AMAZONAS", "55", "PSD", "PARTIDO DE TESTE"]) {
     assert.ok(html.includes(trecho), `faltou "${trecho}" no HTML`);
   }
+});
+
+test("pessoa com deputado e senador confirmados mostra os links do Legislativo", async () => {
+  const { status, html } = await pagina(ID, undefined, {
+    status: 200,
+    corpo: {
+      deputados: [{ legislatura: 57, id_camara: 204554 }],
+      senadores: [{ id_senado: 5895 }],
+    },
+  });
+
+  assert.equal(status, 200);
+  assert.ok(html.includes("Também no Legislativo: "));
+  assert.ok(html.includes('href="/deputados/57-204554/"'));
+  assert.ok(html.includes(">Câmara dos Deputados (legislatura 57)<"));
+  assert.ok(html.includes('href="/senado/senadores/5895/"'));
+  assert.ok(html.includes(">Senado Federal (código 5895)<"));
+});
+
+test("pessoa sem parlamentar ligado: nenhum link nem rótulo do Legislativo", async () => {
+  const controle = await pagina();
+  assert.equal(controle.status, 200, "controle: a página precisa existir");
+  assert.ok(controle.html.includes("FULANO DE TESTE"));
+
+  assert.ok(!controle.html.includes("Também no Legislativo"));
+  assert.ok(!/href="\/deputados\/[0-9]+-[0-9]+\//.test(controle.html));
+  assert.ok(!/href="\/senado\/senadores\/[0-9]+\//.test(controle.html));
+});
+
+test("pessoa com só deputado ligado mostra só o link da Câmara", async () => {
+  const { status, html } = await pagina(ID, undefined, {
+    status: 200,
+    corpo: { deputados: [{ legislatura: 57, id_camara: 204554 }], senadores: [] },
+  });
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/deputados/57-204554/"'));
+  assert.ok(!html.includes("Senado Federal"));
+});
+
+for (const [caso, corpo] of [
+  ["deputados ausente", { senadores: [] }],
+  ["senadores ausente", { deputados: [] }],
+  ["deputados não é lista", { deputados: {}, senadores: [] }],
+  ["legislatura como texto", { deputados: [{ legislatura: "57", id_camara: 204554 }], senadores: [] }],
+  ["id_camara zero", { deputados: [{ legislatura: 57, id_camara: 0 }], senadores: [] }],
+  ["id_camara como html", { deputados: [{ legislatura: 57, id_camara: "<script>alert(1)</script>" }], senadores: [] }],
+  ["id_senado como texto", { deputados: [], senadores: [{ id_senado: "5895" }] }],
+  ["id_senado zero", { deputados: [], senadores: [{ id_senado: 0 }] }],
+  ["corpo que não é objeto", "SEGREDO-FORA-DO-FORMATO"],
+]) {
+  test(`parlamentares fora do formato recusam a página inteira (500): ${caso}`, async () => {
+    const { status, html } = await pagina(ID, undefined, { status: 200, corpo });
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes(api.url));
+    assert.ok(!html.includes("SEGREDO-FORA-DO-FORMATO"));
+    assert.ok(!html.includes("<script>alert(1)</script>"));
+  });
+}
+
+test("resposta de parlamentares com chave desconhecida não chega ao HTML", async () => {
+  const { status, html } = await pagina(ID, undefined, {
+    status: 200,
+    corpo: {
+      deputados: [{ legislatura: 57, id_camara: 204554, segredo: "SEGREDO-NO-DEPUTADO" }],
+      senadores: [],
+      extra: "SEGREDO-NA-RAIZ",
+    },
+  });
+
+  assert.equal(status, 200);
+  assert.ok(!html.includes("SEGREDO"));
+});
+
+test("API de parlamentares responde 404 com o perfil existente: 500", async () => {
+  const { status } = await pagina(ID, undefined, {
+    status: 404,
+    corpo: { erro: "não encontrado" },
+  });
+
+  assert.equal(status, 500);
+});
+
+test("API de parlamentares responde 500: erro genérico, sem o endereço da API", async () => {
+  const { status, html } = await pagina(ID, undefined, {
+    status: 500,
+    corpo: { erro: "SEGREDO-DO-ERRO" },
+  });
+
+  assert.equal(status, 500);
+  assert.ok(!html.includes(api.url));
+  assert.ok(!html.includes("SEGREDO-DO-ERRO"));
 });
 
 test("duas candidaturas viram duas seções h2, a do 1º turno primeiro", async () => {
@@ -793,16 +893,22 @@ for (const canonico of ["2024-123", "2026-1", "2026-999999999999", "2026-100200"
     const { status } = await pagina(canonico);
 
     assert.equal(status, 200);
-    assert.deepEqual(api.chamadas, [`GET /internal/v1/pessoas/${canonico}/`]);
+    assert.deepEqual(api.chamadas, [
+      `GET /internal/v1/pessoas/${canonico}/`,
+      `GET /internal/v1/pessoas/${canonico}/parlamentares/`,
+    ]);
   });
 }
 
-test("id válido: a API recebe exatamente GET /internal/v1/pessoas/<id>/", async () => {
+test("id válido: a API recebe o perfil e os parlamentares da pessoa", async () => {
   api.chamadas.length = 0;
 
   await pagina();
 
-  assert.deepEqual(api.chamadas, [CAMINHO_DA_API]);
+  assert.deepEqual(api.chamadas, [
+    CAMINHO_DA_API,
+    `GET /internal/v1/pessoas/${ID}/parlamentares/`,
+  ]);
 });
 
 test("estrutura: idioma pt-BR, um h1, título com o descritor e noindex", async () => {

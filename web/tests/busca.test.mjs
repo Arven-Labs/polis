@@ -589,7 +589,10 @@ test("a raiz redireciona (307) para /busca/", async () => {
 
 test("o cabeçalho de toda página tem o link Buscar para /busca/", async () => {
   const perfilMinimo = { pessoa: { ciclo: 2026, id_tse: 1, nome: "FULANO" }, candidaturas: [] };
-  api.resposta = () => ({ status: 200, corpo: perfilMinimo });
+  api.resposta = (req) =>
+    req.url.startsWith("/internal/v1/pessoas/2026-1/parlamentares/")
+      ? { status: 200, corpo: { deputados: [], senadores: [] } }
+      : { status: 200, corpo: perfilMinimo };
   const naPessoa = await fetch(`${front.base}/pessoas/2026-1/`);
   const htmlPessoa = limpo(await naPessoa.text());
   const naBusca = await buscar(undefined);

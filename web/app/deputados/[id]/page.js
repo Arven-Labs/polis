@@ -113,7 +113,7 @@ export default async function Deputado({ params, searchParams }) {
   if (!perfil) notFound();
   const historico = await buscarVotosDoDeputado(id, prepararPagina(paginaBruta));
 
-  const { deputado, atribuicao } = perfil;
+  const { deputado, atribuicao, pessoas_no_tse: pessoasNoTse } = perfil;
   return (
     <>
       <h1>{deputado.nome}</h1>
@@ -129,6 +129,18 @@ export default async function Deputado({ params, searchParams }) {
         </dl>
         <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: perfil" />
       </section>
+      {pessoasNoTse.length > 0 && (
+        <p>
+          {pessoasNoTse.map((pessoa, indice) => (
+            <span key={`${pessoa.ciclo}-${pessoa.id_tse}`}>
+              {indice > 0 && "; "}
+              <a href={`/pessoas/${pessoa.ciclo}-${pessoa.id_tse}/`}>
+                {`Pessoa no TSE (${pessoa.ciclo})`}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
       <Votos caminho={`/deputados/${id}/`} historico={historico} />
     </>
   );

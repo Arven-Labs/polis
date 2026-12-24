@@ -27,7 +27,10 @@ after(() => {
 });
 
 async function pagina() {
-  api.resposta = () => ({ status: 200, corpo: FIXTURE });
+  api.resposta = (req) =>
+    req.url.startsWith(`/internal/v1/pessoas/${ID}/parlamentares/`)
+      ? { status: 200, corpo: { deputados: [], senadores: [] } }
+      : { status: 200, corpo: FIXTURE };
   const retorno = await fetch(`${front.base}/pessoas/${ID}/`);
   return { status: retorno.status, html: await retorno.text() };
 }

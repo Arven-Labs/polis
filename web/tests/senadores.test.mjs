@@ -45,6 +45,7 @@ function perfil({ senador = {}, atribuicao, ...extra } = {}) {
       saiu_da_lista_em: null,
       ...senador,
     },
+    pessoas_no_tse: [],
     atribuicao: atribuicao ?? atribuicaoPadrao(),
     ...extra,
   };
@@ -238,6 +239,45 @@ test("nome com HTML aparece escapado, sem tag ativa", async () => {
   assert.ok(!html.includes("<script>alert(1)</script>"));
   assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
 });
+
+test("pessoa no TSE confirmada aparece como link", async () => {
+  const { status, html } = await pagina(CODIGO, {
+    status: 200,
+    corpo: perfil({ pessoas_no_tse: [{ ciclo: 2026, id_tse: 40002532272 }] }),
+  });
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/pessoas/2026-40002532272/"'));
+  assert.ok(html.includes(">Pessoa no TSE (2026)<"));
+});
+
+test("sem pessoa no TSE: nenhum link nem rótulo", async () => {
+  const controle = await pagina();
+  assert.ok(controle.html.includes("No Senado Federal"), "controle: a página existe");
+  assert.ok(!controle.html.includes("Pessoa no TSE"));
+  assert.ok(!controle.html.includes('href="/pessoas/'));
+});
+
+for (const [caso, pessoas] of [
+  ["pessoas_no_tse ausente", undefined],
+  ["pessoas_no_tse não é lista", "2026-40002532272"],
+  ["id_tse como texto", [{ ciclo: 2026, id_tse: "40002532272" }]],
+  ["id_tse zero", [{ ciclo: 2026, id_tse: 0 }]],
+  ["ciclo com 3 dígitos", [{ ciclo: 206, id_tse: 40002532272 }]],
+  ["item com html", [{ ciclo: 2026, id_tse: "<script>alert(1)</script>" }]],
+]) {
+  test(`pessoas_no_tse fora do formato recusa a resposta inteira (500): ${caso}`, async () => {
+    const corpo = perfil();
+    if (pessoas === undefined) delete corpo.pessoas_no_tse;
+    else corpo.pessoas_no_tse = pessoas;
+
+    const { status, html } = await pagina(CODIGO, { status: 200, corpo });
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes(api.url));
+    assert.ok(!html.includes("<script>alert(1)</script>"));
+  });
+}
 
 test("chave desconhecida que a API devolva não chega ao HTML", async () => {
   const controle = await pagina();
