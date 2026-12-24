@@ -130,16 +130,12 @@ def _write(run, rows_read, senators):
     latest = latest_run(run.dataset)
     is_latest = latest is not None and latest.pk == run.pk
     update_fields = LATEST_UPDATABLE if is_latest else UPDATABLE
-    # Carga antiga cria quem falta no banco já fora do exercício, desde o início da carga mais
-    # recente (ADR 0027): não faz alguém entrar em exercício; quem estiver na mais recente volta a
-    # ficar em exercício quando ELA for normalizada.
-    if is_latest:
-        estado = {}
-    else:
-        estado = {
-            "in_office": False,
-            "left_list_at": latest.started_at if latest is not None else None,
-        }
+    # Carga que não é a mais recente cria quem falta no banco já fora do exercício, com o início
+    # da carga mais recente (ADR 0027): não faz ninguém entrar em exercício; quem está na mais
+    # recente volta a ficar em exercício quando ELA for normalizada.
+    estado = {}
+    if latest is not None and not is_latest:
+        estado = {"in_office": False, "left_list_at": latest.started_at}
     objects = [Senator(ingestion_run=run, **row, **estado) for row in senators.values()]
     with transaction.atomic():
         before = Senator.objects.count()

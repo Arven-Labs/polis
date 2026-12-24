@@ -4,7 +4,9 @@
 Regras: lê a carga mais recente, sem rede; linha inválida ou conflito não gravam nada; upsert pela
 chave (código do parlamentar), sem legislatura; nunca apaga. Quem some da carga mais recente fica
 com `in_office=False` e `left_list_at` = início da execução que primeiro não o trouxe (a COLETA, não
-o fim do mandato); quem volta, volta. Só a carga mais recente mexe nesse estado.
+o fim do mandato); quem volta, volta. Só a carga mais recente mexe no estado das linhas existentes:
+carga velha só cria quem falta no banco, fora do exercício, com `left_list_at` = início da carga mais
+recente.
 """
 
 from datetime import timedelta
@@ -292,6 +294,29 @@ def test_carga_antiga_traz_quem_falta_no_banco_fora_do_exercicio_com_a_data_da_m
     assert caio.ingestion_run == antiga
     assert sen(1).in_office is True
     assert sen(1).ingestion_run == recente
+
+
+def test_carga_antiga_antes_da_mais_recente_so_religa_quem_esta_na_mais_recente(dataset):
+    from apps.legislature import senate_normalization
+
+    recente = carga(dataset, [ANA, BETO], started_at=agora_menos(hours=3))
+    antiga = carga(dataset, [ANA, BETO, CAIO], started_at=agora_menos(days=1))
+    senate_normalization.normalize(antiga)
+    for codigo in (1, 2, 3):
+        pessoa = sen(codigo)
+        assert pessoa.in_office is False
+        assert pessoa.left_list_at == recente.started_at
+        assert pessoa.ingestion_run == antiga
+
+    normalizar()
+
+    for codigo in (1, 2):
+        assert sen(codigo).in_office is True
+        assert sen(codigo).left_list_at is None
+        assert sen(codigo).ingestion_run == recente
+    assert sen(3).in_office is False
+    assert sen(3).left_list_at == recente.started_at
+    assert sen(3).ingestion_run == antiga
 
 
 def test_senador_criado_direto_no_banco_nasce_em_exercicio(dataset):
