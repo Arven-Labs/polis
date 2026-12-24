@@ -23,7 +23,7 @@ from .models import Deputy
 INT32 = 2**31 - 1
 URI_PREFIX = "https://dadosabertos.camara.leg.br/api/v2/deputados/"
 _ID = re.compile(r"[0-9]{1,10}")
-_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
+_DATE = re.compile(r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})")
 _UF = re.compile(r"[A-Z]{2}")
 
 
