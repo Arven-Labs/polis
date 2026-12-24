@@ -317,11 +317,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         reader = JsonListReader(
             path,
             dataset.allowed_columns,
-            optional_columns=[
-                column
-                for column in json_senado_senador.OPTIONAL_COLUMNS
-                if column in dataset.allowed_columns
-            ],
+            optional_columns=[],
         )
     elif dataset.format == dataset.Format.JSON_SENADO_PROCESS:
         # `ementa` até 5.104 caracteres (acima do teto padrão de 2.000) e colunas que faltam em
