@@ -190,6 +190,7 @@ def test_admin_nao_mostra_os_campos_internos_de_identidade_no_detalhe_da_pessoa(
     assert resposta.status_code == 200
     texto = resposta.content.decode()
     assert "Fulano da Urna" in texto
+    assert "nome público (nome de urna)" in texto.lower()
     for valor in (NOME_SOCIAL_SECRETO, "Nome Civil Secreto", "1975-03-04", "04/03/1975"):
         assert valor not in texto
     for rotulo in (
