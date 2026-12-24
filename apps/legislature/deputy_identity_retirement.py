@@ -94,7 +94,7 @@ def plan(dataset, present, accept):
     stored = stored_keys(dataset)
     missing = stored - present
     limit = max(MIN_LIMIT, len(stored) * LIMIT_PERCENT // 100)
-    if len(missing) > limit and not accept:
+    if len(missing) >= limit and not accept:
         raise RetirementsHeld(len(missing), limit)
     return missing
 
