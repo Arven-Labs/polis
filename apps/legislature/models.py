@@ -14,13 +14,20 @@ from apps.sources.models import IngestionRun
 
 
 class Deputy(models.Model):
-    """Deputado da lista em exercício da Câmara numa legislatura (nome parlamentar, não o civil)."""
+    """Deputado da lista em exercício da Câmara numa legislatura (nome parlamentar, não o civil).
+
+    `civil_name`, `birth_date` e `birth_state` são internos (ADR 0047): servem à ligação com a
+    pessoa do TSE, nunca são expostos na interface, na API, na busca nem no admin.
+    """
 
     legislature_id = models.PositiveIntegerField("legislatura")
     camara_id = models.PositiveIntegerField("id na Câmara")
     name = models.CharField("nome parlamentar", max_length=100)
     party_acronym = models.CharField("sigla do partido", max_length=20, blank=True)
     state = models.CharField("UF", max_length=2)
+    civil_name = models.CharField("nome civil (interno)", max_length=100, blank=True)
+    birth_date = models.DateField("data de nascimento (interno)", null=True, blank=True)
+    birth_state = models.CharField("UF de nascimento (interno)", max_length=2, blank=True)
     ingestion_run = models.ForeignKey(
         IngestionRun,
         on_delete=models.PROTECT,

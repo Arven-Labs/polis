@@ -97,6 +97,11 @@ NORMALIZERS = {
     # Os votos por candidato e turno ligam-se às candidaturas já normalizadas (ADR 0039).
     "tse/votacao-candidato-munzona-2026": "apps.elections.votes_normalization.normalize_latest",
     "camara/deputados": "apps.legislature.normalization.normalize_latest",
+    # A identidade dos deputados do arquivo em massa (ADR 0047) só preenche campos internos do
+    # `Deputy` já existente; tem normalizador próprio para não acoplar o roster ao CSV.
+    "camara/deputados-identidade": (
+        "apps.legislature.deputy_identity_normalization.normalize_latest"
+    ),
     # Os dois conjuntos de votações da Câmara têm uma normalização só, que lê a carga mais
     # recente de cada um (ADR 0031).
     "camara/votacoes-2026": "apps.legislature.camara_voting_normalization.normalize_latest",

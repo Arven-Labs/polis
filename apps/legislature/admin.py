@@ -15,21 +15,9 @@ from .models import (
 )
 
 
-@admin.register(Deputy)
-class DeputyAdmin(admin.ModelAdmin):
+class ReadOnlyAdmin(admin.ModelAdmin):
     """Dado derivado da fonte: só leitura. A correção é feita na fonte (ADR 0005, decisão 10)."""
 
-    list_display = [
-        "name",
-        "party_acronym",
-        "state",
-        "legislature_id",
-        "camara_id",
-        "in_office",
-        "left_list_at",
-    ]
-    list_filter = ["in_office", "legislature_id", "state", "party_acronym"]
-    search_fields = ["name"]
     raw_id_fields = ["ingestion_run"]
 
     def has_add_permission(self, request):
@@ -42,16 +30,44 @@ class DeputyAdmin(admin.ModelAdmin):
         return False
 
 
+@admin.register(Deputy)
+class DeputyAdmin(ReadOnlyAdmin):
+    """Os campos internos de identidade (ADR 0047) ficam fora do admin."""
+
+    fields = [
+        "name",
+        "party_acronym",
+        "state",
+        "legislature_id",
+        "camara_id",
+        "ingestion_run",
+        "in_office",
+        "left_list_at",
+    ]
+    list_display = [
+        "name",
+        "party_acronym",
+        "state",
+        "legislature_id",
+        "camara_id",
+        "in_office",
+        "left_list_at",
+    ]
+    list_filter = ["in_office", "legislature_id", "state", "party_acronym"]
+    search_fields = ["name"]
+
+
 @admin.register(Senator)
-class SenatorAdmin(DeputyAdmin):
+class SenatorAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0028)."""
 
     list_display = ["name", "party_acronym", "state", "senate_id", "in_office", "left_list_at"]
     list_filter = ["in_office", "state", "party_acronym"]
+    search_fields = ["name"]
 
 
 @admin.register(SenateVoting)
-class SenateVotingAdmin(DeputyAdmin):
+class SenateVotingAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0029)."""
 
     list_display = ["identification", "voted_on", "result", "secret", "session_voting_code"]
@@ -60,7 +76,7 @@ class SenateVotingAdmin(DeputyAdmin):
 
 
 @admin.register(SenateVote)
-class SenateVoteAdmin(DeputyAdmin):
+class SenateVoteAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0029)."""
 
     list_display = ["name", "party_acronym", "state", "vote_code", "voting"]
@@ -70,7 +86,7 @@ class SenateVoteAdmin(DeputyAdmin):
 
 
 @admin.register(SenateProcess)
-class SenateProcessAdmin(DeputyAdmin):
+class SenateProcessAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0036)."""
 
     list_display = ["process_id", "identification", "document_type", "situation", "presented_on"]
@@ -90,7 +106,7 @@ class CollegiateAcronymFilter(admin.AllValuesFieldListFilter):
 
 
 @admin.register(SenateProcessStep)
-class SenateProcessStepAdmin(DeputyAdmin):
+class SenateProcessStepAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0037)."""
 
     list_display = [
@@ -110,7 +126,7 @@ class SenateProcessStepAdmin(DeputyAdmin):
 
 
 @admin.register(CamaraVoting)
-class CamaraVotingAdmin(DeputyAdmin):
+class CamaraVotingAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0031)."""
 
     list_display = ["camara_voting_id", "voted_on", "organ_acronym", "approval", "proposition_id"]
@@ -119,7 +135,7 @@ class CamaraVotingAdmin(DeputyAdmin):
 
 
 @admin.register(CamaraVote)
-class CamaraVoteAdmin(DeputyAdmin):
+class CamaraVoteAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0031). Sem nome do deputado: o voto guarda só o id (ADR 0005)."""
 
     list_display = ["camara_id", "legislature_id", "party_acronym", "vote", "voting"]
@@ -130,7 +146,7 @@ class CamaraVoteAdmin(DeputyAdmin):
 
 
 @admin.register(CamaraProposition)
-class CamaraPropositionAdmin(DeputyAdmin):
+class CamaraPropositionAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0033)."""
 
     list_display = ["camara_id", "title", "type_acronym", "number", "year"]
@@ -140,7 +156,7 @@ class CamaraPropositionAdmin(DeputyAdmin):
 
 
 @admin.register(CamaraPropositionStep)
-class CamaraPropositionStepAdmin(DeputyAdmin):
+class CamaraPropositionStepAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0034). A proposição é só o texto do id, sem chave."""
 
     list_display = ["camara_proposition_id", "sequence", "occurred_at", "organ_code", "description"]
@@ -150,7 +166,7 @@ class CamaraPropositionStepAdmin(DeputyAdmin):
 
 
 @admin.register(CamaraVotingProposition)
-class CamaraVotingPropositionAdmin(DeputyAdmin):
+class CamaraVotingPropositionAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0033). A votação é só o texto do id, sem chave."""
 
     list_display = ["camara_voting_id", "proposition", "origin"]

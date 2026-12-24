@@ -171,6 +171,29 @@ DATASETS = [
         "earliest_hour_utc": 8,
     },
     {
+        # Arquivo em massa de todos os deputados (todas as legislaturas) com os campos internos de
+        # identidade da ligação parlamentar × pessoa do TSE (ADR 0047): 13 colunas, 7.891 linhas,
+        # 1,3 MB, medido em 2026-12-24. Sem licença declarada: a base é a decisão do dono, no
+        # admin. O id vem no fim da `uri` (não há coluna `id`); `nome` (parlamentar),
+        # `idLegislatura*`, `cpf`, sexo, redes, website, falecimento e município ficam de fora e
+        # são descartados na leitura (ADR 0005). `dataNascimento` é `aaaa-mm-dd`; a UF é
+        # `[A-Z]{2}` (não a lista das 27: há 1 código fora dela em 6 linhas reais).
+        "source": "camara",
+        "slug": "deputados-identidade",
+        "name": "Identidade dos deputados (arquivo em massa)",
+        "url": "https://dadosabertos.camara.leg.br/arquivos/deputados/csv/deputados.csv",
+        "format": "csv",
+        "allowed_columns": ["uri", "nomeCivil", "dataNascimento", "ufNascimento"],
+        "internal_columns": ["nomeCivil", "dataNascimento", "ufNascimento"],
+        "license_basis": "owner_decision",
+        "license_id": "",
+        "license_url": "",
+        "license_check_url": "",
+        # Agendamento: uma vez por dia, só depois das 08:00 GMT (regeneração de madrugada).
+        "schedule_interval_hours": 24,
+        "earliest_hour_utc": 8,
+    },
+    {
         # Lista dos senadores em exercício: uma resposta só, aninhada (ADR 0028). Sem licença
         # declarada: a base é a decisão do dono, feita no admin com o texto do ADR. Da
         # `IdentificacaoParlamentar` só 4 campos; ficam de fora e são descartados na leitura o nome
