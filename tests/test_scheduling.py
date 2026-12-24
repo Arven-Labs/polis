@@ -559,6 +559,26 @@ def test_votacoes_nao_liberam_a_identidade_dos_senadores(agendador, ingest):
     assert ingest.calls == []
 
 
+def test_senadores_de_outra_casa_nao_liberam_a_identidade(agendador, ingest):
+    _, _ = senado_com_identidade()
+    camara = make_dataset(make_source("camara"), slug="senadores", next_at=NOW + timedelta(days=1))
+    execucao(camara, horas(2), horas(1))
+
+    coletar(agendador)
+
+    assert ingest.calls == []
+
+
+def test_lista_antiga_bem_sucedida_libera_mesmo_com_a_mais_nova_falhando(agendador, ingest):
+    senadores, _ = senado_com_identidade()
+    execucao(senadores, horas(6), horas(5))
+    execucao(senadores, horas(2), horas(2), falhou=True)
+
+    coletar(agendador)
+
+    assert [slug for slug, _ in ingest.calls] == ["senadores-identidade"]
+
+
 def test_na_mesma_passada_com_a_lista_vencida_a_identidade_coleta_depois(agendador, ingest):
     senadores, _ = senado_com_identidade()
     Dataset.objects.filter(pk=senadores.pk).update(next_collection_at=NOW - timedelta(minutes=1))

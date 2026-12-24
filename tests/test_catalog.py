@@ -165,7 +165,7 @@ def test_senadores_identidade_le_a_allowlist_de_4_campos_e_nasce_desabilitado():
     assert conjunto.earliest_hour_utc == 8
 
 
-def test_relacao_do_catalogo_com_os_4_campos_das_duas_fontes():
+def test_o_catalogo_do_senado_tem_nome_civil_interno_na_lista_e_no_detalhe():
     seed()
     senadores = Dataset.objects.get(source__slug="senado", slug="senadores")
     assert senadores.allowed_columns == [

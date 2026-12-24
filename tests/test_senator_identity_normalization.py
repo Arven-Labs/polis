@@ -206,15 +206,41 @@ def test_corrige_campos_e_rodar_de_novo_a_mesma_carga_nao_muda_nada(dataset, run
     ana = senador(run)
     carga(dataset, [identidade(1)], started_at=timezone.now() - timedelta(days=1))
     assert normalize_latest(dataset).updated == 1
-    carga(dataset, [identidade(1, nascimento="1980-12-31", uf="MG")])
+    carga(
+        dataset,
+        [identidade(1, nome="Outro Nome Civil", nascimento="1980-12-31", uf="MG")],
+    )
 
     resultado = normalize_latest(dataset)
     ana.refresh_from_db()
-    assert (ana.birth_date, ana.birth_state) == (date(1980, 12, 31), "MG")
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == (
+        "Outro Nome Civil",
+        date(1980, 12, 31),
+        "MG",
+    )
     assert (resultado.updated, resultado.unmatched) == (1, 0)
 
     de_novo = normalize_latest(dataset)
     assert (de_novo.updated, de_novo.created, de_novo.existing, de_novo.unmatched) == (0, 0, 1, 0)
+
+
+def test_uf_ausente_na_carga_seguinte_limpa_o_valor(dataset, run):
+    ana = senador(
+        run,
+        civil_name="Nome Antigo",
+        birth_date=date(1970, 5, 6),
+        birth_state="SP",
+    )
+    carga(dataset, [identidade(1, uf="")])
+
+    normalize_latest(dataset)
+
+    ana.refresh_from_db()
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == (
+        "Nome Civil da Ana",
+        date(1970, 5, 6),
+        "",
+    )
 
 
 def test_linha_identica_repetida_vira_uma(dataset, run):

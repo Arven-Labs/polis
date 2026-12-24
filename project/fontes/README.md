@@ -18,7 +18,7 @@ Medições usam poucas requisições, em série, sem autenticação, com `User-A
 | Fonte | Arquivo | Última medição | Estado |
 |---|---|---|---|
 | Câmara dos Deputados (Dados Abertos) | [camara.md](camara.md) | 2026-11-05 | Medida; integrada (catálogo: deputados, votações, votos, proposições das votações e tramitações; ADR 0021, 0031, 0033 e 0034) |
-| Senado Federal (Dados Abertos Legislativos) | [senado.md](senado.md) | 2026-11-13 | Medida; integrada em parte (senadores, votações e processos citados pelas votações e informes das tramitações: ADR 0028, 0029, 0036 e 0037); detalhe do senador e movimentações sem integração |
+| Senado Federal (Dados Abertos Legislativos) | [senado.md](senado.md) | 2026-12-24 | Medida; integrada em parte (senadores, identidade dos senadores por detalhe, votações e processos citados pelas votações e informes das tramitações: ADR 0028, 0029, 0036, 0037 e 0047); detalhe do senador virou `senado/senadores-identidade` (cadastrado, não coletado em produção) e movimentações sem integração |
 | Senado: `/processo` e os ids das votações (volume e correspondência) | [senado-processo-ids.md](senado-processo-ids.md) | 2026-11-28 | Medida; base do ADR 0036 (ADR 0036 aceito em 2026-11-28; código integrado) |
 | Senado: tramitações do processo (`/processo/{id}`) | [senado-processo-tramitacao.md](senado-processo-tramitacao.md) | 2026-11-28 | Medida; integrada só nos informes (`senado/informes`, ADR 0037; 1ª coleta real em 2026-11-29); as movimentações seguem sem integração (fora da fatia do ADR 0036, decisão 9) |
 | Senado: regras de processos e tramitações (levantamento) | [senado-processo-regras.md](senado-processo-regras.md) | n/a (levantamento de 2026-11-28) | Levantamento; não decide nada |

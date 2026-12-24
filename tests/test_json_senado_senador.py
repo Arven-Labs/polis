@@ -332,22 +332,40 @@ def test_o_mesmo_conteudo_com_resposta_em_outra_ordem_e_campos_fora_nao_muda_o_s
     assert primeiro.sha256 == segundo.sha256
 
 
-def test_mudar_nome_data_ou_uf_muda_o_conteudo(tmp_path):
+def test_o_mudar_nome_data_ou_uf_muda_o_conteudo(tmp_path):
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
-    a = fetch_senate_senators(
+    (tmp_path / "c").mkdir()
+    base = fetch_senate_senators(
         FakeApi({1: detalhe(1, data="1970-05-06", uf="SP")}),
         API,
         tmp_path / "a" / "s.json",
         {1: NOME_CIVIL},
     )
-    b = fetch_senate_senators(
-        FakeApi({1: detalhe(1, data="1970-05-06", uf="RJ")}),
+    outro_nome = fetch_senate_senators(
+        FakeApi({1: detalhe(1, data="1970-05-06", uf="SP")}),
         API,
         tmp_path / "b" / "s.json",
+        {1: "Outro Nome Civil"},
+    )
+    outra_data_uf = fetch_senate_senators(
+        FakeApi({1: detalhe(1, data="1971-07-08", uf="RJ")}),
+        API,
+        tmp_path / "c" / "s.json",
         {1: NOME_CIVIL},
     )
-    assert a.sha256 != b.sha256
+    assert base.sha256 != outro_nome.sha256
+    assert base.sha256 != outra_data_uf.sha256
+
+
+def test_nome_data_e_uf_sao_aparados_na_coleta(tmp_path):
+    _, _, linhas = fetch(
+        tmp_path,
+        {1: detalhe(1, data=" 1970-05-06 ", uf=" SP ")},
+        nomes={1: "  Ana Maria do Senado  "},
+    )
+    assert linhas[0]["NomeCompletoParlamentar"] == "Ana Maria do Senado"
+    assert (linhas[0]["DataNascimento"], linhas[0]["UfNaturalidade"]) == ("1970-05-06", "SP")
 
 
 # --- Falha fechada -------------------------------------------------------------------------------
@@ -366,7 +384,6 @@ def test_mudar_nome_data_ou_uf_muda_o_conteudo(tmp_path):
         b'{"DetalheParlamentar": {"Parlamentar": {"DadosBasicosParlamentar": {}}}}',
         b'{"DetalheParlamentar": {"Parlamentar": {"IdentificacaoParlamentar": {}}}}',
         b'{"DetalheParlamentar": NaN}',
-        b'{"DetalheParlamentar": {}, "DetalheParlamentar": {}}',
     ],
     ids=[
         "vazio",
@@ -379,10 +396,22 @@ def test_mudar_nome_data_ou_uf_muda_o_conteudo(tmp_path):
         "sem_dados_basicos",
         "sem_identificacao",
         "constante_nan",
-        "chave_repetida",
     ],
 )
 def test_resposta_fora_do_formato_recusa_a_carga_sem_gravar_nada(tmp_path, corpo):
+    api, _ = recusa(tmp_path, corpos={1: corpo})
+    assert api.calls == [f"{API}/1.json"]
+
+
+def test_chave_repetida_no_detalhe_recusa_mesmo_com_as_duas_validas(tmp_path):
+    partes = detalhe(1)["DetalheParlamentar"]
+    corpo = (
+        b'{"DetalheParlamentar": '
+        + json.dumps(partes).encode()
+        + b', "DetalheParlamentar": '
+        + json.dumps(partes).encode()
+        + b"}"
+    )
     api, _ = recusa(tmp_path, corpos={1: corpo})
     assert api.calls == [f"{API}/1.json"]
 
@@ -426,6 +455,48 @@ def test_data_ou_uf_que_nao_e_texto_recusa_a_carga(tmp_path, campo, valor):
     corpo["DetalheParlamentar"]["Parlamentar"]["DadosBasicosParlamentar"][campo] = valor
     api, _ = recusa(tmp_path, {1: corpo})
     assert api.calls == [f"{API}/1.json"]
+
+
+@pytest.mark.parametrize(
+    "valor",
+    [
+        "",
+        "   ",
+        "04/03/1970",
+        "1970-3-6",
+        "19700306",
+        "1970-02-30",
+        "1970-13-01",
+        "1970-00-10",
+        "1970-05-06T00:00:00",
+        "Não divulgável",
+        "1" * 100,
+    ],
+)
+def test_data_fora_do_formato_recusa_a_carga(tmp_path, valor):
+    api, _ = recusa(tmp_path, {1: detalhe(1, data=valor)})
+    assert api.calls == [f"{API}/1.json"]
+
+
+@pytest.mark.parametrize(
+    "valor",
+    ["sp", "Sp", "SPX", "S", "S1", "1P", "São Paulo", "1" * 100],
+)
+def test_uf_fora_do_formato_recusa_a_carga(tmp_path, valor):
+    api, _ = recusa(tmp_path, {1: detalhe(1, uf=valor)})
+    assert api.calls == [f"{API}/1.json"]
+
+
+def test_uf_vazia_no_detalhe_e_aceita_como_vazia(tmp_path):
+    _, _, linhas = fetch(tmp_path, {1: detalhe(1, uf="")})
+    assert linhas[0]["UfNaturalidade"] == ""
+
+
+def test_o_teto_do_nome_civil_e_o_do_campo_do_modelo():
+    from apps.legislature.models import Senator
+    from apps.sources import json_senado_senador
+
+    assert json_senado_senador.MAX_NAME_CHARS == (Senator._meta.get_field("civil_name").max_length)
 
 
 def test_arquivo_acima_do_teto_recusa(tmp_path, monkeypatch):
@@ -492,6 +563,15 @@ def test_a_lista_igual_de_zero_linhas_nao_apaga_os_nomes_da_ultima_carga_com_lin
     assert senator_names() == {10: "Nome Dez"}
 
 
+@pytest.mark.parametrize(
+    "nome",
+    ["", "   ", "Nome\nQuebrado", "Nome\x00Nulo", "N" * 101, None, 123],
+)
+def test_nome_invalido_recusa_sem_pedir_nada(tmp_path, nome):
+    api, _ = recusa(tmp_path, {1: detalhe(1)}, nomes={1: nome})
+    assert api.calls == []
+
+
 def test_nomes_vazios_recusam_sem_pedir_nada(tmp_path):
     api, _ = recusa(tmp_path, {1: detalhe(1)}, nomes={})
     assert api.calls == []
@@ -523,18 +603,28 @@ def test_codigo_invalido_no_bruto_da_lista_recusa(codigo):
         senator_names()
 
 
-def test_lista_sem_codigos_ou_nome_nao_texto_recusa():
+@pytest.mark.parametrize(
+    "nome",
+    ["", "   ", "Nome\nQuebrado", "Nome\x00Nulo", "N" * 101, None],
+)
+def test_nome_invalido_no_bruto_da_lista_recusa(nome):
+    # `JsonListReader` grava texto vazio para nulo na origem; o bruto real chega como `str`.
+    lista, _ = make_datasets()
+    carga_da_lista(lista, [{**linha_da_lista(1), "NomeCompletoParlamentar": nome}])
+    with pytest.raises(InvalidJsonError, match="NomeCompletoParlamentar"):
+        senator_names()
+
+
+def test_nomes_conflitantes_no_bruto_da_lista_recusa():
+    lista, _ = make_datasets()
+    carga_da_lista(lista, [linha_da_lista(1, "Nome Um"), linha_da_lista(1, "Nome Dois")])
+    with pytest.raises(InvalidJsonError, match="conflitante"):
+        senator_names()
+
+
+def test_lista_sem_codigos_recusa():
     lista, _ = make_datasets()
     carga_da_lista(lista, [])
-    with pytest.raises(InvalidJsonError):
-        senator_names()
-    RawRecord.objects.all().delete()
-    run = IngestionRun.objects.get(dataset=lista)
-    RawRecord.objects.create(
-        run=run,
-        item_name="dados",
-        values={**linha_da_lista(1), "NomeCompletoParlamentar": None},
-    )
     with pytest.raises(InvalidJsonError):
         senator_names()
 
@@ -646,6 +736,19 @@ def test_o_ingest_marca_detalhe_invalido_como_esquema_sem_gravar_nada():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     assert RawRecord.objects.filter(run=run).count() == 0
     assert api.calls == [f"{API}/1.json"]
+
+
+def test_uf_ausente_em_todos_os_detalhes_falha_no_esquema():
+    # Coluna opcional pode faltar em alguns itens (8 de 81 reais), nunca em todos (ADR 0005, 6).
+    lista, identidade = make_datasets()
+    carga_da_lista(lista, [linha_da_lista(1), linha_da_lista(2, "Beto do Senado")])
+    api = FakeApi({1: detalhe(1, tem_uf=False), 2: detalhe(2, tem_uf=False)})
+
+    run = ingest(identidade, api)
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert RawRecord.objects.filter(run=run).count() == 0
 
 
 def test_arquivo_igual_ao_ultimo_nao_grava_de_novo():

@@ -72,6 +72,7 @@ def test_datas_dos_extremos_reais_e_uf_fora_das_27_sao_aceitas(parsing):
     assert parsing.parse_row(linha(DataNascimento="1984-12-31"))["birth_date"] == date(1984, 12, 31)
     # Sem faixa de ano (como o parser da Câmara): 1753 e 2001 passam.
     assert parsing.parse_row(linha(DataNascimento="1753-01-01"))["birth_date"] == date(1753, 1, 1)
+    assert parsing.parse_row(linha(DataNascimento="2001-12-31"))["birth_date"] == date(2001, 12, 31)
     assert parsing.parse_row(linha(UfNaturalidade="ZZ"))["birth_state"] == "ZZ"
 
 

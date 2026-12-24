@@ -23,27 +23,79 @@ endereço, sexo, e-mail, telefones e serviços (ADR 0005). Código inexistente r
 `Parlamentar`: a coleta recusa a carga (`schema`), em vez de gravar zero linhas ou uma linha sem
 campos.
 
-Falha fechada: ids/nomes do bruto inválidos ou ausentes, bruto da lista sem
-`NomeCompletoParlamentar`, códigos demais, base com query/fragmento/barra, JSON inválido ou grande
-demais, resposta sem `DetalheParlamentar`/`Parlamentar`/`IdentificacaoParlamentar`/
-`DadosBasicosParlamentar`, código do detalhe diferente do pedido, `DataNascimento` ou
-`UfNaturalidade` que não seja texto, chave repetida e `NaN`/`Infinity` recusam a carga inteira
-(`JsonListError`), sem gravar nada. Erro de download e bloqueio passam sem mudança (`ingest` os
-mapeia). As mensagens de erro nunca citam valores, nem ids: só nomes fixos de campo.
+Falha fechada: ids/nomes do bruto inválidos ou ausentes (nome vazio, só espaços, com controle ou
+acima de 100 caracteres), bruto da lista sem `NomeCompletoParlamentar`, códigos demais, base com
+query/fragmento/barra, JSON inválido ou grande demais, resposta sem `DetalheParlamentar`/
+`Parlamentar`/`IdentificacaoParlamentar`/`DadosBasicosParlamentar`, código do detalhe diferente do
+pedido, `DataNascimento` ou `UfNaturalidade` fora do formato ou que não seja texto, chave repetida
+e `NaN`/`Infinity` recusam a carga inteira (`JsonListError`), sem gravar nada. Nome, data e UF são
+validados já na coleta (e de novo no parser da normalização); `UfNaturalidade` ausente num item é
+omitida, mas ausente em TODOS os itens falha no leitor (`JsonListReader`, coluna opcional não pode
+sumir da carga inteira). Erro de download e bloqueio passam sem mudança (`ingest` os mapeia). As
+mensagens de erro nunca citam valores, nem ids: só nomes fixos de campo.
+
+O teto de senadores por carga (`MAX_SENATORS = 200`) fica abaixo do que o `LOAD_TIMEOUT` de
+1200 s aguenta com a pausa de 3 s por requisição (~390 pedidos); o Senado tem no máximo 81 em
+exercício.
 """
 
+import re
+import unicodedata
+from datetime import date
 from pathlib import Path
 
 from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
 from .models import IngestionRun, RawRecord
 
 MAX_BYTES = 5 * 1024 * 1024
-MAX_SENATORS = 500
+# 200 x (3 s de pausa + rede) fica bem abaixo dos 1200 s do `LOAD_TIMEOUT`; o Senado tem 81.
+MAX_SENATORS = 200
 MAX_ID = 2**31 - 1
 _ID_MAX_DIGITS = len(str(MAX_ID))
+# Igual ao `max_length` de `Senator.civil_name` (ADR 0047); há teste que confere os dois.
+MAX_NAME_CHARS = 100
 OPTIONAL_COLUMNS = ("UfNaturalidade",)
 LIST_SLUG = "senadores"
 SOURCE_SLUG = "senado"
+_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
+_UF = re.compile(r"[A-Z]{2}")
+
+
+def _valid_name(value):
+    """Nome civil no mesmo formato que o parser aceita: aparado, não vazio, <= 100, sem `Cc`."""
+    if type(value) is not str:
+        raise InvalidJsonError("NomeCompletoParlamentar inválido")
+    name = value.strip()
+    if not name or len(name) > MAX_NAME_CHARS:
+        raise InvalidJsonError("NomeCompletoParlamentar inválido")
+    if any(unicodedata.category(char) == "Cc" for char in name):
+        raise InvalidJsonError("NomeCompletoParlamentar inválido")
+    return name
+
+
+def _valid_date(value):
+    """Data `aaaa-mm-dd` real, aparada; sem faixa de ano (como o parser)."""
+    if type(value) is not str:
+        raise InvalidJsonError("DataNascimento fora do formato")
+    text = value.strip()
+    found = _DATE.fullmatch(text)
+    if found is None:
+        raise InvalidJsonError("DataNascimento fora do formato")
+    try:
+        date(*(int(part) for part in found.groups()))
+    except ValueError:
+        raise InvalidJsonError("DataNascimento fora do formato") from None
+    return text
+
+
+def _valid_uf(value):
+    """UF opcional, aparada: vazio é aceito; fora disso, só `[A-Z]{2}` (sem lista das 27)."""
+    if type(value) is not str:
+        raise InvalidJsonError("UfNaturalidade fora do formato")
+    text = value.strip()
+    if text and not _UF.fullmatch(text):
+        raise InvalidJsonError("UfNaturalidade fora do formato")
+    return text
 
 
 def _no_repeated_key(pairs):
@@ -93,9 +145,7 @@ def senator_names():
         code = _validated_code(values.get("CodigoParlamentar"))
         if "NomeCompletoParlamentar" not in values:
             raise InvalidJsonError("bruto da lista sem NomeCompletoParlamentar")
-        name = values.get("NomeCompletoParlamentar")
-        if type(name) is not str:
-            raise InvalidJsonError("NomeCompletoParlamentar inválido no bruto da lista")
+        name = _valid_name(values.get("NomeCompletoParlamentar"))
         if code in names and names[code] != name:
             raise InvalidJsonError("NomeCompletoParlamentar conflitante no bruto da lista")
         names[code] = name
@@ -142,9 +192,7 @@ def _validated_names(names):
     for code, name in names.items():
         if type(code) is not int or isinstance(code, bool) or not 0 < code <= MAX_ID:
             raise InvalidJsonError("código de senador inválido")
-        if type(name) is not str:
-            raise InvalidJsonError("nome civil inválido")
-        valid[code] = name
+        valid[code] = _valid_name(name)
     return valid
 
 
@@ -164,15 +212,12 @@ def _detail_row(body, code):
     dados = parlamentar.get("DadosBasicosParlamentar")
     if not isinstance(dados, dict):
         raise InvalidJsonError("detalhe sem DadosBasicosParlamentar")
-    birth = dados.get("DataNascimento")
-    if type(birth) is not str:
-        raise InvalidJsonError("DataNascimento fora do formato")
-    row = {"CodigoParlamentar": detail_code, "DataNascimento": birth}
+    row = {
+        "CodigoParlamentar": detail_code,
+        "DataNascimento": _valid_date(dados.get("DataNascimento")),
+    }
     if "UfNaturalidade" in dados:
-        state = dados["UfNaturalidade"]
-        if type(state) is not str:
-            raise InvalidJsonError("UfNaturalidade fora do formato")
-        row["UfNaturalidade"] = state
+        row["UfNaturalidade"] = _valid_uf(dados["UfNaturalidade"])
     return row
 
 
