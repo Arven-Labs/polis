@@ -5,8 +5,8 @@ Regras: lê a carga mais recente, sem rede; linha inválida ou conflito não gra
 chave (código do parlamentar), sem legislatura; nunca apaga. Quem some da carga mais recente fica
 com `in_office=False` e `left_list_at` = início da execução que primeiro não o trouxe (a COLETA, não
 o fim do mandato); quem volta, volta. Só a carga mais recente mexe no estado das linhas existentes:
-carga velha só cria quem falta no banco, fora do exercício, com `left_list_at` = início da carga mais
-recente.
+carga velha só cria quem falta no banco, fora do exercício, com `left_list_at` = início da carga
+mais recente.
 """
 
 from datetime import timedelta
