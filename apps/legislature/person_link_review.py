@@ -55,7 +55,7 @@ def decide(ids, new_state, user):
     selecionados = set(ids)
     with transaction.atomic():
         atuais = list(
-            ParliamentarianPersonLink.objects.select_for_update()
+            ParliamentarianPersonLink.objects.using("default")
             .filter(pk__in=selecionados)
             .values_list("pk", "state")
         )
