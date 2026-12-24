@@ -24,7 +24,7 @@ O ADR 0009 previa um modelo unificado "generalizado quando Câmara e Senado entr
 - `latest_run` e a base da normalização foram copiados do app de eleições para não acoplar os apps; a duplicação é candidata a refatoração depois.
 
 ## Atualização (2026-11-12, Sessão 65): saída do exercício
-A decisão 3 segue (nunca apaga). A "saída do exercício" que ficou como fatia futura existe agora: `in_office` e `left_list_at` em `Deputy`, expostos na API interna como `em_exercicio` e `saiu_da_lista_em` (ADR 0027). A lápide do ADR 0026 continua só para o TSE.
+A decisão 3 segue (nunca apaga). A "saída do exercício" que ficou como fatia futura existe agora: `in_office` e `left_list_at` em `Deputy`, expostos na API interna como `em_exercicio` e `saiu_da_lista_em` (ADR 0027). A lápide do ADR 0026, na época só para o TSE, foi estendida aos campos internos de identidade dos deputados da Câmara no ADR 0047 (Atualização da Sessão 292); o cadastro de `Deputy` segue sem apagar (ADR 0027).
 
 ## Atualização (2026-12-23, Sessão 289, PR #1602): medição em dado público de 2026
 Medição feita para a decisão 5, com dado público baixado na VM, sem o banco do dono e sem código versionado (só contagens agregadas):
