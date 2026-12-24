@@ -216,6 +216,19 @@ Medido com `curl` (uma requisição por arquivo, `User-Agent` genérico) e anál
 - **Divergência a explicar:** a união dos ids de `proposicao_id` nos dois arquivos de 2026 deu 26.754 hoje; o ADR 0033 e a coleta real da Sessão 112 contaram 26.745. Pode ser arquivo mais novo (mudou entre 2026-11-26 e 27) ou outra contagem; **não verificado**.
 - **Não medido:** anos anteriores a 2026 (cobertura das 16.885 proposições sem tramitação em 2026); o significado de `codSituacao` e `regime`; estabilidade do arquivo entre cargas; a API `/proposicoes/{id}/tramitacoes` como alternativa.
 
+## Rodada 6: `deputados.csv` para a identidade dos deputados (2026-12-24, Sessão 292)
+
+Uma leitura do arquivo público (`/arquivos/deputados/csv/deputados.csv`, 1.374.034 bytes, `sha256` `d5a08d8d280662da7c260020c8f8edf70eab52aa1f17725eed07fd2268dfb15f`), só contagens e formatos:
+- 13 colunas (as da seção "Formatos") e **7.891 linhas** de dados, com 7.891 `uri` distintas; nenhum campo com quebra de linha.
+- `uri`: todas com prefixo `https://dadosabertos.camara.leg.br/api/v2/deputados/` e sufixo só de dígitos (ids distintos, maior 238.160); não há coluna `id`.
+- `nomeCivil`: preenchido em 7.891/7.891; de 8 a 63 caracteres; nenhum caractere de controle; nenhum espaço nas pontas.
+- `dataNascimento`: `aaaa-mm-dd` em 7.007 linhas (884 vazias), todas datas válidas de calendário; menor ano 1753, maior 2001.
+- `ufNascimento`: vazia em 965; 28 valores distintos de 2 letras maiúsculas; **6 linhas com 1 código de 2 letras fora das 27 UFs**; nenhum marcador nem minúscula.
+- `idLegislaturaInicial`/`idLegislaturaFinal`: valores de 1 a 57; 649 linhas terminam na 57 (não são só os 513 em exercício).
+- `cpf`: vazio em todas (coerente com a seção "Dados pessoais").
+- **Allowlist do conjunto `camara/deputados-identidade` (ADR 0047):** `uri`, `nomeCivil`, `dataNascimento` e `ufNascimento`; os três últimos são internos. `cpf`, `nome`, legislaturas inicial e final, sexo, redes, website, falecimento e município ficam fora e são descartados na leitura.
+- **Não medido:** outros dias (o arquivo é regenerado de madrugada), se o formato da data se mantém em arquivos antigos, se o código de UF fora das 27 é sempre o mesmo, e a coleta real pelo `ingest` (nesta sessão só código, testes e CI).
+
 ## Reproduzir as medições
 Use um `User-Agent` genérico e espere alguns segundos entre as requisições.
 ```bash
@@ -227,7 +240,7 @@ curl -sS "$B/api-docs" | python3 -c 'import json,sys;print(len(json.load(sys.std
 O `itens=101` (504) não é para repetir sem necessidade.
 
 ## Estado da integração
-Lista de deputados em exercício (`camara/deputados`, ADR 0021, 0022 e 0027): coletada de verdade em banco de **desenvolvimento** (execuções 5 a 7: a 5 falhou em `download`, a 6 gravou 513 linhas, a 7 deu "arquivo igual", 0 linhas) e normalizada em 2026-11-13 (Sessão 67): 513 deputados, todos em exercício, legislatura 57, partido vazio em 0; segunda normalização sem criar nada; chaves do bruto exatamente as 6 da allowlist; API interna com 200 e as chaves esperadas, e 404 para código inexistente. Nada em produção. Votações e votos da Câmara: ver os ADR 0031 e 0032. **Proposições das votações** (`camara/votacoes-proposicoes-2026` e `camara/votacoes-objetos-2026`, ADR 0033): modelo, normalização, catálogo (desabilitados) e admin integrados nas Sessões 108 e 109, **só com testes e CI**; coleta real e normalização com o dado real: não feitas; API e página: não. Detalhe do deputado: nada integrado.
+Lista de deputados em exercício (`camara/deputados`, ADR 0021, 0022 e 0027): coletada de verdade em banco de **desenvolvimento** (execuções 5 a 7: a 5 falhou em `download`, a 6 gravou 513 linhas, a 7 deu "arquivo igual", 0 linhas) e normalizada em 2026-11-13 (Sessão 67): 513 deputados, todos em exercício, legislatura 57, partido vazio em 0; segunda normalização sem criar nada; chaves do bruto exatamente as 6 da allowlist; API interna com 200 e as chaves esperadas, e 404 para código inexistente. Nada em produção. Votações e votos da Câmara: ver os ADR 0031 e 0032. **Proposições das votações** (`camara/votacoes-proposicoes-2026` e `camara/votacoes-objetos-2026`, ADR 0033): modelo, normalização, catálogo (desabilitados) e admin integrados nas Sessões 108 e 109, **só com testes e CI**; coleta real e normalização com o dado real: não feitas; API e página: não. Detalhe do deputado: nada integrado. **Identidade dos deputados** (`camara/deputados-identidade`, ADR 0047, Sessão 292): conjunto, parser, normalização e campos internos de `Deputy` no código e em testes; sem coleta real nem normalização no banco do dono.
 
 ## Ainda não medido nesta rodada
 Taxa máxima aceita sem bloqueio; comportamento de `429` ou bloqueio por IP; XML e ODS; despesas, discursos e votos por deputado (volumes e custo); consistência entre a API e os arquivos para o mesmo registro; estabilidade dos ids ao longo do tempo; completude histórica.
