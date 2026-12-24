@@ -833,7 +833,7 @@ def test_retirada_pela_camara_apaga_as_ligacoes_do_deputado_retirado(dataset, ru
     from apps.legislature.models import ParliamentarianPersonLink
 
     ana = deputado(run, camara_id=1)
-    beto = deputado(run, camara_id=2, name="Beto da Câmara")
+    beto = deputado(run, camara_id=2)
     carga(dataset, [identidade(1), identidade(2, nome="Nome Civil do Beto")])
     normalizar()
     ana.refresh_from_db()
