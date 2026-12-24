@@ -250,6 +250,18 @@ def test_o_formato_zip_csv_comum_nao_usa_o_leitor_de_soma():
     assert "LINHAS_SOMADAS" not in RawRecord.objects.first().values
 
 
+def test_mesmo_arquivo_de_votos_com_a_mesma_allowlist_nao_e_relido():
+    # O leitor de soma acrescenta `LINHAS_SOMADAS` ao bruto: a comparação de colunas do ingest
+    # tem de contar essa chave, senão o ZIP de votos seria relido a cada coleta (P-30, Sessão 291).
+    dataset = make_dataset()
+    dados = zip_de({BRASIL: csv_bytes([linha(sq="100")])})
+    primeira = ingest(dataset, FakeClient(dados))
+    segunda = ingest(dataset, FakeClient(dados))
+    assert (primeira.rows_loaded, segunda.rows_loaded) == (1, 0)
+    assert (segunda.rows_read, segunda.sha256_original) == (0, primeira.sha256_original)
+    assert RawRecord.objects.count() == 1
+
+
 # --- O catálogo ---
 
 

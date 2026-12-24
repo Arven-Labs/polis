@@ -113,7 +113,11 @@ def _date(values, column):
 
 
 def _optional_date(values, column):
-    """Data opcional: marcador do TSE (comparado sem caixa) ou vazio vira `None`."""
+    """Data opcional: marcador do TSE (comparado sem caixa) ou vazio vira `None`.
+
+    Confere só o calendário: não limita o ano a uma faixa plausível (o TSE não foi medido para
+    faixa de ano de nascimento).
+    """
     value = _text(values, column)
     if not value or value.upper() in MARKERS:
         return None
@@ -121,7 +125,11 @@ def _optional_date(values, column):
 
 
 def _optional_uf(values, column):
-    """UF opcional: marcador do TSE (comparado sem caixa) ou vazio vira `""`."""
+    """UF opcional: marcador do TSE (comparado sem caixa) ou vazio vira `""`.
+
+    Confere só o formato `[A-Z]{2}`, não a lista das 27 UFs (o TSE usa `BR` em outras colunas;
+    o domínio real de `SG_UF_NASCIMENTO` não foi conferido).
+    """
     value = _text(values, column)
     if not value or value.upper() in MARKERS:
         return ""

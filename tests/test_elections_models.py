@@ -171,11 +171,26 @@ def test_nao_apaga_eleicao_pessoa_nem_execucao_com_candidatura(run):
 
 
 def test_admin_lista_candidaturas_e_pessoas_sem_o_nome_social(admin_client, run):
-    _candidatura(run, _eleicao(), _pessoa(social_name=NOME_SOCIAL_SECRETO))
+    pessoa = _pessoa(social_name=NOME_SOCIAL_SECRETO)
+    _candidatura(run, _eleicao(), pessoa)
     for caminho in ("/admin/elections/candidacy/", "/admin/elections/person/"):
         resposta = admin_client.get(caminho)
         assert resposta.status_code == 200, caminho
         assert NOME_SOCIAL_SECRETO not in resposta.content.decode(), caminho
+
+
+def test_admin_nao_mostra_os_campos_internos_de_identidade_no_detalhe_da_pessoa(admin_client, run):
+    pessoa = _pessoa(
+        social_name=NOME_SOCIAL_SECRETO,
+        civil_name="Nome Civil Secreto",
+        birth_date=date(1975, 3, 4),
+        birth_state="SP",
+    )
+    resposta = admin_client.get(f"/admin/elections/person/{pessoa.pk}/change/")
+    assert resposta.status_code == 200
+    texto = resposta.content.decode()
+    for valor in (NOME_SOCIAL_SECRETO, "Nome Civil Secreto", "1975-03-04"):
+        assert valor not in texto
 
 
 def test_admin_nao_deixa_adicionar_nem_apagar_dado_normalizado(admin_client, run):

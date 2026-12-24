@@ -601,7 +601,9 @@ def test_formato_do_resultado(client, run):
 
 
 def test_campos_internos_de_identidade_nao_saem_na_busca(client, run):
-    pessoa = _pessoa("MARIA SILVA", civil_name="Zz Civil Interno", birth_date=date(1975, 3, 4))
+    pessoa = _pessoa(
+        "MARIA SILVA", civil_name="Zz Civil Interno", birth_date=date(1975, 3, 4), birth_state="MG"
+    )
     _candidatura(run, pessoa, uf="SP", sigla="XYZ")
 
     resposta = client.get(URL, {"q": "maria"})
@@ -609,7 +611,8 @@ def test_campos_internos_de_identidade_nao_saem_na_busca(client, run):
     assert resposta.status_code == 200, "controle: esperava 200"
     texto = resposta.content.decode()
     assert "Zz Civil Interno" not in texto
-    assert "1975-03-04" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
     for chave in ("civil_name", "birth_date", "birth_state"):
         assert chave not in texto
 

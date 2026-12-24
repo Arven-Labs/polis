@@ -403,6 +403,10 @@ def test_allowlist_menor_tambem_rele_o_mesmo_arquivo():
     assert (segunda.rows_read, segunda.rows_loaded) == (1, 1)
     [registro] = RawRecord.objects.filter(run=segunda)
     assert registro.values == {"SQ_CANDIDATO": "1", "NM_URNA_CANDIDATO": "ANA"}
+    # Decisão de retenção (ADR 0005, decisão 11): a carga anterior continua retida com a coluna
+    # que saiu da allowlist; ela só some quando essa carga sair da retenção.
+    [anterior] = RawRecord.objects.filter(run=primeira)
+    assert "DT_NASCIMENTO" in anterior.values
 
 
 def test_arquivo_diferente_gera_nova_carga_e_mantem_a_anterior():

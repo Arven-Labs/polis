@@ -26,10 +26,10 @@ class ElectionAdmin(ReadOnlyAdmin):
 class PersonAdmin(ReadOnlyAdmin):
     """Os campos internos (nome social, nome civil, nascimento) ficam fora do admin."""
 
+    fields = ["public_name", "cycle_year", "tse_candidate_id"]
     list_display = ["public_name", "cycle_year", "tse_candidate_id"]
     list_filter = ["cycle_year"]
     search_fields = ["public_name"]
-    exclude = ["social_name", "civil_name", "birth_date", "birth_state"]
 
 
 @admin.register(Candidacy)

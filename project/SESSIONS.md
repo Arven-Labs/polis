@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 291 (P-30: fatia 1a, campos internos de identidade do TSE em Person e recarga por allowlist; PR #1604; sessão individual)
+
+- **Pedido:** "bora continuar"; à pergunta, o dono escolheu "Fatia 1a (TSE) (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Feito:** `consulta-cand-2026` lê `NM_CANDIDATO`, `DT_NASCIMENTO`, `SG_UF_NASCIMENTO` como colunas internas (37 colunas na allowlist, 3 internas; `apps/sources/catalog.py`); `Person` ganha `civil_name`, `birth_date`, `birth_state` (migration `0005_person_campos_internos`, internos, nunca expostos; admin com `fields` explícito); `apps/elections/tse.py` exige `NM_CANDIDATO` (até 100), lê data `dd/mm/aaaa` e UF `[A-Z]{2}` opcionais, com marcadores do TSE (inclusive `Não divulgável` em caixa mista, 3 linhas reais) virando ausente; `_same_as_last_load` compara as colunas do bruto da última carga com as esperadas do formato (recarga quando a allowlist muda; `ZIP_CSV_SUM` conta `LINHAS_SOMADAS`; carga com 0 linhas segue igual). `project/fontes/tse.md` atualizado e frase da Sessão 289/ADR 0022 corrigida (UF de nascimento do TSE: 20.986 válidas, 3 `Não divulgável`).
+- **Testes:** rodada vermelha em `2d37468` (só testes; `Tests` e `Compose` com os mesmos 39 testes falhando, runs 51494603112/51494603059; 3.779 passaram). CI verde em `f34d480` (6 workflows); delta da revisão em `HEAD_DELTA`.
+- **Revisão (`security-auditor` e `adversarial-reviewer` em `f34d480`, relatórios em `/tmp/opencode/polis-s291/relatorio-security.md` e `relatorio-adversarial.md`):** 0 críticos; achado importante comum: `_same_as_last_load` releria sempre `ZIP_CSV_SUM` (o leitor acrescenta `LINHAS_SOMADAS` fora da allowlist) e a proteção dos campos internos no admin não tinha teste e usava `exclude`. Aplicados: colunas esperadas por formato com `LINHAS_SOMADAS`, teste de arquivo igual nos votos do TSE, `PersonAdmin.fields` explícito com teste de detalhe, asserção de retenção no encolhimento da allowlist, valores não colidentes nos testes de perfil/busca, limites de formato documentados em `tse.py`. Relido o delta em `HEAD_DELTA`.
+- **Mutações:** MUTACOES.
+- **Não verificado:** a recarga real no banco do dono (`ingest_dataset tse/consulta-cand-2026` + `normalize_tse` no PC) e a migration aplicada lá; Câmara (1b), Senado (1c) e ligação/revisão (fatia 2) não começadas; UF de nascimento validada só no formato (`[A-Z]{2}`, não a lista das 27) e data sem faixa de ano (o TSE usa `BR` em outras colunas; domínio real de `SG_UF_NASCIMENTO` não conferido).
+- **Próximo:** passo do dono pós-merge: `seed_sources`, `ingest_dataset tse/consulta-cand-2026` e `normalize_tse` no PC; depois fatia 1b (Câmara: `deputados.csv` + campos em `Deputy`), 1c (Senado: lista + detalhe + campos em `Senator`) e fatia 2 (tabela de ligação, comando de proposta e revisão no admin).
+
 ### 2026-12-23 — Sessão 290 (P-30: desenho da ligação parlamentar × pessoa do TSE; ADR 0047; PR #1603; sessão individual)
 
 - **Pedido:** "bora continuar"; à pergunta, o dono escolheu "ADR agora, código em fatias (Recomendada)". Não conta para o marco (produto da vez: anchor).
@@ -15,7 +25,7 @@ Mais recente no topo.
 
 - **Pedido:** "segue a recomendação"; à pergunta, o dono escolheu "Medir com dado público (Recomendada)". Não conta para o marco (produto da vez: anchor).
 - **Medição (dado público baixado na VM em 2026-12-23/24 UTC, sem o banco do dono, sem código versionado; só contagens agregadas):**
-  - **TSE `consulta_cand_2026.zip`** (3.663.234 bytes; 28 CSVs de UF sem o `BRASIL`): 21.017 linhas, 20.989 `SQ_CANDIDATO` distintos, 0 conflito no mesmo `SQ`; nome civil e UF de nascimento em 20.989/20.989, data de nascimento em 20.986/20.989; cargos agrupados: 7.803 deputado federal, 11.728 outro deputado, 699 suplente, 319 senador, 440 outro cargo.
+  - **TSE `consulta_cand_2026.zip`** (3.663.234 bytes; 28 CSVs de UF sem o `BRASIL`): 21.017 linhas, 20.989 `SQ_CANDIDATO` distintos, 0 conflito no mesmo `SQ`; nome civil em 20.989/20.989, ~~UF de nascimento em 20.989/20.989,~~ data de nascimento em 20.986/20.989 (correção da Sessão 291: UF de nascimento válida em 20.986/20.989; 3 linhas com `Não divulgável`, não são UF); cargos agrupados: 7.803 deputado federal, 11.728 outro deputado, 699 suplente, 319 senador, 440 outro cargo.
   - **Câmara:** lista `GET /deputados?itens=1000` (513, legislatura 57) casada com `deputados.csv` (7.891 linhas; 0 chamada de detalhe): nome civil e data de nascimento em 513/513, UF de nascimento em 512/513.
   - **Senado:** `lista/atual.json` (81) + 81 detalhes `GET /senador/{codigo}.json` (0 falha): nome civil e data de nascimento em 81/81, `UfNaturalidade` em 73/81.
   - **Regra medida:** nome civil normalizado (sem acento, maiúsculo, só letras/dígitos, espaços colapsados) + data de nascimento exata.

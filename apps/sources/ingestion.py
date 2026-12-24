@@ -256,24 +256,29 @@ def _must_check_license(dataset):
 
 
 def _same_as_last_load(dataset, sha256):
-    """Mesmo arquivo da última carga com linhas, com as mesmas colunas atuais da allowlist.
+    """Mesmo arquivo da última carga, com as mesmas colunas atuais da allowlist no bruto.
 
     O bruto só guarda as colunas que foram lidas: se a allowlist mudou desde a última carga, o
     mesmo arquivo precisa ser relido para trazer as colunas novas (ou deixar de guardar as que
-    saíram). As colunas do bruto de uma carga são as da allowlist daquela carga (leitura por
-    nome, todos os leitores devolvem o mesmo conjunto), então uma linha basta para amostrá-las.
+    saíram). Carga sem linhas (arquivo só com cabeçalho) não guarda coluna nenhuma, então o mesmo
+    SHA continua igual. Limite: a retenção mantém o bruto das cargas anteriores; coluna que saiu
+    da allowlist só some delas depois que saírem da retenção (ADR 0005, decisão 11).
     """
     last = (
-        IngestionRun.objects.filter(
-            dataset=dataset, state=IngestionRun.State.SUCCEEDED, rows_loaded__gt=0
-        )
+        IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
         .order_by("-started_at", "-pk")
         .first()
     )
     if last is None or last.sha256_original != sha256:
         return False
+    if last.rows_loaded == 0:
+        return True
     sample = RawRecord.objects.filter(run=last).values_list("values", flat=True).first()
-    return sample is not None and set(sample) == set(dataset.allowed_columns)
+    # O leitor de votos do TSE soma por candidato e acrescenta `LINHAS_SOMADAS` às colunas lidas.
+    expected = set(dataset.allowed_columns)
+    if dataset.format == dataset.Format.ZIP_CSV_SUM:
+        expected.add("LINHAS_SOMADAS")
+    return sample is not None and set(sample) == expected
 
 
 def _load(dataset, run, path, fields, batch_size, keep_loads):
