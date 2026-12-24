@@ -144,23 +144,6 @@ class Migration(migrations.Migration):
                         fields=("senator", "person"),
                         name="link_unique_senator_person",
                     ),
-                    models.CheckConstraint(
-                        condition=(
-                            models.Q(
-                                state="proposed",
-                                decided_by__isnull=True,
-                                decided_at__isnull=True,
-                            )
-                            | (
-                                ~models.Q(state="proposed")
-                                & models.Q(
-                                    decided_by__isnull=False,
-                                    decided_at__isnull=False,
-                                )
-                            )
-                        ),
-                        name="link_decision_matches_state",
-                    ),
                 ],
             },
         ),
