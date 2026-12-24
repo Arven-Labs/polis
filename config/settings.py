@@ -127,7 +127,7 @@ NORMALIZERS = {
 # Conjuntos cuja normalização efetiva retiradas pedidas pela fonte (ADR 0026). Se a normalização
 # deles é recusada, as retiradas ficam paradas, e o alerta (`apps.sources.alerts`) diz isso.
 # Chave como em `NORMALIZERS` ("fonte/conjunto"); fica aqui pelo mesmo motivo.
-RETIREMENT_DATASETS = frozenset({"tse/consulta-cand-2026"})
+RETIREMENT_DATASETS = frozenset({"tse/consulta-cand-2026", "camara/deputados-identidade"})
 
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"

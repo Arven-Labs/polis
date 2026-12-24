@@ -35,16 +35,23 @@ class RowError(Exception):
         self.column = column
 
 
-def _camara_id(values):
-    """Inteiro positivo que cabe no int32, lido do fim da `uri` (prefixo exato, sem espaço)."""
-    value = values.get("uri")
+def camara_id_from_uri(value):
+    """Inteiro positivo no fim da `uri` (prefixo exato, sem espaço), ou `None` se malformada."""
     if type(value) is not str or not value.startswith(URI_PREFIX):
-        raise RowError("uri")
+        return None
     suffix = value[len(URI_PREFIX) :]
     if not _ID.fullmatch(suffix):
-        raise RowError("uri")
+        return None
     camara_id = int(suffix)
     if not 0 < camara_id <= INT32:
+        return None
+    return camara_id
+
+
+def _camara_id(values):
+    """Inteiro positivo que cabe no int32, lido do fim da `uri` (prefixo exato, sem espaço)."""
+    camara_id = camara_id_from_uri(values.get("uri"))
+    if camara_id is None:
         raise RowError("uri")
     return camara_id
 

@@ -1,12 +1,15 @@
 """Normaliza `camara/deputados-identidade` nos campos internos de `Deputy` (ADR 0047).
 
 Regras (fatia 1b do ADR 0047):
-- Lê a execução mais recente que gravou linhas; não faz requisição de rede.
+- Lê a carga íntegra mais recente (bem-sucedida, inclusive vazia/só-cabeçalho); não faz requisição
+  de rede.
 - Linhas idênticas viram uma; o mesmo `camara_id` com dados diferentes é conflito: falha fechada.
 - Falha fechada: linha inválida ou conflito não gravam nada. A gravação é uma só transação.
 - Idempotente e reaplicada a cada coleta bem-sucedida do conjunto: não pula a carga já normalizada,
   então o deputado que chegou ao `Deputy` depois da carga recebe os campos na coleta seguinte, sem
   esperar o CSV mudar (como em `elections/votes_normalization.py`).
+- Chave preenchida que some de uma carga íntegra é retirada pela fonte: campos internos limpos,
+  bruto apagado e lápide (ADR 0005, decisão 9; `deputy_identity_retirement.py`), com disjuntor.
 - Só toca em `civil_name`, `birth_date` e `birth_state`; não cria `Deputy` nem mexe em `name`,
   `party_acronym`, `state`, `ingestion_run`, `in_office` ou `left_list_at`.
 - O arquivo cobre todas as legislaturas (7.891 linhas) e `Deputy` só tem quem passou pela lista em
@@ -14,7 +17,7 @@ Regras (fatia 1b do ADR 0047):
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
 
 Atenção: duas normalizações simultâneas não são barradas (falta o agendador); o resultado seria o
-mesmo conjunto de valores, mas a contagem de "atualizados" poderia sair errada.
+mesmo conjunto de valores, mas a contagem de "atualizados" e "retirados" poderia sair errada.
 """
 
 from collections import Counter
@@ -25,7 +28,9 @@ from django.db import transaction
 from apps.sources.models import Dataset, IngestionRun, RawRecord
 from apps.sources.normalization import NormalizationRefused as SharedRefused
 
+from . import deputy_identity_retirement as retirement
 from .deputy_identity_parsing import RowError, parse_row
+from .deputy_identity_retirement import RetirementsHeld  # noqa: F401  (reexportada)
 from .models import Deputy
 
 SOURCE_SLUG = "camara"
@@ -62,7 +67,8 @@ class Result:
 
     `unique` são os ids de deputado distintos no CSV; `existing` são esses ids com pelo menos um
     `Deputy` no banco; `updated` são linhas de `Deputy` cujo conteúdo mudou nesta chamada;
-    `unmatched` são ids do CSV sem `Deputy` (`unique - existing`).
+    `unmatched` são ids do CSV sem `Deputy` (`unique - existing`); `retired` são chaves retiradas
+    pela fonte (campos limpos e lápide).
     """
 
     rows_read: int
@@ -71,6 +77,7 @@ class Result:
     existing: int
     updated: int
     unmatched: int
+    retired: int = 0
 
 
 def find_dataset():
@@ -78,27 +85,39 @@ def find_dataset():
 
 
 def latest_run(dataset):
-    """Execução bem-sucedida mais recente que gravou linhas (arquivo igual grava 0)."""
-    return (
-        IngestionRun.objects.filter(
-            dataset=dataset, state=IngestionRun.State.SUCCEEDED, rows_loaded__gt=0
-        )
-        .order_by("-started_at", "-pk")
-        .first()
-    )
+    """A execução que o comando deve normalizar (uma carga íntegra, mesmo vazia).
+
+    - A mais recente bem-sucedida com linhas é a carga íntegra mais nova.
+    - Se a mais recente bem-sucedida tem 0 linhas e o SHA é igual ao da última carga com linhas,
+      foi o pulo de "arquivo igual": devolve a última com linhas (reaplicação idempotente).
+    - Se o SHA é diferente (ou não há carga com linhas), é um arquivo íntegro novo e vazio (só
+      cabeçalho): devolve essa execução, para a retirada de tudo valer (com disjuntor).
+    - Sem nenhuma execução bem-sucedida, devolve `None`. Execução com falha nunca é escolhida.
+    """
+    succeeded = IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
+    latest = succeeded.order_by("-started_at", "-pk").first()
+    if latest is None:
+        return None
+    if latest.rows_loaded > 0:
+        return latest
+    prior = succeeded.filter(rows_loaded__gt=0).order_by("-started_at", "-pk").first()
+    if prior is not None and prior.sha256_original == latest.sha256_original:
+        return prior
+    return latest
 
 
-def normalize(run):
+def normalize(run, accept_retirements=False):
+    """Normaliza `run`; `accept_retirements` só o comando manual passa (o agendador nunca)."""
     rows_read, identities = _collect(run)
-    return _apply(rows_read, identities)
+    return _apply(run, rows_read, identities, accept_retirements)
 
 
 def normalize_latest(dataset):
     """O passo que o agendador encadeia depois de cada coleta bem-sucedida do conjunto.
 
-    Devolve `None` sem carga com linhas. Não pula a carga já normalizada: a aplicação é idempotente
-    e assim um `Deputy` criado depois da carga recebe os campos na coleta seguinte, sem esperar o
-    CSV mudar.
+    Devolve `None` sem carga bem-sucedida. Não pula a carga já normalizada (idempotente), então um
+    `Deputy` criado depois da carga recebe os campos na coleta seguinte; e uma carga íntegra vazia
+    retira tudo o que estava preenchido, com o disjuntor (nunca aceita retiradas acima do limite).
     """
     run = latest_run(dataset)
     if run is None:
@@ -131,8 +150,11 @@ def _collect(run):
     return rows_read, identities
 
 
-def _apply(rows_read, identities):
+def _apply(run, rows_read, identities, accept_retirements):
+    present = {retirement.make_key(camara_id) for camara_id in identities}
     with transaction.atomic():
+        # Antes de gravar qualquer coisa: se o disjuntor levantar, nada foi mexido.
+        missing = retirement.plan(run.dataset, present, accept_retirements)
         deputies = list(
             Deputy.objects.filter(camara_id__in=list(identities)).only(
                 "id", "camara_id", *IDENTITY_FIELDS
@@ -149,6 +171,7 @@ def _apply(rows_read, identities):
                 changed.append(deputy)
         if changed:
             Deputy.objects.bulk_update(changed, IDENTITY_FIELDS, batch_size=BATCH_SIZE)
+        retired = retirement.apply(run, missing, present)
     unique = len(identities)
     return Result(
         rows_read=rows_read,
@@ -157,4 +180,5 @@ def _apply(rows_read, identities):
         existing=len(matched),
         updated=len(changed),
         unmatched=unique - len(matched),
+        retired=retired,
     )

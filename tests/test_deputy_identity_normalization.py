@@ -19,7 +19,7 @@ from django.core.management import CommandError, call_command
 from django.db.models import QuerySet
 from django.utils import timezone
 
-from apps.sources.models import Dataset, IngestionRun, RawRecord, Source
+from apps.sources.models import Dataset, IngestionRun, RawRecord, Source, Tombstone
 
 pytestmark = pytest.mark.django_db
 
@@ -120,9 +120,9 @@ def carga(dataset, linhas, **extra):
     return run
 
 
-def normalizar():
+def normalizar(*argumentos):
     saida, erro = StringIO(), StringIO()
-    call_command("normalize_camara_identidade", stdout=saida, stderr=erro)
+    call_command("normalize_camara_identidade", *argumentos, stdout=saida, stderr=erro)
     return saida.getvalue() + erro.getvalue()
 
 
@@ -303,6 +303,196 @@ def test_linha_invalida_entre_validas_recusa_tudo_e_cita_so_a_coluna(dataset, ru
     assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
 
 
+# --- Retirada pela fonte e lápide (ADR 0005, decisão 9) ---
+
+
+def test_chave_ausente_de_carga_integra_limpa_os_campos_deixa_deputado_e_lapide(dataset, run):
+    ana = deputado(run, camara_id=1, legislatura=57)
+    beto = deputado(run, camara_id=2, legislatura=57)
+    carga(dataset, [identidade(1), identidade(2)])
+    normalizar()
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Civil da Ana"  # controle
+
+    segunda = carga(dataset, [identidade(2)])
+    resultado = normalize_latest(dataset)
+
+    ana.refresh_from_db()
+    beto.refresh_from_db()
+    assert Deputy().objects.count() == 2  # o Deputy não é apagado (ADR 0027)
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
+    assert beto.civil_name == "Nome Civil da Ana"
+    assert (resultado.retired, resultado.updated) == (1, 0)
+    lapide = Tombstone.objects.get()
+    assert lapide.dataset_id == dataset.pk
+    assert (lapide.source_key, lapide.retired_in_run_id, lapide.reinstated_at) == (
+        "1",
+        segunda.pk,
+        None,
+    )
+
+
+def test_retirada_apaga_o_bruto_das_cargas_retidas_so_do_id(dataset, run):
+    deputado(run, camara_id=1)
+    deputado(run, camara_id=2)
+    primeira = carga(dataset, [identidade(1), identidade(2)])
+    normalizar()
+    segunda = carga(dataset, [identidade(2)])
+
+    normalizar()
+
+    assert list(RawRecord.objects.filter(run=primeira).values_list("values__uri", flat=True)) == [
+        f"{PREFIXO}2"
+    ]
+    assert list(RawRecord.objects.filter(run=segunda).values_list("values__uri", flat=True)) == [
+        f"{PREFIXO}2"
+    ]
+
+
+def test_normalizar_de_novo_a_mesma_carga_nao_duplica_a_lapide(dataset, run):
+    deputado(run, camara_id=1)
+    deputado(run, camara_id=2)
+    carga(dataset, [identidade(1), identidade(2)])
+    normalizar()
+    carga(dataset, [identidade(2)])
+    normalizar()
+
+    normalizar()
+
+    assert Tombstone.objects.count() == 1
+
+
+def test_chave_que_reaparece_reativa_a_lapide_e_volta_a_preencher(dataset, run):
+    ana = deputado(run, camara_id=1)
+    carga(dataset, [identidade(1)])
+    normalizar()
+    carga(dataset, [identidade(2)])
+    normalizar()
+    ana.refresh_from_db()
+    assert ana.civil_name == ""
+    assert Tombstone.objects.get().reinstated_at is None  # controle
+
+    carga(dataset, [identidade(1, nascimento="1990-12-31", uf="MG")])
+    normalizar()
+
+    ana.refresh_from_db()
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == (
+        "Nome Civil da Ana",
+        date(1990, 12, 31),
+        "MG",
+    )
+    assert Tombstone.objects.get().reinstated_at is not None
+
+
+def test_retirar_de_novo_depois_de_reativar_torna_a_lapide_ativa(dataset, run):
+    deputado(run, camara_id=1)
+    carga(dataset, [identidade(1)])
+    normalizar()
+    carga(dataset, [identidade(2)])
+    normalizar()
+    carga(dataset, [identidade(1), identidade(2)])
+    normalizar()
+    quarta = carga(dataset, [identidade(2)])
+
+    normalizar()
+
+    lapide = Tombstone.objects.get()
+    assert lapide.reinstated_at is None
+    assert lapide.retired_in_run_id == quarta.pk
+
+
+def test_arquivo_integro_so_cabecalho_retira_tudo(dataset, run):
+    deputado(run, camara_id=1)
+    deputado(run, camara_id=2)
+    carga(dataset, [identidade(1), identidade(2)])
+    normalizar()
+    vazia = carga(dataset, [], rows_read=0, rows_loaded=0, sha256_original="b" * 64)
+
+    resultado = normalize_latest(dataset)
+
+    assert (resultado.rows_read, resultado.retired, resultado.updated) == (0, 2, 0)
+    assert set(Tombstone.objects.values_list("source_key", flat=True)) == {"1", "2"}
+    assert Tombstone.objects.filter(retired_in_run=vazia).count() == 2
+    assert not Deputy().objects.exclude(civil_name="").exists()
+    assert not RawRecord.objects.filter(run__dataset=dataset).exists()
+
+
+def test_disjuntor_recusa_retiradas_acima_do_limite_e_aceitar_libera(dataset, run):
+    from apps.sources.normalization import NormalizationRefused
+
+    for camara_id in range(1, 23):
+        deputado(run, camara_id=camara_id)
+    carga(dataset, [identidade(camara_id) for camara_id in range(1, 23)])
+    normalizar()
+    carga(dataset, [identidade(1)])
+
+    with pytest.raises(NormalizationRefused) as erro:
+        normalize_latest(dataset)
+    assert "21" in str(erro.value) and "--aceitar-retiradas" in str(erro.value)
+    assert Tombstone.objects.count() == 0
+    assert Deputy().objects.exclude(civil_name="").count() == 22
+
+    with pytest.raises(CommandError, match="limite 20"):
+        normalizar()
+    assert Tombstone.objects.count() == 0
+
+    saida = normalizar("--aceitar-retiradas")
+    assert "retirados 21" in saida
+    assert Tombstone.objects.count() == 21
+    assert Deputy().objects.exclude(civil_name="").count() == 1
+
+
+def test_linha_invalida_com_chave_sumida_nao_retira_nada(dataset, run):
+    deputado(run, camara_id=1)
+    carga(dataset, [identidade(1)])
+    normalizar()
+    carga(dataset, [{**identidade(2), "ufNascimento": "sp"}])
+
+    with pytest.raises(CommandError, match="linhas inválidas"):
+        normalizar()
+
+    assert not Tombstone.objects.exists()
+    assert Deputy().objects.get().civil_name == "Nome Civil da Ana"
+
+
+def test_apply_tombstones_reaplica_a_retirada_depois_de_restore(dataset, run):
+    from django.core.management import call_command
+
+    ana = deputado(run, camara_id=1)
+    primeira = carga(dataset, [identidade(1)])
+    normalizar()
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Civil da Ana"  # controle
+    carga(dataset, [identidade(2)])
+    normalizar()
+    ana.refresh_from_db()
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
+    # Simula um backup antigo restaurado: os campos e a linha bruta da chave voltam.
+    Deputy.objects.filter(pk=ana.pk).update(
+        civil_name="Nome Civil da Ana", birth_date=date(1980, 3, 4), birth_state="SP"
+    )
+    RawRecord.objects.create(run=primeira, item_name="deputados.csv", values=identidade(1))
+
+    saida = StringIO()
+    call_command("apply_tombstones", stdout=saida, stderr=saida)
+
+    texto = saida.getvalue()
+    assert (
+        "camara/deputados-identidade: lápides ativas 1, deputados limpos 1, "
+        "linhas brutas apagadas 1." in texto
+    )
+    ana.refresh_from_db()
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
+    assert not RawRecord.objects.filter(run=primeira).exists()
+
+    de_novo = StringIO()
+    call_command("apply_tombstones", stdout=de_novo, stderr=de_novo)
+    assert (
+        "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
+        "linhas brutas apagadas 0." in de_novo.getvalue()
+    )
+
+
 # --- Falha inesperada, saída e rede ---
 
 
@@ -365,15 +555,20 @@ def test_sem_conjunto_o_comando_diz_que_nao_encontrou():
         normalizar()
 
 
-def test_sem_carga_com_linhas_o_comando_manda_rodar_a_coleta(dataset):
-    carga(dataset, [], rows_read=0, rows_loaded=0)
-
+def test_sem_carga_bem_sucedida_o_comando_manda_rodar_a_coleta(dataset):
     with pytest.raises(CommandError, match="rode ingest_dataset"):
         normalizar()
 
 
-def test_normalize_latest_sem_carga_com_linhas_devolve_none(dataset):
-    carga(dataset, [], rows_read=0, rows_loaded=0)
+def test_normalize_latest_sem_carga_bem_sucedida_devolve_none(dataset):
+    assert normalize_latest(dataset) is None
+    IngestionRun.objects.create(
+        dataset=dataset,
+        source_url=dataset.url,
+        state=IngestionRun.State.FAILED,
+        error_code=IngestionRun.ErrorCode.DOWNLOAD,
+        finished_at=timezone.now(),
+    )
 
     assert normalize_latest(dataset) is None
     assert Deputy().objects.count() == 0
@@ -409,6 +604,8 @@ def test_normalize_latest_ignora_execucao_mais_nova_de_arquivo_igual(dataset, ru
     antigo.refresh_from_db()
     assert antigo.civil_name == "Nome Civil da Ana"
     assert (resultado.updated, resultado.existing, resultado.unmatched) == (1, 1, 0)
+    assert resultado.retired == 0
+    assert not Tombstone.objects.exists()
 
 
 def test_normalize_latest_com_bruto_invalido_levanta_a_excecao_base_sem_valores(dataset, run):
