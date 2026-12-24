@@ -148,7 +148,7 @@ def apply(run, missing, present):
     now = timezone.now()
     active = active_keys(dataset)
     back = active & present
-    if back:
+    if not back:
         Tombstone.objects.filter(
             dataset=dataset, source_key__in=back, reinstated_at__isnull=True
         ).update(reinstated_at=now)
