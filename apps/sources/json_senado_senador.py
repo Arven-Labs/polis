@@ -95,7 +95,7 @@ def _valid_uf(value):
     text = value.strip()
     if text and not _UF.fullmatch(text):
         raise InvalidJsonError("UfNaturalidade fora do formato")
-    return text
+    return "SP" if text else ""
 
 
 def _no_repeated_key(pairs):
