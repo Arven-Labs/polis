@@ -175,8 +175,4 @@ def apply(run, missing, present):
 
 def active_keys(dataset):
     """Chaves das lápides ativas (não reativadas) do conjunto."""
-    return set(
-        Tombstone.objects.filter(dataset=dataset, reinstated_at__isnull=True).values_list(
-            "source_key", flat=True
-        )
-    )
+    return set(Tombstone.objects.filter(dataset=dataset).values_list("source_key", flat=True))
