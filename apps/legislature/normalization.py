@@ -8,7 +8,9 @@ Regras (plano da Sessão 54, espelhando `apps/elections/normalization.py`):
 - Idempotente: upsert pela chave. Nunca apaga; quem some da lista fica com a execução antiga e
   sai do exercício (`in_office=False`, `left_list_at` = início desta execução, ADR 0027); quem
   volta, volta ao exercício. Só a carga MAIS RECENTE mexe nesse estado: normalizar à mão uma
-  carga velha atualiza nome, partido e UF, mas não liga nem desliga ninguém.
+  carga velha atualiza nome, partido e UF, sem trocar `ingestion_run` nem o estado; quem falta no
+  banco é criado fora do exercício, com `left_list_at` = início da carga mais recente (quando há
+  uma).
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
 
 Atenção: duas normalizações simultâneas não são barradas (falta o agendador); o resultado seria o
@@ -31,8 +33,11 @@ DATASET_SLUG = "deputados"
 BATCH_SIZE = 1000
 READ_CHUNK = 2000
 KEY = ("legislature_id", "camara_id")
-UPDATABLE = ["name", "party_acronym", "state", "ingestion_run"]
+# Campos que qualquer carga atualiza: a carga antiga também atualiza estes (ADR 0027, decisão 3).
+UPDATABLE = ["name", "party_acronym", "state"]
+# A carga mais recente atualiza também a execução que viu e o estado de exercício.
 OFFICE_STATE = ["in_office", "left_list_at"]
+LATEST_UPDATABLE = [*UPDATABLE, "ingestion_run", *OFFICE_STATE]
 
 
 class NormalizationRefused(SharedRefused):
@@ -123,10 +128,16 @@ def _collect(run):
 
 
 def _write(run, rows_read, deputies):
-    objects = [Deputy(ingestion_run=run, **row) for row in deputies.values()]
     latest = latest_run(run.dataset)
     is_latest = latest is not None and latest.pk == run.pk
-    update_fields = UPDATABLE + OFFICE_STATE if is_latest else UPDATABLE
+    update_fields = LATEST_UPDATABLE if is_latest else UPDATABLE
+    # Carga antiga (com uma carga mais recente conhecida) cria quem falta no banco já fora do
+    # exercício, com o início da carga mais recente (ADR 0027): não faz ninguém entrar em exercício;
+    # quem está na mais recente volta a ficar em exercício quando ELA for normalizada.
+    estado = {}
+    if latest is not None and not is_latest:
+        estado = {"in_office": False, "left_list_at": latest.started_at}
+    objects = [Deputy(ingestion_run=run, **row, **estado) for row in deputies.values()]
     with transaction.atomic():
         before = Deputy.objects.count()
         for start in range(0, len(objects), BATCH_SIZE):

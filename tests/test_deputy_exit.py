@@ -4,7 +4,9 @@ A lista `camara/deputados` é de deputados EM EXERCÍCIO. Quem some dela da carg
 com `in_office=False` e `left_list_at` = início da execução que primeiro não o trouxe (a data da
 COLETA, não do mandato: a lista não diz o motivo nem a data real). Nunca apaga. Quem volta à lista
 volta a `in_office=True` e `left_list_at` limpo. Só a carga mais recente mexe nesse estado: falha,
-"arquivo igual" e normalização manual de carga velha não marcam nem desmarcam ninguém.
+"arquivo igual" e normalização manual de carga velha não alteram o estado das linhas existentes;
+quem falta no banco e só aparece na carga velha é criado fora do exercício, com `left_list_at` =
+início da carga mais recente.
 """
 
 from datetime import timedelta
@@ -196,12 +198,54 @@ def test_normalizar_a_mao_uma_carga_antiga_nao_mexe_no_estado(
 ):
     from apps.legislature import normalization
 
-    primeira, _ = ana_beto_caio_e_depois_so_ana_e_beto
+    primeira, segunda = ana_beto_caio_e_depois_so_ana_e_beto
     instante = deputy(3).left_list_at
     normalization.normalize(primeira)
     assert deputy(3).in_office is False
     assert deputy(3).left_list_at == instante
     assert deputy(1).in_office is True
+    assert deputy(1).ingestion_run == segunda
+
+
+def test_carga_antiga_traz_quem_falta_no_banco_fora_do_exercicio_com_a_data_da_mais_recente(
+    dataset,
+):
+    from apps.legislature import normalization
+
+    recente = carga(dataset, [ANA, BETO], started_at=agora_menos(hours=3))
+    antiga = carga(dataset, [ANA, BETO, CAIO], started_at=agora_menos(days=1))
+    normalizar()
+    normalization.normalize(antiga)
+
+    caio = deputy(3)
+    assert caio.in_office is False
+    assert caio.left_list_at == recente.started_at
+    assert caio.ingestion_run == antiga
+    assert deputy(1).in_office is True
+    assert deputy(1).ingestion_run == recente
+
+
+def test_carga_antiga_antes_da_mais_recente_so_religa_quem_esta_na_mais_recente(dataset):
+    from apps.legislature import normalization
+
+    recente = carga(dataset, [ANA, BETO], started_at=agora_menos(hours=3))
+    antiga = carga(dataset, [ANA, BETO, CAIO], started_at=agora_menos(days=1))
+    normalization.normalize(antiga)
+    for camara_id in (1, 2, 3):
+        pessoa = deputy(camara_id)
+        assert pessoa.in_office is False
+        assert pessoa.left_list_at == recente.started_at
+        assert pessoa.ingestion_run == antiga
+
+    normalizar()
+
+    for camara_id in (1, 2):
+        assert deputy(camara_id).in_office is True
+        assert deputy(camara_id).left_list_at is None
+        assert deputy(camara_id).ingestion_run == recente
+    assert deputy(3).in_office is False
+    assert deputy(3).left_list_at == recente.started_at
+    assert deputy(3).ingestion_run == antiga
 
 
 # --- Troca de legislatura (documentada: a lista passa a ser da legislatura nova) ---
