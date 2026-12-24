@@ -29,5 +29,7 @@ O ADR 0005 (decisão 9) manda: registro ausente de um arquivo **íntegro** vira 
 - O teste antigo "candidatura que sumiu continua no banco" mudou de propósito (agora é retirada).
 - Não resolve o P-16 (pedidos de remoção por LGPD) nem mostra lápide ao público.
 
-## Atualização (Sessão 292, PR #1619)
+Atualização (Sessão 292, PR #1619)
 A decisão 1 (só o TSE) e as alternativas acima valem para o **cadastro de candidaturas** e para não tratar fim de mandato de deputado como retirada (ADR 0022/0027). O ADR 0047 (Atualização da Sessão 292) aplica a mesma mecânica de retirada pela fonte e lápide aos **campos internos de identidade da Câmara** (`camara/deputados-identidade`): chave que some de carga íntegra (inclusive arquivo novo só-cabeçalho) tem `Deputy.civil_name`, `birth_date` e `birth_state` limpos (o `Deputy` fica, ADR 0027), o bruto retido do id apagado (inclusive ids sem `Deputy`) e ganha `Tombstone`, com disjuntor `max(20, 1% das chaves já entregues)` (~78 no arquivo real) e `normalize_camara_identidade --aceitar-retiradas`; `apply_tombstones` (agora em `apps/legislature`) reaplica as lápides das duas fontes.
+
+Na **identidade do senador** (`senado/senadores-identidade`, ADR 0047, fatia 1c, Sessão 293) essa mecânica **não se aplica** (decisão do dono em 2026-12-24): o detalhe só cobre os códigos da lista atual, e sumir dela é sair do exercício, não a fonte retirar o registro (ADR 0022/0027); o normalizador não limpa campos nem cria lápide, e um 200 sem `Parlamentar` para senador atual recusa a carga (`schema`). Limite aceito: retirada de senador fora da lista não é detectada.
