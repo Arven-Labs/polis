@@ -121,7 +121,7 @@ def _optional_date(values, column):
     faixa de ano de nascimento).
     """
     value = _text(values, column)
-    if not value or value.upper() in MARKERS:
+    if not value:
         return None
     return _date(values, column)
 
