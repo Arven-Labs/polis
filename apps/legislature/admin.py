@@ -230,7 +230,7 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
         "decided_by",
         "decided_at",
     ]
-    readonly_fields = fields
+    readonly_fields = [f for f in fields if f != "state"]
     actions = ["confirm_selected", "refuse_selected", "revoke_selected"]
 
     def has_add_permission(self, request):
