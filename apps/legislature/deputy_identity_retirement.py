@@ -3,9 +3,11 @@
 Uma chave (`camara_id`) já entregue pela fonte — campos internos preenchidos em `Deputy` ou linha
 no bruto retido de carga bem-sucedida — que NÃO está numa carga íntegra (execução bem-sucedida,
 inclusive um arquivo novo só com cabeçalho) foi retirada pela fonte: os três campos são limpos de
-todos os `Deputy` daquele id (o `Deputy` fica, ADR 0027), as linhas brutas do id somem das cargas
-retidas do conjunto e fica uma `Tombstone` só com o id. Falha técnica e "arquivo igual" nunca
-chegam aqui: o arquivo igual devolve a última carga com linhas.
+todos os `Deputy` daquele id (o `Deputy` fica, ADR 0027), as `ParliamentarianPersonLink` desses
+deputados são apagadas (a evidência guarda cópia dos dados pessoais; ADR 0005, decisão 9), as
+linhas brutas do id somem das cargas retidas do conjunto e fica uma `Tombstone` só com o id.
+Falha técnica e "arquivo igual" nunca chegam aqui: o arquivo igual devolve a última carga com
+linhas.
 
 Disjuntor: mais de `max(20, 1% das chaves já entregues)` retiradas numa carga recusam a
 normalização inteira até o dono rodar `normalize_camara_identidade --aceitar-retiradas`. No
@@ -23,7 +25,7 @@ from apps.sources.models import IngestionRun, RawRecord, Tombstone
 from apps.sources.normalization import NormalizationRefused as SharedRefused
 
 from .deputy_identity_parsing import INT32, camara_id_from_uri
-from .models import Deputy
+from .models import Deputy, ParliamentarianPersonLink
 
 MIN_LIMIT = 20
 LIMIT_PERCENT = 1
@@ -120,13 +122,17 @@ def _erase_raw(dataset, keys):
 
 
 def erase(dataset, keys):
-    """Limpa os campos internos dos `Deputy` das chaves e o bruto delas. Idempotente.
+    """Limpa os campos internos dos `Deputy` das chaves, as ligações deles e o bruto. Idempotente.
 
-    Devolve `(deputados_limpos, linhas_brutas_apagadas)`. Não apaga `Deputy` (ADR 0027).
+    As `ParliamentarianPersonLink` dos `Deputy` das chaves são apagadas na mesma transação: a
+    evidência da ligação guarda cópia do nome civil, da data e da UF de nascimento, e a retirada
+    pela fonte precisa apagar esses dados também (ADR 0005, decisão 9; ADR 0047, Atualização da
+    Sessão 294, decisão do dono). Devolve `(deputados_limpos, linhas_brutas_apagadas,
+    ligacoes_apagadas)`. Não apaga `Deputy` (ADR 0027).
     """
     ints = sorted({value for value in map(_key_value, keys) if value is not None})
     if not ints:
-        return 0, 0
+        return 0, 0, 0
     canonical = {make_key(value) for value in ints}
     with transaction.atomic():
         cleared = (
@@ -134,8 +140,9 @@ def erase(dataset, keys):
             .exclude(Q(civil_name="") & Q(birth_date__isnull=True) & Q(birth_state=""))
             .update(civil_name="", birth_date=None, birth_state="")
         )
+        links, _ = ParliamentarianPersonLink.objects.filter(deputy__camara_id__in=ints).delete()
         erased = _erase_raw(dataset, canonical)
-    return cleared, erased
+    return cleared, erased, links
 
 
 def apply(run, missing, present):

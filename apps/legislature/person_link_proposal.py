@@ -16,7 +16,12 @@ Regras (fatia 2):
 - Só cria linhas novas em `proposed`; nunca altera campos das origens nem faz rede. Uma
   transação para ler e gravar. As mensagens e a saída citam só contagens, nunca nomes ou valores.
 - Duas execuções simultâneas podem fazer a segunda falhar em `IntegrityError` na unicidade (o
-  comando é manual; nada fica parcial porque a transação reverte). Não há trava de linha.
+  comando é manual; nada fica parcial porque a transação reverte). As linhas de `Deputy` e
+  `Senator` lidas são travadas com `select_for_update` até o fim da transação: uma retirada da
+  Câmara concorrente espera e depois apaga as ligações recém-criadas, ou o comando vê os campos
+  já limpos e não propõe. A retirada do TSE concorrente tem a FK `CASCADE` como barreira; uma
+  proposta que perca a corrida para o `Person` apagado falha e reverte (não verificada em duas
+  conexões).
 
 Cobertura: todas as linhas de `Deputy` (qualquer legislatura) e de `Senator` com identidade, e
 todas as `Person` do banco. Se dois ciclos tiverem o mesmo nome civil normalizado e a mesma data
@@ -83,11 +88,13 @@ def _person_candidates():
 
 def _links_novos(modelo, campo, indice, existentes, propostas):
     """Propõe para um dos lados; devolve `(with_identity, existing, unpaired, ambiguous)`."""
-    linhas = modelo.objects.order_by("pk").values_list(
-        "pk", "civil_name", "birth_date", "birth_state"
+    linhas = (
+        modelo.objects.order_by("pk")
+        .select_for_update()
+        .values_list("pk", "civil_name", "birth_date", "birth_state")
     )
     with_identity = existing = unpaired = ambiguous = 0
-    for pk, civil_name, birth_date, birth_state in linhas.iterator(chunk_size=READ_CHUNK):
+    for pk, civil_name, birth_date, birth_state in linhas:
         if not civil_name or birth_date is None:
             continue
         nome = normalize_civil_name(civil_name)

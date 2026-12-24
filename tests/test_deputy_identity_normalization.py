@@ -436,7 +436,7 @@ def test_lapide_com_chave_malformada_nao_limpa_deputado_nem_bruto(dataset, run, 
 
     assert (
         "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
-        "linhas brutas apagadas 0." in saida.getvalue()
+        "linhas brutas apagadas 0, ligações apagadas 0." in saida.getvalue()
     )
     ana.refresh_from_db()
     assert ana.civil_name == "Nome Civil da Ana"
@@ -445,7 +445,7 @@ def test_lapide_com_chave_malformada_nao_limpa_deputado_nem_bruto(dataset, run, 
     Tombstone.objects.create(dataset=dataset, source_key="1", retired_in_run=primeira)
     saida = StringIO()
     call_command("apply_tombstones", stdout=saida, stderr=saida)
-    assert "deputados limpos 1, linhas brutas apagadas 1." in saida.getvalue()
+    assert "deputados limpos 1, linhas brutas apagadas 1, ligações apagadas 0." in saida.getvalue()
     ana.refresh_from_db()
     assert ana.civil_name == ""
     assert RawRecord.objects.filter(run__dataset=dataset).count() == 0
@@ -555,7 +555,7 @@ def test_apply_tombstones_nao_limpa_chave_reativada(dataset, run):
     assert RawRecord.objects.filter(run__dataset=dataset, values__uri=f"{PREFIXO}1").exists()
     assert (
         "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
-        "linhas brutas apagadas 0." in saida.getvalue()
+        "linhas brutas apagadas 0, ligações apagadas 0." in saida.getvalue()
     )
 
 
@@ -647,7 +647,7 @@ def test_apply_tombstones_reaplica_a_retirada_depois_de_restore(dataset, run):
     texto = saida.getvalue()
     assert (
         "camara/deputados-identidade: lápides ativas 1, deputados limpos 1, "
-        "linhas brutas apagadas 1." in texto
+        "linhas brutas apagadas 1, ligações apagadas 0." in texto
     )
     ana.refresh_from_db()
     assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
@@ -657,7 +657,7 @@ def test_apply_tombstones_reaplica_a_retirada_depois_de_restore(dataset, run):
     call_command("apply_tombstones", stdout=de_novo, stderr=de_novo)
     assert (
         "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
-        "linhas brutas apagadas 0." in de_novo.getvalue()
+        "linhas brutas apagadas 0, ligações apagadas 0." in de_novo.getvalue()
     )
 
 
@@ -803,3 +803,78 @@ def test_normalize_latest_retenta_a_carga_que_recusou_quando_vem_uma_valida(data
     assert normalize_latest(dataset).updated == 1
     ana.refresh_from_db()
     assert ana.birth_state == "SP"
+
+
+def _ligar_deputado(parlamentar, pessoa_id=1):
+    from apps.elections.models import Person
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    pessoa, _ = Person.objects.get_or_create(
+        cycle_year=2026,
+        tse_candidate_id=pessoa_id,
+        defaults={
+            "public_name": "Ana da Urna",
+            "civil_name": "Nome Civil da Ana",
+            "birth_date": date(1980, 3, 4),
+            "birth_state": "SP",
+        },
+    )
+    return ParliamentarianPersonLink.objects.create(
+        person=pessoa,
+        deputy=parlamentar,
+        matched_name="NOME CIVIL DA ANA",
+        matched_birth_date=date(1980, 3, 4),
+        parliamentarian_birth_state="SP",
+        person_birth_state="SP",
+    )
+
+
+def test_retirada_pela_camara_apaga_as_ligacoes_do_deputado_retirado(dataset, run):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    ana = deputado(run, camara_id=1)
+    beto = deputado(run, camara_id=2, name="Beto da Câmara")
+    carga(dataset, [identidade(1), identidade(2, nome="Nome Civil do Beto")])
+    normalizar()
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Civil da Ana"  # controle
+    link_ana = _ligar_deputado(ana, pessoa_id=1)
+    link_beto = _ligar_deputado(beto, pessoa_id=2)
+
+    carga(dataset, [identidade(2, nome="Nome Civil do Beto")])
+    normalizar()
+
+    ana.refresh_from_db()
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
+    assert not ParliamentarianPersonLink.objects.filter(pk=link_ana.pk).exists()
+    assert ParliamentarianPersonLink.objects.filter(pk=link_beto.pk).exists()
+
+
+def test_apply_tombstones_apaga_ligacao_restaurada_com_a_identidade(dataset, run):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    ana = deputado(run, camara_id=1)
+    carga(dataset, [identidade(1)])
+    normalizar()
+    link = _ligar_deputado(ana)
+    carga(dataset, [identidade(2)])
+    normalizar()
+    assert not ParliamentarianPersonLink.objects.filter(pk=link.pk).exists()
+
+    Deputy().objects.filter(pk=ana.pk).update(
+        civil_name="Nome Civil da Ana", birth_date=date(1980, 3, 4), birth_state="SP"
+    )
+    restaurada = _ligar_deputado(ana)
+    saida = StringIO()
+    call_command("apply_tombstones", stdout=saida, stderr=saida)
+
+    texto = saida.getvalue()
+    assert "deputados limpos 1, linhas brutas apagadas 0, ligações apagadas 1." in texto
+    assert not ParliamentarianPersonLink.objects.filter(pk=restaurada.pk).exists()
+
+    de_novo = StringIO()
+    call_command("apply_tombstones", stdout=de_novo, stderr=de_novo)
+    assert (
+        "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
+        "linhas brutas apagadas 0, ligações apagadas 0." in de_novo.getvalue()
+    )
