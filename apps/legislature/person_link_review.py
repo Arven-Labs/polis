@@ -68,6 +68,6 @@ def decide(ids, new_state, user):
             )
     return ReviewResult(
         decided=len(elegiveis),
-        skipped=len(selecionados) - len(elegiveis),
+        skipped=0,
         decided_ids=tuple(sorted(elegiveis)),
     )
