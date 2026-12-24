@@ -35,7 +35,7 @@ class Command(BaseCommand):
 
         failed = False
         try:
-            result = normalization.normalize(run, accept_retirements=options["aceitar_retiradas"])
+            result = normalization.normalize(run, accept_retirements=False)
         except SharedRefused as error:
             raise CommandError(str(error)) from None
         except Exception as error:
