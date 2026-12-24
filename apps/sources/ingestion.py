@@ -282,7 +282,7 @@ def _same_as_last_load(dataset, sha256):
                 rows_loaded__gt=0,
                 sha256_original=sha256,
             )
-            .order_by("-started_at", "-pk")
+            .order_by("started_at", "pk")
             .first()
         )
         if stored is None:
