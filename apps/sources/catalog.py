@@ -105,7 +105,7 @@ DATASETS = [
             "CD_SIT_TOT_TURNO",
             "DS_SIT_TOT_TURNO",
         ],
-        "internal_columns": ["NM_CANDIDATO", "DT_NASCIMENTO", "SG_UF_NASCIMENTO"],
+        "internal_columns": ["NM_CANDIDATO", "SG_UF_NASCIMENTO"],
         "license_basis": "declared",
         "license_id": "cc-by",
         "license_url": "http://www.opendefinition.org/licenses/cc-by",
