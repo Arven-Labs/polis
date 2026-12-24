@@ -47,6 +47,13 @@ EXCLUIDAS = {
 
 URL_TSE = "https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip"
 
+# `deputados.csv` (Câmara), medido em 2026-12-24 (`project/fontes/camara.md`): 13 colunas, 7.891
+# linhas, 1,3 MB, regenerado de madrugada. Não há coluna `id`: o identificador está no fim da `uri`.
+ESQUEMA_DEPUTADOS_CSV = (
+    "uri nome idLegislaturaInicial idLegislaturaFinal nomeCivil cpf siglaSexo urlRedeSocial "
+    "urlWebsite dataNascimento dataFalecimento ufNascimento municipioNascimento"
+).split()
+
 
 def seed():
     saida = StringIO()
@@ -111,6 +118,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
         "tse/consulta-cand-2026",
         "tse/votacao-candidato-munzona-2026",
         "camara/deputados",
+        "camara/deputados-identidade",
         "camara/votacoes-2026",
         "camara/votos-2026",
         "camara/votacoes-proposicoes-2026",
@@ -127,11 +135,107 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
 def test_os_conjuntos_sem_licenca_declarada_nascem_desabilitados_e_sem_justificativa():
     seed()
     conjuntos = Dataset.objects.filter(source__slug__in=("camara", "senado"))
-    assert conjuntos.count() == 10
+    assert conjuntos.count() == 11
     for conjunto in conjuntos:
         assert conjunto.enabled is False
         assert conjunto.license_basis == Dataset.LicenseBasis.OWNER_DECISION
         assert conjunto.license_justification == "", "a justificativa é do dono, no admin"
+
+
+def test_deputados_em_massa_leem_so_a_allowlist_de_identidade_e_nascem_desabilitados():
+    seed()
+    conjunto = Dataset.objects.get(source__slug="camara", slug="deputados-identidade")
+    assert conjunto.format == Dataset.Format.CSV
+    # Medido em 2026-12-24: 13 colunas, 7.891 linhas, 1,3 MB, regenerado de madrugada.
+    assert conjunto.url == (
+        "https://dadosabertos.camara.leg.br/arquivos/deputados/csv/deputados.csv"
+    )
+    assert conjunto.allowed_columns == ["uri", "nomeCivil", "dataNascimento", "ufNascimento"]
+    assert conjunto.internal_columns == ["nomeCivil", "dataNascimento", "ufNascimento"]
+    # Minimização (ADR 0005 e 0047): `cpf` e o resto das 13 colunas medidas ficam de fora.
+    for fora in (
+        "cpf",
+        "nome",
+        "idLegislaturaInicial",
+        "idLegislaturaFinal",
+        "siglaSexo",
+        "urlRedeSocial",
+        "urlWebsite",
+        "dataFalecimento",
+        "municipioNascimento",
+    ):
+        assert fora not in conjunto.allowed_columns
+    assert conjunto.license_basis == Dataset.LicenseBasis.OWNER_DECISION
+    assert conjunto.enabled is False
+    assert conjunto.schedule_interval_hours == 24
+    assert conjunto.earliest_hour_utc == 8
+
+
+def test_o_esquema_medido_de_deputados_csv_tem_13_colunas_sem_repeticao():
+    assert len(ESQUEMA_DEPUTADOS_CSV) == 13
+    assert len(set(ESQUEMA_DEPUTADOS_CSV)) == 13
+
+
+def test_a_allowlist_de_identidade_so_usa_colunas_do_esquema_medido():
+    permitidas = next(
+        d["allowed_columns"] for d in catalog.DATASETS if d["slug"] == "deputados-identidade"
+    )
+    assert len(permitidas) == 4
+    assert len(set(permitidas)) == 4
+    assert set(permitidas) <= set(ESQUEMA_DEPUTADOS_CSV)
+    assert set(permitidas) == {"uri", "nomeCivil", "dataNascimento", "ufNascimento"}
+    assert "cpf" not in permitidas
+
+
+def test_o_leitor_descarta_o_cpf_e_as_demais_colunas_de_deputados_csv(tmp_path):
+    from apps.sources.plain_csv import PlainCsvReader
+
+    permitidas = next(
+        d["allowed_columns"] for d in catalog.DATASETS if d["slug"] == "deputados-identidade"
+    )
+    canario = "CANARIO-CPF-NAO-VAZAR"
+    linha = [
+        "https://dadosabertos.camara.leg.br/api/v2/deputados/204554",
+        "Ana da Câmara",
+        "57",
+        "57",
+        "Ana Civil",
+        canario,
+        "F",
+        "https://example.org/rede",
+        "https://example.org/site",
+        "1980-03-04",
+        "",
+        "SP",
+        "Cidade",
+    ]
+    assert len(linha) == len(ESQUEMA_DEPUTADOS_CSV)
+    caminho = tmp_path / "deputados.csv"
+    caminho.write_text(
+        "\ufeff" + ";".join(ESQUEMA_DEPUTADOS_CSV) + "\r\n" + ";".join(linha) + "\r\n",
+        encoding="utf-8",
+    )
+
+    leitor = PlainCsvReader(str(caminho), permitidas)
+    linhas = list(leitor.rows())
+
+    assert len(linhas) == 1
+    _, valores = linhas[0]
+    assert valores == {
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/204554",
+        "nomeCivil": "Ana Civil",
+        "dataNascimento": "1980-03-04",
+        "ufNascimento": "SP",
+    }
+    assert leitor.ignored_columns == set(ESQUEMA_DEPUTADOS_CSV) - set(permitidas)
+    assert canario not in repr(valores) and canario not in repr(linhas)
+    assert leitor.rows_read == 1
+
+
+def test_o_agendador_normaliza_a_identidade_dos_deputados_depois_da_coleta():
+    assert settings.NORMALIZERS["camara/deputados-identidade"] == (
+        "apps.legislature.deputy_identity_normalization.normalize_latest"
+    )
 
 
 def test_votacoes_do_senado_so_leem_a_allowlist_combinada_e_coletam_uma_vez_por_dia():
