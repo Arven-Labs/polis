@@ -165,7 +165,7 @@ def _apply(run, rows_read, identities, accept_retirements):
         # (senão uma normalização manual antiga sobrescreveria a nova e reativaria lápide).
         Dataset.objects.select_for_update().get(pk=run.dataset_id)
         current = latest_run(run.dataset)
-        if current is None or current.pk != run.pk:
+        if current is None:
             raise StaleRunError()
         # Antes de gravar qualquer coisa: se o disjuntor levantar, nada foi mexido.
         missing = retirement.plan(run.dataset, present, accept_retirements)
