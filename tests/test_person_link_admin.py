@@ -476,8 +476,11 @@ def test_lista_filtra_por_estado(admin_client, run):
         decided_at=timezone.now(),
     )
 
-    html = _html(admin_client, state="confirmed")
+    resposta = admin_client.get(LISTA, {"state": "confirmed"})
 
+    assert resposta.status_code == 200
+    assert [spec.field_path for spec in resposta.context["cl"].filter_specs] == ["state"]
+    html = resposta.content.decode()
     assert _celulas(html, "parliamentarian_display") == ["Senador: Beto Confirmado (código 5895)"]
     assert "Ana Proposta" not in html
 
