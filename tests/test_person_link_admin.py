@@ -410,6 +410,59 @@ def test_selecao_mista_aplica_so_as_elegiveis(admin_client, run):
     assert (proposta.state, proposta.decided_by) == ("confirmed", usuario)
     assert (ja_confirmada.state, ja_confirmada.decided_at) == ("confirmed", decidido_em)
     assert "1 confirmadas, 1 ignoradas pelo estado." in resposta.content.decode()
+    from django.contrib.admin.models import LogEntry
+
+    assert LogEntry.objects.filter(object_id=str(proposta.pk)).count() == 1
+    assert not LogEntry.objects.filter(object_id=str(ja_confirmada.pk)).exists()
+
+
+def test_confirmar_em_lote_grava_um_log_por_ligacao(admin_client, run):
+    from django.contrib.admin.models import CHANGE, LogEntry
+
+    primeira = ligar(pessoa(tse_candidate_id=1), deputy=deputado(run, camara_id=1))
+    segunda = ligar(
+        pessoa(tse_candidate_id=2, public_name="Beto da Urna"),
+        senator=senador(run),
+    )
+
+    resposta = _acao(admin_client, "confirm_selected", [primeira.pk, segunda.pk])
+
+    assert resposta.status_code == 200
+    registros = LogEntry.objects.filter(
+        content_type__model="parliamentarianpersonlink", action_flag=CHANGE
+    )
+    assert set(registros.values_list("object_id", flat=True)) == {
+        str(primeira.pk),
+        str(segunda.pk),
+    }
+    assert registros.count() == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_falha_no_log_entry_desfaz_a_decisao(admin_client, run, monkeypatch):
+    from django.contrib.admin.models import LogEntry
+
+    link = ligar(pessoa(), deputy=deputado(run))
+
+    def falha(*args, **kwargs):
+        raise RuntimeError("falha no histórico")
+
+    monkeypatch.setattr(type(LogEntry.objects), "log_actions", falha)
+    monkeypatch.setattr(admin_client, "raise_request_exception", False)
+
+    resposta = admin_client.post(
+        LISTA,
+        {
+            "action": "confirm_selected",
+            "_selected_action": [str(link.pk)],
+            "index": "0",
+            "select_across": "0",
+        },
+    )
+
+    assert resposta.status_code == 500
+    link.refresh_from_db()
+    assert (link.state, link.decided_by_id, link.decided_at) == ("proposed", None, None)
 
 
 def test_lista_filtra_por_estado(admin_client, run):
@@ -431,16 +484,32 @@ def test_lista_filtra_por_estado(admin_client, run):
 
 def test_lista_busca_so_pelos_nomes_publicos(admin_client, run):
     ana = deputado(run, name="Ana Câmara Única")
+    beto = senador(run, name="Beto Senado Único", civil_name="Outro Nome Civil")
     ligar(
-        pessoa(public_name="Ana Urna Única", civil_name="Nome Civil Sigiloso"),
+        pessoa(tse_candidate_id=1, public_name="Ana Urna Única", civil_name="Nome Civil Sigiloso"),
         deputy=ana,
         matched_name="NOME CIVIL SIGILOSO",
     )
+    ligar(
+        pessoa(tse_candidate_id=2, public_name="Beto Urna Único", civil_name="Outro Nome Civil"),
+        senator=beto,
+        matched_name="OUTRO NOME CIVIL",
+    )
 
-    assert "Ana Câmara Única" in _html(admin_client, q="Ana Câmara Única")
-    assert "Ana Câmara Única" in _html(admin_client, q="Ana Urna Única")
-    for termo in ("Nome Civil Sigiloso", "NOME CIVIL SIGILOSO"):
-        assert "Ana Câmara Única" not in _html(admin_client, q=termo)
+    for termo in ("Ana Câmara Única", "Ana Urna Única"):
+        assert "Ana Câmara Única" in _html(admin_client, q=termo)
+    for termo in ("Beto Senado Único", "Beto Urna Único"):
+        assert "Beto Senado Único" in _html(admin_client, q=termo)
+    for termo in (
+        "Nome Civil Sigiloso",
+        "NOME CIVIL SIGILOSO",
+        "Outro Nome Civil",
+        "OUTRO NOME CIVIL",
+        "Nome Civil da Ana",
+    ):
+        html = _html(admin_client, q=termo)
+        assert "Ana Câmara Única" not in html, termo
+        assert "Beto Senado Único" not in html, termo
 
 
 def test_lista_do_admin_abre_com_busca_vazia(admin_client, run):

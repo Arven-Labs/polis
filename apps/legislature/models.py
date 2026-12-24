@@ -493,13 +493,14 @@ class ParliamentarianPersonLink(models.Model):
     `revoked` são terminais, e o comando não re-propõe um par que já tem linha em qualquer estado.
 
     A linha guarda a evidência (regra, nome civil normalizado, data e UF dos dois lados) para o
-    revisor e para sobreviver à limpeza dos campos internos das origens. `civil_name`, `birth_date`
-    e `birth_state` das origens são internos (ADR 0047); a evidência só é mostrada na revisão do
-    admin, nunca em API, interface, busca ou lista. `decided_by`/`decided_at` registram a última
-    decisão; proposta não tem decisão. `person` apaga junto quando a retirada do TSE apaga a
-    `Person` (ADR 0005, decisão 9): a ligação não sobrevive à origem retirada. `deputy`/`senator`
-    são `PROTECT`: as origens nunca são apagadas por causa da ligação; o deputado cujos campos
-    internos são limpos pela retirada da Câmara mantém a linha, que o revisor pode desfazer.
+    revisor e para sobreviver enquanto a origem existe à limpeza dos campos internos que não é
+    retirada. `civil_name`, `birth_date` e `birth_state` das origens são internos (ADR 0047); a
+    evidência só é mostrada na revisão do admin, nunca em API, interface, busca ou lista.
+    `decided_by`/`decided_at` registram a última decisão; proposta não tem decisão. A retirada
+    pela fonte apaga a ligação junto com o dado pessoal que ela copia (ADR 0005, decisão 9): a
+    `Person` apagada pelo TSE leva a ligação por `CASCADE`, e a retirada da Câmara
+    (`deputy_identity_retirement.erase`) apaga as ligações do `Deputy` retirado na mesma
+    transação; `deputy`/`senator` são `PROTECT`, então as origens nunca são apagadas pela ligação.
     """
 
     class State(models.TextChoices):

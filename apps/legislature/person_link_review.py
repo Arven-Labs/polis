@@ -21,7 +21,10 @@ from django.utils import timezone
 
 from .models import ParliamentarianPersonLink
 
-PERMISSAO = "legislature.change_parliamentarianpersonlink"
+PERMISSAO = (
+    f"{ParliamentarianPersonLink._meta.app_label}."
+    f"change_{ParliamentarianPersonLink._meta.model_name}"
+)
 ALLOWED_FROM = {
     "confirmed": "proposed",
     "refused": "proposed",

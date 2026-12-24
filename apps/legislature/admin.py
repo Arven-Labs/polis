@@ -1,4 +1,6 @@
 from django.contrib import admin, messages
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.db import transaction
 
 from . import person_link_review
 from .models import (
@@ -274,12 +276,23 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
         self._decidir(request, queryset, "revoked", "desfeitas")
 
     def _decidir(self, request, queryset, novo_estado, plural):
-        resultado = person_link_review.decide(
-            list(queryset.values_list("pk", flat=True)), novo_estado, request.user
-        )
-        rotulo = ParliamentarianPersonLink.State(novo_estado).label
-        for link in ParliamentarianPersonLink.objects.filter(pk__in=resultado.decided_ids):
-            self.log_change(request, link, f"Revisão: estado alterado para {rotulo}.")
+        with transaction.atomic():
+            resultado = person_link_review.decide(
+                list(queryset.values_list("pk", flat=True)), novo_estado, request.user
+            )
+            if resultado.decided_ids:
+                rotulo = ParliamentarianPersonLink.State(novo_estado).label
+                decididas = list(
+                    ParliamentarianPersonLink.objects.select_related("deputy", "senator", "person")
+                    .filter(pk__in=resultado.decided_ids)
+                    .order_by("pk")
+                )
+                LogEntry.objects.log_actions(
+                    user_id=request.user.pk,
+                    queryset=decididas,
+                    action_flag=CHANGE,
+                    change_message=f"Revisão: estado alterado para {rotulo}.",
+                )
         self.message_user(
             request,
             f"{resultado.decided} {plural}, {resultado.skipped} ignoradas pelo estado.",

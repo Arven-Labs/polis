@@ -8,7 +8,8 @@ Regras: lê a carga íntegra mais recente (bem-sucedida, inclusive vazia/só-cab
 arquivo igual não retiram), sem rede; linha inválida ou conflito não grava nada; só toca em
 `civil_name`, `birth_date` e `birth_state` de `Deputy`; id sem deputado é ignorado e contado;
 reaplica a carga a cada chamada (idempotente) para alcançar deputado que chegou depois; chave que
-some de carga íntegra é retirada (campos limpos, bruto apagado e lápide), com disjuntor.
+some de carga íntegra é retirada (campos limpos, ligações parlamentar × pessoa apagadas, bruto
+apagado e lápide), com disjuntor.
 """
 
 import socket

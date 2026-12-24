@@ -181,3 +181,23 @@ def test_decide_exige_permissao_e_nao_muda_nada(base):
 
     link.refresh_from_db()
     assert (link.state, link.decided_by_id, link.decided_at) == ("proposed", None, None)
+
+
+def test_decide_aceita_staff_com_a_permissao_de_alterar_a_ligacao(base):
+    from django.contrib.auth.models import Permission
+
+    deputado, pessoa = base
+    link = _link(pessoa, deputado)
+    operador = get_user_model().objects.create_user("com-permissao", is_staff=True)
+    operador.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="legislature",
+            content_type__model="parliamentarianpersonlink",
+            codename="change_parliamentarianpersonlink",
+        )
+    )
+
+    resultado = _decide([link.pk], "confirmed", operador)
+
+    link.refresh_from_db()
+    assert (resultado.decided, link.state, link.decided_by) == (1, "confirmed", operador)
