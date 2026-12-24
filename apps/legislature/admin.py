@@ -197,7 +197,8 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
     ações (confirmar, recusar, desfazer). O admin inteiro exige OTP (ADR 0019). Adicionar,
     apagar e editar campo pela página de detalhe não mudam a linha: as ações são as únicas
     transições, e o modelo de revisão grava `decided_by`/`decided_at`. Cada decisão aplicada
-    também ganha um `LogEntry` do admin (`log_change`, só com nomes públicos e o novo estado).
+    também ganha um `LogEntry` do admin (`LogEntry.objects.log_actions` em lote, só com nomes
+    públicos e o novo estado).
     A página de detalhe é só leitura; um POST nela não tem campos editáveis e não altera nada
     (o Django ainda pode exibir o botão Salvar e a mensagem padrão de alteração).
     """
