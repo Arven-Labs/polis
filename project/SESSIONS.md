@@ -2,6 +2,20 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 289 (P-30: ligação deputado/senador × pessoa do TSE; medição em dado público de 2026; sessão individual)
+
+- **Pedido:** "segue a recomendação"; à pergunta, o dono escolheu "Medir com dado público (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Medição (dado público baixado na VM em 2026-12-23/24 UTC, sem o banco do dono, sem código versionado; só contagens agregadas):**
+  - **TSE `consulta_cand_2026.zip`** (3.663.234 bytes; 28 CSVs de UF sem o `BRASIL`): 21.017 linhas, 20.989 `SQ_CANDIDATO` distintos, 0 conflito no mesmo `SQ`; nome civil e UF de nascimento em 20.989/20.989, data de nascimento em 20.986/20.989; cargos agrupados: 7.803 deputado federal, 11.728 outro deputado, 699 suplente, 319 senador, 440 outro cargo.
+  - **Câmara:** lista `GET /deputados?itens=1000` (513, legislatura 57) casada com `deputados.csv` (7.891 linhas; 0 chamada de detalhe): nome civil e data de nascimento em 513/513, UF de nascimento em 512/513.
+  - **Senado:** `lista/atual.json` (81) + 81 detalhes `GET /senador/{codigo}.json` (0 falha): nome civil e data de nascimento em 81/81, `UfNaturalidade` em 73/81.
+  - **Regra medida:** nome civil normalizado (sem acento, maiúsculo, só letras/dígitos, espaços colapsados) + data de nascimento exata.
+  - **Deputados:** 491/513 casam com exatamente 1 candidato de 2026 (0 ambíguo; 22 sem par, 15 destes com candidato da mesma data de nascimento). Cargos dos casados: 431 deputado federal, 42 senador, 8 outro deputado, 4 suplente, 6 outro cargo. Partido igual em 485/491; UF de nascimento igual em 489/490 com o campo nos dois lados (1 diferente; 1 sem UF na Câmara); UF da eleição igual em 487/491.
+  - **Senadores:** 48/81 casam com exatamente 1 candidato (0 ambíguo; 33 sem par, 19 com candidato da mesma data de nascimento e 1 com mesmo nome civil). Cargos: 31 senador, 2 deputado federal, 1 outro deputado, 3 suplente, 11 outro cargo. Partido igual em 47/48; UF de nascimento igual em 42/48 (6 sem a UF no Senado; 0 diferente); UF da eleição igual em 46/48.
+- **Registro:** ADR 0022, Atualização da Sessão 289; `PENDING.md` (linha 10, P-30, trecho da ligação).
+- **Não verificado:** outros ciclos do TSE (2022 e anteriores — só o 2026 está no catálogo, `apps/sources/catalog.py:63`); variação de grafia do nome civil (o casamento foi exato; 34 dos 55 sem par compartilham a data de nascimento com algum candidato); se `UfNaturalidade` do Senado é a UF de nascimento; o desenho da ligação e a revisão humana; o dado do banco do dono (não usado).
+- **Próximo:** decisão do desenho da ligação em ADR próprio (ingestão interna dos atributos via allowlist + reload, modelo de ligação com evidência e revisão humana); medir o ciclo 2022 antes se quiser cobrir quem não disputou 2026. Nada de código imediato.
+
 ### 2026-12-23 — Sessão 288 (P-30: carga antiga sem parlamentar novo em exercício; PR #1593; sessão individual)
 
 - **Pedido:** "bora continuar"; recomendação aceita ("sim"); decisões do dono: "Inserir fora de exercício (Recomendada)" e "Preservar ingestion_run (Recomendada)". Não conta para o marco (produto da vez: anchor).
