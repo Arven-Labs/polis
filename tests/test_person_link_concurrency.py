@@ -113,7 +113,8 @@ def _em_duas_conexoes(*funcoes):
         try:
             connections[connection.alias].ensure_connection()
             prontas[indice].set()
-            largada.wait(30.0)
+            if not largada.wait(30.0):
+                raise RuntimeError("largada não veio")
             resultados[indice] = funcao()
         except Exception as erro:  # devolvido ao teste, não perdido na thread
             erros[indice] = erro
