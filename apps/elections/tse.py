@@ -35,6 +35,7 @@ GENERATED_YEAR_MIN, GENERATED_YEAR_MAX = 2000, 2100
 _DIGITS = re.compile(r"[0-9]{1,18}")
 _DATE = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
 _TIME = re.compile(r"([0-9]{2}):([0-9]{2}):([0-9]{2})")
+_UF = re.compile(r"[A-Z]{2}")
 
 
 class RowError(Exception):
@@ -111,6 +112,24 @@ def _date(values, column):
     return parsed
 
 
+def _optional_date(values, column):
+    """Data opcional: marcador do TSE (comparado sem caixa) ou vazio vira `None`."""
+    value = _text(values, column)
+    if not value or value.upper() in MARKERS:
+        return None
+    return _date(values, column)
+
+
+def _optional_uf(values, column):
+    """UF opcional: marcador do TSE (comparado sem caixa) ou vazio vira `""`."""
+    value = _text(values, column)
+    if not value or value.upper() in MARKERS:
+        return ""
+    if not _UF.fullmatch(value):
+        raise RowError(column)
+    return value
+
+
 def _generated_date(values, column):
     parsed = _date(values, column)
     if not GENERATED_YEAR_MIN <= parsed.year <= GENERATED_YEAR_MAX:
@@ -150,6 +169,9 @@ def parse_row(values):
         "tse_candidate_id": _required_int(values, "SQ_CANDIDATO", SQ_MAX, minimum=1),
         "public_name": _required_text(values, "NM_URNA_CANDIDATO", _limit(Person, "public_name")),
         "social_name": _optional_text(values, "NM_SOCIAL_CANDIDATO", _limit(Person, "social_name")),
+        "civil_name": _required_text(values, "NM_CANDIDATO", _limit(Person, "civil_name")),
+        "birth_date": _optional_date(values, "DT_NASCIMENTO"),
+        "birth_state": _optional_uf(values, "SG_UF_NASCIMENTO"),
     }
     generated_date = _date(values, "DT_GERACAO")
     generated_time = _time(values, "HH_GERACAO")

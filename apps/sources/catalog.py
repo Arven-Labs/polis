@@ -4,11 +4,11 @@ Revisadas em PR: a allowlist é a decisão de dado pessoal do ADR 0005 e não mu
 panos. Fontes nascem `measured` e conjuntos `enabled=False`; ligar a integração e habilitar o
 conjunto é decisão do dono, no admin, antes da primeira requisição real (ADR 0008).
 
-Allowlist de `consulta_cand_2026` (TSE): 34 das 50 colunas medidas (`project/fontes/tse.md`).
+Allowlist de `consulta_cand_2026` (TSE): 37 das 50 colunas medidas (`project/fontes/tse.md`).
 Ficam de fora: CPF, título de eleitor e e-mail (decisão 1), cor/raça, gênero, grau de instrução,
-estado civil e ocupação (decisão 4), e o nome civil, a data e a UF de nascimento, que ainda não
-têm uso (sem ligação entre fontes; ver a decisão 2). Incluí-los depois é trocar esta lista e
-recarregar o arquivo. Nenhuma coluna interna por enquanto.
+estado civil e ocupação (decisão 4). O nome civil, a data de nascimento e a UF de nascimento
+entram como colunas INTERNAS (ADR 0047; nunca expostas) para a ligação com deputados e senadores.
+Qualquer mudança nesta lista exige recarregar o arquivo.
 """
 
 SOURCES = [
@@ -84,6 +84,7 @@ DATASETS = [
             "DS_CARGO",
             "SQ_CANDIDATO",
             "NR_CANDIDATO",
+            "NM_CANDIDATO",
             "NM_URNA_CANDIDATO",
             "NM_SOCIAL_CANDIDATO",
             "CD_SITUACAO_CANDIDATURA",
@@ -99,10 +100,12 @@ DATASETS = [
             "SQ_COLIGACAO",
             "NM_COLIGACAO",
             "DS_COMPOSICAO_COLIGACAO",
+            "SG_UF_NASCIMENTO",
+            "DT_NASCIMENTO",
             "CD_SIT_TOT_TURNO",
             "DS_SIT_TOT_TURNO",
         ],
-        "internal_columns": [],
+        "internal_columns": ["NM_CANDIDATO", "DT_NASCIMENTO", "SG_UF_NASCIMENTO"],
         "license_basis": "declared",
         "license_id": "cc-by",
         "license_url": "http://www.opendefinition.org/licenses/cc-by",

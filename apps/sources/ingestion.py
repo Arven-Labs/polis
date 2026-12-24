@@ -256,13 +256,24 @@ def _must_check_license(dataset):
 
 
 def _same_as_last_load(dataset, sha256):
+    """Mesmo arquivo da última carga com linhas, com as mesmas colunas atuais da allowlist.
+
+    O bruto só guarda as colunas que foram lidas: se a allowlist mudou desde a última carga, o
+    mesmo arquivo precisa ser relido para trazer as colunas novas (ou deixar de guardar as que
+    saíram). As colunas do bruto de uma carga são as da allowlist daquela carga (leitura por
+    nome, todos os leitores devolvem o mesmo conjunto), então uma linha basta para amostrá-las.
+    """
     last = (
-        IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
+        IngestionRun.objects.filter(
+            dataset=dataset, state=IngestionRun.State.SUCCEEDED, rows_loaded__gt=0
+        )
         .order_by("-started_at", "-pk")
-        .values_list("sha256_original", flat=True)
         .first()
     )
-    return last == sha256
+    if last is None or last.sha256_original != sha256:
+        return False
+    sample = RawRecord.objects.filter(run=last).values_list("values", flat=True).first()
+    return sample is not None and set(sample) == set(dataset.allowed_columns)
 
 
 def _load(dataset, run, path, fields, batch_size, keep_loads):
