@@ -9,7 +9,8 @@ Regras (plano da Sessão 54, espelhando `apps/elections/normalization.py`):
   sai do exercício (`in_office=False`, `left_list_at` = início desta execução, ADR 0027); quem
   volta, volta ao exercício. Só a carga MAIS RECENTE mexe nesse estado: normalizar à mão uma
   carga velha atualiza nome, partido e UF, sem trocar `ingestion_run` nem o estado; quem falta no
-  banco é criado fora do exercício, com `left_list_at` = início da carga mais recente (quando há uma).
+  banco é criado fora do exercício, com `left_list_at` = início da carga mais recente (quando há
+  uma).
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
 
 Atenção: duas normalizações simultâneas não são barradas (falta o agendador); o resultado seria o
