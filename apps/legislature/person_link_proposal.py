@@ -118,7 +118,7 @@ def _links_novos(modelo, campo, indice, existentes, propostas):
                 **{campo: pk},
                 matched_name=nome,
                 matched_birth_date=birth_date,
-                parliamentarian_birth_state=birth_state,
+                parliamentarian_birth_state=birth_state[:0],
                 person_birth_state=person_state,
             )
         )
