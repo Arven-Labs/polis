@@ -2,7 +2,7 @@
 
 Mais recente no topo.
 
-### 2026-12-23 — Sessão 290 (P-30: desenho da ligação parlamentar × pessoa do TSE; ADR 0047; sessão individual)
+### 2026-12-23 — Sessão 290 (P-30: desenho da ligação parlamentar × pessoa do TSE; ADR 0047; PR #1603; sessão individual)
 
 - **Pedido:** "bora continuar"; à pergunta, o dono escolheu "ADR agora, código em fatias (Recomendada)". Não conta para o marco (produto da vez: anchor).
 - **Feito (só docs):** criado `project/adr/0047-ligacao-parlamentar-pessoa-tse.md` com o desenho aceito: casamento por nome civil normalizado + data de nascimento exata, UF de nascimento como conferência (divergência vai para revisão; ausência não impede), proposta por comando e revisão humana no admin OTP (`config/admin.py:4`), tabela de ligação em `apps/legislature` com FK para `elections.Person` e FKs anuláveis para `Deputy`/`Senator` (1:N por parlamentar; evidência, estado e desfazer sem apagar origens), atributos internos em `Person`/`Deputy`/`Senator` (nunca expostos), ingestão estendendo allowlists (TSE 2026 ganha `NM_CANDIDATO`, `DT_NASCIMENTO`, `SG_UF_NASCIMENTO`; Câmara ganha `deputados.csv` no formato `csv` existente; Senado ganha `NomeCompletoParlamentar` na lista `senadores` + detalhe `GET /senador/{codigo}` no molde de `json_senado_processos`/`informes`), cobertura inicial só 2026 (2022 em fatia futura; normalização presa ao slug `consulta-cand-2026`). Atualização no ADR 0022 apontando para o 0047 e nota no P-30.

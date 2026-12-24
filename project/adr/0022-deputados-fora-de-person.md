@@ -33,5 +33,5 @@ Medição feita para a decisão 5, com dado público baixado na VM, sem o banco 
 - **Senadores em exercício** (81, `lista/atual.json` + 81 detalhes): 48 casam com um único candidato (0 ambíguo); 33 sem par, 19 com candidato da mesma data de nascimento e 1 com mesmo nome civil. UF de nascimento igual em 42/48 (6 sem `UfNaturalidade` no detalhe; 0 diferente).
 - **Limites:** só o ciclo 2026 (o único no catálogo; 2022 e anteriores não medidos), então os sem par podem ser candidatos de outro ciclo; grafia diferente do nome civil não foi tratada; não se mediu se `UfNaturalidade` do Senado é a UF de nascimento; o desenho da ligação com revisão humana segue não decidido.
 
-## Atualização (2026-12-23, Sessão 290): desenho da fatia 4 no ADR 0047
+## Atualização (2026-12-23, Sessão 290, PR #1603): desenho da fatia 4 no ADR 0047
 A decisão 5 ganhou desenho no ADR 0047 (aceito pelo dono): ligação por nome civil normalizado + data de nascimento exata, UF de nascimento como conferência, proposta por comando e revisão humana no admin, tabela própria em `apps/legislature` com FK para `elections.Person` (1:N por parlamentar, com evidência e desfazer sem apagar origens), atributos internos em `Person`/`Deputy`/`Senator` e allowlists estendidas (TSE 2026, Câmara `deputados.csv`, Senado lista + detalhe por código); cobertura inicial só 2026. Nada de código ainda.
