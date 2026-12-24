@@ -97,6 +97,11 @@ NORMALIZERS = {
     # Os votos por candidato e turno ligam-se às candidaturas já normalizadas (ADR 0039).
     "tse/votacao-candidato-munzona-2026": "apps.elections.votes_normalization.normalize_latest",
     "camara/deputados": "apps.legislature.normalization.normalize_latest",
+    # A identidade dos deputados do arquivo em massa (ADR 0047) só preenche campos internos do
+    # `Deputy` já existente; tem normalizador próprio para não acoplar o roster ao CSV.
+    "camara/deputados-identidade": (
+        "apps.legislature.deputy_identity_normalization.normalize_latest"
+    ),
     # Os dois conjuntos de votações da Câmara têm uma normalização só, que lê a carga mais
     # recente de cada um (ADR 0031).
     "camara/votacoes-2026": "apps.legislature.camara_voting_normalization.normalize_latest",
@@ -122,7 +127,7 @@ NORMALIZERS = {
 # Conjuntos cuja normalização efetiva retiradas pedidas pela fonte (ADR 0026). Se a normalização
 # deles é recusada, as retiradas ficam paradas, e o alerta (`apps.sources.alerts`) diz isso.
 # Chave como em `NORMALIZERS` ("fonte/conjunto"); fica aqui pelo mesmo motivo.
-RETIREMENT_DATASETS = frozenset({"tse/consulta-cand-2026"})
+RETIREMENT_DATASETS = frozenset({"tse/consulta-cand-2026", "camara/deputados-identidade"})
 
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"

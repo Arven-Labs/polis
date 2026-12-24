@@ -63,7 +63,9 @@ def run():
     return _criar_run()
 
 
-def _deputado(run, camara_id, nome, partido="PT", uf="SP", em_exercicio=True, legislatura=57):
+def _deputado(
+    run, camara_id, nome, partido="PT", uf="SP", em_exercicio=True, legislatura=57, **extra
+):
     return Deputy.objects.create(
         legislature_id=legislatura,
         camara_id=camara_id,
@@ -72,6 +74,7 @@ def _deputado(run, camara_id, nome, partido="PT", uf="SP", em_exercicio=True, le
         state=uf,
         in_office=em_exercicio,
         ingestion_run=run,
+        **extra,
     )
 
 
@@ -87,6 +90,29 @@ def _nomes(corpo):
 
 def _ids(corpo):
     return [d["id_camara"] for d in corpo["deputados"]]
+
+
+def test_campos_internos_de_identidade_nunca_aparecem_na_lista(client, run):
+    from datetime import date
+
+    _deputado(
+        run,
+        1,
+        "Ana",
+        civil_name="Zz Civil Interno",
+        birth_date=date(1975, 3, 4),
+        birth_state="MG",
+    )
+
+    corpo = _ok(client)
+
+    assert _nomes(corpo) == ["Ana"]
+    texto = str(corpo)
+    assert "Zz Civil Interno" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
+    for chave in ("civil_name", "birth_date", "birth_state"):
+        assert chave not in texto
 
 
 @pytest.fixture

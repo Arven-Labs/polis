@@ -78,6 +78,11 @@ def test_execucao_de_origem_com_deputado_nao_pode_ser_apagada(run):
         run.delete()
 
 
+def test_deputado_sem_identidade_tem_campos_internos_vazios(run):
+    ana = deputado(run)
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
+
+
 def test_admin_lista_deputados_e_so_deixa_ler(admin_client, run):
     ana = deputado(run)
     resposta = admin_client.get("/admin/legislature/deputy/")
@@ -86,6 +91,38 @@ def test_admin_lista_deputados_e_so_deixa_ler(admin_client, run):
     assert admin_client.get("/admin/legislature/deputy/add/").status_code == 403
     assert admin_client.get(f"/admin/legislature/deputy/{ana.pk}/delete/").status_code == 403
     assert admin_client.post(f"/admin/legislature/deputy/{ana.pk}/change/", {}).status_code == 403
+
+
+def test_admin_nao_mostra_os_campos_internos_de_identidade_do_deputado(admin_client, run):
+    import re
+    from datetime import date
+
+    ana = deputado(
+        run,
+        civil_name="Nome Civil Secreto",
+        birth_date=date(1975, 3, 4),
+        birth_state="MG",
+    )
+
+    def sem_csrf(html):
+        # O `csrfmiddlewaretoken` é aleatório a cada GET e poderia sortear "MG" em 2 letras.
+        return re.sub(r'<input[^>]*name="csrfmiddlewaretoken"[^>]*>', "", html)
+
+    detalhe = admin_client.get(f"/admin/legislature/deputy/{ana.pk}/change/")
+    assert detalhe.status_code == 200
+    texto = sem_csrf(detalhe.content.decode())
+    assert "Ana da Câmara" in texto
+    assert "nome parlamentar" in texto.lower()
+    for caminho in ("/admin/legislature/deputy/", f"/admin/legislature/deputy/{ana.pk}/change/"):
+        texto = sem_csrf(admin_client.get(caminho).content.decode())
+        for valor in ("Nome Civil Secreto", "1975-03-04", "04/03/1975", "MG"):
+            assert valor not in texto, caminho
+        for rotulo in (
+            "nome civil (interno)",
+            "data de nascimento (interno)",
+            "UF de nascimento (interno)",
+        ):
+            assert rotulo.lower() not in texto.lower(), caminho
 
 
 def test_nao_ha_migracao_pendente():

@@ -373,10 +373,13 @@ def _recusar(conjunto):
     Dataset.objects.filter(pk=conjunto.pk).update(last_normalization_error=MENSAGEM_DA_RECUSA)
 
 
-def test_a_lista_real_tem_o_tse_e_so_chaves_que_tem_normalizador(settings):
+def test_a_lista_real_tem_o_tse_e_a_identidade_da_camara_e_so_chaves_que_tem_normalizador(
+    settings,
+):
     chave_do_normalizador = f"{normalization.SOURCE_SLUG}/{normalization.DATASET_SLUG}"
 
     assert chave_do_normalizador in settings.RETIREMENT_DATASETS
+    assert "camara/deputados-identidade" in settings.RETIREMENT_DATASETS
     assert set(settings.RETIREMENT_DATASETS) <= set(settings.NORMALIZERS)
 
 

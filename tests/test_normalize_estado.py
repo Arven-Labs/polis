@@ -29,6 +29,10 @@ RECUSA_DE_OUTRA_FONTE = "Normalização recusada: dados de outra fonte."
 # comando -> (módulo que o comando usa, conjuntos que ele normaliza: (fonte, conjunto))
 COMANDOS = {
     "normalize_camara": ("apps.legislature.normalization", [("camara", "deputados")]),
+    "normalize_camara_identidade": (
+        "apps.legislature.deputy_identity_normalization",
+        [("camara", "deputados-identidade")],
+    ),
     "normalize_senado": ("apps.legislature.senate_normalization", [("senado", "senadores")]),
     "normalize_senado_votacoes": (
         "apps.legislature.senate_voting_normalization",
@@ -130,9 +134,17 @@ def rodar(comando):
     call_command(comando, stdout=StringIO(), stderr=StringIO())
 
 
-def resultado_falso(*_runs):
+def resultado_falso(*_runs, **_kwargs):
     return SimpleNamespace(
-        rows_read=1, unique=1, created=1, existing=0, votings_created=0, links_created=0
+        rows_read=1,
+        unique=1,
+        created=1,
+        existing=0,
+        updated=1,
+        unmatched=0,
+        retired=0,
+        votings_created=0,
+        links_created=0,
     )
 
 
@@ -167,7 +179,7 @@ def test_o_comando_limpa_so_os_conjuntos_que_normalizou(comando, cenario, monkey
 def test_recusa_do_comando_nao_mexe_no_estado_gravado(comando, cenario, monkeypatch):
     modulo = import_module(COMANDOS[comando][0])
 
-    def recusa(*_runs):
+    def recusa(*_runs, **_kwargs):
         raise modulo.NormalizationRefused("Recusada de teste.")
 
     monkeypatch.setattr(modulo, "normalize", recusa)
@@ -184,7 +196,7 @@ def test_recusa_do_comando_nao_mexe_no_estado_gravado(comando, cenario, monkeypa
 def test_falha_inesperada_do_comando_nao_mexe_no_estado_gravado(comando, cenario, monkeypatch):
     modulo = import_module(COMANDOS[comando][0])
 
-    def falha(*_runs):
+    def falha(*_runs, **_kwargs):
         raise RuntimeError(f"DETAIL: Failing row contains ({SEGREDO})")
 
     monkeypatch.setattr(modulo, "normalize", falha)
@@ -202,7 +214,7 @@ def test_falha_inesperada_do_comando_nao_mexe_no_estado_gravado(comando, cenario
 def test_falha_inesperada_do_comando_mostra_so_a_classe_da_excecao(comando, cenario, monkeypatch):
     modulo = import_module(COMANDOS[comando][0])
 
-    def falha(*_runs):
+    def falha(*_runs, **_kwargs):
         raise RuntimeError(f"DETAIL: Failing row contains ({SEGREDO})")
 
     monkeypatch.setattr(modulo, "normalize", falha)
@@ -221,7 +233,7 @@ def test_classe_com_nome_que_nao_e_identificador_vira_interrogacao(comando, cena
     modulo = import_module(COMANDOS[comando][0])
     forjada = type("Falsa\nforjada: tudo certo", (Exception,), {})
 
-    def falha(*_runs):
+    def falha(*_runs, **_kwargs):
         raise forjada(SEGREDO)
 
     monkeypatch.setattr(modulo, "normalize", falha)

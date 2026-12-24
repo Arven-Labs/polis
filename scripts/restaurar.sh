@@ -42,4 +42,4 @@ criado=1
 pg_restore --no-owner --exit-on-error --dbname="$destino" "$tmp/dump"
 restaurado=1
 echo "restaurado em $destino a partir de $objeto"
-echo "lembrete: antes de subir o web, rode 'manage.py apply_tombstones' (lápides da retirada pela fonte, ADR 0005 e 0026)"
+echo "lembrete: antes de subir o web, rode 'manage.py apply_tombstones' (lápides da retirada pela fonte do TSE e da identidade dos deputados da Câmara, ADR 0005, 0026 e 0047)"

@@ -126,6 +126,26 @@ def test_atribuicao_traz_fonte_conjunto_data_origem_e_licenca_nula(client, run, 
     assert atribuicao["licenca"] == {"id": None, "url": None}
 
 
+def test_campos_internos_de_identidade_nunca_aparecem_no_perfil(client, run):
+    from datetime import date
+
+    _deputado(
+        run,
+        civil_name="Zz Civil Interno",
+        birth_date=date(1975, 3, 4),
+        birth_state="MG",
+    )
+
+    corpo = _perfil(client)
+
+    texto = str(corpo)
+    assert "Zz Civil Interno" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
+    for chave in ("civil_name", "birth_date", "birth_state"):
+        assert chave not in texto
+
+
 def test_a_atribuicao_e_a_da_ultima_execucao_que_viu_o_deputado(client, run):
     from apps.legislature.models import Deputy
 

@@ -852,6 +852,29 @@ def test_o_resumo_real_dos_votos_tem_o_campo_que_o_log_do_agendador_le():
     assert {"rows_read", "created", "existing", "orphans"} <= nomes
 
 
+def test_retirados_aparecem_no_fim_da_linha_do_log_inclusive_zerados(
+    agendador, ingest, registrar_normalizador
+):
+    """A retirada pela fonte da identidade dos deputados (ADR 0047) aparece no log do agendador."""
+    resumo = SimpleNamespace(rows_read=3, created=0, existing=3, updated=1, retired=0)
+
+    resultado = coletar_informes(agendador, registrar_normalizador, resumo)
+
+    assert (
+        "senado/informes: normalizado, linhas lidas 3, criadas 0, já existentes 3, "
+        "atualizados 1, retirados 0"
+    ) in resultado.lines
+    assert resultado.normalization_failed == 0
+
+
+def test_o_resumo_real_da_identidade_tem_o_campo_que_o_log_do_agendador_le():
+    from apps.legislature.deputy_identity_normalization import Result
+
+    nomes = {campo.name for campo in fields(Result)}
+
+    assert {"rows_read", "created", "existing", "retired"} <= nomes
+
+
 def test_coleta_que_falhou_nao_normaliza(agendador, ingest, registrar_normalizador):
     normalizador = FakeNormalizador()
     registrar_normalizador("camara/deputados", normalizador)
