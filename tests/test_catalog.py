@@ -27,8 +27,8 @@ ESQUEMA_MEDIDO = (
     "CD_SIT_TOT_TURNO DS_SIT_TOT_TURNO"
 ).split()
 
-# ADR 0005: decisão 1 (CPF, título, e-mail), decisão 4 (demográficos) e decisão do dono de
-# não coletar ainda o nome civil, a data e a UF de nascimento (sem ligação entre fontes).
+# ADR 0005: decisão 1 (CPF, título, e-mail) e decisão 4 (demográficos). O nome civil, a data e a
+# UF de nascimento saíram desta lista no ADR 0047: entram como INTERNAS (nunca expostas).
 EXCLUIDAS = {
     "NR_CPF_CANDIDATO",
     "DS_EMAIL",
@@ -43,9 +43,6 @@ EXCLUIDAS = {
     "DS_COR_RACA",
     "CD_OCUPACAO",
     "DS_OCUPACAO",
-    "NM_CANDIDATO",
-    "DT_NASCIMENTO",
-    "SG_UF_NASCIMENTO",
 }
 
 URL_TSE = "https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_2026.zip"
@@ -69,10 +66,10 @@ def test_o_esquema_medido_tem_50_colunas_sem_repeticao():
     assert len(set(ESQUEMA_MEDIDO)) == 50
 
 
-def test_allowlist_do_tse_tem_34_colunas_sem_repeticao():
+def test_allowlist_do_tse_tem_37_colunas_sem_repeticao():
     colunas = catalog.DATASETS[0]["allowed_columns"]
-    assert len(colunas) == 34
-    assert len(set(colunas)) == 34
+    assert len(colunas) == 37
+    assert len(set(colunas)) == 37
 
 
 def test_allowlist_so_usa_colunas_do_esquema_medido():
@@ -80,7 +77,7 @@ def test_allowlist_so_usa_colunas_do_esquema_medido():
     assert set(colunas) <= set(ESQUEMA_MEDIDO)
 
 
-def test_allowlist_nao_traz_nenhuma_das_16_colunas_excluidas():
+def test_allowlist_nao_traz_nenhuma_das_13_colunas_excluidas():
     colunas = set(catalog.DATASETS[0]["allowed_columns"])
     assert colunas & EXCLUIDAS == set()
     assert colunas == set(ESQUEMA_MEDIDO) - EXCLUIDAS
@@ -93,8 +90,11 @@ def test_allowlist_mantem_identificacao_publica_e_situacao():
     assert {"DT_GERACAO", "HH_GERACAO"} <= colunas
 
 
-def test_nenhuma_coluna_interna_por_enquanto():
-    assert catalog.DATASETS[0]["internal_columns"] == []
+def test_o_tse_le_nome_civil_data_e_uf_de_nascimento_como_colunas_internas():
+    # ADR 0047: os três atributos da ligação parlamentar × TSE entram internos, nunca expostos.
+    colunas = catalog.DATASETS[0]["internal_columns"]
+    assert colunas == ["NM_CANDIDATO", "DT_NASCIMENTO", "SG_UF_NASCIMENTO"]
+    assert set(colunas) <= set(catalog.DATASETS[0]["allowed_columns"])
 
 
 def test_o_leitor_aceita_a_allowlist_do_catalogo():

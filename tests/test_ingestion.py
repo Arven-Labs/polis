@@ -365,6 +365,46 @@ def test_arquivo_igual_ao_da_ultima_carga_nao_e_relido():
     assert RawRecord.objects.filter(run=segunda).count() == 0
 
 
+def test_allowlist_maior_rele_o_mesmo_arquivo_e_guarda_a_coluna_nova():
+    # ADR 0005, decisão 6; ADR 0047: mudar a allowlist exige reler o arquivo, senão a coluna
+    # nova nunca entra (o bruto só tem as colunas que foram lidas na carga anterior).
+    dataset = make_dataset()
+    dados = make_zip(
+        {"cand_AC.csv": "SQ_CANDIDATO;NM_URNA_CANDIDATO;DT_NASCIMENTO\n1;ANA;01/02/1980\n"}
+    )
+    primeira = ingest(dataset, FakeClient(dados))
+    assert primeira.rows_loaded == 1
+    dataset.allowed_columns = ["SQ_CANDIDATO", "NM_URNA_CANDIDATO", "DT_NASCIMENTO"]
+    dataset.save(update_fields=["allowed_columns"])
+    segunda = ingest(dataset, FakeClient(dados))
+    assert segunda.state == IngestionRun.State.SUCCEEDED
+    assert (segunda.rows_read, segunda.rows_loaded) == (1, 1)
+    assert segunda.sha256_original == primeira.sha256_original
+    [registro] = RawRecord.objects.filter(run=segunda)
+    assert registro.values == {
+        "SQ_CANDIDATO": "1",
+        "NM_URNA_CANDIDATO": "ANA",
+        "DT_NASCIMENTO": "01/02/1980",
+    }
+
+
+def test_allowlist_menor_tambem_rele_o_mesmo_arquivo():
+    # A comparação é de igualdade: encolher a allowlist muda o que o bruto deve guardar.
+    dataset = make_dataset(allowed_columns=["SQ_CANDIDATO", "NM_URNA_CANDIDATO", "DT_NASCIMENTO"])
+    dados = make_zip(
+        {"cand_AC.csv": "SQ_CANDIDATO;NM_URNA_CANDIDATO;DT_NASCIMENTO\n1;ANA;01/02/1980\n"}
+    )
+    primeira = ingest(dataset, FakeClient(dados))
+    assert primeira.rows_loaded == 1
+    dataset.allowed_columns = ["SQ_CANDIDATO", "NM_URNA_CANDIDATO"]
+    dataset.save(update_fields=["allowed_columns"])
+    segunda = ingest(dataset, FakeClient(dados))
+    assert segunda.state == IngestionRun.State.SUCCEEDED
+    assert (segunda.rows_read, segunda.rows_loaded) == (1, 1)
+    [registro] = RawRecord.objects.filter(run=segunda)
+    assert registro.values == {"SQ_CANDIDATO": "1", "NM_URNA_CANDIDATO": "ANA"}
+
+
 def test_arquivo_diferente_gera_nova_carga_e_mantem_a_anterior():
     dataset = make_dataset()
     primeira = ingest(dataset, FakeClient(zip_ok("1;ANA")))

@@ -43,6 +43,7 @@ BASE = {
     "DS_CARGO": "DEPUTADO FEDERAL",
     "SQ_CANDIDATO": "1000000001",
     "NR_CANDIDATO": "12345",
+    "NM_CANDIDATO": "Ana Civil de Teste",
     "NM_URNA_CANDIDATO": "Ana da Urna",
     "NM_SOCIAL_CANDIDATO": "#NULO",
     "CD_SITUACAO_CANDIDATURA": "-3",
@@ -58,6 +59,8 @@ BASE = {
     "SQ_COLIGACAO": "1",
     "NM_COLIGACAO": "PARTIDO ISOLADO",
     "DS_COMPOSICAO_COLIGACAO": "Partido de Teste",
+    "SG_UF_NASCIMENTO": "SP",
+    "DT_NASCIMENTO": "01/02/1980",
     "CD_SIT_TOT_TURNO": "-1",
     "DS_SIT_TOT_TURNO": "#NULO",
 }

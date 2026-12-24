@@ -36,6 +36,7 @@ LINHA_BASE = {
     "DS_CARGO": "DEPUTADO FEDERAL",
     "SQ_CANDIDATO": "1000000001",
     "NR_CANDIDATO": "12345",
+    "NM_CANDIDATO": "Fulano de Tal",
     "NM_URNA_CANDIDATO": "Fulano da Urna",
     "NM_SOCIAL_CANDIDATO": "#NULO",
     "CD_SITUACAO_CANDIDATURA": "-3",
@@ -51,6 +52,8 @@ LINHA_BASE = {
     "SQ_COLIGACAO": "1",
     "NM_COLIGACAO": "PARTIDO ISOLADO",
     "DS_COMPOSICAO_COLIGACAO": "Partido de Teste",
+    "SG_UF_NASCIMENTO": "SP",
+    "DT_NASCIMENTO": "01/02/1980",
     "CD_SIT_TOT_TURNO": "-1",
     "DS_SIT_TOT_TURNO": "#NULO",
 }
@@ -73,6 +76,7 @@ OBRIGATORIAS = [
     "DS_CARGO",
     "SQ_CANDIDATO",
     "NR_CANDIDATO",
+    "NM_CANDIDATO",
     "NM_URNA_CANDIDATO",
     "NR_PARTIDO",
     "SG_PARTIDO",
@@ -106,6 +110,9 @@ def test_linha_valida_vira_campos_tipados(tse):
         "tse_candidate_id": 1000000001,
         "public_name": "Fulano da Urna",
         "social_name": "",
+        "civil_name": "Fulano de Tal",
+        "birth_date": date(1980, 2, 1),
+        "birth_state": "SP",
     }
     assert resultado.candidacy["ballot_number"] == 12345
     assert resultado.candidacy["office_code"] == 6
@@ -170,6 +177,55 @@ def test_nome_social_e_guardado_no_campo_interno_e_nunca_vira_nome_publico(tse):
 def test_nome_social_nao_divulgavel_nao_e_guardado(tse):
     resultado = tse.parse_row(linha(NM_SOCIAL_CANDIDATO="NÃO DIVULGÁVEL"))
     assert resultado.person["social_name"] == ""
+
+
+@pytest.mark.parametrize(
+    "marcador", ["#NULO", "#NE", "", "   ", "Não divulgável", "NÃO DIVULGÁVEL"]
+)
+def test_marcadores_do_tse_na_data_e_na_uf_de_nascimento_viram_ausentes(tse, marcador):
+    resultado = tse.parse_row(linha(DT_NASCIMENTO=marcador, SG_UF_NASCIMENTO=marcador))
+    assert resultado.person["birth_date"] is None
+    assert resultado.person["birth_state"] == ""
+
+
+def test_data_e_uf_de_nascimento_reais_sao_guardadas(tse):
+    resultado = tse.parse_row(linha(DT_NASCIMENTO="29/02/1984", SG_UF_NASCIMENTO="RJ"))
+    assert resultado.person["birth_date"] == date(1984, 2, 29)
+    assert resultado.person["birth_state"] == "RJ"
+
+
+def test_uf_de_nascimento_com_espacos_nas_pontas_e_aceita(tse):
+    assert tse.parse_row(linha(SG_UF_NASCIMENTO="  SP  ")).person["birth_state"] == "SP"
+
+
+@pytest.mark.parametrize("uf", ["sp", "SPX", "S1", "SÃO", "S P", "SPX "])
+def test_uf_de_nascimento_fora_do_formato_e_recusada(tse, uf):
+    with pytest.raises(tse.RowError) as erro:
+        tse.parse_row(linha(SG_UF_NASCIMENTO=uf))
+    assert erro.value.column == "SG_UF_NASCIMENTO"
+
+
+@pytest.mark.parametrize("data", ["31/02/1980", "1980-02-01", "1/2/1980", "abc", "01/02/80"])
+def test_data_de_nascimento_invalida_e_recusada(tse, data):
+    with pytest.raises(tse.RowError) as erro:
+        tse.parse_row(linha(DT_NASCIMENTO=data))
+    assert erro.value.column == "DT_NASCIMENTO"
+
+
+def test_nome_civil_acima_do_tamanho_do_campo_e_recusado(tse):
+    limite = Person._meta.get_field("civil_name").max_length
+    assert len(tse.parse_row(linha(NM_CANDIDATO="a" * limite)).person["civil_name"]) == limite
+    with pytest.raises(tse.RowError) as erro:
+        tse.parse_row(linha(NM_CANDIDATO="a" * (limite + 1)))
+    assert erro.value.column == "NM_CANDIDATO"
+
+
+def test_nome_civil_com_controle_e_recusado_e_o_erro_nao_cita_o_valor(tse):
+    valor = "Ana\x00Civil"
+    with pytest.raises(tse.RowError) as erro:
+        tse.parse_row(linha(NM_CANDIDATO=valor))
+    assert erro.value.column == "NM_CANDIDATO"
+    assert "Ana" not in str(erro.value) and "Civil" not in str(erro.value)
 
 
 @pytest.mark.parametrize("coluna", OBRIGATORIAS)
