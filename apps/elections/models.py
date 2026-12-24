@@ -34,12 +34,19 @@ class Election(models.Model):
 
 
 class Person(models.Model):
-    """Pessoa que concorreu num ciclo eleitoral, identificada pelo `SQ_CANDIDATO` do TSE."""
+    """Pessoa que concorreu num ciclo eleitoral, identificada pelo `SQ_CANDIDATO` do TSE.
+
+    `civil_name`, `birth_date` e `birth_state` são internos (ADR 0047): servem à ligação com
+    deputado/senador, nunca são expostos na interface, na API, na busca nem no admin.
+    """
 
     cycle_year = models.PositiveSmallIntegerField("ano do ciclo eleitoral")
     tse_candidate_id = models.PositiveBigIntegerField("SQ_CANDIDATO do TSE")
     public_name = models.CharField("nome público (nome de urna)", max_length=100)
     social_name = models.CharField("nome social (interno)", max_length=100, blank=True)
+    civil_name = models.CharField("nome civil (interno)", max_length=100, blank=True)
+    birth_date = models.DateField("data de nascimento (interno)", null=True, blank=True)
+    birth_state = models.CharField("UF de nascimento (interno)", max_length=2, blank=True)
 
     class Meta:
         verbose_name = "pessoa"

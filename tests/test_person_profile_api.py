@@ -214,6 +214,21 @@ def test_nome_social_nunca_aparece_no_corpo(client, run):
     assert "social" not in texto.lower()
 
 
+def test_campos_internos_de_identidade_nunca_aparecem_no_corpo(client, run):
+    pessoa = _pessoa(civil_name="Zz Civil Interno", birth_date=date(1975, 3, 4), birth_state="MG")
+    _candidatura(run, _eleicao(), pessoa)
+
+    resposta = client.get(URL)
+
+    assert resposta.status_code == 200, "controle: esperava 200"
+    texto = resposta.content.decode()
+    assert "Zz Civil Interno" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
+    for chave in ("civil_name", "birth_date", "birth_state"):
+        assert chave not in texto
+
+
 def test_so_saem_as_chaves_da_lista_explicita(client, run):
     pessoa = _pessoa(social_name=NOME_SOCIAL_SECRETO)
     _candidatura(

@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
+from apps.sources.zip_csv_sum import COUNT_COLUMN
+
 from .models import Candidacy, CandidacyVotes, Election, Person
 
 SOURCE_TIMEZONE = ZoneInfo("America/Sao_Paulo")
@@ -35,6 +37,7 @@ GENERATED_YEAR_MIN, GENERATED_YEAR_MAX = 2000, 2100
 _DIGITS = re.compile(r"[0-9]{1,18}")
 _DATE = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
 _TIME = re.compile(r"([0-9]{2}):([0-9]{2}):([0-9]{2})")
+_UF = re.compile(r"[A-Z]{2}")
 
 
 class RowError(Exception):
@@ -111,6 +114,32 @@ def _date(values, column):
     return parsed
 
 
+def _optional_date(values, column):
+    """Data opcional: marcador do TSE (comparado sem caixa) ou vazio vira `None`.
+
+    Confere só o calendário: não limita o ano a uma faixa plausível (o TSE não foi medido para
+    faixa de ano de nascimento).
+    """
+    value = _text(values, column)
+    if not value or value.upper() in MARKERS:
+        return None
+    return _date(values, column)
+
+
+def _optional_uf(values, column):
+    """UF opcional: marcador do TSE (comparado sem caixa) ou vazio vira `""`.
+
+    Confere só o formato `[A-Z]{2}`, não a lista das 27 UFs (o TSE usa `BR` em outras colunas;
+    o domínio real de `SG_UF_NASCIMENTO` não foi conferido).
+    """
+    value = _text(values, column)
+    if not value or value.upper() in MARKERS:
+        return ""
+    if not _UF.fullmatch(value):
+        raise RowError(column)
+    return value
+
+
 def _generated_date(values, column):
     parsed = _date(values, column)
     if not GENERATED_YEAR_MIN <= parsed.year <= GENERATED_YEAR_MAX:
@@ -150,6 +179,9 @@ def parse_row(values):
         "tse_candidate_id": _required_int(values, "SQ_CANDIDATO", SQ_MAX, minimum=1),
         "public_name": _required_text(values, "NM_URNA_CANDIDATO", _limit(Person, "public_name")),
         "social_name": _optional_text(values, "NM_SOCIAL_CANDIDATO", _limit(Person, "social_name")),
+        "civil_name": _required_text(values, "NM_CANDIDATO", _limit(Person, "civil_name")),
+        "birth_date": _optional_date(values, "DT_NASCIMENTO"),
+        "birth_state": _optional_uf(values, "SG_UF_NASCIMENTO"),
     }
     generated_date = _date(values, "DT_GERACAO")
     generated_time = _time(values, "HH_GERACAO")
@@ -226,7 +258,7 @@ def parse_votes_row(values):
             "destination": _required_text(
                 values, "NM_TIPO_DESTINACAO_VOTOS", _limit(CandidacyVotes, "destination")
             ),
-            "rows_summed": _required_int(values, "LINHAS_SOMADAS", INT32, minimum=1),
+            "rows_summed": _required_int(values, COUNT_COLUMN, INT32, minimum=1),
             "source_generated_at": datetime.combine(
                 _generated_date(values, "DT_GERACAO"),
                 _time(values, "HH_GERACAO"),

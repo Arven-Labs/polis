@@ -7,7 +7,7 @@ retirada da fonte (lápide, `test_retirement.py`).
 """
 
 import socket
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from io import StringIO
 from zoneinfo import ZoneInfo
 
@@ -43,6 +43,7 @@ ESTADUAL = {
     "DS_CARGO": "DEPUTADO FEDERAL",
     "SQ_CANDIDATO": "1000000001",
     "NR_CANDIDATO": "12345",
+    "NM_CANDIDATO": "Ana Civil de Teste",
     "NM_URNA_CANDIDATO": "Ana da Urna",
     "NM_SOCIAL_CANDIDATO": "#NULO",
     "CD_SITUACAO_CANDIDATURA": "-3",
@@ -58,6 +59,8 @@ ESTADUAL = {
     "SQ_COLIGACAO": "1",
     "NM_COLIGACAO": "PARTIDO ISOLADO",
     "DS_COMPOSICAO_COLIGACAO": "Partido de Teste",
+    "SG_UF_NASCIMENTO": "SP",
+    "DT_NASCIMENTO": "01/02/1980",
     "CD_SIT_TOT_TURNO": "-1",
     "DS_SIT_TOT_TURNO": "#NULO",
 }
@@ -179,6 +182,40 @@ def test_nome_publico_e_o_de_urna_e_o_social_fica_so_no_campo_interno(dataset):
     pessoa = Person.objects.get()
     assert pessoa.public_name == "Ana da Urna"
     assert pessoa.social_name == "Ana Social de Teste"
+
+
+def test_nome_civil_data_e_uf_de_nascimento_ficam_so_nos_campos_internos(dataset):
+    carga(dataset, [ana()])
+    normalizar()
+    pessoa = Person.objects.get()
+    assert pessoa.civil_name == "Ana Civil de Teste"
+    assert pessoa.birth_date == date(1980, 2, 1)
+    assert pessoa.birth_state == "SP"
+
+
+def test_marcadores_de_nascimento_viram_ausentes_no_banco(dataset):
+    carga(dataset, [ana(DT_NASCIMENTO="", SG_UF_NASCIMENTO="Não divulgável")])
+    normalizar()
+    pessoa = Person.objects.get()
+    assert pessoa.birth_date is None
+    assert pessoa.birth_state == ""
+
+
+def test_carga_nova_atualiza_os_campos_internos_sem_duplicar(dataset):
+    carga(dataset, [ana()])
+    normalizar()
+    carga(
+        dataset,
+        [ana(NM_CANDIDATO="Ana Civil Nova", DT_NASCIMENTO="02/03/1981", SG_UF_NASCIMENTO="RJ")],
+    )
+    normalizar()
+    assert Person.objects.count() == 1
+    pessoa = Person.objects.get()
+    assert (pessoa.civil_name, pessoa.birth_date, pessoa.birth_state) == (
+        "Ana Civil Nova",
+        date(1981, 3, 2),
+        "RJ",
+    )
 
 
 def test_cada_candidatura_guarda_a_execucao_e_o_instante_de_geracao_da_fonte(dataset):
