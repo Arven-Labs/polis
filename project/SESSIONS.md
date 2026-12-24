@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 288 (P-30: carga antiga sem parlamentar novo em exercício; PR #1593; sessão individual)
+
+- **Pedido:** "bora continuar"; recomendação aceita ("sim"); decisões do dono: "Inserir fora de exercício (Recomendada)" e "Preservar ingestion_run (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Feito:** `apps/legislature/normalization.py` e `senate_normalization.py`: carga que não é a mais recente (com carga mais recente conhecida) cria quem falta no banco com `in_office=False` e `left_list_at` = início da carga mais recente, e atualiza linha existente só em nome, partido e UF (preservando `ingestion_run`); `LATEST_UPDATABLE` para a carga mais recente. ADR 0027, Atualização da Sessão 288; P-30 riscado no trecho. Sem migração, API ou tela.
+- **Testes:** rodada vermelha em `e236dd3` (só os testes; runs 51473211385/51473211322, 4 falharam: os 2 `test_normalizar_a_mao_uma_carga_antiga_nao_mexe_no_estado` e os 2 `test_carga_antiga_traz_quem_falta_no_banco_fora_do_exercicio_com_a_data_da_mais_recente`; 3.778 passaram). Depois da revisão entraram 2 testes da ordem "carga antiga antes da mais recente" (Câmara e Senado, verdes de primeira; não tiveram vermelho próprio) e a condição do ramo `latest is None` (sem teste; inalcançável pelos chamadores). CI verde no código `b808f91` (6 workflows, ex.: runs 51476612798 Tests e 51476612740 Compose).
+- **Revisão (`adversarial-reviewer` em `63a42f0` e delta `63a42f0..7de445c`):** 0 críticos/importantes; 3 sugestões aplicadas (S1 ramo `latest is None`, S2 testes da ordem inversa, S3 docstrings dos testes; `help_text` de `models.py` ficou como estava para não gerar migração, limite escrito no ADR). Depois do delta, só comentários/docstrings (`ac59473`, `b808f91`). Relatórios em `/tmp/opencode/polis-s288/relatorio-adversarial.md` e `relatorio-adversarial-delta.md`.
+- **Mutações (base `b808f91`):** 6 caíram nos 2 testes previstos cada (M1/M2 Câmara `in_office`/data; M4/M5 Senado; M3b/M6b `ingestion_run` só no ramo antigo), só `Tests` lido (runs 51476778976, 51476806056, 51476852006, 51476878097, 51477952191, 51477976514). M3/M6 primeiro viraram `ingestion_run` em `UPDATABLE`, duplicando a chave em `LATEST_UPDATABLE` e derrubando 24/10 testes (impuras); refeitas como M3b/M6b. 8 PRs `mut/*` fechados (#1594–#1601).
+- **Não verificado:** o ramo `latest is None` (inalcançável: comandos e agendador usam `latest_run`); `normalize()` em carga antiga no PC/banco do dono; a linha criada por carga antiga antes da normalização da mais recente só é provada pelo teste sintético.
+- **Próximo:** P-30 segue com os itens do dono/telas (ligação deputado/senador × pessoa do TSE, histórico de partido e mandato, aparência real) e a decisão de limite de taxa/consulta curta antes de abrir ao público; nada de código imediato.
+
 ### 2026-12-23 — Sessão 287 (P-30: decisão sobre o limite de taxa da busca; PR #1592; sessão individual)
 
 - **Pedido:** "bora continuar"; à pergunta, o dono escolheu "Adiar para o teste de carga (Recomendada)". Não conta para o marco (produto da vez: anchor).

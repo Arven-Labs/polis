@@ -26,3 +26,24 @@
 - `saiu_da_lista_em` tem a resolução da frequência da coleta (24 h por padrão, ADR 0023).
 - Duas normalizações simultâneas continuam sem trava (aviso antigo do código).
 - Não trata histórico de mandatos nem de partido (fatia futura).
+
+## Atualização (Sessão 288, PR #1593): linha nova da carga antiga e `ingestion_run`
+
+Corrige o achado do revisor (P-30) em `apps/legislature/normalization.py` e
+`senate_normalization.py`:
+
+- **Linha ausente do banco vinda de carga antiga** (carga que não é a mais recente, com uma carga
+  mais recente conhecida) é criada com `in_office=False` e `left_list_at` = início da carga mais
+  recente (`latest_run`). Ela não nasce em exercício e o histórico fica na tabela. Se a carga
+  antiga for normalizada antes da mais recente, quem está na mais recente fica fora até a
+  normalização dela, que o marca em exercício (`in_office=True`, `left_list_at=None`). Sem carga
+  mais recente conhecida (ramo que os comandos e o agendador não alcançam), a linha segue com os
+  padrões do modelo.
+- **Linhas existentes:** normalizar carga antiga atualiza só nome, partido e UF (decisão 3);
+  `ingestion_run` (a última execução que viu a pessoa, base do `coletado_em` da atribuição) não
+  regride para a carga antiga.
+- **Limite:** para linha criada por carga antiga, `left_list_at` é o início da carga mais recente,
+  não necessariamente "a primeira execução que não o trouxe" (decisão 2) se houver execuções
+  intermediárias; nenhum consumidor compara os dois hoje. O `help_text` de `models.py` não mudou
+  (evitar migração).
+- Testes em `tests/test_deputy_exit.py` e `tests/test_senator_normalization.py`.
