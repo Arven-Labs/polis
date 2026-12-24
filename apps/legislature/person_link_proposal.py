@@ -90,7 +90,7 @@ def _links_novos(modelo, campo, indice, existentes, propostas):
     """Propõe para um dos lados; devolve `(with_identity, existing, unpaired, ambiguous)`."""
     linhas = (
         modelo.objects.order_by("pk")
-        .select_for_update()
+        .using("default")
         .values_list("pk", "civil_name", "birth_date", "birth_state")
     )
     with_identity = existing = unpaired = ambiguous = 0
