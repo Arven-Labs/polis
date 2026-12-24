@@ -33,7 +33,7 @@ BATCH_SIZE = 1000
 READ_CHUNK = 2000
 KEY = ("senate_id",)
 # Campos que qualquer carga atualiza: a carga antiga também atualiza estes (ADR 0027, decisão 3).
-UPDATABLE = ["name", "party_acronym", "state"]
+UPDATABLE = ["name", "party_acronym", "state", "ingestion_run"]
 # A carga mais recente atualiza também a execução que viu e o estado de exercício.
 OFFICE_STATE = ["in_office", "left_list_at"]
 LATEST_UPDATABLE = [*UPDATABLE, "ingestion_run", *OFFICE_STATE]
