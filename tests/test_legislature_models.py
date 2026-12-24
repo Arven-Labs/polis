@@ -1,8 +1,11 @@
 """Modelo `Deputy`, constraints, admin só de leitura e migração em dia (Sessão 54)."""
 
+from datetime import date
+
 import pytest
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from apps.sources.models import Dataset, IngestionRun, Source
@@ -181,3 +184,143 @@ def test_admin_nao_mostra_os_campos_internos_de_identidade_do_senador(admin_clie
     assert admin_client.get("/admin/legislature/senator/add/").status_code == 403
     assert admin_client.get(f"/admin/legislature/senator/{ana.pk}/delete/").status_code == 403
     assert admin_client.post(f"/admin/legislature/senator/{ana.pk}/change/", {}).status_code == 403
+
+
+def _pessoa(**mudancas):
+    from apps.elections.models import Person
+
+    campos = {
+        "cycle_year": 2026,
+        "tse_candidate_id": 1000000001,
+        "public_name": "Ana da Urna",
+        "civil_name": "Nome Civil da Ana",
+        "birth_date": date(1980, 3, 4),
+        "birth_state": "SP",
+        **mudancas,
+    }
+    return Person.objects.create(**campos)
+
+
+def _usuario():
+    from django.contrib.auth import get_user_model
+
+    return get_user_model().objects.create_user("operador")
+
+
+def _ligacao(pessoa, **campos):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    base = {
+        "person": pessoa,
+        "matched_name": "NOME CIVIL DA ANA",
+        "matched_birth_date": date(1980, 3, 4),
+        "parliamentarian_birth_state": "SP",
+        "person_birth_state": "SP",
+    }
+    return ParliamentarianPersonLink.objects.create(**{**base, **campos})
+
+
+def test_ligacao_exige_exatamente_um_parlamentar(run):
+    ana = deputado(run)
+    jose = senador(run)
+    pessoa = _pessoa()
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        _ligacao(pessoa, deputy=ana, senator=jose)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        _ligacao(pessoa)
+    assert _ligacao(pessoa, deputy=ana).deputy == ana
+    assert _ligacao(pessoa, senator=jose).senator == jose
+
+
+def test_ligacao_e_unica_por_par_e_aceita_varias_por_parlamentar(run):
+    ana = deputado(run)
+    jose = senador(run)
+    outra = deputado(run, camara_id=2)
+    p1 = _pessoa(tse_candidate_id=1)
+    p2 = _pessoa(tse_candidate_id=2, cycle_year=2022)
+
+    _ligacao(p1, deputy=ana)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        _ligacao(p1, deputy=ana)
+    _ligacao(p1, senator=jose)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        _ligacao(p1, senator=jose)
+
+    assert _ligacao(p2, deputy=ana).person == p2
+    assert _ligacao(p1, deputy=outra).person == p1
+
+
+@pytest.mark.parametrize("estado", ["confirmed", "refused", "revoked"])
+def test_ligacao_decidida_exige_decidido_por_e_decidido_em(run, estado):
+    ana = deputado(run)
+    pessoa = _pessoa()
+    usuario = _usuario()
+
+    for extra in (
+        {},
+        {"decided_by": usuario},
+        {"decided_at": timezone.now()},
+    ):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            _ligacao(pessoa, deputy=ana, state=estado, **extra)
+
+    link = _ligacao(
+        _pessoa(tse_candidate_id=2),
+        deputy=ana,
+        state=estado,
+        decided_by=usuario,
+        decided_at=timezone.now(),
+    )
+    assert (link.state, link.decided_by, link.decided_at) == (estado, usuario, link.decided_at)
+
+
+def test_ligacao_proposta_nao_pode_ter_decisao(run):
+    ana = deputado(run)
+    pessoa = _pessoa()
+    usuario = _usuario()
+
+    for extra in (
+        {"decided_by": usuario},
+        {"decided_at": timezone.now()},
+        {"decided_by": usuario, "decided_at": timezone.now()},
+    ):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            _ligacao(pessoa, deputy=ana, **extra)
+
+    assert _ligacao(pessoa, deputy=ana).decided_by_id is None
+
+
+def test_apagar_pessoa_apaga_as_ligacoes_e_preserva_as_origens(run):
+    from apps.legislature.models import Deputy, ParliamentarianPersonLink
+
+    ana = deputado(run)
+    pessoa = _pessoa()
+    link = _ligacao(pessoa, deputy=ana)
+
+    pessoa.delete()
+
+    assert not ParliamentarianPersonLink.objects.filter(pk=link.pk).exists()
+    assert Deputy.objects.filter(pk=ana.pk).exists()
+
+
+def test_apagar_deputado_ou_senador_com_ligacao_e_protegido(run):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    ana = deputado(run)
+    jose = senador(run)
+    pessoa = _pessoa()
+    deputado_link = _ligacao(pessoa, deputy=ana)
+    senador_link = _ligacao(pessoa, senator=jose)
+
+    with pytest.raises(ProtectedError):
+        ana.delete()
+    with pytest.raises(ProtectedError):
+        jose.delete()
+
+    assert set(ParliamentarianPersonLink.objects.values_list("pk", flat=True)) == {
+        deputado_link.pk,
+        senador_link.pk,
+    }
+    assert deputado_link.state == "proposed"
+    assert senador_link.state == "proposed"
