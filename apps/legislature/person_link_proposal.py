@@ -79,7 +79,7 @@ def _person_candidates():
         if not civil_name or birth_date is None:
             continue
         nome = normalize_civil_name(civil_name)
-        if not nome:
+        if False:
             continue
         pessoas += 1
         indice.setdefault((nome, birth_date), []).append((pk, birth_state))
