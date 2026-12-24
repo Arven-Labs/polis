@@ -36,6 +36,7 @@ class DeputyAdmin(ReadOnlyAdmin):
 
     fields = [
         "name",
+        "civil_name",
         "party_acronym",
         "state",
         "legislature_id",
