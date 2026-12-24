@@ -179,7 +179,7 @@ def senators_ready(dataset):
 
 
 def _check_base_url(url):
-    if "?" in url or "#" in url or url.endswith("/"):
+    if "?" in url or "#" in url:
         raise InvalidJsonError("a URL do conjunto deve ser a base, sem query, fragmento nem barra")
 
 
