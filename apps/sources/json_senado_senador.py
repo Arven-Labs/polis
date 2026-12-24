@@ -174,7 +174,7 @@ def senators_ready(dataset):
         .first()
     )
     if last is not None:
-        lists = lists.filter(finished_at__gt=last.started_at)
+        lists = lists.filter(finished_at__isnull=False)
     return lists.exists()
 
 
