@@ -372,7 +372,7 @@ def person_parliamentarians(request, cycle, candidate_id):
             for legislatura, camara_id, _ in linhas
             if legislatura is not None
         ),
-        key=lambda par: (-par[0], par[1]),
+        key=lambda par: (par[0], par[1]),
     )
     senadores = sorted(senate_id for _, _, senate_id in linhas if senate_id is not None)
     return JsonResponse(
