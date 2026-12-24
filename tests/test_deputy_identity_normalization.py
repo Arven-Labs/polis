@@ -372,6 +372,7 @@ def test_normalize_latest_reaplica_para_deputado_que_chegou_depois(dataset, run)
 
 
 def test_normalize_latest_ignora_execucao_mais_nova_de_arquivo_igual(dataset, run):
+    deputado(run, camara_id=1, legislatura=57)
     carga(dataset, [identidade(1)], started_at=timezone.now() - timedelta(days=1))
     assert normalize_latest(dataset).updated == 1
     antigo = deputado(run, camara_id=1, legislatura=56)
