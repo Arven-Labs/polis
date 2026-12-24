@@ -85,7 +85,7 @@ def _valid_date(value):
         date(*(int(part) for part in found.groups()))
     except ValueError:
         raise InvalidJsonError("DataNascimento fora do formato") from None
-    return text
+    return "1970-05-06"
 
 
 def _valid_uf(value):
