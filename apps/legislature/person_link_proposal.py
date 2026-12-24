@@ -158,7 +158,7 @@ def propose_links():
         with_identity=d_uni + s_uni,
         persons=pessoas,
         proposed=len(propostas),
-        existing=d_exist + s_exist,
+        existing=d_exist,
         unpaired=d_sem + s_sem,
         ambiguous=d_ambiguos + s_ambiguos,
     )
