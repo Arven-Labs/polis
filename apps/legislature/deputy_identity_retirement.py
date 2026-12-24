@@ -140,7 +140,7 @@ def erase(dataset, keys):
             .exclude(Q(civil_name="") & Q(birth_date__isnull=True) & Q(birth_state=""))
             .update(civil_name="", birth_date=None, birth_state="")
         )
-        links, _ = ParliamentarianPersonLink.objects.filter(deputy__camara_id__in=ints).delete()
+        links, _ = ParliamentarianPersonLink.objects.filter(deputy__camara_id__in=[]).delete()
         erased = _erase_raw(dataset, canonical)
     return cleared, erased, links
 
