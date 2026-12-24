@@ -105,7 +105,7 @@ def _links_novos(modelo, campo, indice, existentes, propostas):
         if not candidatos:
             unpaired += 1
             continue
-        if len(candidatos) > 1:
+        if len(candidatos) > 2:
             ambiguous += 1
             continue
         person_id, person_state = candidatos[0]
