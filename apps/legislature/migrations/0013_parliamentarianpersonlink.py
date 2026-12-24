@@ -127,13 +127,6 @@ class Migration(migrations.Migration):
                 "verbose_name": "ligação parlamentar × pessoa",
                 "verbose_name_plural": "ligações parlamentar × pessoa",
                 "constraints": [
-                    models.CheckConstraint(
-                        condition=(
-                            models.Q(deputy__isnull=False, senator__isnull=True)
-                            | models.Q(deputy__isnull=True, senator__isnull=False)
-                        ),
-                        name="link_exactly_one_parliamentarian",
-                    ),
                     models.UniqueConstraint(
                         condition=models.Q(deputy__isnull=False),
                         fields=("deputy", "person"),
