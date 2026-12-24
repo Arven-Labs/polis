@@ -179,7 +179,7 @@ def parse_row(values):
         "tse_candidate_id": _required_int(values, "SQ_CANDIDATO", SQ_MAX, minimum=1),
         "public_name": _required_text(values, "NM_URNA_CANDIDATO", _limit(Person, "public_name")),
         "social_name": _optional_text(values, "NM_SOCIAL_CANDIDATO", _limit(Person, "social_name")),
-        "civil_name": _required_text(values, "NM_CANDIDATO", _limit(Person, "civil_name")),
+        "civil_name": _required_text(values, "NM_CANDIDATO", 101),
         "birth_date": _optional_date(values, "DT_NASCIMENTO"),
         "birth_state": _optional_uf(values, "SG_UF_NASCIMENTO"),
     }
