@@ -234,7 +234,7 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
     actions = ["confirm_selected", "refuse_selected", "revoke_selected"]
 
     def has_add_permission(self, request):
-        return False
+        return True
 
     def has_delete_permission(self, request, obj=None):
         return False
