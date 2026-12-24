@@ -100,7 +100,7 @@ def _valid_uf(value):
 
 def _no_repeated_key(pairs):
     names = [name for name, _ in pairs]
-    if len(set(names)) != len(names):
+    if len(set(names)) > len(names):
         raise DuplicateItemError("chave repetida no objeto")
     return dict(pairs)
 
