@@ -259,7 +259,7 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
     def uf_check_display(self, obj):
         parlamentar = obj.parliamentarian_birth_state
         pessoa = obj.person_birth_state
-        if not parlamentar or not pessoa:
+        if not parlamentar and not pessoa:
             return "ausente"
         return "igual" if parlamentar == pessoa else "diferente"
 
