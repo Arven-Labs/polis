@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-23 — Sessão 290 (P-30: desenho da ligação parlamentar × pessoa do TSE; ADR 0047; PR #1603; sessão individual)
+
+- **Pedido:** "bora continuar"; à pergunta, o dono escolheu "ADR agora, código em fatias (Recomendada)". Não conta para o marco (produto da vez: anchor).
+- **Feito (só docs):** criado `project/adr/0047-ligacao-parlamentar-pessoa-tse.md` com o desenho aceito: casamento por nome civil normalizado + data de nascimento exata, UF de nascimento como conferência (divergência vai para revisão; ausência não impede), proposta por comando e revisão humana no admin OTP (`config/admin.py:4`), tabela de ligação em `apps/legislature` com FK para `elections.Person` e FKs anuláveis para `Deputy`/`Senator` (1:N por parlamentar; evidência, estado e desfazer sem apagar origens), atributos internos em `Person`/`Deputy`/`Senator` (nunca expostos), ingestão estendendo allowlists (TSE 2026 ganha `NM_CANDIDATO`, `DT_NASCIMENTO`, `SG_UF_NASCIMENTO`; Câmara ganha `deputados.csv` no formato `csv` existente; Senado ganha `NomeCompletoParlamentar` na lista `senadores` + detalhe `GET /senador/{codigo}` no molde de `json_senado_processos`/`informes`), cobertura inicial só 2026 (2022 em fatia futura; normalização presa ao slug `consulta-cand-2026`). Atualização no ADR 0022 apontando para o 0047 e nota no P-30.
+- **Alternativas descartadas no ADR:** FK direta em `Deputy`/`Senator`, ligação automática no par único, casamento por semelhança, generalizar `Person`, guardar só no bruto, medir 2022 antes, não ligar.
+- **Custo de reverter:** médio (linha da ligação reversível por desfazer; migrations simples; voltar a allowlist exige recarregar as fontes). Nenhum código, teste ou medição nova nesta sessão.
+- **Não verificado:** tudo da implementação (allowlists, coleta de `deputados.csv`, formato de detalhe do Senado, migrations, admin, revisão humana de ~539 propostas); os números de cobertura e de campos são os da Sessão 289 (dado público de 2026).
+- **Próximo:** implementar em fatias individuais: (1) allowlist + coleta/recarga + campos internos + migrations (com `security-auditor`); (2) comando de proposta + tabela de ligação + admin de revisão + testes (com `security-auditor` e `adversarial-reviewer`).
+
 ### 2026-12-23 — Sessão 289 (P-30: ligação deputado/senador × pessoa do TSE; medição em dado público de 2026; PR #1602; sessão individual)
 
 - **Pedido:** "segue a recomendação"; à pergunta, o dono escolheu "Medir com dado público (Recomendada)". Não conta para o marco (produto da vez: anchor).
