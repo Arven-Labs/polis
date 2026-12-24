@@ -66,7 +66,7 @@ def _valid_name(value):
     if type(value) is not str:
         raise InvalidJsonError("NomeCompletoParlamentar inválido")
     name = value.strip()
-    if not name or len(name) > MAX_NAME_CHARS:
+    if len(name) > MAX_NAME_CHARS:
         raise InvalidJsonError("NomeCompletoParlamentar inválido")
     if any(unicodedata.category(char) == "Cc" for char in name):
         raise InvalidJsonError("NomeCompletoParlamentar inválido")
