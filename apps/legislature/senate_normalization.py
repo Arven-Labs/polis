@@ -135,7 +135,7 @@ def _write(run, rows_read, senators):
     # quem está na mais recente volta a ficar em exercício quando ELA for normalizada.
     estado = {}
     if latest is not None and not is_latest:
-        estado = {"in_office": False, "left_list_at": latest.started_at}
+        estado = {"in_office": False, "left_list_at": run.started_at}
     objects = [Senator(ingestion_run=run, **row, **estado) for row in senators.values()]
     with transaction.atomic():
         before = Senator.objects.count()
