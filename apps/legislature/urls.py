@@ -70,4 +70,12 @@ urlpatterns = [
         views.camara_proposition_detail,
         name="camara-proposition-detail",
     ),
+    # Parlamentares ligados à pessoa do TSE (ADR 0047): rota aqui, e não em `elections.urls`,
+    # porque quem lê a ligação é `apps/legislature` (dependência de mão única). O padrão repete o
+    # de `apps.elections.urls` para `pessoas/<ciclo>-<sq>/`; o `$` de lá não casa o sufixo.
+    re_path(
+        r"^pessoas/(?P<cycle>[0-9]{4})-(?P<candidate_id>[1-9][0-9]{0,11})/parlamentares/$",
+        views.person_parliamentarians,
+        name="person-parliamentarians",
+    ),
 ]

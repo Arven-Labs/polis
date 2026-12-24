@@ -121,7 +121,7 @@ export default async function Senador({ params, searchParams }) {
   if (!perfil) notFound();
   const historico = await buscarVotosDoSenador(codigo, prepararPagina(paginaBruta));
 
-  const { senador, atribuicao } = perfil;
+  const { senador, atribuicao, pessoas_no_tse: pessoasNoTse } = perfil;
   return (
     <>
       <h1>{senador.nome}</h1>
@@ -142,6 +142,18 @@ export default async function Senador({ params, searchParams }) {
         )}
         <Atribuicao atribuicao={atribuicao} titulo="Origem dos dados: perfil" />
       </section>
+      {pessoasNoTse.length > 0 && (
+        <p>
+          {pessoasNoTse.map((pessoa, indice) => (
+            <span key={`${pessoa.ciclo}-${pessoa.id_tse}`}>
+              {indice > 0 && "; "}
+              <a href={`/pessoas/${pessoa.ciclo}-${pessoa.id_tse}/`}>
+                {`Pessoa no TSE (${pessoa.ciclo})`}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
       <Votos caminho={`/senado/senadores/${senador.id_senado}/`} historico={historico} />
     </>
   );

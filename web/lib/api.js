@@ -201,6 +201,17 @@ function destinacaoValida(destinacao) {
   );
 }
 
+// Ligação confirmada parlamentar × pessoa do TSE (ADR 0047): só os ids para montar o link para
+// `/pessoas/<ciclo>-<id>/`. Um valor fora do formato recusa a resposta inteira, para nunca virar
+// `href` algo que não veio da API.
+function pessoaNoTseValida(item) {
+  return (
+    Number.isInteger(item?.ciclo) &&
+    Number.isInteger(item?.id_tse) &&
+    idValido(`${item.ciclo}-${item.id_tse}`)
+  );
+}
+
 function perfilDeDeputadoValido(perfil) {
   const { deputado, atribuicao } = perfil ?? {};
   return (
@@ -209,6 +220,8 @@ function perfilDeDeputadoValido(perfil) {
     Number.isInteger(deputado.id_camara) &&
     textoOuNulo(deputado.partido) &&
     typeof deputado.uf === "string" &&
+    Array.isArray(perfil?.pessoas_no_tse) &&
+    perfil.pessoas_no_tse.every(pessoaNoTseValida) &&
     typeof atribuicao?.fonte === "string" &&
     typeof atribuicao.conjunto === "string"
   );
@@ -361,6 +374,8 @@ function perfilDeSenadorValido(corpo) {
     typeof senador.uf === "string" &&
     typeof senador.em_exercicio === "boolean" &&
     textoOuNulo(senador.saiu_da_lista_em) &&
+    Array.isArray(corpo?.pessoas_no_tse) &&
+    corpo.pessoas_no_tse.every(pessoaNoTseValida) &&
     atribuicaoValida(corpo.atribuicao)
   );
 }
@@ -372,6 +387,38 @@ export const buscarSenador = cache(async (codigo) => {
   if (corpo === null) return null;
   if (!perfilDeSenadorValido(corpo)) {
     throw new ErroDaApi("a API devolveu um senador fora do formato esperado");
+  }
+  return corpo;
+});
+
+function deputadoLigadoValido(item) {
+  return (
+    Number.isInteger(item?.legislatura) &&
+    Number.isInteger(item?.id_camara) &&
+    idDeDeputadoValido(`${item.legislatura}-${item.id_camara}`)
+  );
+}
+
+function senadorLigadoValido(item) {
+  return (
+    Number.isInteger(item?.id_senado) && codigoDeSenadorValido(String(item.id_senado))
+  );
+}
+
+function parlamentaresDaPessoaValidos(corpo) {
+  return (
+    Array.isArray(corpo?.deputados) &&
+    corpo.deputados.every(deputadoLigadoValido) &&
+    Array.isArray(corpo?.senadores) &&
+    corpo.senadores.every(senadorLigadoValido)
+  );
+}
+
+// Chamada só depois de o perfil da pessoa existir: 404 aqui é incoerência da API, então vira erro.
+export const buscarParlamentaresDaPessoa = cache(async (id) => {
+  const corpo = await lerDaApi(`/internal/v1/pessoas/${id}/parlamentares/`);
+  if (!parlamentaresDaPessoaValidos(corpo)) {
+    throw new ErroDaApi("a API devolveu parlamentares fora do formato esperado");
   }
   return corpo;
 });

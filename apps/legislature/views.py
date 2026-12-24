@@ -25,6 +25,8 @@ from django.db.models import Count, Exists, F, OuterRef
 from django.http import JsonResponse
 from django.views.decorators.http import require_safe
 
+from apps.elections.models import Person
+
 from .models import (
     CamaraProposition,
     CamaraPropositionStep,
@@ -32,6 +34,7 @@ from .models import (
     CamaraVoting,
     CamaraVotingProposition,
     Deputy,
+    ParliamentarianPersonLink,
     SenateProcess,
     SenateProcessStep,
     SenateVote,
@@ -212,6 +215,23 @@ def deputy_list(request):
     )
 
 
+def _pessoas_no_tse(**filtro):
+    """Pessoas do TSE ligadas por ligação confirmada (ADR 0047); só os ids para o link.
+
+    Só `confirmed`: proposta não revisada, recusada e desfeita não saem. Sem nome nem evidência,
+    os campos internos nunca entram. Ordem determinística: ciclo mais novo primeiro e, no mesmo
+    ciclo, id do TSE decrescente.
+    """
+    return [
+        {"ciclo": ciclo, "id_tse": id_tse}
+        for ciclo, id_tse in ParliamentarianPersonLink.objects.filter(
+            state=ParliamentarianPersonLink.State.CONFIRMED, **filtro
+        )
+        .order_by("-person__cycle_year", "-person__tse_candidate_id")
+        .values_list("person__cycle_year", "person__tse_candidate_id")
+    ]
+
+
 @require_safe
 def deputy_profile(request, legislature, camara_id):
     deputy = (
@@ -234,6 +254,7 @@ def deputy_profile(request, legislature, camara_id):
                 if deputy.left_list_at
                 else None,
             },
+            "pessoas_no_tse": _pessoas_no_tse(deputy=deputy),
             "atribuicao": _attribution(deputy.ingestion_run),
         },
         json_dumps_params={"ensure_ascii": False},
@@ -316,7 +337,51 @@ def senator_profile(request, senate_id):
                 if senator.left_list_at
                 else None,
             },
+            "pessoas_no_tse": _pessoas_no_tse(senator=senator),
             "atribuicao": _attribution(senator.ingestion_run),
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
+
+
+@require_safe
+def person_parliamentarians(request, cycle, candidate_id):
+    """Parlamentares ligados à pessoa do TSE por ligação confirmada (ADR 0047).
+
+    Rota própria, fora do perfil da pessoa, para manter a dependência de mão única
+    (`legislature` → `elections`, ADR 0047 decisão 3). Só ids públicos para montar o link para os
+    perfis (legislatura e id da Câmara; código do Senado); sem nome nem evidência. Só `confirmed`:
+    proposta, recusada e desfeita não saem. Ordem determinística: deputados por legislatura mais
+    nova e id da Câmara; senadores por código. Pessoa inexistente é 404, como no perfil dela.
+    """
+    person = (
+        Person.objects.filter(cycle_year=cycle, tse_candidate_id=candidate_id).only("pk").first()
+    )
+    if person is None:
+        return JsonResponse({"erro": "não encontrado"}, status=404)
+    linhas = list(
+        ParliamentarianPersonLink.objects.filter(
+            state=ParliamentarianPersonLink.State.CONFIRMED, person=person
+        )
+        .order_by("pk")
+        .values_list("deputy__legislature_id", "deputy__camara_id", "senator__senate_id")
+    )
+    deputados = sorted(
+        (
+            (legislatura, camara_id)
+            for legislatura, camara_id, _ in linhas
+            if legislatura is not None
+        ),
+        key=lambda par: (-par[0], par[1]),
+    )
+    senadores = sorted(senate_id for _, _, senate_id in linhas if senate_id is not None)
+    return JsonResponse(
+        {
+            "deputados": [
+                {"legislatura": legislatura, "id_camara": camara_id}
+                for legislatura, camara_id in deputados
+            ],
+            "senadores": [{"id_senado": senate_id} for senate_id in senadores],
         },
         json_dumps_params={"ensure_ascii": False},
     )
