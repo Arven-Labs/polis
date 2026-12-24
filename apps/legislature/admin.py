@@ -61,15 +61,6 @@ class DeputyAdmin(ReadOnlyAdmin):
 class SenatorAdmin(ReadOnlyAdmin):
     """Idem: só leitura (ADR 0028). Os campos internos de identidade (ADR 0047) ficam fora."""
 
-    fields = [
-        "name",
-        "party_acronym",
-        "state",
-        "senate_id",
-        "ingestion_run",
-        "in_office",
-        "left_list_at",
-    ]
     list_display = ["name", "party_acronym", "state", "senate_id", "in_office", "left_list_at"]
     list_filter = ["in_office", "state", "party_acronym"]
     search_fields = ["name"]
