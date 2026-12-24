@@ -227,7 +227,7 @@ def _pessoas_no_tse(**filtro):
         for ciclo, id_tse in ParliamentarianPersonLink.objects.filter(
             state=ParliamentarianPersonLink.State.CONFIRMED, **filtro
         )
-        .order_by("-person__cycle_year", "-person__tse_candidate_id")
+        .order_by("-person__cycle_year", "person__tse_candidate_id")
         .values_list("person__cycle_year", "person__tse_candidate_id")
     ]
 
