@@ -291,7 +291,7 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
                     user_id=request.user.pk,
                     queryset=decididas,
                     action_flag=CHANGE,
-                    change_message=f"Revisão: estado alterado para {rotulo}.",
+                    change_message=f"Revisão: {rotulo}.",
                 )
         self.message_user(
             request,
