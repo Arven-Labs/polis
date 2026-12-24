@@ -267,12 +267,31 @@ def test_normalizar_a_mao_uma_carga_antiga_nao_mexe_no_estado(
 ):
     from apps.legislature import senate_normalization
 
-    primeira, _ = ana_beto_caio_e_depois_so_ana_e_beto
+    primeira, segunda = ana_beto_caio_e_depois_so_ana_e_beto
     instante = sen(3).left_list_at
     senate_normalization.normalize(primeira)
     assert sen(3).in_office is False
     assert sen(3).left_list_at == instante
     assert sen(1).in_office is True
+    assert sen(1).ingestion_run == segunda
+
+
+def test_carga_antiga_traz_quem_falta_no_banco_fora_do_exercicio_com_a_data_da_mais_recente(
+    dataset,
+):
+    from apps.legislature import senate_normalization
+
+    recente = carga(dataset, [ANA, BETO], started_at=agora_menos(hours=3))
+    antiga = carga(dataset, [ANA, BETO, CAIO], started_at=agora_menos(days=1))
+    normalizar()
+    senate_normalization.normalize(antiga)
+
+    caio = sen(3)
+    assert caio.in_office is False
+    assert caio.left_list_at == recente.started_at
+    assert caio.ingestion_run == antiga
+    assert sen(1).in_office is True
+    assert sen(1).ingestion_run == recente
 
 
 def test_senador_criado_direto_no_banco_nasce_em_exercicio(dataset):
