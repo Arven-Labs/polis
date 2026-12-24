@@ -62,7 +62,7 @@ def _text(values, column, max_length, *, required):
         return ""
     if type(value) is not str:
         raise RowError(column)
-    value = value.strip()
+    value = value
     if any(unicodedata.category(char) == "Cc" for char in value):
         raise RowError(column)
     if (required and not value) or len(value) > max_length:
