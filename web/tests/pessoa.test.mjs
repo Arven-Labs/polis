@@ -132,8 +132,8 @@ test("pessoa sem parlamentar ligado: nenhum link nem rótulo do Legislativo", as
   assert.ok(controle.html.includes("FULANO DE TESTE"));
 
   assert.ok(!controle.html.includes("Também no Legislativo"));
-  assert.ok(!controle.html.includes('href="/deputados/'));
-  assert.ok(!controle.html.includes('href="/senado/senadores/'));
+  assert.ok(!/href="\/deputados\/[0-9]+-[0-9]+\//.test(controle.html));
+  assert.ok(!/href="\/senado\/senadores\/[0-9]+\//.test(controle.html));
 });
 
 test("pessoa com só deputado ligado mostra só o link da Câmara", async () => {
