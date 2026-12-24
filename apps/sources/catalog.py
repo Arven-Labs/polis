@@ -183,7 +183,7 @@ DATASETS = [
         "name": "Identidade dos deputados (arquivo em massa)",
         "url": "https://dadosabertos.camara.leg.br/arquivos/deputados/csv/deputados.csv",
         "format": "csv",
-        "allowed_columns": ["uri", "nomeCivil", "dataNascimento", "ufNascimento"],
+        "allowed_columns": ["uri", "nomeCivil", "dataNascimento", "ufNascimento", "cpf"],
         "internal_columns": ["nomeCivil", "dataNascimento", "ufNascimento"],
         "license_basis": "owner_decision",
         "license_id": "",
