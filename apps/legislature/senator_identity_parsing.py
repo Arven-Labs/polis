@@ -56,7 +56,7 @@ def _optional_uf(values, column):
     value = _text(values, column, 2, required=False)
     if not value:
         return ""
-    if not _UF.fullmatch(value):
+    if not _UF.fullmatch(value.upper()):
         raise RowError(column)
     return value
 
