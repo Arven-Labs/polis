@@ -107,15 +107,18 @@ def _em_duas_conexoes(*funcoes):
     """
     resultados, erros = [None] * len(funcoes), [None] * len(funcoes)
     prontas = [threading.Event() for _ in funcoes]
+    largada = threading.Event()
 
     def executar(indice, funcao):
         try:
             connections[connection.alias].ensure_connection()
             prontas[indice].set()
+            largada.wait(30.0)
             resultados[indice] = funcao()
         except Exception as erro:  # devolvido ao teste, não perdido na thread
             erros[indice] = erro
         finally:
+            prontas[indice].set()
             connections.close_all()
 
     threads = [
@@ -124,8 +127,11 @@ def _em_duas_conexoes(*funcoes):
     ]
     for thread in threads:
         thread.start()
-    for evento in prontas:
-        assert evento.wait(30.0), "a conexão da thread não abriu"
+    # Só depois de todas as conexões abertas as funções começam: os prazos de cada teste medem a
+    # query, não o connect de uma das pontas.
+    for indice, evento in enumerate(prontas):
+        assert evento.wait(30.0), f"a conexão da thread {indice} não abriu"
+    largada.set()
     for thread in threads:
         thread.join(30.0)
     vivas = [thread.name for thread in threads if thread.is_alive()]
@@ -218,7 +224,7 @@ def test_proposta_e_retirada_da_camara_simultaneas_nao_deixam_ligacao(banco):
     assert ParliamentarianPersonLink.objects.count() == 0
 
 
-def test_retirada_do_tse_durante_a_proposta_faz_a_transacao_reverter(banco):
+def test_retirada_do_tse_durante_a_proposta_falha_na_fk_e_nao_deixa_ligacao(banco):
     from apps.elections.models import Person
     from apps.legislature import person_link_proposal
     from apps.legislature.models import ParliamentarianPersonLink
