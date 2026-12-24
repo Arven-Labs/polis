@@ -254,7 +254,7 @@ def deputy_profile(request, legislature, camara_id):
                 if deputy.left_list_at
                 else None,
             },
-            "pessoas_no_tse": _pessoas_no_tse(deputy=deputy),
+            "pessoas_no_tse": _pessoas_no_tse(),
             "atribuicao": _attribution(deputy.ingestion_run),
         },
         json_dumps_params={"ensure_ascii": False},
