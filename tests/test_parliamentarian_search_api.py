@@ -166,14 +166,14 @@ def test_campos_internos_de_identidade_nunca_aparecem_na_busca_de_parlamentar(cl
         "Ana Costa",
         civil_name="Zz Civil Interno",
         birth_date=date(1975, 3, 4),
-        birth_state="MG",
+        birth_state="ZZ",
     )
     _senador(
         5895,
         "Ana Costa",
         civil_name="Zz Civil Interno Senador",
         birth_date=date(1975, 3, 4),
-        birth_state="MG",
+        birth_state="ZZ",
     )
 
     corpo = _buscar(client, "ana")
@@ -182,7 +182,7 @@ def test_campos_internos_de_identidade_nunca_aparecem_na_busca_de_parlamentar(cl
     texto = str(corpo)
     assert "Zz Civil Interno" not in texto
     assert "Zz Civil Interno Senador" not in texto
-    for valor in ("1975-03-04", "04/03/1975", "MG"):
+    for valor in ("1975-03-04", "04/03/1975", "ZZ"):
         assert valor not in texto
     for chave in ("civil_name", "birth_date", "birth_state"):
         assert chave not in texto

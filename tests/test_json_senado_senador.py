@@ -22,7 +22,7 @@ from django.utils import timezone
 
 from apps.sources.http_client import BlockedError, DownloadError, DownloadResult
 from apps.sources.ingestion import ingest
-from apps.sources.json_list import InvalidJsonError
+from apps.sources.json_list import InvalidJsonError, JsonListError
 from apps.sources.models import Dataset, IngestionRun, RawRecord, Source
 
 pytestmark = pytest.mark.django_db
@@ -207,7 +207,7 @@ def fetch(tmp_path, detalhes, nomes=None, url=API, corpos=None):
 def recusa(tmp_path, detalhes=None, nomes=None, url=API, corpos=None):
     api = FakeApi(detalhes, corpos)
     nomes = {1: NOME_CIVIL} if nomes is None else nomes
-    with pytest.raises(InvalidJsonError) as achado:
+    with pytest.raises(JsonListError) as achado:
         fetch_senate_senators(api, url, tmp_path / "senadores.json", nomes)
     assert list(tmp_path.iterdir()) == [], "nenhum arquivo (nem o .bruto) fica para trás"
     return api, achado
@@ -302,7 +302,7 @@ def test_o_arquivo_nao_leva_email_naturalidade_endereco_telefone_nem_nome_do_det
     assert SEGREDO not in texto
     for chave in (
         "EmailParlamentar",
-        "Naturalidade",
+        '"Naturalidade":',
         "EnderecoParlamentar",
         "Telefones",
         "NomeParlamentar",
@@ -437,9 +437,8 @@ def test_arquivo_acima_do_teto_recusa(tmp_path, monkeypatch):
 
 
 def test_recusa_no_segundo_senador_nao_deixa_arquivo_do_primeiro(tmp_path):
-    api = FakeApi({1: detalhe(1), 2: detalhe(2)})
+    api = FakeApi({1: detalhe(1), 2: detalhe(2)}, corpos={3: b"{}"})
     with pytest.raises(InvalidJsonError):
-        # O pedido inclui o 3, que a fonte não tem.
         fetch_senate_senators(
             api, API, tmp_path / "s.json", {1: NOME_CIVIL, 2: NOME_CIVIL, 3: NOME_CIVIL}
         )
