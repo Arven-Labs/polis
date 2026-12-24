@@ -163,6 +163,13 @@ def test_atribuicao_traz_fonte_conjunto_data_origem_e_licenca_nula(client, senad
     assert atribuicao["licenca"] == {"id": None, "url": None}
 
 
+def test_ligacao_confirmada_de_outro_senador_nao_aparece_no_perfil(client, run, senador):
+    outro = _senador(run, senate_id=5896, name="Outro Senador")
+    _ligacao(outro, _pessoa())
+
+    assert _perfil(client)["pessoas_no_tse"] == []
+
+
 def test_ligacao_confirmada_com_pessoa_do_tse_aparece_no_perfil(client, senador):
     _ligacao(senador, _pessoa())
 
@@ -188,6 +195,28 @@ def test_duas_ligacoes_confirmadas_saem_do_ciclo_mais_novo_para_o_mais_antigo(cl
         {"ciclo": 2026, "id_tse": 40002532272},
         {"ciclo": 2022, "id_tse": 1000000001},
     ]
+
+
+def test_duas_pessoas_do_mesmo_ciclo_saem_do_id_maior_para_o_menor(client, senador):
+    _ligacao(senador, _pessoa(tse_candidate_id=1000000001))
+    _ligacao(senador, _pessoa(tse_candidate_id=40002532272))
+
+    assert _perfil(client)["pessoas_no_tse"] == [
+        {"ciclo": 2026, "id_tse": 40002532272},
+        {"ciclo": 2026, "id_tse": 1000000001},
+    ]
+
+
+def test_revogar_ligacao_some_do_perfil_na_proxima_chamada(client, senador):
+    from apps.legislature.person_link_review import decide
+
+    ligacao = _ligacao(senador, _pessoa())
+    assert _perfil(client)["pessoas_no_tse"] == [{"ciclo": 2026, "id_tse": 40002532272}]
+    operador = get_user_model().objects.create_superuser(username="operador")
+
+    assert decide([ligacao.pk], "revoked", operador).decided == 1
+
+    assert _perfil(client)["pessoas_no_tse"] == []
 
 
 def test_evidencia_e_campos_internos_nunca_aparecem_na_ligacao_do_perfil(client, senador):
@@ -291,8 +320,12 @@ def test_so_aceita_leitura(client, senador, metodo):
 
 
 def test_o_perfil_custa_duas_consultas_so(client, senador, django_assert_num_queries):
-    # Uma para o senador (com a origem) e uma para as ligações confirmadas com pessoa do TSE.
+    # Uma para o senador (com a origem) e uma para as ligações confirmadas com pessoa do TSE,
+    # mesmo com mais de uma ligação.
+    _ligacao(senador, _pessoa(cycle_year=2022, tse_candidate_id=1000000001))
+    _ligacao(senador, _pessoa())
     _perfil(client)  # controle (e aquece o que o Django guarda em cache)
 
     with django_assert_num_queries(2):
-        client.get(URL)
+        resposta = client.get(URL)
+    assert len(resposta.json()["pessoas_no_tse"]) == 2

@@ -127,6 +127,13 @@ def test_pessoa_com_deputado_e_senador_confirmados(client, run, pessoa):
     }
 
 
+def test_ligacao_confirmada_de_outra_pessoa_nao_aparece(client, run, pessoa):
+    outra = _pessoa(tse_candidate_id=1000000001)
+    _ligacao(outra, deputado=_deputado(run))
+
+    assert _parlamentares(client) == {"deputados": [], "senadores": []}
+
+
 def test_pessoa_sem_ligacao_devolve_listas_vazias(client, pessoa):
     assert _parlamentares(client) == {"deputados": [], "senadores": []}
 

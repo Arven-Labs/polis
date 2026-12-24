@@ -416,6 +416,9 @@ function parlamentaresDaPessoaValidos(corpo) {
 
 // Chamada só depois de o perfil da pessoa existir: 404 aqui é incoerência da API, então vira erro.
 export const buscarParlamentaresDaPessoa = cache(async (id) => {
+  if (!idValido(id)) {
+    throw new ErroDaApi("identificador de pessoa inválido");
+  }
   const corpo = await lerDaApi(`/internal/v1/pessoas/${id}/parlamentares/`);
   if (!parlamentaresDaPessoaValidos(corpo)) {
     throw new ErroDaApi("a API devolveu parlamentares fora do formato esperado");

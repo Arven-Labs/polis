@@ -45,6 +45,7 @@ ROTAS = [
     ("votos-do-senador", f"/internal/v1/senadores/{CODIGO_SENADOR}/votos/"),
     ("votacao-do-senado", f"/internal/v1/senado/votacoes/{CODIGO_VOTACAO}/"),
     ("pessoa", f"/internal/v1/pessoas/{CICLO}-{SQ}/"),
+    ("parlamentares-da-pessoa", f"/internal/v1/pessoas/{CICLO}-{SQ}/parlamentares/"),
 ]
 
 # (final enviado na URL, o que o servidor entrega ao resolvedor depois de decodificar).

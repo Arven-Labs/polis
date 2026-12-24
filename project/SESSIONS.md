@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-24 — Sessão 297 (P-30: ligação confirmada parlamentar × pessoa exposta nos perfis; PR #1690; sessão individual)
+
+- **Pedido:** "quero código aqui" → opção 1 (expor a ligação confirmada nos perfis); depois "segue a recomendação" (redações escolhidas: `Pessoa no TSE (2026)` e `Também no Legislativo: Câmara dos Deputados (legislatura 57); Senado Federal (código 5895)`). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `deputy_profile` e `senator_profile` (`apps/legislature/views.py`) ganham `pessoas_no_tse` (lista `{ciclo, id_tse}`, só `confirmed`, ciclo mais novo e id desc); nova view `person_parliamentarians` e rota `GET /internal/v1/pessoas/<ciclo>-<sq>/parlamentares/` em `apps/legislature/urls.py` devolvem `deputados` (`{legislatura, id_camara}`, legislatura mais nova e id asc) e `senadores` (`{id_senado}` asc), só `confirmed`, só ids (sem nome/evidência/campos internos; seta `legislature` → `elections` mantida, ADR 0047 decisão 3). `web/lib/api.js` valida fechado (`pessoaNoTseValida`, `deputadoLigadoValido`, `senadorLigadoValido`, `buscarParlamentaresDaPessoa` com `idValido`); as três páginas mostram só o link escolhido, nada quando não há ligação confirmada. Testes em `tests/test_deputy_profile_api.py`, `test_senator_profile_api.py`, `test_person_parliamentarians_api.py` (novo), `test_rotas_fim_de_caminho.py`, `web/tests/{deputado,senadores,pessoa,pessoa-contrato,deputado-votos,busca}.test.mjs`. Docs: ADR 0047 (Atualização Sessão 297), ADR 0022, `PENDING.md` (P-30), `OVERVIEW.md`, `runbook.md`.
+- **Rodadas:** vermelha em `4fcfe4d` (só testes): `Tests`/`Compose` 45 failed, 4227 passed; `Web` 28 failed (falhas por asserção; `Ponta a ponta`, `CI Private Files` e `DCO` verdes). Verde em `40ed73d` em 5 workflows, `Web` caiu em 1 asserção larga demais (o cabeçalho tem `/deputados/` e `/senado/senadores/`); corrigida em `7414bbc`, 6 workflows verdes.
+- **Revisões:** `security-auditor` (`/tmp/opencode/polis-s297/relatorio-security.md`) e `adversarial-reviewer` (`.../relatorio-adversarial.md`) em `7414bbc`: sem crítico; aplicados testes de isolamento entre perfis/pessoas, `idValido` em `buscarParlamentaresDaPessoa`, contagem de consultas com 2 ligações, ordem no mesmo ciclo, transição de revogação nos perfis, rota nova em `test_rotas_fim_de_caminho.py` e correções de texto do ADR 0047; deltas seguem.
+- **Próximo:** rodar as mutações na base pós-delta, ler CI, registrar e entregar ao dono (texto novo de UI é merge do dono). No PC do dono, os passos das Sessões 291–294 seguem pendentes.
+
 ### 2026-12-24 — Sessão 296 (P-30: testes de concorrência real em duas conexões PostgreSQL; PR #1685; sessão individual)
 
 - **Pedido:** "bora continuar" (depois da medição da Sessão 295; os passos no PC do dono ainda não rodaram). Não conta para o marco (produto da vez: anchor).
