@@ -72,12 +72,17 @@ class Senator(models.Model):
     Fora de `Person` e de `Deputy`, pelo mesmo motivo do ADR 0022. A chave é só o código do
     parlamentar: o mandato de senador atravessa duas legislaturas. As regras de `in_office` e
     `left_list_at` são as do `Deputy` (ADR 0027): a data é a da COLETA, não a do fim do mandato.
+    `civil_name`, `birth_date` e `birth_state` são internos (ADR 0047): servem à ligação com a
+    pessoa do TSE, nunca são expostos na interface, na API, na busca nem no admin.
     """
 
     senate_id = models.PositiveIntegerField("código no Senado")
     name = models.CharField("nome parlamentar", max_length=100)
     party_acronym = models.CharField("sigla do partido", max_length=20, blank=True)
     state = models.CharField("UF", max_length=2)
+    civil_name = models.CharField("nome civil (interno)", max_length=100, blank=True)
+    birth_date = models.DateField("data de nascimento (interno)", null=True, blank=True)
+    birth_state = models.CharField("UF de nascimento (interno)", max_length=2, blank=True)
     ingestion_run = models.ForeignKey(
         IngestionRun,
         on_delete=models.PROTECT,

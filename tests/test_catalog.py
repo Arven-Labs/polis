@@ -125,6 +125,7 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
         "camara/votacoes-objetos-2026",
         "camara/proposicoes-tramitacoes-2026",
         "senado/senadores",
+        "senado/senadores-identidade",
         "senado/votacoes",
         "senado/processos",
         "senado/informes",
@@ -135,11 +136,57 @@ def test_seed_cria_as_tres_fontes_e_os_conjuntos_do_tse_da_camara_e_do_senado():
 def test_os_conjuntos_sem_licenca_declarada_nascem_desabilitados_e_sem_justificativa():
     seed()
     conjuntos = Dataset.objects.filter(source__slug__in=("camara", "senado"))
-    assert conjuntos.count() == 11
+    assert conjuntos.count() == 12
     for conjunto in conjuntos:
         assert conjunto.enabled is False
         assert conjunto.license_basis == Dataset.LicenseBasis.OWNER_DECISION
         assert conjunto.license_justification == "", "a justificativa é do dono, no admin"
+
+
+def test_senadores_identidade_le_a_allowlist_de_4_campos_e_nasce_desabilitado():
+    seed()
+    conjunto = Dataset.objects.get(source__slug="senado", slug="senadores-identidade")
+    assert conjunto.format == Dataset.Format.JSON_SENADO_SENADOR
+    assert conjunto.url == "https://legis.senado.leg.br/dadosabertos/senador"
+    assert conjunto.allowed_columns == [
+        "CodigoParlamentar",
+        "NomeCompletoParlamentar",
+        "DataNascimento",
+        "UfNaturalidade",
+    ]
+    assert conjunto.internal_columns == [
+        "NomeCompletoParlamentar",
+        "DataNascimento",
+        "UfNaturalidade",
+    ]
+    assert conjunto.license_basis == Dataset.LicenseBasis.OWNER_DECISION
+    assert conjunto.enabled is False
+    assert conjunto.schedule_interval_hours == 24
+    assert conjunto.earliest_hour_utc == 8
+
+
+def test_o_catalogo_do_senado_tem_nome_civil_interno_na_lista_e_no_detalhe():
+    seed()
+    senadores = Dataset.objects.get(source__slug="senado", slug="senadores")
+    assert senadores.allowed_columns == [
+        "CodigoParlamentar",
+        "NomeParlamentar",
+        "SiglaPartidoParlamentar",
+        "UfParlamentar",
+        "NomeCompletoParlamentar",
+    ]
+    assert senadores.internal_columns == ["NomeCompletoParlamentar"]
+    assert senadores.enabled is False
+
+
+def test_o_agendador_normaliza_a_identidade_dos_senadores_depois_da_coleta():
+    from django.utils.module_loading import import_string
+
+    assert settings.NORMALIZERS["senado/senadores-identidade"] == (
+        "apps.legislature.senator_identity_normalization.normalize_latest"
+    )
+    assert callable(import_string(settings.NORMALIZERS["senado/senadores-identidade"]))
+    assert "senado/senadores-identidade" not in settings.RETIREMENT_DATASETS
 
 
 def test_deputados_em_massa_leem_so_a_allowlist_de_identidade_e_nascem_desabilitados():
@@ -562,7 +609,7 @@ def test_segunda_execucao_nao_duplica_nem_cria():
     seed()
     texto = seed()
     assert Source.objects.count() == 3
-    assert Dataset.objects.count() == 13
+    assert Dataset.objects.count() == 14
     assert "0 criad" in texto
 
 

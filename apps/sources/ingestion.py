@@ -40,7 +40,14 @@ from pathlib import Path
 from django.db import transaction
 from django.utils import timezone
 
-from . import json_senado_informes, json_senado_processos, plain_csv, zip_csv, zip_csv_sum
+from . import (
+    json_senado_informes,
+    json_senado_processos,
+    json_senado_senador,
+    plain_csv,
+    zip_csv,
+    zip_csv_sum,
+)
 from .ckan import CkanError, read_license_id
 from .http_client import BlockedError, DownloadError
 from .json_list import JsonListError, JsonListReader, fetch_pages
@@ -159,6 +166,12 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
             result = fetch_senate_list(client, dataset.url, destination)
         elif dataset.format == dataset.Format.JSON_SENADO_VOTACOES:
             result = fetch_senate_votings(client, dataset.url, destination)
+        elif dataset.format == dataset.Format.JSON_SENADO_SENADOR:
+            # Códigos e nome civil vêm do bruto da última carga da lista de senadores (ADR 0047):
+            # sem ela, a coleta é recusada antes de qualquer requisição (`schema`).
+            result = json_senado_senador.fetch_senate_senators(
+                client, dataset.url, destination, json_senado_senador.senator_names()
+            )
         elif dataset.format == dataset.Format.JSON_SENADO_PROCESS:
             # Os ids vêm do bruto da última carga de `senado/votacoes` (ADR 0036): sem ela, ou sem
             # ids, a coleta é recusada antes de qualquer requisição (`JsonListError`, `schema`).
@@ -299,6 +312,17 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
     if dataset.format == dataset.Format.JSON_SENADO_VOTACOES:
         # Um ano são ~7 mil linhas (uma por voto): o teto padrão de 10 mil é apertado.
         reader = JsonListReader(path, dataset.allowed_columns, max_items=MAX_VOTES)
+    elif dataset.format == dataset.Format.JSON_SENADO_SENADOR:
+        # O nome civil é interno; `UfNaturalidade` falta em 8 de 81 detalhes reais (ADR 0047).
+        reader = JsonListReader(
+            path,
+            dataset.allowed_columns,
+            optional_columns=[
+                column
+                for column in json_senado_senador.OPTIONAL_COLUMNS
+                if column in dataset.allowed_columns
+            ],
+        )
     elif dataset.format == dataset.Format.JSON_SENADO_PROCESS:
         # `ementa` até 5.104 caracteres (acima do teto padrão de 2.000) e colunas que faltam em
         # parte dos processos (ADR 0036); só vale para as que estão na allowlist do conjunto.

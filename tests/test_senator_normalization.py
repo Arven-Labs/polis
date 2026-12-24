@@ -326,6 +326,27 @@ def test_senador_criado_direto_no_banco_nasce_em_exercicio(dataset):
     assert novo.left_list_at is None
 
 
+def test_normalizar_senado_preserva_os_campos_internos_de_identidade(dataset):
+    from datetime import date
+
+    carga(dataset, [ANA])
+    normalizar()
+    modelo().objects.filter(senate_id=1).update(
+        civil_name="Nome Civil Preservado", birth_date=date(1970, 5, 6), birth_state="SP"
+    )
+    carga(dataset, [senador(1, "Ana do Senado", partido="ABC", uf="RJ")])
+
+    normalizar()
+
+    ana = sen(1)
+    assert (ana.name, ana.party_acronym, ana.state) == ("Ana do Senado", "ABC", "RJ")
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == (
+        "Nome Civil Preservado",
+        date(1970, 5, 6),
+        "SP",
+    )
+
+
 def test_o_mesmo_codigo_nao_se_repete_na_tabela(dataset):
     from django.db import IntegrityError, transaction
 

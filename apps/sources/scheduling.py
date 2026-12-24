@@ -37,6 +37,7 @@ from django.utils.module_loading import import_string
 
 from .ingestion import IngestionError, ingest
 from .json_senado_processos import votings_ready
+from .json_senado_senador import senators_ready
 from .models import Dataset, IngestionRun, Source
 from .normalization import NormalizationRefused, NormalizationWaiting, unexpected_error_class
 
@@ -106,6 +107,8 @@ def _handle(dataset, client, now, rng, result):
         return
     waits_for_votings = (Dataset.Format.JSON_SENADO_PROCESS, Dataset.Format.JSON_SENADO_STEP)
     if dataset.format in waits_for_votings and not votings_ready(dataset):
+        return
+    if dataset.format == Dataset.Format.JSON_SENADO_SENADOR and not senators_ready(dataset):
         return
 
     retry = draw_next(now, RETRY_HOURS, earliest, rng)

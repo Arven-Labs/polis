@@ -26,7 +26,13 @@ from apps.sources.models import Dataset, IngestionRun, RawRecord, Source
 pytestmark = pytest.mark.django_db
 
 API = "https://legis.example.org/dadosabertos/senador/lista/atual.json"
-PERMITIDAS = ["CodigoParlamentar", "NomeParlamentar", "SiglaPartidoParlamentar", "UfParlamentar"]
+PERMITIDAS = [
+    "CodigoParlamentar",
+    "NomeParlamentar",
+    "SiglaPartidoParlamentar",
+    "UfParlamentar",
+    "NomeCompletoParlamentar",
+]
 EMAIL = "sen.exemplo@example.org"
 NOME_CIVIL = "Ana Maria do Senado da Silva"
 
@@ -135,16 +141,17 @@ def test_tres_senadores_gravam_3_registros_so_com_as_colunas_da_allowlist():
     assert {v["CodigoParlamentar"] for v in valores_gravados(run)} == {"1", "2", "3"}
 
 
-def test_nome_civil_email_telefone_foto_e_suplentes_nunca_chegam_ao_banco():
+def test_nome_civil_fica_interno_e_email_telefone_foto_e_suplentes_ficam_fora():
     dataset = make_dataset()
 
     run = ingest(dataset, FakeApi(corpo(identificacao(1))))
 
     texto = json.dumps(valores_gravados(run), ensure_ascii=False)
     assert run.state == IngestionRun.State.SUCCEEDED, "controle: a carga aconteceu"
-    assert EMAIL not in texto and NOME_CIVIL not in texto
+    assert NOME_CIVIL in texto
+    assert EMAIL not in texto
     assert "Telefone" not in texto and "foto" not in texto and "Suplente" not in texto
-    assert "NomeCompletoParlamentar" in run.dropped_columns
+    assert "NomeCompletoParlamentar" not in run.dropped_columns
     assert "EmailParlamentar" in run.dropped_columns
 
 
@@ -234,6 +241,19 @@ def test_codigo_repetido_e_recusado(tmp_path):
             API,
             tmp_path / "x",
         )
+
+
+def test_nome_civil_nulo_vira_vazio_e_a_identidade_recusa_sem_pedir():
+    dataset = make_dataset()
+    run = ingest(dataset, FakeApi(corpo(identificacao(1, NomeCompletoParlamentar=None))))
+    valor = RawRecord.objects.get(run=run).values["NomeCompletoParlamentar"]
+    assert valor == "", "o leitor JSON grava nulo como texto vazio"
+
+    from apps.sources.json_list import InvalidJsonError
+    from apps.sources.json_senado_senador import senator_names
+
+    with pytest.raises(InvalidJsonError, match="NomeCompletoParlamentar"):
+        senator_names()
 
 
 def test_campo_permitido_ausente_para_a_carga():
@@ -353,12 +373,13 @@ def test_a_mensagem_de_erro_nunca_cita_valores(tmp_path):
 # --- cadastro ----------------------------------------------------------------------------------
 
 
-def test_o_catalogo_traz_o_conjunto_do_senado_com_a_allowlist_de_4_campos():
+def test_o_catalogo_traz_o_conjunto_do_senado_com_a_allowlist_de_5_campos():
     definicao = next(d for d in catalog.DATASETS if d["source"] == "senado")
 
     assert definicao["slug"] == "senadores"
     assert definicao["format"] == "json_senado"
     assert definicao["allowed_columns"] == PERMITIDAS
+    assert definicao["internal_columns"] == ["NomeCompletoParlamentar"]
     assert definicao["license_basis"] == "owner_decision"
     assert definicao["url"].endswith("/senador/lista/atual.json")
     assert definicao["schedule_interval_hours"] == 24
