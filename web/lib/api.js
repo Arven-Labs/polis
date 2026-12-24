@@ -392,11 +392,7 @@ export const buscarSenador = cache(async (codigo) => {
 });
 
 function deputadoLigadoValido(item) {
-  return (
-    Number.isInteger(item?.legislatura) &&
-    Number.isInteger(item?.id_camara) &&
-    idDeDeputadoValido(`${item.legislatura}-${item.id_camara}`)
-  );
+  return Number.isInteger(item?.legislatura) && Number.isInteger(item?.id_camara);
 }
 
 function senadorLigadoValido(item) {
