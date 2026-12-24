@@ -360,9 +360,7 @@ def person_parliamentarians(request, cycle, candidate_id):
     if person is None:
         return JsonResponse({"erro": "não encontrado"}, status=404)
     linhas = list(
-        ParliamentarianPersonLink.objects.filter(
-            state=ParliamentarianPersonLink.State.CONFIRMED, person=person
-        )
+        ParliamentarianPersonLink.objects.filter(person=person)
         .order_by("pk")
         .values_list("deputy__legislature_id", "deputy__camara_id", "senator__senate_id")
     )
