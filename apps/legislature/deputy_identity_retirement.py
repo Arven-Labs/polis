@@ -52,7 +52,7 @@ def _key_value(key):
     if type(key) is not str or not key.isascii() or not key.isdigit():
         return None
     value = int(key)
-    if not 0 < value <= INT32 or str(value) != key:
+    if not 0 < value <= INT32:
         return None
     return value
 
