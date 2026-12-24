@@ -74,7 +74,7 @@ def stored_keys(dataset):
     }
     rows = RawRecord.objects.filter(
         run__dataset=dataset,
-        run__state=IngestionRun.State.SUCCEEDED,
+        run__state=IngestionRun.State.RUNNING,
         run__rows_loaded__gt=0,
     ).values_list("values", flat=True)
     for values in rows.iterator(chunk_size=READ_CHUNK):
