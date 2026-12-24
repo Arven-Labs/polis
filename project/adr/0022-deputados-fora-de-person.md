@@ -26,7 +26,7 @@ O ADR 0009 previa um modelo unificado "generalizado quando Câmara e Senado entr
 ## Atualização (2026-11-12, Sessão 65): saída do exercício
 A decisão 3 segue (nunca apaga). A "saída do exercício" que ficou como fatia futura existe agora: `in_office` e `left_list_at` em `Deputy`, expostos na API interna como `em_exercicio` e `saiu_da_lista_em` (ADR 0027). A lápide do ADR 0026 continua só para o TSE.
 
-## Atualização (2026-12-23, Sessão 289): medição em dado público de 2026
+## Atualização (2026-12-23, Sessão 289, PR #1602): medição em dado público de 2026
 Medição feita para a decisão 5, com dado público baixado na VM, sem o banco do dono e sem código versionado (só contagens agregadas):
 - **Regra:** nome civil normalizado (sem acento, maiúsculo, só letras/dígitos, espaços colapsados) + data de nascimento exata, contra os 20.989 `SQ_CANDIDATO` de `consulta_cand_2026` (nome civil e UF de nascimento em 20.989/20.989; data em 20.986/20.989; 0 conflito no mesmo `SQ`).
 - **Deputados em exercício** (513, legislatura 57, `deputados.csv`): 491 casam com um único candidato de 2026 (0 ambíguo); 22 sem par, 15 destes com candidato da mesma data de nascimento. UF de nascimento igual em 489/490 com o campo nos dois lados (1 diferente; 1 sem UF na Câmara).

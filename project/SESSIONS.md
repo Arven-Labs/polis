@@ -2,7 +2,7 @@
 
 Mais recente no topo.
 
-### 2026-12-23 — Sessão 289 (P-30: ligação deputado/senador × pessoa do TSE; medição em dado público de 2026; sessão individual)
+### 2026-12-23 — Sessão 289 (P-30: ligação deputado/senador × pessoa do TSE; medição em dado público de 2026; PR #1602; sessão individual)
 
 - **Pedido:** "segue a recomendação"; à pergunta, o dono escolheu "Medir com dado público (Recomendada)". Não conta para o marco (produto da vez: anchor).
 - **Medição (dado público baixado na VM em 2026-12-23/24 UTC, sem o banco do dono, sem código versionado; só contagens agregadas):**
