@@ -273,21 +273,9 @@ def _same_as_last_load(dataset, sha256):
     )
     if last is None or last.sha256_original != sha256:
         return False
-    stored = last
     if last.rows_loaded == 0:
-        stored = (
-            IngestionRun.objects.filter(
-                dataset=dataset,
-                state=IngestionRun.State.SUCCEEDED,
-                rows_loaded__gt=0,
-                sha256_original=sha256,
-            )
-            .order_by("-started_at", "-pk")
-            .first()
-        )
-        if stored is None:
-            return True
-    sample = RawRecord.objects.filter(run=stored).values_list("values", flat=True).first()
+        return True
+    sample = RawRecord.objects.filter(run=last).values_list("values", flat=True).first()
     # O leitor de votos do TSE soma por candidato e acrescenta `LINHAS_SOMADAS` às colunas lidas.
     expected = set(dataset.allowed_columns)
     if dataset.format == dataset.Format.ZIP_CSV_SUM:
