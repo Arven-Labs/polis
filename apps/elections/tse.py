@@ -133,7 +133,7 @@ def _optional_uf(values, column):
     o domínio real de `SG_UF_NASCIMENTO` não foi conferido).
     """
     value = _text(values, column)
-    if not value or value.upper() in MARKERS:
+    if not value:
         return ""
     if not _UF.fullmatch(value):
         raise RowError(column)
