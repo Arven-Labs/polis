@@ -1,14 +1,16 @@
 """Retirada pela fonte e lápide da identidade dos deputados (ADR 0005, decisão 9; ADR 0047).
 
-Uma chave (`camara_id`) que estava preenchida nos campos internos e NÃO está numa carga íntegra
-(execução bem-sucedida, inclusive um arquivo novo só com cabeçalho) foi retirada pela fonte: os
-três campos são limpos de todos os `Deputy` daquele id (o `Deputy` fica, ADR 0027), as linhas
-brutas do id somem das cargas retidas do conjunto e fica uma `Tombstone` só com o id. Falha
-técnica e "arquivo igual" nunca chegam aqui: o arquivo igual devolve a última carga com linhas.
+Uma chave (`camara_id`) já entregue pela fonte — campos internos preenchidos em `Deputy` ou linha
+no bruto retido de carga bem-sucedida — que NÃO está numa carga íntegra (execução bem-sucedida,
+inclusive um arquivo novo só com cabeçalho) foi retirada pela fonte: os três campos são limpos de
+todos os `Deputy` daquele id (o `Deputy` fica, ADR 0027), as linhas brutas do id somem das cargas
+retidas do conjunto e fica uma `Tombstone` só com o id. Falha técnica e "arquivo igual" nunca
+chegam aqui: o arquivo igual devolve a última carga com linhas.
 
-Disjuntor: mais de `max(20, 1% das chaves preenchidas)` retiradas numa carga recusam a
-normalização inteira até o dono rodar `normalize_camara_identidade --aceitar-retiradas`. O limite
-é a cópia do escolhido no ADR 0026 para o TSE, não medido para a Câmara.
+Disjuntor: mais de `max(20, 1% das chaves já entregues)` retiradas numa carga recusam a
+normalização inteira até o dono rodar `normalize_camara_identidade --aceitar-retiradas`. No
+arquivo real são ~7.891 chaves já entregues (~78 de limite); o piso de 20 e a fórmula são cópia
+do ADR 0026 para o TSE, não medidos para a Câmara.
 
 Mensagens citam só contagens, nunca valores.
 """
@@ -17,7 +19,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.sources.models import RawRecord, Tombstone
+from apps.sources.models import IngestionRun, RawRecord, Tombstone
 from apps.sources.normalization import NormalizationRefused as SharedRefused
 
 from .deputy_identity_parsing import INT32, camara_id_from_uri
@@ -70,7 +72,11 @@ def stored_keys(dataset):
         .values_list("camara_id", flat=True)
         .distinct()
     }
-    rows = RawRecord.objects.filter(run__dataset=dataset).values_list("values", flat=True)
+    rows = RawRecord.objects.filter(
+        run__dataset=dataset,
+        run__state=IngestionRun.State.SUCCEEDED,
+        run__rows_loaded__gt=0,
+    ).values_list("values", flat=True)
     for values in rows.iterator(chunk_size=READ_CHUNK):
         key = _raw_key(values)
         if key is not None:

@@ -9,8 +9,8 @@ class Command(BaseCommand):
         "Reaplica as lápides ativas (ADR 0005, decisão 9): apaga de novo candidaturas, pessoas e "
         "linhas brutas do TSE, e limpa de novo os campos internos e o bruto da identidade dos "
         "deputados da Câmara, que a fonte retirou e voltaram por um restore de backup. Rode DEPOIS "
-        "de restaurar e ANTES de subir o web. Idempotente; lápide reativada (o registro voltou na "
-        "fonte) não vale. Sem rede."
+        "de restaurar, com web, agendador e backup parados, e ANTES de subir o web. Idempotente; "
+        "lápide reativada (o registro voltou na fonte) não vale. Sem rede."
     )
 
     def handle(self, *args, **options):

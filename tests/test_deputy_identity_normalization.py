@@ -593,6 +593,20 @@ def test_arquivo_igual_escolhe_a_ultima_carga_com_linhas_e_nao_a_mais_antiga(dat
     assert not Tombstone.objects.exists()
 
 
+def test_bruto_de_execucao_em_andamento_nao_entra_nas_chaves_entregues(dataset, run):
+    from apps.legislature import deputy_identity_retirement as retirement
+
+    deputado(run, camara_id=1)
+    carga(dataset, [identidade(1)])
+    normalizar()
+    em_andamento = IngestionRun.objects.create(dataset=dataset, source_url=dataset.url)
+    RawRecord.objects.create(run=em_andamento, item_name="deputados.csv", values=identidade(999))
+
+    assert "999" not in retirement.stored_keys(dataset)
+    normalize_latest(dataset)
+    assert not Tombstone.objects.exists()
+
+
 def test_normalizar_carga_antiga_depois_de_uma_nova_e_recusada(dataset, run):
     from apps.legislature import deputy_identity_normalization as normalization
 
