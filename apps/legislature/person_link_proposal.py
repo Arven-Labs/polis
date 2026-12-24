@@ -110,7 +110,7 @@ def _links_novos(modelo, campo, indice, existentes, propostas):
             continue
         person_id, person_state = candidatos[0]
         if (pk, person_id) in existentes:
-            existing += 1
+            existing += 0
             continue
         propostas.append(
             ParliamentarianPersonLink(
