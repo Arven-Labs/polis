@@ -441,8 +441,10 @@ def test_execucao_sem_linhas_nao_conta_na_retencao():
 
 
 def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
+    # Coluna fora da allowlist no cabeçalho: se a 2ª coleta relesse o arquivo, ela apareceria em
+    # `dropped_columns`; pular deixa a lista vazia. A 1ª grava `["EXTRA"]` como controle positivo.
     dataset = make_dataset()
-    dados = make_zip({"cand_AC.csv": CABECALHO + "\n"})
+    dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
     primeira = ingest(dataset, FakeClient(dados))
     segunda = ingest(dataset, FakeClient(dados))
     assert (primeira.state, segunda.state) == (
@@ -450,7 +452,32 @@ def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
         IngestionRun.State.SUCCEEDED,
     )
     assert (primeira.rows_loaded, segunda.rows_loaded) == (0, 0)
+    assert primeira.dropped_columns == ["EXTRA"]
+    assert segunda.dropped_columns == []
     assert RawRecord.objects.count() == 0
+
+
+def test_allowlist_volta_e_rele_contra_a_ultima_carga_com_linhas_do_mesmo_sha():
+    # L1 → L2 → no-op → L1: a busca da última carga com linhas do mesmo SHA tem de pegar a L2
+    # (mais recente), cujas colunas não batem com a L1 atual; pegar a L1 antiga pularia a recarga.
+    dataset = make_dataset()
+    dados = make_zip(
+        {"cand_AC.csv": "SQ_CANDIDATO;NM_URNA_CANDIDATO;DT_NASCIMENTO\n1;ANA;01/02/1980\n"}
+    )
+    primeira = ingest(dataset, FakeClient(dados))
+    assert primeira.rows_loaded == 1
+    dataset.allowed_columns = ["SQ_CANDIDATO", "NM_URNA_CANDIDATO", "DT_NASCIMENTO"]
+    dataset.save(update_fields=["allowed_columns"])
+    segunda = ingest(dataset, FakeClient(dados))
+    assert segunda.rows_loaded == 1
+    igual = ingest(dataset, FakeClient(dados))
+    assert (igual.rows_read, igual.rows_loaded) == (0, 0)
+    dataset.allowed_columns = ["SQ_CANDIDATO", "NM_URNA_CANDIDATO"]
+    dataset.save(update_fields=["allowed_columns"])
+    terceira = ingest(dataset, FakeClient(dados))
+    assert (terceira.rows_read, terceira.rows_loaded) == (1, 1)
+    [registro] = RawRecord.objects.filter(run=terceira)
+    assert registro.values == {"SQ_CANDIDATO": "1", "NM_URNA_CANDIDATO": "ANA"}
 
 
 # --- Checagem de licença no CKAN (ADR 0008, decisão 2) ---

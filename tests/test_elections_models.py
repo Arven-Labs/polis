@@ -190,17 +190,15 @@ def test_admin_nao_mostra_os_campos_internos_de_identidade_no_detalhe_da_pessoa(
     assert resposta.status_code == 200
     texto = resposta.content.decode()
     assert "Fulano da Urna" in texto
-    for valor in (
-        NOME_SOCIAL_SECRETO,
-        "Nome Civil Secreto",
-        "1975-03-04",
-        "04/03/1975",
+    for valor in (NOME_SOCIAL_SECRETO, "Nome Civil Secreto", "1975-03-04", "04/03/1975"):
+        assert valor not in texto
+    for rotulo in (
         "nome social (interno)",
         "nome civil (interno)",
         "data de nascimento (interno)",
         "UF de nascimento (interno)",
     ):
-        assert valor not in texto
+        assert rotulo.lower() not in texto.lower()
 
 
 def test_admin_nao_deixa_adicionar_nem_apagar_dado_normalizado(admin_client, run):
