@@ -370,7 +370,7 @@ def test_chave_que_reaparece_reativa_a_lapide_e_volta_a_preencher(dataset, run):
     normalizar()
     ana.refresh_from_db()
     assert ana.civil_name == ""
-    assert Tombstone.objects.get().reinstated_at is None  # controle
+    assert Tombstone.objects.get(source_key="1").reinstated_at is None  # controle
 
     carga(dataset, [identidade(1, nascimento="1990-12-31", uf="MG")])
     normalizar()
@@ -381,7 +381,7 @@ def test_chave_que_reaparece_reativa_a_lapide_e_volta_a_preencher(dataset, run):
         date(1990, 12, 31),
         "MG",
     )
-    assert Tombstone.objects.get().reinstated_at is not None
+    assert Tombstone.objects.get(source_key="1").reinstated_at is not None
 
 
 def test_retirar_de_novo_depois_de_reativar_torna_a_lapide_ativa(dataset, run):
@@ -396,9 +396,58 @@ def test_retirar_de_novo_depois_de_reativar_torna_a_lapide_ativa(dataset, run):
 
     normalizar()
 
-    lapide = Tombstone.objects.get()
+    lapide = Tombstone.objects.get(source_key="1")
     assert lapide.reinstated_at is None
     assert lapide.retired_in_run_id == quarta.pk
+
+
+def test_retirada_de_chave_sem_deputado_apaga_o_bruto_e_deixa_lapide(dataset, run):
+    ana = deputado(run, camara_id=1)
+    primeira = carga(dataset, [identidade(1), identidade(2)])
+    normalizar()
+    assert RawRecord.objects.filter(run=primeira).count() == 2  # controle
+
+    carga(dataset, [identidade(1)])
+    resultado = normalize_latest(dataset)
+
+    assert (resultado.retired, resultado.unmatched) == (1, 0)
+    assert list(RawRecord.objects.filter(run=primeira).values_list("values__uri", flat=True)) == [
+        f"{PREFIXO}1"
+    ]
+    assert Tombstone.objects.get(source_key="2").dataset_id == dataset.pk
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Civil da Ana"
+
+
+@pytest.mark.parametrize("chave", ["01", " 1", "+1", "١", "9999999999"])
+def test_lapide_com_chave_malformada_nao_limpa_deputado_nem_bruto(dataset, run, chave):
+    from django.core.management import call_command
+
+    ana = deputado(run, camara_id=1)
+    primeira = carga(dataset, [identidade(1)])
+    normalizar()
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Civil da Ana"  # controle
+    Tombstone.objects.create(dataset=dataset, source_key=chave, retired_in_run=primeira)
+
+    saida = StringIO()
+    call_command("apply_tombstones", stdout=saida, stderr=saida)
+
+    assert (
+        "camara/deputados-identidade: lápides ativas 1, deputados limpos 0, "
+        "linhas brutas apagadas 0." in saida.getvalue()
+    )
+    ana.refresh_from_db()
+    assert ana.civil_name == "Nome Civil da Ana"
+    assert RawRecord.objects.filter(run__dataset=dataset).count() == 1
+
+    Tombstone.objects.create(dataset=dataset, source_key="1", retired_in_run=primeira)
+    saida = StringIO()
+    call_command("apply_tombstones", stdout=saida, stderr=saida)
+    assert "deputados limpos 1, linhas brutas apagadas 1." in saida.getvalue()
+    ana.refresh_from_db()
+    assert ana.civil_name == ""
+    assert RawRecord.objects.filter(run__dataset=dataset).count() == 0
 
 
 def test_arquivo_integro_so_cabecalho_retira_tudo(dataset, run):
@@ -453,6 +502,22 @@ def test_linha_invalida_com_chave_sumida_nao_retira_nada(dataset, run):
 
     assert not Tombstone.objects.exists()
     assert Deputy().objects.get().civil_name == "Nome Civil da Ana"
+
+
+def test_normalizar_carga_antiga_depois_de_uma_nova_e_recusada(dataset, run):
+    from apps.legislature import deputy_identity_normalization as normalization
+
+    antiga = carga(
+        dataset, [identidade(1, nome="Nome Antigo")], started_at=timezone.now() - timedelta(days=1)
+    )
+    deputado(run, camara_id=1)
+    carga(dataset, [identidade(1, nome="Nome Novo")], started_at=timezone.now())
+
+    with pytest.raises(normalization.NormalizationRefused, match="mais recente"):
+        normalization.normalize(antiga)
+
+    assert Deputy().objects.get().civil_name == ""
+    assert not Tombstone.objects.exists()
 
 
 def test_apply_tombstones_reaplica_a_retirada_depois_de_restore(dataset, run):

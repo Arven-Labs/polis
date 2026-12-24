@@ -55,20 +55,37 @@ def _key_value(key):
     return value
 
 
-def stored_keys():
-    """Chaves com algum campo interno preenchido em `Deputy` (o que a fonte já entregou)."""
-    rows = Deputy.objects.exclude(Q(civil_name="") & Q(birth_date__isnull=True) & Q(birth_state=""))
-    return {
-        make_key(camara_id) for camara_id in rows.values_list("camara_id", flat=True).distinct()
+def stored_keys(dataset):
+    """Chaves que a fonte já entregou: campos internos preenchidos em `Deputy` e bruto retido.
+
+    O bruto entra porque há ids no `deputados.csv` sem `Deputy` (7.891 linhas contra 513 em
+    exercício); chave que só existe no bruto também pode ser retirada pela fonte e precisa perder
+    o bruto e ganhar lápide (ADR 0005, decisão 9). Só ids numéricos, nenhum dado pessoal.
+    """
+    keys = {
+        make_key(camara_id)
+        for camara_id in Deputy.objects.exclude(
+            Q(civil_name="") & Q(birth_date__isnull=True) & Q(birth_state="")
+        )
+        .values_list("camara_id", flat=True)
+        .distinct()
     }
+    rows = RawRecord.objects.filter(run__dataset=dataset).values_list("values", flat=True)
+    for values in rows.iterator(chunk_size=READ_CHUNK):
+        key = _raw_key(values)
+        if key is not None:
+            keys.add(key)
+    return keys
 
 
 def plan(dataset, present, accept):
     """Chaves retiradas por esta carga; levanta `RetirementsHeld` acima do limite.
 
-    Deve rodar ANTES de qualquer gravação: se levantar, nada foi mexido.
+    Deve rodar ANTES de qualquer gravação: se levantar, nada foi mexido. O limite é 1% das chaves
+    já entregues (bruto retido ∪ campos preenchidos; ~7.891 no arquivo real, logo ~78) com piso de
+    20, como no ADR 0026, mas sobre esse conjunto maior.
     """
-    stored = stored_keys()
+    stored = stored_keys(dataset)
     missing = stored - present
     limit = max(MIN_LIMIT, len(stored) * LIMIT_PERCENT // 100)
     if len(missing) > limit and not accept:

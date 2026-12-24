@@ -16,8 +16,9 @@ Regras (fatia 1b do ADR 0047):
   exercício: id sem deputado é ignorado e contado em `unmatched` (não é recusa).
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
 
-Atenção: duas normalizações simultâneas não são barradas (falta o agendador); o resultado seria o
-mesmo conjunto de valores, mas a contagem de "atualizados" e "retirados" poderia sair errada.
+Atenção: normalizações simultâneas do mesmo conjunto são serializadas pelo lock da linha do
+`Dataset`; a que recebe uma carga que já não é a mais recente é recusada. Duas da mesma carga são
+idempotentes.
 """
 
 from collections import Counter
@@ -58,6 +59,13 @@ class ConflictError(NormalizationRefused):
         super().__init__(
             "Normalização recusada: dados conflitantes entre linhas do bruto "
             f"(deputados-identidade: {count}). Nada foi gravado."
+        )
+
+
+class StaleRunError(NormalizationRefused):
+    def __init__(self):
+        super().__init__(
+            "Normalização recusada: a carga já não é a mais recente do conjunto. Nada foi gravado."
         )
 
 
@@ -153,6 +161,12 @@ def _collect(run):
 def _apply(run, rows_read, identities, accept_retirements):
     present = {retirement.make_key(camara_id) for camara_id in identities}
     with transaction.atomic():
+        # Serializa normalizações do mesmo conjunto e recusa a carga que já não é a mais recente
+        # (senão uma normalização manual antiga sobrescreveria a nova e reativaria lápide).
+        Dataset.objects.select_for_update().get(pk=run.dataset_id)
+        current = latest_run(run.dataset)
+        if current is None or current.pk != run.pk:
+            raise StaleRunError()
         # Antes de gravar qualquer coisa: se o disjuntor levantar, nada foi mexido.
         missing = retirement.plan(run.dataset, present, accept_retirements)
         deputies = list(
