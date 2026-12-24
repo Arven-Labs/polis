@@ -6,9 +6,10 @@ da fonte. Os testes de 404 e 405 pedem antes um 200 de controle: sem isso, uma r
 existe passaria por "404 esperado".
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
+from django.contrib.auth import get_user_model
 
 from apps.sources.models import Dataset, IngestionRun, Source
 
@@ -20,7 +21,7 @@ URL = f"/internal/v1/deputados/{LEGISLATURA}-{ID_CAMARA}/"
 COLETADO_EM = datetime(2026, 11, 10, 15, 30, tzinfo=UTC)
 URL_ORIGEM = "https://example.org/api/v2/deputados?itens=100"
 
-CHAVES_RAIZ = {"deputado", "atribuicao"}
+CHAVES_RAIZ = {"deputado", "pessoas_no_tse", "atribuicao"}
 CHAVES_DEPUTADO = {
     "legislatura",
     "id_camara",
@@ -77,6 +78,38 @@ def deputado(run):
     return _deputado(run)
 
 
+def _pessoa(**extra):
+    from apps.elections.models import Person
+
+    campos = {
+        "cycle_year": 2026,
+        "tse_candidate_id": 40002532272,
+        "public_name": "Fulano da Urna",
+        **extra,
+    }
+    return Person.objects.create(**campos)
+
+
+def _ligacao(deputado, pessoa, *, state="confirmed", **extra):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    campos = {
+        "deputy": deputado,
+        "person": pessoa,
+        "state": state,
+        "matched_name": "FULANO DA URNA",
+        "matched_birth_date": date(1980, 3, 4),
+        "parliamentarian_birth_state": "SP",
+        "person_birth_state": "SP",
+        **extra,
+    }
+    if state != "proposed":
+        revisor = get_user_model().objects.get_or_create(username="revisor")[0]
+        campos.setdefault("decided_by", revisor)
+        campos.setdefault("decided_at", datetime(2026, 12, 24, 12, 0, tzinfo=UTC))
+    return ParliamentarianPersonLink.objects.create(**campos)
+
+
 def _perfil(client, url=URL):
     resposta = client.get(url)
     assert resposta.status_code == 200, f"controle: esperava 200 em {url}"
@@ -127,8 +160,6 @@ def test_atribuicao_traz_fonte_conjunto_data_origem_e_licenca_nula(client, run, 
 
 
 def test_campos_internos_de_identidade_nunca_aparecem_no_perfil(client, run):
-    from datetime import date
-
     _deputado(
         run,
         civil_name="Zz Civil Interno",
@@ -144,6 +175,80 @@ def test_campos_internos_de_identidade_nunca_aparecem_no_perfil(client, run):
         assert valor not in texto
     for chave in ("civil_name", "birth_date", "birth_state"):
         assert chave not in texto
+
+
+def test_ligacao_confirmada_com_pessoa_do_tse_aparece_no_perfil(client, deputado):
+    _ligacao(deputado, _pessoa())
+
+    assert _perfil(client)["pessoas_no_tse"] == [{"ciclo": 2026, "id_tse": 40002532272}]
+
+
+def test_sem_ligacao_confirmada_pessoas_no_tse_e_lista_vazia(client, deputado):
+    assert _perfil(client)["pessoas_no_tse"] == []
+
+
+@pytest.mark.parametrize("estado", ["proposed", "refused", "revoked"])
+def test_ligacao_nao_confirmada_nao_aparece_no_perfil(client, deputado, estado):
+    _ligacao(deputado, _pessoa(), state=estado)
+
+    assert _perfil(client)["pessoas_no_tse"] == []
+
+
+def test_duas_ligacoes_confirmadas_saem_do_ciclo_mais_novo_para_o_mais_antigo(client, deputado):
+    _ligacao(deputado, _pessoa(cycle_year=2022, tse_candidate_id=1000000001))
+    _ligacao(deputado, _pessoa(cycle_year=2026, tse_candidate_id=40002532272))
+
+    assert _perfil(client)["pessoas_no_tse"] == [
+        {"ciclo": 2026, "id_tse": 40002532272},
+        {"ciclo": 2022, "id_tse": 1000000001},
+    ]
+
+
+def test_evidencia_e_campos_internos_nunca_aparecem_na_ligacao_do_perfil(client, deputado):
+    pessoa = _pessoa(
+        public_name="Fulano Publico",
+        social_name="Zz Nome Social Interno",
+        civil_name="Zz Nome Civil Pessoa",
+        birth_date=date(1980, 3, 4),
+        birth_state="MG",
+    )
+    _ligacao(
+        deputado,
+        pessoa,
+        matched_name="ZZ EVIDENCIA NOME NORMALIZADO",
+        matched_birth_date=date(1981, 5, 6),
+        parliamentarian_birth_state="RJ",
+        person_birth_state="MG",
+    )
+
+    corpo = _perfil(client)
+
+    texto = str(corpo)
+    assert corpo["pessoas_no_tse"] == [{"ciclo": 2026, "id_tse": 40002532272}]
+    for valor in (
+        "Zz Nome Social Interno",
+        "Zz Nome Civil Pessoa",
+        "Fulano Publico",
+        "ZZ EVIDENCIA NOME NORMALIZADO",
+        "1980-03-04",
+        "1981-05-06",
+        "MG",
+        "RJ",
+    ):
+        assert valor not in texto
+    for chave in ("matched_name", "matched_birth_date", "birth_state", "social_name", "civil_name"):
+        assert chave not in texto
+
+
+def test_ligacao_confirmada_de_deputado_fora_da_lista_continua_no_perfil(client, run, deputado):
+    from apps.legislature.models import Deputy
+
+    Deputy.objects.filter(pk=deputado.pk).update(
+        in_office=False, left_list_at=datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
+    )
+    _ligacao(deputado, _pessoa())
+
+    assert _perfil(client)["pessoas_no_tse"] == [{"ciclo": 2026, "id_tse": 40002532272}]
 
 
 def test_a_atribuicao_e_a_da_ultima_execucao_que_viu_o_deputado(client, run):
@@ -238,8 +343,9 @@ def test_so_aceita_leitura(client, deputado, metodo):
     assert resposta.status_code == 405
 
 
-def test_o_perfil_custa_uma_consulta_so(client, deputado, django_assert_num_queries):
+def test_o_perfil_custa_duas_consultas_so(client, deputado, django_assert_num_queries):
+    # Uma para o deputado (com a origem) e uma para as ligações confirmadas com pessoa do TSE.
     _perfil(client)  # controle (e aquece o que o Django guarda em cache)
 
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(2):
         client.get(URL)

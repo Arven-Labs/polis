@@ -5,9 +5,10 @@ de uma lista explícita, nunca id interno, sempre com a atribuição da fonte. O
 pedem antes um 200 de controle: sem isso, uma rota que não existe passaria por "404 esperado".
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
+from django.contrib.auth import get_user_model
 
 from apps.sources.models import Dataset, IngestionRun, Source
 
@@ -18,7 +19,7 @@ URL = f"/internal/v1/senadores/{CODIGO}/"
 COLETADO_EM = datetime(2026, 11, 12, 15, 30, tzinfo=UTC)
 URL_ORIGEM = "https://example.org/dadosabertos/senador/lista/atual.json"
 
-CHAVES_RAIZ = {"senador", "atribuicao"}
+CHAVES_RAIZ = {"senador", "pessoas_no_tse", "atribuicao"}
 CHAVES_SENADOR = {"id_senado", "nome", "partido", "uf", "em_exercicio", "saiu_da_lista_em"}
 CHAVES_ATRIBUICAO = {"fonte", "conjunto", "coletado_em", "url_origem", "licenca"}
 CHAVES_LICENCA = {"id", "url"}
@@ -64,6 +65,38 @@ def _senador(run, **extra):
 @pytest.fixture
 def senador(run):
     return _senador(run)
+
+
+def _pessoa(**extra):
+    from apps.elections.models import Person
+
+    campos = {
+        "cycle_year": 2026,
+        "tse_candidate_id": 40002532272,
+        "public_name": "Fulano da Urna",
+        **extra,
+    }
+    return Person.objects.create(**campos)
+
+
+def _ligacao(senador, pessoa, *, state="confirmed", **extra):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    campos = {
+        "senator": senador,
+        "person": pessoa,
+        "state": state,
+        "matched_name": "FULANO DA URNA",
+        "matched_birth_date": date(1980, 3, 4),
+        "parliamentarian_birth_state": "SP",
+        "person_birth_state": "SP",
+        **extra,
+    }
+    if state != "proposed":
+        revisor = get_user_model().objects.get_or_create(username="revisor")[0]
+        campos.setdefault("decided_by", revisor)
+        campos.setdefault("decided_at", datetime(2026, 12, 24, 12, 0, tzinfo=UTC))
+    return ParliamentarianPersonLink.objects.create(**campos)
 
 
 def _perfil(client, url=URL):
@@ -130,6 +163,69 @@ def test_atribuicao_traz_fonte_conjunto_data_origem_e_licenca_nula(client, senad
     assert atribuicao["licenca"] == {"id": None, "url": None}
 
 
+def test_ligacao_confirmada_com_pessoa_do_tse_aparece_no_perfil(client, senador):
+    _ligacao(senador, _pessoa())
+
+    assert _perfil(client)["pessoas_no_tse"] == [{"ciclo": 2026, "id_tse": 40002532272}]
+
+
+def test_sem_ligacao_confirmada_pessoas_no_tse_e_lista_vazia(client, senador):
+    assert _perfil(client)["pessoas_no_tse"] == []
+
+
+@pytest.mark.parametrize("estado", ["proposed", "refused", "revoked"])
+def test_ligacao_nao_confirmada_nao_aparece_no_perfil(client, senador, estado):
+    _ligacao(senador, _pessoa(), state=estado)
+
+    assert _perfil(client)["pessoas_no_tse"] == []
+
+
+def test_duas_ligacoes_confirmadas_saem_do_ciclo_mais_novo_para_o_mais_antigo(client, senador):
+    _ligacao(senador, _pessoa(cycle_year=2022, tse_candidate_id=1000000001))
+    _ligacao(senador, _pessoa(cycle_year=2026, tse_candidate_id=40002532272))
+
+    assert _perfil(client)["pessoas_no_tse"] == [
+        {"ciclo": 2026, "id_tse": 40002532272},
+        {"ciclo": 2022, "id_tse": 1000000001},
+    ]
+
+
+def test_evidencia_e_campos_internos_nunca_aparecem_na_ligacao_do_perfil(client, senador):
+    pessoa = _pessoa(
+        public_name="Fulano Publico",
+        social_name="Zz Nome Social Interno",
+        civil_name="Zz Nome Civil Pessoa",
+        birth_date=date(1980, 3, 4),
+        birth_state="MG",
+    )
+    _ligacao(
+        senador,
+        pessoa,
+        matched_name="ZZ EVIDENCIA NOME NORMALIZADO",
+        matched_birth_date=date(1981, 5, 6),
+        parliamentarian_birth_state="RJ",
+        person_birth_state="MG",
+    )
+
+    corpo = _perfil(client)
+
+    texto = str(corpo)
+    assert corpo["pessoas_no_tse"] == [{"ciclo": 2026, "id_tse": 40002532272}]
+    for valor in (
+        "Zz Nome Social Interno",
+        "Zz Nome Civil Pessoa",
+        "Fulano Publico",
+        "ZZ EVIDENCIA NOME NORMALIZADO",
+        "1980-03-04",
+        "1981-05-06",
+        "MG",
+        "RJ",
+    ):
+        assert valor not in texto
+    for chave in ("matched_name", "matched_birth_date", "birth_state", "social_name", "civil_name"):
+        assert chave not in texto
+
+
 def test_partido_vazio_sai_como_null(client, run):
     _senador(run, party_acronym="")
 
@@ -194,8 +290,9 @@ def test_so_aceita_leitura(client, senador, metodo):
     assert getattr(client, metodo)(URL).status_code == 405
 
 
-def test_o_perfil_custa_uma_consulta_so(client, senador, django_assert_num_queries):
+def test_o_perfil_custa_duas_consultas_so(client, senador, django_assert_num_queries):
+    # Uma para o senador (com a origem) e uma para as ligações confirmadas com pessoa do TSE.
     _perfil(client)  # controle (e aquece o que o Django guarda em cache)
 
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(2):
         client.get(URL)
