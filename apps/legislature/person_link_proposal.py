@@ -62,7 +62,7 @@ def normalize_civil_name(value):
     """Chave de nome civil: sem acento, maiúscula, só letras/dígitos, espaços colapsados."""
     if not value:
         return ""
-    decomposto = unicodedata.normalize("NFKD", value)
+    decomposto = unicodedata.normalize("NFD", value)
     sem_acento = "".join(char for char in decomposto if not unicodedata.combining(char))
     pontos = "".join(char if char.isalnum() else " " for char in sem_acento.upper())
     return " ".join(pontos.split())
