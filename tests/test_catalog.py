@@ -233,9 +233,12 @@ def test_o_leitor_descarta_o_cpf_e_as_demais_colunas_de_deputados_csv(tmp_path):
 
 
 def test_o_agendador_normaliza_a_identidade_dos_deputados_depois_da_coleta():
+    from django.utils.module_loading import import_string
+
     assert settings.NORMALIZERS["camara/deputados-identidade"] == (
         "apps.legislature.deputy_identity_normalization.normalize_latest"
     )
+    assert callable(import_string(settings.NORMALIZERS["camara/deputados-identidade"]))
 
 
 def test_votacoes_do_senado_so_leem_a_allowlist_combinada_e_coletam_uma_vez_por_dia():

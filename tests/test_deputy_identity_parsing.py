@@ -52,6 +52,12 @@ def test_nome_civil_e_aparado_nas_pontas(parsing):
     assert row["civil_name"] == "Ana da Câmara"
 
 
+def test_data_e_uf_aparadas_nas_pontas_sao_aceitas(parsing):
+    # Como no parser do TSE: o texto é aparado antes do formato (o arquivo real não traz espaços).
+    row = parsing.parse_row(linha(dataNascimento=" 1980-03-04 ", ufNascimento=" SP "))
+    assert (row["birth_date"], row["birth_state"]) == (date(1980, 3, 4), "SP")
+
+
 def test_data_e_uf_vazias_viram_none_e_vazio(parsing):
     row = parsing.parse_row(linha(dataNascimento="", ufNascimento=""))
     assert (row["birth_date"], row["birth_state"]) == (None, "")
@@ -188,6 +194,7 @@ def test_data_invalida_recusa_citando_so_a_coluna_data(parsing, valor):
     with pytest.raises(parsing.RowError) as erro:
         parsing.parse_row(linha(dataNascimento=valor))
     assert erro.value.column == "dataNascimento"
+    assert erro.value.__context__ is None and erro.value.__cause__ is None
 
 
 @pytest.mark.parametrize(

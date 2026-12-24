@@ -246,13 +246,34 @@ def test_linha_identica_repetida_vira_uma(dataset, run):
 
 def test_conflito_no_mesmo_id_recusa_sem_gravar_nada(dataset, run):
     ana = deputado(run)
-    carga(dataset, [identidade(1, nome="Primeiro"), identidade(1, nome="Segundo"), identidade(2)])
+    carga(dataset, [identidade(1), identidade(1, nome="Segundo"), identidade(2)])
 
     with pytest.raises(CommandError, match="conflitantes") as erro:
         normalizar()
 
-    for nome in ("Primeiro", "Segundo", SEGREDO):
+    for nome in ("Nome Civil da Ana", "Segundo", SEGREDO):
         assert nome not in str(erro.value)
+    assert "Nada foi gravado" in str(erro.value)
+    ana.refresh_from_db()
+    assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
+
+
+@pytest.mark.parametrize(
+    ("coluna", "valor"),
+    [
+        ("dataNascimento", "1990-12-31"),
+        ("dataNascimento", ""),
+        ("ufNascimento", "MG"),
+    ],
+    ids=["data_diferente", "data_vazia", "uf_diferente"],
+)
+def test_conflito_em_data_ou_uf_tambem_recusa_sem_gravar_nada(dataset, run, coluna, valor):
+    ana = deputado(run)
+    carga(dataset, [identidade(1), {**identidade(1), coluna: valor}])
+
+    with pytest.raises(CommandError, match="conflitantes") as erro:
+        normalizar()
+
     assert "Nada foi gravado" in str(erro.value)
     ana.refresh_from_db()
     assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
@@ -285,6 +306,9 @@ def test_linha_invalida_entre_validas_recusa_tudo_e_cita_so_a_coluna(dataset, ru
 # --- Falha inesperada, saída e rede ---
 
 
+@pytest.mark.django_db(
+    transaction=True
+)  # sem a transação do pytest-django: o rollback é de verdade
 def test_falha_inesperada_na_gravacao_desfaz_tudo_e_nao_vaza_o_detalhe(dataset, run, monkeypatch):
     ana = deputado(run)
     carga(dataset, [identidade(1)])
@@ -292,6 +316,8 @@ def test_falha_inesperada_na_gravacao_desfaz_tudo_e_nao_vaza_o_detalhe(dataset, 
 
     def falha(self, objs, fields, *args, **kwargs):
         if self.model is Deputy():
+            # Grava primeiro: o teste prova que a transação desfaz a linha já escrita.
+            original(self, objs, fields, *args, **kwargs)
             raise RuntimeError(f"DETAIL: {SEGREDO}")
         return original(self, objs, fields, *args, **kwargs)
 

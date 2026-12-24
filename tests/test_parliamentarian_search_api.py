@@ -56,7 +56,7 @@ def _criar_run(slug, started_at=ANTIGA):
     )
 
 
-def _deputado(camara_id, nome, em_exercicio=True, run=None, partido="PT", legislatura=57):
+def _deputado(camara_id, nome, em_exercicio=True, run=None, partido="PT", legislatura=57, **extra):
     return Deputy.objects.create(
         legislature_id=legislatura,
         camara_id=camara_id,
@@ -65,6 +65,7 @@ def _deputado(camara_id, nome, em_exercicio=True, run=None, partido="PT", legisl
         state="SP",
         in_office=em_exercicio,
         ingestion_run=run or _criar_run("camara"),
+        **extra,
     )
 
 
@@ -154,6 +155,28 @@ def test_deputados_e_senadores_vem_separados_com_a_chave_de_cada_casa(client):
     ]
     assert set(corpo["deputados"][0]) == CHAVES_DEPUTADO
     assert set(corpo["senadores"][0]) == CHAVES_SENADOR
+
+
+def test_campos_internos_de_identidade_nunca_aparecem_na_busca_de_parlamentar(client):
+    from datetime import date
+
+    _deputado(
+        7,
+        "Ana Costa",
+        civil_name="Zz Civil Interno",
+        birth_date=date(1975, 3, 4),
+        birth_state="MG",
+    )
+
+    corpo = _buscar(client, "ana")
+    assert [d["nome"] for d in corpo["deputados"]] == ["Ana Costa"]
+    texto = str(corpo)
+    assert "Zz Civil Interno" not in texto
+    for valor in ("1975-03-04", "04/03/1975", "MG"):
+        assert valor not in texto
+    for chave in ("civil_name", "birth_date", "birth_state"):
+        assert chave not in texto
+    assert _buscar(client, "civil") == VAZIO
 
 
 def test_quem_saiu_da_lista_nao_aparece_em_nenhuma_casa(client):

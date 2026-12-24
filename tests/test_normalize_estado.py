@@ -29,6 +29,10 @@ RECUSA_DE_OUTRA_FONTE = "Normalização recusada: dados de outra fonte."
 # comando -> (módulo que o comando usa, conjuntos que ele normaliza: (fonte, conjunto))
 COMANDOS = {
     "normalize_camara": ("apps.legislature.normalization", [("camara", "deputados")]),
+    "normalize_camara_identidade": (
+        "apps.legislature.deputy_identity_normalization",
+        [("camara", "deputados-identidade")],
+    ),
     "normalize_senado": ("apps.legislature.senate_normalization", [("senado", "senadores")]),
     "normalize_senado_votacoes": (
         "apps.legislature.senate_voting_normalization",
@@ -132,7 +136,14 @@ def rodar(comando):
 
 def resultado_falso(*_runs):
     return SimpleNamespace(
-        rows_read=1, unique=1, created=1, existing=0, votings_created=0, links_created=0
+        rows_read=1,
+        unique=1,
+        created=1,
+        existing=0,
+        updated=1,
+        unmatched=0,
+        votings_created=0,
+        links_created=0,
     )
 
 

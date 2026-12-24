@@ -10,7 +10,8 @@ Formatos medidos no arquivo público em 2026-12-24 (`project/fontes/camara.md`):
 id está no fim da `uri` (não há coluna `id`); `nomeCivil` preenchido em todas (máximo 63
 caracteres); `dataNascimento` em `aaaa-mm-dd` (7.007 preenchidas, menor ano 1753, maior 2001; 884
 vazias); `ufNascimento` em duas letras maiúsculas (28 valores distintos, 1 fora das 27 UFs em 6
-linhas; 965 vazias).
+linhas; 965 vazias). Como no parser do TSE, o texto é aparado nas pontas antes do formato
+(`_text`); o arquivo real medido não tem espaços nas pontas.
 """
 
 import re

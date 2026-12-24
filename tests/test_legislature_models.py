@@ -94,6 +94,7 @@ def test_admin_lista_deputados_e_so_deixa_ler(admin_client, run):
 
 
 def test_admin_nao_mostra_os_campos_internos_de_identidade_do_deputado(admin_client, run):
+    import re
     from datetime import date
 
     ana = deputado(
@@ -102,13 +103,18 @@ def test_admin_nao_mostra_os_campos_internos_de_identidade_do_deputado(admin_cli
         birth_date=date(1975, 3, 4),
         birth_state="MG",
     )
+
+    def sem_inputs(html):
+        # O `csrfmiddlewaretoken` é aleatório a cada GET e poderia sortear "MG" em 2 letras.
+        return re.sub(r"<input\b[^>]*>", "", html)
+
     detalhe = admin_client.get(f"/admin/legislature/deputy/{ana.pk}/change/")
     assert detalhe.status_code == 200
-    texto = detalhe.content.decode()
+    texto = sem_inputs(detalhe.content.decode())
     assert "Ana da Câmara" in texto
     assert "nome parlamentar" in texto.lower()
     for caminho in ("/admin/legislature/deputy/", f"/admin/legislature/deputy/{ana.pk}/change/"):
-        texto = admin_client.get(caminho).content.decode()
+        texto = sem_inputs(admin_client.get(caminho).content.decode())
         for valor in ("Nome Civil Secreto", "1975-03-04", "04/03/1975", "MG"):
             assert valor not in texto, caminho
         for rotulo in (
