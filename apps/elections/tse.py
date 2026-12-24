@@ -37,7 +37,7 @@ GENERATED_YEAR_MIN, GENERATED_YEAR_MAX = 2000, 2100
 _DIGITS = re.compile(r"[0-9]{1,18}")
 _DATE = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
 _TIME = re.compile(r"([0-9]{2}):([0-9]{2}):([0-9]{2})")
-_UF = re.compile(r"[A-Z]{2}")
+_UF = re.compile(r"[A-Za-z]{2}")
 
 
 class RowError(Exception):
