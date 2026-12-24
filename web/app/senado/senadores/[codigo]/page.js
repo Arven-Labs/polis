@@ -147,7 +147,7 @@ export default async function Senador({ params, searchParams }) {
           {pessoasNoTse.map((pessoa, indice) => (
             <span key={`${pessoa.ciclo}-${pessoa.id_tse}`}>
               {indice > 0 && "; "}
-              <a href={`/pessoas/${pessoa.ciclo}-${pessoa.id_tse}/`}>
+              <a href={`/pessoas/${pessoa.id_tse}-${pessoa.ciclo}/`}>
                 {`Pessoa no TSE (${pessoa.ciclo})`}
               </a>
             </span>
