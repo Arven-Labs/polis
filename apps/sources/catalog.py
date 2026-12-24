@@ -210,7 +210,6 @@ DATASETS = [
             "NomeParlamentar",
             "SiglaPartidoParlamentar",
             "UfParlamentar",
-            "NomeCompletoParlamentar",
         ],
         "internal_columns": ["NomeCompletoParlamentar"],
         "license_basis": "owner_decision",
