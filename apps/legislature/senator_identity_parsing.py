@@ -66,7 +66,7 @@ def parse_row(values):
     civil_max = Senator._meta.get_field("civil_name").max_length
     return {
         "senate_id": _code(values, "CodigoParlamentar"),
-        "civil_name": _text(values, "NomeCompletoParlamentar", civil_max, required=True),
+        "civil_name": _text(values, "NomeCompletoParlamentar", civil_max, required=False),
         "birth_date": _required_date(values, "DataNascimento"),
         "birth_state": _optional_uf(values, "UfNaturalidade"),
     }
