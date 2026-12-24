@@ -118,7 +118,7 @@ def _validated_code(value):
     if len(value) > _ID_MAX_DIGITS:
         raise InvalidJsonError("CodigoParlamentar inválido")
     code = int(value)
-    if not 0 < code <= MAX_ID or str(code) != value:
+    if not 0 < code <= MAX_ID:
         raise InvalidJsonError("CodigoParlamentar inválido")
     return code
 
