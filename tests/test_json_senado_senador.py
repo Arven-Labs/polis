@@ -448,6 +448,7 @@ def test_detalhe_sem_o_codigo_pedido_ou_sem_dados_basicos_recusa(tmp_path, kwarg
         ("UfNaturalidade", None),
         ("UfNaturalidade", 35),
     ],
+    ids=["data_nula", "data_inteira", "data_lista", "uf_nula", "uf_inteiro"],
 )
 def test_data_ou_uf_que_nao_e_texto_recusa_a_carga(tmp_path, campo, valor):
     corpo = detalhe(1)
@@ -471,6 +472,19 @@ def test_data_ou_uf_que_nao_e_texto_recusa_a_carga(tmp_path, campo, valor):
         "Não divulgável",
         "1" * 100,
     ],
+    ids=[
+        "vazia",
+        "espacos",
+        "dd_mm_aaaa",
+        "sem_zero",
+        "sem_separador",
+        "fevereiro_30",
+        "mes_13",
+        "mes_0",
+        "com_hora",
+        "marcador",
+        "longa",
+    ],
 )
 def test_data_fora_do_formato_recusa_a_carga(tmp_path, valor):
     api, _ = recusa(tmp_path, {1: detalhe(1, data=valor)})
@@ -480,6 +494,16 @@ def test_data_fora_do_formato_recusa_a_carga(tmp_path, valor):
 @pytest.mark.parametrize(
     "valor",
     ["sp", "Sp", "SPX", "S", "S1", "1P", "São Paulo", "1" * 100],
+    ids=[
+        "minuscula",
+        "caixa_mista",
+        "tres_letras",
+        "uma_letra",
+        "digito",
+        "numero_no_inicio",
+        "nome_estado",
+        "longa",
+    ],
 )
 def test_uf_fora_do_formato_recusa_a_carga(tmp_path, valor):
     api, _ = recusa(tmp_path, {1: detalhe(1, uf=valor)})
@@ -644,6 +668,7 @@ def test_a_lista_igual_de_zero_linhas_nao_apaga_os_nomes_da_ultima_carga_com_lin
 @pytest.mark.parametrize(
     "nome",
     ["", "   ", "Nome\nQuebrado", "Nome\x00Nulo", "N" * 101, None, 123],
+    ids=["vazio", "espacos", "quebra", "nul", "101_chars", "nulo", "inteiro"],
 )
 def test_nome_invalido_recusa_sem_pedir_nada(tmp_path, nome):
     api, _ = recusa(tmp_path, {1: detalhe(1)}, nomes={1: nome})
@@ -684,6 +709,7 @@ def test_codigo_invalido_no_bruto_da_lista_recusa(codigo):
 @pytest.mark.parametrize(
     "nome",
     ["", "   ", "Nome\nQuebrado", "Nome\tTab", "N" * 101, None],
+    ids=["vazio", "espacos", "quebra", "tab", "101_chars", "nulo"],
 )
 def test_nome_invalido_no_bruto_da_lista_recusa(nome):
     # `JsonListReader` grava texto vazio para nulo na origem; o bruto real chega como `str`.
