@@ -29,6 +29,7 @@ ALLOWED_FROM = {
     "confirmed": "proposed",
     "refused": "proposed",
     "revoked": "confirmed",
+    "proposed": "confirmed",
 }
 
 
