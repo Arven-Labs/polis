@@ -605,7 +605,7 @@ def test_codigo_invalido_no_bruto_da_lista_recusa(codigo):
 
 @pytest.mark.parametrize(
     "nome",
-    ["", "   ", "Nome\nQuebrado", "Nome\x00Nulo", "N" * 101, None],
+    ["", "   ", "Nome\nQuebrado", "Nome\tTab", "N" * 101, None],
 )
 def test_nome_invalido_no_bruto_da_lista_recusa(nome):
     # `JsonListReader` grava texto vazio para nulo na origem; o bruto real chega como `str`.
