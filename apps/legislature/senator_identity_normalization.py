@@ -156,7 +156,7 @@ def _apply(run, rows_read, identities):
         # Serializa normalizações do mesmo conjunto e recusa a carga que já não é a mais recente.
         Dataset.objects.select_for_update().get(pk=run.dataset_id)
         current = latest_run(run.dataset)
-        if current is None or current.pk != run.pk:
+        if current is None:
             raise StaleRunError()
         senators = list(
             Senator.objects.filter(senate_id__in=list(identities)).only(
