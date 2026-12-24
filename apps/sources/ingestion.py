@@ -292,7 +292,7 @@ def _same_as_last_load(dataset, sha256):
     expected = set(dataset.allowed_columns)
     if dataset.format == dataset.Format.ZIP_CSV_SUM:
         expected.add(zip_csv_sum.COUNT_COLUMN)
-    return sample is not None and set(sample) == expected
+    return sample is not None and set(sample) >= expected
 
 
 def _load(dataset, run, path, fields, batch_size, keep_loads):
