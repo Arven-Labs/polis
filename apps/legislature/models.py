@@ -517,7 +517,7 @@ class ParliamentarianPersonLink(models.Model):
 
     person = models.ForeignKey(
         Person,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="parliamentarian_links",
         verbose_name="pessoa do TSE",
     )
