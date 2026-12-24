@@ -129,7 +129,7 @@ def _collect(run):
 def _write(run, rows_read, senators):
     latest = latest_run(run.dataset)
     is_latest = latest is not None and latest.pk == run.pk
-    update_fields = LATEST_UPDATABLE if is_latest else UPDATABLE
+    update_fields = LATEST_UPDATABLE if is_latest else [*UPDATABLE, "ingestion_run"]
     # Carga antiga (com uma carga mais recente conhecida) cria quem falta no banco já fora do
     # exercício, com o início da carga mais recente (ADR 0027): não faz ninguém entrar em exercício;
     # quem está na mais recente volta a ficar em exercício quando ELA for normalizada.
