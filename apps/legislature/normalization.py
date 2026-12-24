@@ -9,7 +9,7 @@ Regras (plano da Sessão 54, espelhando `apps/elections/normalization.py`):
   sai do exercício (`in_office=False`, `left_list_at` = início desta execução, ADR 0027); quem
   volta, volta ao exercício. Só a carga MAIS RECENTE mexe nesse estado: normalizar à mão uma
   carga velha atualiza nome, partido e UF, sem trocar `ingestion_run` nem o estado; quem falta no
-  banco é criado fora do exercício, com `left_list_at` = início da carga mais recente.
+  banco é criado fora do exercício, com `left_list_at` = início da carga mais recente (quando há uma).
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
 
 Atenção: duas normalizações simultâneas não são barradas (falta o agendador); o resultado seria o
@@ -130,9 +130,9 @@ def _write(run, rows_read, deputies):
     latest = latest_run(run.dataset)
     is_latest = latest is not None and latest.pk == run.pk
     update_fields = LATEST_UPDATABLE if is_latest else UPDATABLE
-    # Carga que não é a mais recente cria quem falta no banco já fora do exercício, com o início
-    # da carga mais recente (ADR 0027): não faz ninguém entrar em exercício; quem está na mais
-    # recente volta a ficar em exercício quando ELA for normalizada.
+    # Carga antiga (com uma carga mais recente conhecida) cria quem falta no banco já fora do
+    # exercício, com o início da carga mais recente (ADR 0027): não faz ninguém entrar em exercício;
+    # quem está na mais recente volta a ficar em exercício quando ELA for normalizada.
     estado = {}
     if latest is not None and not is_latest:
         estado = {"in_office": False, "left_list_at": latest.started_at}
