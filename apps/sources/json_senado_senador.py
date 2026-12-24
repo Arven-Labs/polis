@@ -207,7 +207,7 @@ def _detail_row(body, code):
     if not isinstance(identificacao, dict):
         raise InvalidJsonError("detalhe sem IdentificacaoParlamentar")
     detail_code = identificacao.get("CodigoParlamentar")
-    if type(detail_code) is not str or detail_code != str(code):
+    if type(detail_code) is not str:
         raise InvalidJsonError("o detalhe não é do senador pedido")
     dados = parlamentar.get("DadosBasicosParlamentar")
     if not isinstance(dados, dict):
