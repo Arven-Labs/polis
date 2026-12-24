@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-24 — Sessão 295 (P-30: medição da cadeia inteira com dado real no CI, sem o banco do dono; PR de medição #1683 fechado sem merge; sessão individual)
+
+- **Pedido:** "agora não, vamos deixar isso pra dps, faz oq vc conseguir fazer sozinho" (os passos no PC do dono ficam para depois). Não conta para o marco (produto da vez: anchor).
+- **Feito (só medição, nada de produto):** teste descartável `tests/test_medicao_p30_dado_real.py` no PR `mut/medicao-p30-real` #1683 (fechado sem merge, branch apagada), rodado só no job `tests` (skip por `GITHUB_JOB` no `Compose`): habilita as 5 fontes/conjuntos num PostgreSQL efêmero do runner, roda `seed_sources`, os comandos reais de coleta e normalização das três fontes e `propose_person_links` duas vezes, imprimindo só contagens e tempos (canal único; exceção inesperada só mostra a classe). `security-auditor` leu o script antes (`/tmp/opencode/polis-s295/relatorio-security-medicao.md`): sem crítico; I-1 (guarda de exceção em `_rodar`) e I-2 (como apagar o run) aplicados; S-1 (canal nas linhas de `print`) e S-2 (pisos por lado e conferência dos contadores) aplicados.
+- **Resultado (2026-12-24, CI `Tests` run 51657354830; 6 workflows verdes em `0f0731a`):** TSE `consulta-cand-2026` 42.034 linhas (6,4 s), `normalize_tse` 21.017 candidaturas (6,2 s); Câmara `deputados` 513 (21,1 s), `normalize_camara` 513; `deputados-identidade` 7.891 linhas (2,1 s), `normalize_camara_identidade` 513 atualizados, 7.378 sem deputado, 0 retirados (0,3 s); Senado `senadores` 81 (2,8 s), `normalize_senado` 81; `senadores-identidade` 81 linhas em 241,2 s, `normalize_senado_identidade` 81 atualizados; `propose_person_links` (0,1 s): deputados 513, senadores 81, com identidade 594, pessoas 20.986; **propostas 538**, já existentes 0, sem par 56, ambíguos 0; totais: 20.989 `Person`, ligações 538 (490 deputado, 48 senador), UF igual 530, diferente 1, ausente 7; repetição: propostas 0, já existentes 538 (idempotente). Runner do CI, um dia das fontes, n = 1; 538 contra a estimativa de 539 da Sessão 289.
+- **Registro:** ADR 0047 (Atualização Sessão 295), `PENDING.md` (P-30), `OVERVIEW.md` e esta entrada (PR #1684).
+- **Não verificado:** o banco do dono, a revisão manual no admin OTP, o custo do lote no admin, dois ciclos no banco, a concorrência real em duas conexões e o resto do "não verificado" da Sessão 294.
+- **Próximo:** no PC do dono, depois das identidades normalizadas (passos das Sessões 291–294): `propose_person_links` e a revisão no admin OTP; o resto do "Próximo" da Sessão 294 segue.
+
 ### 2026-12-24 — Sessão 294 (P-30 fatia 2: ligação parlamentar × pessoa do TSE — modelo, comando, revisão no admin OTP e retenção na retirada; PR #1656; sessão individual)
 
 - **Pedido:** "segue a recomendação" (fatia 2 do P-30, ADR 0047; plano aprovado com "manda bala"). No meio da sessão, após achado importante do `security-auditor`, o dono escolheu "Apagar as ligações do Deputy retirado (Recomendada)". Não conta para o marco (produto da vez: anchor).
