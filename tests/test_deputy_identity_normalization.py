@@ -622,7 +622,7 @@ def test_apply_tombstones_reaplica_a_retirada_depois_de_restore(dataset, run):
     ana.refresh_from_db()
     assert (ana.civil_name, ana.birth_date, ana.birth_state) == ("", None, "")
     # Simula um backup antigo restaurado: os campos e a linha bruta da chave voltam.
-    Deputy.objects.filter(pk=ana.pk).update(
+    Deputy().objects.filter(pk=ana.pk).update(
         civil_name="Nome Civil da Ana", birth_date=date(1980, 3, 4), birth_state="SP"
     )
     RawRecord.objects.create(run=primeira, item_name="deputados.csv", values=identidade(1))
