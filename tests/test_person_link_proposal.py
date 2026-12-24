@@ -126,6 +126,8 @@ def comando():
         ("  jose   DA  silva ", "JOSE DA SILVA"),
         ("José-Da Silva", "JOSE DA SILVA"),
         ("João D'Ávila", "JOAO D AVILA"),
+        ("Maria 2ª", "MARIA 2A"),
+        ("ﬁlho 2º", "FILHO 2O"),
         ("", ""),
         (" ... - ", ""),
     ],
@@ -195,8 +197,12 @@ def test_propoe_ligacao_de_senador(run):
     assert (link.deputy, link.senator, link.person) == (None, jose, candidato)
 
 
-def test_data_diferente_nao_casa(run):
-    deputado(run)
+@pytest.mark.parametrize("tipo", ["deputado", "senador"])
+def test_data_diferente_nao_casa(run, tipo):
+    if tipo == "deputado":
+        deputado(run)
+    else:
+        senador(run)
     pessoa(birth_date=date(1980, 3, 5))
 
     resultado = propor()
@@ -307,8 +313,12 @@ def test_comando_propoe_e_imprime_so_contagens(run):
     assert len(ligacoes()) == 2
 
 
-def test_rodar_duas_vezes_e_idempotente(run):
-    deputado(run)
+@pytest.mark.parametrize("tipo", ["deputado", "senador"])
+def test_rodar_duas_vezes_e_idempotente(run, tipo):
+    if tipo == "deputado":
+        deputado(run)
+    else:
+        senador(run)
     pessoa()
 
     primeiro = propor()
@@ -319,17 +329,18 @@ def test_rodar_duas_vezes_e_idempotente(run):
     assert len(ligacoes()) == 1
 
 
+@pytest.mark.parametrize("tipo", ["deputado", "senador"])
 @pytest.mark.parametrize("estado", ["proposed", "confirmed", "refused", "revoked"])
-def test_par_existente_em_qualquer_estado_nao_e_reproposto(run, estado):
+def test_par_existente_em_qualquer_estado_nao_e_reproposto(run, tipo, estado):
     from django.contrib.auth import get_user_model
 
     from apps.legislature.models import ParliamentarianPersonLink
 
-    ana = deputado(run)
+    ana = deputado(run) if tipo == "deputado" else senador(run)
     candidato = pessoa()
     campos = {
         "person": candidato,
-        "deputy": ana,
+        "deputy" if tipo == "deputado" else "senator": ana,
         "matched_name": "JOSE DA SILVA",
         "matched_birth_date": DATA_PADRAO,
         "parliamentarian_birth_state": "SP",
@@ -360,6 +371,30 @@ def test_par_existente_em_qualquer_estado_nao_e_reproposto(run, estado):
         antes.matched_name,
         antes.matched_birth_date,
     ) == antes_valores
+
+
+def test_nome_que_normaliza_vazio_e_ignorado_dos_dois_lados(run):
+    deputado(run, camara_id=1, civil_name="...")
+    deputado(run, camara_id=2, civil_name=" - ")
+    senador(run, senate_id=1, civil_name="---")
+    pessoa(tse_candidate_id=1, civil_name="...")
+    pessoa(tse_candidate_id=2, civil_name="  ")
+
+    resultado = propor()
+
+    assert (
+        resultado.deputies,
+        resultado.senators,
+        resultado.with_identity,
+        resultado.persons,
+    ) == (2, 1, 0, 0)
+    assert (
+        resultado.proposed,
+        resultado.existing,
+        resultado.unpaired,
+        resultado.ambiguous,
+    ) == (0, 0, 0, 0)
+    assert ligacoes() == []
 
 
 def test_deputado_em_duas_legislaturas_gera_uma_proposta_por_linha(run):

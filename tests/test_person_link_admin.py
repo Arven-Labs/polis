@@ -135,6 +135,11 @@ def _usuario_admin():
     return get_user_model().objects.get(username="admin-de-teste")
 
 
+def _celulas(html, campo):
+    """Texto de cada célula da coluna `campo` da tabela da lista (o link da 1ª coluna incluído)."""
+    return re.findall(rf'<t[dh] class="field-{campo}(?: [^"]*)?">(?:<a [^>]*>)?([^<]*)<', html)
+
+
 def test_lista_mostra_os_dois_lados_e_a_evidencia(admin_client, run):
     ana = deputado(run, name="Ana da Câmara")
     candidato = pessoa(public_name="Ana da Urna")
@@ -149,15 +154,17 @@ def test_lista_mostra_os_dois_lados_e_a_evidencia(admin_client, run):
 
     html = _html(admin_client)
 
-    for texto in (
-        "Ana da Câmara",
-        "Ana da Urna",
-        "NOME CIVIL DA ANA",
-        formats.localize(date(1980, 3, 4)),
-        "diferente",
-        "Proposta",
-    ):
-        assert texto in html, texto
+    assert _celulas(html, "parliamentarian_display") == [
+        "Deputado: Ana da Câmara (legislatura 57, id 1)"
+    ]
+    assert _celulas(html, "person_display") == ["Ana da Urna (ciclo 2026, SQ 1000000001)"]
+    assert _celulas(html, "matched_name") == ["NOME CIVIL DA ANA"]
+    assert _celulas(html, "matched_birth_date") == [formats.localize(date(1980, 3, 4))]
+    assert _celulas(html, "parliamentarian_birth_state") == ["MG"]
+    assert _celulas(html, "person_birth_state") == ["RJ"]
+    assert _celulas(html, "uf_check_display") == ["diferente"]
+    assert _celulas(html, "state") == ["Proposta"]
+    assert "Nome Civil da Ana" not in html
 
 
 def test_detalhe_abre_e_mostra_a_evidencia(admin_client, run):
@@ -175,6 +182,7 @@ def test_detalhe_abre_e_mostra_a_evidencia(admin_client, run):
         "SP",
     ):
         assert texto in html, texto
+    assert "Nome Civil da Ana" not in html
 
 
 @pytest.mark.parametrize(
@@ -183,7 +191,7 @@ def test_detalhe_abre_e_mostra_a_evidencia(admin_client, run):
     ids=["igual", "diferente", "ausente"],
 )
 def test_lista_mostra_a_conferencia_da_uf(admin_client, run, uf_parlamentar, uf_pessoa, esperado):
-    link = ligar(
+    ligar(
         pessoa(),
         deputy=deputado(run, birth_state=uf_parlamentar),
         parliamentarian_birth_state=uf_parlamentar,
@@ -192,8 +200,7 @@ def test_lista_mostra_a_conferencia_da_uf(admin_client, run, uf_parlamentar, uf_
 
     html = _html(admin_client)
 
-    assert link.pk is not None
-    assert esperado in html
+    assert _celulas(html, "uf_check_display") == [esperado]
 
 
 def test_adicionar_e_negado(admin_client, run):
@@ -259,6 +266,8 @@ def test_post_de_alteracao_nao_muda_campos(admin_client, run):
 
 
 def test_confirmar_grava_estado_decidido_por_e_decidido_em(admin_client, run):
+    from django.contrib.admin.models import CHANGE, LogEntry
+
     link = ligar(pessoa(), deputy=deputado(run))
     usuario = _usuario_admin()
     antes = timezone.now()
@@ -271,9 +280,18 @@ def test_confirmar_grava_estado_decidido_por_e_decidido_em(admin_client, run):
     assert link.decided_by == usuario
     assert antes <= link.decided_at <= timezone.now()
     assert "1 confirmadas, 0 ignoradas pelo estado." in resposta.content.decode()
+    [registro] = LogEntry.objects.filter(
+        user=usuario,
+        content_type__model="parliamentarianpersonlink",
+        object_id=str(link.pk),
+        action_flag=CHANGE,
+    )
+    assert registro.change_message == "Revisão: estado alterado para Confirmada."
 
 
 def test_recusar_grava_estado_decidido_por_e_decidido_em(admin_client, run):
+    from django.contrib.admin.models import CHANGE, LogEntry
+
     link = ligar(pessoa(), deputy=deputado(run))
     usuario = _usuario_admin()
     antes = timezone.now()
@@ -286,16 +304,26 @@ def test_recusar_grava_estado_decidido_por_e_decidido_em(admin_client, run):
     assert link.decided_by == usuario
     assert antes <= link.decided_at <= timezone.now()
     assert "1 recusadas, 0 ignoradas pelo estado." in resposta.content.decode()
+    [registro] = LogEntry.objects.filter(
+        user=usuario,
+        content_type__model="parliamentarianpersonlink",
+        object_id=str(link.pk),
+        action_flag=CHANGE,
+    )
+    assert registro.change_message == "Revisão: estado alterado para Recusada."
 
 
 def test_desfazer_confirmada_grava_estado_e_nova_decisao(admin_client, run):
+    from django.contrib.admin.models import CHANGE, LogEntry
+
+    anterior = get_user_model().objects.create_user("operador-anterior")
     usuario = _usuario_admin()
     decido_antes = timezone.now() - timedelta(days=1)
     link = ligar(
         pessoa(),
         deputy=deputado(run),
         state="confirmed",
-        decided_by=usuario,
+        decided_by=anterior,
         decided_at=decido_antes,
     )
     antes = timezone.now()
@@ -308,6 +336,13 @@ def test_desfazer_confirmada_grava_estado_e_nova_decisao(admin_client, run):
     assert link.decided_by == usuario
     assert antes <= link.decided_at <= timezone.now()
     assert "1 desfeitas, 0 ignoradas pelo estado." in resposta.content.decode()
+    [registro] = LogEntry.objects.filter(
+        user=usuario,
+        content_type__model="parliamentarianpersonlink",
+        object_id=str(link.pk),
+        action_flag=CHANGE,
+    )
+    assert registro.change_message == "Revisão: estado alterado para Desfeita."
 
 
 @pytest.mark.parametrize(
@@ -318,6 +353,10 @@ def test_desfazer_confirmada_grava_estado_e_nova_decisao(admin_client, run):
         ("confirmed", "refuse_selected", "0 recusadas, 1 ignoradas pelo estado."),
         ("proposed", "revoke_selected", "0 desfeitas, 1 ignoradas pelo estado."),
         ("refused", "revoke_selected", "0 desfeitas, 1 ignoradas pelo estado."),
+        ("refused", "refuse_selected", "0 recusadas, 1 ignoradas pelo estado."),
+        ("revoked", "confirm_selected", "0 confirmadas, 1 ignoradas pelo estado."),
+        ("revoked", "refuse_selected", "0 recusadas, 1 ignoradas pelo estado."),
+        ("revoked", "revoke_selected", "0 desfeitas, 1 ignoradas pelo estado."),
     ],
     ids=[
         "confirmar_recusada",
@@ -325,6 +364,10 @@ def test_desfazer_confirmada_grava_estado_e_nova_decisao(admin_client, run):
         "recusar_confirmada",
         "desfazer_proposta",
         "desfazer_recusada",
+        "recusar_recusada",
+        "confirmar_desfeita",
+        "recusar_desfeita",
+        "desfazer_desfeita",
     ],
 )
 def test_transicao_invalida_nao_muda_estado(admin_client, run, estado_inicial, acao, mensagem):
@@ -369,8 +412,39 @@ def test_selecao_mista_aplica_so_as_elegiveis(admin_client, run):
     assert "1 confirmadas, 1 ignoradas pelo estado." in resposta.content.decode()
 
 
-def test_lista_do_admin_nao_aceita_querystring_de_busca_quebrada(admin_client, run):
-    """Controle de abertura da lista com parâmetros vazios (a rota existe e responde 200)."""
+def test_lista_filtra_por_estado(admin_client, run):
+    usuario = _usuario_admin()
+    ligar(pessoa(tse_candidate_id=1), deputy=deputado(run, name="Ana Proposta"))
+    ligar(
+        pessoa(tse_candidate_id=2, public_name="Beto da Urna"),
+        senator=senador(run, name="Beto Confirmado"),
+        state="confirmed",
+        decided_by=usuario,
+        decided_at=timezone.now(),
+    )
+
+    html = _html(admin_client, state="confirmed")
+
+    assert _celulas(html, "parliamentarian_display") == ["Senador: Beto Confirmado (código 5895)"]
+    assert "Ana Proposta" not in html
+
+
+def test_lista_busca_so_pelos_nomes_publicos(admin_client, run):
+    ana = deputado(run, name="Ana Câmara Única")
+    ligar(
+        pessoa(public_name="Ana Urna Única", civil_name="Nome Civil Sigiloso"),
+        deputy=ana,
+        matched_name="NOME CIVIL SIGILOSO",
+    )
+
+    assert "Ana Câmara Única" in _html(admin_client, q="Ana Câmara Única")
+    assert "Ana Câmara Única" in _html(admin_client, q="Ana Urna Única")
+    for termo in ("Nome Civil Sigiloso", "NOME CIVIL SIGILOSO"):
+        assert "Ana Câmara Única" not in _html(admin_client, q=termo)
+
+
+def test_lista_do_admin_abre_com_busca_vazia(admin_client, run):
+    """Controle de abertura da lista com `q` vazio (a rota existe e responde 200)."""
     resposta = admin_client.get(LISTA, {"q": ""})
     assert resposta.status_code == 200
     assert re.search(r"<table", resposta.content.decode())

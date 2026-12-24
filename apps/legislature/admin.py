@@ -194,7 +194,10 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
     Toda ligação nasce proposta pelo comando; aqui só se lê a evidência e se decide pelas três
     ações (confirmar, recusar, desfazer). O admin inteiro exige OTP (ADR 0019). Adicionar,
     apagar e editar campo pela página de detalhe não mudam a linha: as ações são as únicas
-    transições, e o modelo de revisão grava `decided_by`/`decided_at`.
+    transições, e o modelo de revisão grava `decided_by`/`decided_at`. Cada decisão aplicada
+    também ganha um `LogEntry` do admin (`log_change`, só com nomes públicos e o novo estado).
+    A página de detalhe é só leitura; um POST nela não tem campos editáveis e não altera nada
+    (o Django ainda pode exibir o botão Salvar e a mensagem padrão de alteração).
     """
 
     list_display = [
@@ -274,6 +277,9 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
         resultado = person_link_review.decide(
             list(queryset.values_list("pk", flat=True)), novo_estado, request.user
         )
+        rotulo = ParliamentarianPersonLink.State(novo_estado).label
+        for link in ParliamentarianPersonLink.objects.filter(pk__in=resultado.decided_ids):
+            self.log_change(request, link, f"Revisão: estado alterado para {rotulo}.")
         self.message_user(
             request,
             f"{resultado.decided} {plural}, {resultado.skipped} ignoradas pelo estado.",

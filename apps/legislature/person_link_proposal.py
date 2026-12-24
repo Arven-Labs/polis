@@ -5,13 +5,18 @@ Regras (fatia 2):
   colapsados) e data de nascimento exata, contra todas as `Person` com identidade usável no
   banco (hoje só o ciclo 2026). A UF de nascimento é conferência: divergência ou ausência não
   impede a proposta; as duas UFs e os atributos que casaram vão para a evidência da linha.
-- Parlamentar com `civil_name` vazio ou `birth_date` nulo é ignorado. Com zero
-  candidatos é `unpaired`; com mais de um (homônimos com a mesma data) é `ambiguous` e não propõe.
+- Parlamentar com `civil_name` vazio, normalizando vazio ou `birth_date` nulo é ignorado (não
+  entra em `with_identity`). Com zero candidatos é `unpaired`; com mais de um (homônimos com a
+  mesma data) é `ambiguous` e não propõe.
 - Par que já tem linha em qualquer estado (`proposed`, `confirmed`, `refused`, `revoked`) é
-  `existing` e não é re-proposto; rodar de novo é idempotente. A unicidade do banco é a última
-  barreira contra duplicata.
+  `existing` quando o candidato atual é único e coincide e não é re-proposto; rodar de novo é
+  idempotente. `unpaired`/`ambiguous`/`existing` olham o casamento atual: uma linha cuja `Person`
+  mudou de nome/data pode aparecer como `unpaired`/`ambiguous`, e um nome novo que casa pode gerar
+  proposta para outra `Person` (1:N). A unicidade do banco é a última barreira contra duplicata.
 - Só cria linhas novas em `proposed`; nunca altera campos das origens nem faz rede. Uma
   transação para ler e gravar. As mensagens e a saída citam só contagens, nunca nomes ou valores.
+- Duas execuções simultâneas podem fazer a segunda falhar em `IntegrityError` na unicidade (o
+  comando é manual; nada fica parcial porque a transação reverte). Não há trava de linha.
 
 Cobertura: todas as linhas de `Deputy` (qualquer legislatura) e de `Senator` com identidade, e
 todas as `Person` do banco. Se dois ciclos tiverem o mesmo nome civil normalizado e a mesma data
@@ -32,7 +37,11 @@ READ_CHUNK = 2000
 
 @dataclass(frozen=True)
 class Result:
-    """Contagens da chamada; `with_identity = proposed + existing + unpaired + ambiguous`."""
+    """Contagens da chamada.
+
+    `with_identity` exclui nome civil vazio, só pontuação (normaliza vazio) ou `birth_date` nulo;
+    `with_identity = proposed + existing + unpaired + ambiguous`.
+    """
 
     deputies: int
     senators: int
@@ -73,7 +82,7 @@ def _person_candidates():
 
 
 def _links_novos(modelo, campo, indice, existentes, propostas):
-    """Propõe para um dos lados (`Deputy` ou `Senator`); devolve `(lidos, com identidade, ...)`."""
+    """Propõe para um dos lados; devolve `(with_identity, existing, unpaired, ambiguous)`."""
     linhas = modelo.objects.order_by("pk").values_list(
         "pk", "civil_name", "birth_date", "birth_state"
     )
@@ -81,8 +90,10 @@ def _links_novos(modelo, campo, indice, existentes, propostas):
     for pk, civil_name, birth_date, birth_state in linhas.iterator(chunk_size=READ_CHUNK):
         if not civil_name or birth_date is None:
             continue
-        with_identity += 1
         nome = normalize_civil_name(civil_name)
+        if not nome:
+            continue
+        with_identity += 1
         candidatos = indice.get((nome, birth_date))
         if not candidatos:
             unpaired += 1

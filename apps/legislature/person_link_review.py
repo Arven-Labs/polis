@@ -2,19 +2,26 @@
 
 Transições permitidas: `proposed` → `confirmed` ou `refused`; `confirmed` → `revoked`. `refused`
 e `revoked` não voltam (o comando não re-propõe o par). Toda decisão grava `decided_by` (o
-operador do admin, OTP) e `decided_at`. Ligação selecionada em estado que não permite a transição
-é ignorada e contada em `skipped`; nada é apagado (as origens `Deputy`, `Senator` e `Person` nunca
-são tocadas). As linhas são travadas com `select_for_update` dentro da transação para duas revisões
-simultâneas não sobreporem decisões.
+operador do admin, OTP) e `decided_at` na linha (a última decisão); o admin registra cada decisão
+no `LogEntry` (quem, quando e o que mudou) chamando `decide`. Ligação selecionada em estado que não
+permite a transição é ignorada e contada em `skipped`; nada é apagado (as origens `Deputy`,
+`Senator` e `Person` nunca são tocadas).
+
+Só o admin (OTP, ADR 0019) deve chamar: `decide` confere a permissão de alterar a ligação, mas a
+verificação de OTP é do `PolisAdminSite`/middleware. As linhas são travadas com `select_for_update`
+dentro da transação para duas revisões simultâneas não sobreporem decisões; a serialização real
+entre duas conexões não tem teste (limite escrito no ADR 0047).
 """
 
 from dataclasses import dataclass
 
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
 from .models import ParliamentarianPersonLink
 
+PERMISSAO = "legislature.change_parliamentarianpersonlink"
 ALLOWED_FROM = {
     "confirmed": "proposed",
     "refused": "proposed",
@@ -24,10 +31,11 @@ ALLOWED_FROM = {
 
 @dataclass(frozen=True)
 class ReviewResult:
-    """`decided` ligações mudaram de estado; `skipped` não eram elegíveis (ou não existiam)."""
+    """`decided` mudaram de estado; `skipped` não eram elegíveis (ou não existiam)."""
 
     decided: int
     skipped: int
+    decided_ids: tuple[int, ...] = ()
 
 
 def decide(ids, new_state, user):
@@ -38,6 +46,8 @@ def decide(ids, new_state, user):
         raise ValueError(f"estado de decisão inválido: {alvo!r}")
     if user is None or not getattr(user, "pk", None):
         raise ValueError("a decisão exige um operador autenticado")
+    if not user.has_perm(PERMISSAO):
+        raise PermissionDenied("a decisão exige permissão de alterar ligação parlamentar × pessoa")
 
     selecionados = set(ids)
     with transaction.atomic():
@@ -53,4 +63,8 @@ def decide(ids, new_state, user):
                 decided_by=user,
                 decided_at=timezone.now(),
             )
-    return ReviewResult(decided=len(elegiveis), skipped=len(selecionados) - len(elegiveis))
+    return ReviewResult(
+        decided=len(elegiveis),
+        skipped=len(selecionados) - len(elegiveis),
+        decided_ids=tuple(sorted(elegiveis)),
+    )
