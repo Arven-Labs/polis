@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-24 — Sessão 296 (P-30: testes de concorrência real em duas conexões PostgreSQL; PR #1685; sessão individual)
+
+- **Pedido:** "bora continuar" (depois da medição da Sessão 295; os passos no PC do dono ainda não rodaram). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `tests/test_person_link_concurrency.py` (novo; `django_db(transaction=True)`, threads com conexão própria aberta antes do início, eventos/barreira com prazo de 3 s e `execute_wrapper`): (1) duas revisões simultâneas em `person_link_review.decide` — só uma decide, a outra espera o `select_for_update` e conta `skipped=1`; (2) `propose_links` × `deputy_identity_retirement.erase` — a proposta trava os `Deputy`, a retirada espera, limpa os campos e apaga a ligação recém-criada, ao fim 0 ligações; (3) `Person` apagada entre a leitura e o `INSERT` da proposta — `IntegrityError` com `sqlstate` 23503 (FK) e 0 ligações. Docstrings de `person_link_review.py`, `person_link_proposal.py` e `test_person_link_review.py` apontam para o arquivo novo; ADR 0047 (Atualização Sessão 296), ADR 0022, `runbook.md` e `PENDING.md` (P-30) deixam de dizer que a concorrência em duas conexões não tinha teste.
+- **CI verde no código/testes:** `960d6cd` (`Tests` 51661149655 e `Compose` 51661149640, os 3 testes PASSED nos dois; 6 workflows verdes) e `0d0ea71` (`Tests` 51662820858 e `Compose` 51662820889). Ruff 0.17.8 local verde antes dos commits.
+- **Revisão:** `adversarial-reviewer` (`/tmp/opencode/polis-s296/relatorio-adversarial.md`), sem crítico; aplicados I1 (`retirada_terminou.set()` em `finally`), I2 (conexões abertas antes do prazo; o prazo de 3 s é janela de detecção da mutação), I3 (`sqlstate == "23503"` da FK na corrida com o TSE), I4 (registros atualizados neste PR), S1 (docstring não promete mais que a prova), S2 (tempos) e S3 (mensagens nas asserções). Sem `security-auditor` (mudança só de testes e docstrings, fora do §4).
+- **Mutações:** base `0d0ea71`; M1 (`select_for_update`→`using("default")` em `decide`, PR #1686 `43dd4a7`) caiu só em `test_duas_revisoes_simultaneas_so_uma_decide` (`Tests`, 1 failed 4230 passed; `Compose`, idem); M2 (mesma troca em `_links_novos`, PR #1687 `9029240`) caiu só em `test_proposta_e_retirada_da_camara_simultaneas_nao_deixam_ligacao` (`Tests` e `Compose`, 1 failed 4230 passed). Ambos fechados com `scripts/fechar-mutacoes.sh polis 1686 1687`.
+- **Não verificado:** banco do dono e revisão manual no admin OTP; duas propostas simultâneas (`IntegrityError` na unicidade); mais de duas conexões; só o PostgreSQL 18 do CI.
+- **Próximo:** no PC do dono, os passos das Sessões 291–294 (`propose_person_links` e revisão no admin); expor/consumir a ligação em API/página/busca segue decisão/fatia posterior.
+
 ### 2026-12-24 — Sessão 295 (P-30: medição da cadeia inteira com dado real no CI, sem o banco do dono; PR de medição #1683 fechado sem merge; sessão individual)
 
 - **Pedido:** "agora não, vamos deixar isso pra dps, faz oq vc conseguir fazer sozinho" (os passos no PC do dono ficam para depois). Não conta para o marco (produto da vez: anchor).
