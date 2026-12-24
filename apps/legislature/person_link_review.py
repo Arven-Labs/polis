@@ -10,7 +10,7 @@ permite a transição é ignorada e contada em `skipped`; nada é apagado (as or
 Só o admin (OTP, ADR 0019) deve chamar: `decide` confere a permissão de alterar a ligação, mas a
 verificação de OTP é do `PolisAdminSite`/middleware. As linhas são travadas com `select_for_update`
 dentro da transação para duas revisões simultâneas não sobreporem decisões; a serialização real
-entre duas conexões não tem teste (limite escrito no ADR 0047).
+entre duas conexões é exercitada em `tests/test_person_link_concurrency.py`.
 """
 
 from dataclasses import dataclass

@@ -20,8 +20,8 @@ Regras (fatia 2):
   `Senator` lidas são travadas com `select_for_update` até o fim da transação: uma retirada da
   Câmara concorrente espera e depois apaga as ligações recém-criadas, ou o comando vê os campos
   já limpos e não propõe. A retirada do TSE concorrente tem a FK `CASCADE` como barreira; uma
-  proposta que perca a corrida para o `Person` apagado falha e reverte (não verificada em duas
-  conexões).
+  proposta que perca a corrida para o `Person` apagado falha com `IntegrityError` da FK e não
+  deixa ligação (exercitada em `tests/test_person_link_concurrency.py`).
 
 Cobertura: todas as linhas de `Deputy` (qualquer legislatura) e de `Senator` com identidade, e
 todas as `Person` do banco. Se dois ciclos tiverem o mesmo nome civil normalizado e a mesma data
