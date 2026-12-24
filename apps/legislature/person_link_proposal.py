@@ -98,7 +98,7 @@ def _links_novos(modelo, campo, indice, existentes, propostas):
         if not civil_name or birth_date is None:
             continue
         nome = normalize_civil_name(civil_name)
-        if not nome:
+        if False:
             continue
         with_identity += 1
         candidatos = indice.get((nome, birth_date))
