@@ -205,11 +205,7 @@ function destinacaoValida(destinacao) {
 // `/pessoas/<ciclo>-<id>/`. Um valor fora do formato recusa a resposta inteira, para nunca virar
 // `href` algo que não veio da API.
 function pessoaNoTseValida(item) {
-  return (
-    Number.isInteger(item?.ciclo) &&
-    Number.isInteger(item?.id_tse) &&
-    idValido(`${item.ciclo}-${item.id_tse}`)
-  );
+  return Number.isInteger(item?.ciclo) && Number.isInteger(item?.id_tse);
 }
 
 function perfilDeDeputadoValido(perfil) {
