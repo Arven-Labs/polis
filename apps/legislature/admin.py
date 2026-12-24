@@ -1,5 +1,8 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.db import transaction
 
+from . import person_link_review
 from .models import (
     CamaraProposition,
     CamaraPropositionStep,
@@ -7,6 +10,7 @@ from .models import (
     CamaraVoting,
     CamaraVotingProposition,
     Deputy,
+    ParliamentarianPersonLink,
     SenateProcess,
     SenateProcessStep,
     SenateVote,
@@ -183,3 +187,115 @@ class CamaraVotingPropositionAdmin(ReadOnlyAdmin):
     list_select_related = ["proposition"]
     search_fields = ["camara_voting_id", "proposition__title"]
     raw_id_fields = ["ingestion_run", "proposition"]
+
+
+@admin.register(ParliamentarianPersonLink)
+class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
+    """Revisão humana das ligações parlamentar × pessoa do TSE (ADR 0047, fatia 2).
+
+    Toda ligação nasce proposta pelo comando; aqui só se lê a evidência e se decide pelas três
+    ações (confirmar, recusar, desfazer). O admin inteiro exige OTP (ADR 0019). Adicionar,
+    apagar e editar campo pela página de detalhe não mudam a linha: as ações são as únicas
+    transições, e o modelo de revisão grava `decided_by`/`decided_at`. Cada decisão aplicada
+    também ganha um `LogEntry` do admin (`LogEntry.objects.log_actions` em lote, só com nomes
+    públicos e o novo estado).
+    A página de detalhe é só leitura; um POST nela não tem campos editáveis e não altera nada
+    (o Django ainda pode exibir o botão Salvar e a mensagem padrão de alteração).
+    """
+
+    list_display = [
+        "parliamentarian_display",
+        "person_display",
+        "matched_name",
+        "matched_birth_date",
+        "parliamentarian_birth_state",
+        "person_birth_state",
+        "uf_check_display",
+        "state",
+        "decided_by",
+        "decided_at",
+    ]
+    list_filter = ["state"]
+    search_fields = ["deputy__name", "senator__name", "person__public_name"]
+    list_select_related = ["person", "deputy", "senator", "decided_by"]
+    fields = [
+        "parliamentarian_display",
+        "person_display",
+        "state",
+        "rule",
+        "matched_name",
+        "matched_birth_date",
+        "parliamentarian_birth_state",
+        "person_birth_state",
+        "uf_check_display",
+        "decided_by",
+        "decided_at",
+    ]
+    readonly_fields = fields
+    actions = ["confirm_selected", "refuse_selected", "revoke_selected"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="parlamentar")
+    def parliamentarian_display(self, obj):
+        if obj.deputy_id:
+            return (
+                f"Deputado: {obj.deputy.name} (legislatura {obj.deputy.legislature_id}, "
+                f"id {obj.deputy.camara_id})"
+            )
+        return f"Senador: {obj.senator.name} (código {obj.senator.senate_id})"
+
+    @admin.display(description="pessoa do TSE")
+    def person_display(self, obj):
+        return (
+            f"{obj.person.public_name} (ciclo {obj.person.cycle_year}, "
+            f"SQ {obj.person.tse_candidate_id})"
+        )
+
+    @admin.display(description="UF de nascimento")
+    def uf_check_display(self, obj):
+        parlamentar = obj.parliamentarian_birth_state
+        pessoa = obj.person_birth_state
+        if not parlamentar or not pessoa:
+            return "ausente"
+        return "igual" if parlamentar == pessoa else "diferente"
+
+    @admin.action(description="Confirmar selecionadas", permissions=["change"])
+    def confirm_selected(self, request, queryset):
+        self._decidir(request, queryset, "confirmed", "confirmadas")
+
+    @admin.action(description="Recusar selecionadas", permissions=["change"])
+    def refuse_selected(self, request, queryset):
+        self._decidir(request, queryset, "refused", "recusadas")
+
+    @admin.action(description="Desfazer selecionadas", permissions=["change"])
+    def revoke_selected(self, request, queryset):
+        self._decidir(request, queryset, "revoked", "desfeitas")
+
+    def _decidir(self, request, queryset, novo_estado, plural):
+        with transaction.atomic():
+            resultado = person_link_review.decide(
+                list(queryset.values_list("pk", flat=True)), novo_estado, request.user
+            )
+            if resultado.decided_ids:
+                rotulo = ParliamentarianPersonLink.State(novo_estado).label
+                decididas = list(
+                    ParliamentarianPersonLink.objects.select_related("deputy", "senator", "person")
+                    .filter(pk__in=resultado.decided_ids)
+                    .order_by("pk")
+                )
+                LogEntry.objects.log_actions(
+                    user_id=request.user.pk,
+                    queryset=decididas,
+                    action_flag=CHANGE,
+                    change_message=f"Revisão: estado alterado para {rotulo}.",
+                )
+        self.message_user(
+            request,
+            f"{resultado.decided} {plural}, {resultado.skipped} ignoradas pelo estado.",
+            level=messages.SUCCESS if resultado.decided else messages.WARNING,
+        )

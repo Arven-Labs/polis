@@ -8,8 +8,10 @@ a última execução que o viu, `in_office` fica falso e `left_list_at` guarda o
 execução sem ele (ADR 0027). Quem volta à lista volta a `in_office`.
 """
 
+from django.conf import settings
 from django.db import models
 
+from apps.elections.models import Person
 from apps.sources.models import IngestionRun
 
 
@@ -479,3 +481,129 @@ class CamaraPropositionStep(models.Model):
 
     def __str__(self):
         return f"{self.camara_proposition_id}: {self.description}"
+
+
+class ParliamentarianPersonLink(models.Model):
+    """Ligação proposta e revisada entre deputado/senador e uma pessoa do TSE (ADR 0047).
+
+    A regra é nome civil normalizado + data de nascimento exata; a UF de nascimento é conferência
+    e fica na evidência (divergência ou ausência não impede a proposta). Toda ligação nasce
+    `proposed` pelo comando `propose_person_links` e só vale depois de confirmada no admin (OTP).
+    Transições: `proposed` → `confirmed` ou `refused`; `confirmed` → `revoked`. `refused` e
+    `revoked` são terminais, e o comando não re-propõe um par que já tem linha em qualquer estado.
+
+    A linha guarda a evidência (regra, nome civil normalizado, data e UF dos dois lados) para o
+    revisor e para sobreviver enquanto a origem existe à limpeza dos campos internos que não é
+    retirada. `civil_name`, `birth_date` e `birth_state` das origens são internos (ADR 0047); a
+    evidência só é mostrada na revisão do admin, nunca em API, interface, busca ou lista.
+    `decided_by`/`decided_at` registram a última decisão; proposta não tem decisão. A retirada
+    pela fonte apaga a ligação junto com o dado pessoal que ela copia (ADR 0005, decisão 9): a
+    `Person` apagada pelo TSE leva a ligação por `CASCADE`, e a retirada da Câmara
+    (`deputy_identity_retirement.erase`) apaga as ligações do `Deputy` retirado na mesma
+    transação; `deputy`/`senator` são `PROTECT`, então as origens nunca são apagadas pela ligação.
+    """
+
+    class State(models.TextChoices):
+        PROPOSED = "proposed", "Proposta"
+        CONFIRMED = "confirmed", "Confirmada"
+        REFUSED = "refused", "Recusada"
+        REVOKED = "revoked", "Desfeita"
+
+    class Rule(models.TextChoices):
+        CIVIL_NAME_AND_BIRTH_DATE = (
+            "civil_name_and_birth_date",
+            "Nome civil normalizado e data de nascimento",
+        )
+
+    person = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        related_name="parliamentarian_links",
+        verbose_name="pessoa do TSE",
+    )
+    deputy = models.ForeignKey(
+        Deputy,
+        on_delete=models.PROTECT,
+        related_name="person_links",
+        null=True,
+        blank=True,
+        verbose_name="deputado",
+    )
+    senator = models.ForeignKey(
+        Senator,
+        on_delete=models.PROTECT,
+        related_name="person_links",
+        null=True,
+        blank=True,
+        verbose_name="senador",
+    )
+    state = models.CharField(
+        "estado",
+        max_length=20,
+        choices=State.choices,
+        default=State.PROPOSED,
+    )
+    rule = models.CharField(
+        "regra de casamento",
+        max_length=40,
+        choices=Rule.choices,
+        default=Rule.CIVIL_NAME_AND_BIRTH_DATE,
+    )
+    matched_name = models.TextField("nome civil normalizado (evidência)")
+    matched_birth_date = models.DateField("data de nascimento (evidência)")
+    parliamentarian_birth_state = models.CharField(
+        "UF de nascimento do parlamentar (evidência)", max_length=2, blank=True
+    )
+    person_birth_state = models.CharField(
+        "UF de nascimento da pessoa (evidência)", max_length=2, blank=True
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        verbose_name="decidido por",
+    )
+    decided_at = models.DateTimeField("decidido em", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "ligação parlamentar × pessoa"
+        verbose_name_plural = "ligações parlamentar × pessoa"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(deputy__isnull=False, senator__isnull=True)
+                    | models.Q(deputy__isnull=True, senator__isnull=False)
+                ),
+                name="link_exactly_one_parliamentarian",
+            ),
+            models.UniqueConstraint(
+                fields=["deputy", "person"],
+                condition=models.Q(deputy__isnull=False),
+                name="link_unique_deputy_person",
+            ),
+            models.UniqueConstraint(
+                fields=["senator", "person"],
+                condition=models.Q(senator__isnull=False),
+                name="link_unique_senator_person",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        state="proposed",
+                        decided_by__isnull=True,
+                        decided_at__isnull=True,
+                    )
+                    | (
+                        ~models.Q(state="proposed")
+                        & models.Q(decided_by__isnull=False, decided_at__isnull=False)
+                    )
+                ),
+                name="link_decision_matches_state",
+            ),
+        ]
+
+    def __str__(self):
+        parlamentar = f"deputado {self.deputy}" if self.deputy_id else f"senador {self.senator}"
+        return f"{parlamentar} → {self.person}"

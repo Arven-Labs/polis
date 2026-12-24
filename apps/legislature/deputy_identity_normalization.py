@@ -9,9 +9,12 @@ Regras (fatia 1b do ADR 0047):
   então o deputado que chegou ao `Deputy` depois da carga recebe os campos na coleta seguinte, sem
   esperar o CSV mudar (como em `elections/votes_normalization.py`).
 - Chave preenchida que some de uma carga íntegra é retirada pela fonte: campos internos limpos,
-  bruto apagado e lápide (ADR 0005, decisão 9; `deputy_identity_retirement.py`), com disjuntor.
-- Só toca em `civil_name`, `birth_date` e `birth_state`; não cria `Deputy` nem mexe em `name`,
-  `party_acronym`, `state`, `ingestion_run`, `in_office` ou `left_list_at`.
+  ligações parlamentar × pessoa dos `Deputy` do id apagadas, bruto apagado e lápide (ADR 0005,
+  decisão 9; `deputy_identity_retirement.py`), com disjuntor.
+- Só toca em `civil_name`, `birth_date` e `birth_state` de `Deputy` (e, na retirada, apaga as
+  `ParliamentarianPersonLink` dos deputados retirados via `deputy_identity_retirement.erase`);
+  não cria `Deputy` nem mexe em `name`, `party_acronym`, `state`, `ingestion_run`, `in_office`
+  ou `left_list_at`.
 - O arquivo cobre todas as legislaturas (7.891 linhas) e `Deputy` só tem quem passou pela lista em
   exercício: id sem deputado é ignorado e contado em `unmatched` (não é recusa).
 - As mensagens de erro citam só nomes de coluna e contagens, nunca valores.
