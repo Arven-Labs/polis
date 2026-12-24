@@ -214,7 +214,7 @@ class ParliamentarianPersonLinkAdmin(admin.ModelAdmin):
         "decided_by",
         "decided_at",
     ]
-    list_filter = ["state"]
+    list_filter = []
     search_fields = ["deputy__name", "senator__name", "person__public_name"]
     list_select_related = ["person", "deputy", "senator", "decided_by"]
     fields = [
