@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-26 — Sessão 298 ("Partido nas votações nominais" nos perfis; PR #1701; sessão individual)
+
+- **Pedido:** código sem rodar nada na máquina do dono → resumo das siglas vistas nas votações nos perfis de deputado e senador. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `_partidos_nos_votos` em `apps/legislature/views.py`; `partidos_nos_votos` nos dois perfis (3 consultas); validação em `web/lib/api.js`; `web/app/PartidosNosVotos.js` nas duas páginas. Sem migração nem coleta. Docs: ADR 0027 (Atualização), ADRs 0022 e 0047, `PENDING.md` (P-30), `OVERVIEW.md`, `runbook.md`.
+- **Medição antes do código:** arquivos públicos de 2026; números no ADR 0027.
+- **Rodada vermelha** em `4fa5bf7` (redação antiga, "votos"): `Tests` 15 falhas, `Compose` as mesmas 15, `Web` 17 falhas (12 nomes). **A versão final dos testes não teve rodada vermelha medida:** mudaram depois os textos conferidos em `web/tests/deputado.test.mjs` e `senadores.test.mjs`; os testes de `AP` (Senado) e de voto vazio (Câmara) entraram depois e fixam comportamento que já existia.
+- **Revisão:** `adversarial-reviewer` no `b1bf856` e no delta até `2dcb607`: sem crítico; o texto "votos" era falso no Senado (ausência e licença contam) e o dono escolheu "votações". Não é §4, sem `security-auditor`. O relatório sugeriu tirar "nominais" do título por causa das votações secretas; não aplicado (texto do dono). Depois do delta (`2bdb0aa`) entraram só um teste e comentários.
+- **Mutações** na base `2bdb0aa` (CI verde nos 7 checks), PRs `mut/p298-*` #1702–#1713, todos fechados sem merge. Cada linha caiu só nos testes previstos: m1 (sem filtro de legislatura) 1; m2 (ordena por sigla) 1; m3 (último dia = primeiro) 4; m4 (sigla vazia passa) 2; m5c (sem filtro de senador) 1; m6 (um período aparece) 2; m7 (sem texto de um dia) 2; m8 (aceita período invertido) 1; m9 (aceita sigla vazia no front) 1; m10 (senador não valida itens) 3. Não contam: m5 (#1706, caiu no passo Formatação) e m5b (#1712, 44 testes caíram porque `senate_id` é texto na view e `senate_id * 0` quebra a rota).
+- **Não verificado:** aparência no navegador, o banco do dono, a consulta com `EXPLAIN`, a data do voto contra a data da votação na Câmara.
+- **Próximo:** merge do dono (texto novo de UI). Ao implantar, API antes do front (`runbook.md`).
+
 ### 2026-12-24 — Sessão 297 (P-30: ligação confirmada parlamentar × pessoa exposta nos perfis; PR #1690; sessão individual)
 
 - **Pedido:** "quero código aqui" → opção 1 (expor a ligação confirmada nos perfis); depois "segue a recomendação" (redações escolhidas: `Pessoa no TSE (2026)` e `Também no Legislativo: Câmara dos Deputados (legislatura 57); Senado Federal (código 5895)`). Não conta para o marco (produto da vez: anchor).

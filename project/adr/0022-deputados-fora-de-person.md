@@ -7,7 +7,7 @@ O ADR 0009 previa um modelo unificado "generalizado quando Câmara e Senado entr
 
 ## Decisão
 1. **App novo `apps/legislature`, modelo `Deputy`**, separado de `Person`. Nenhum vínculo entre os dois por enquanto.
-2. **Chave única: (legislatura, id da Câmara).** Dentro da legislatura, troca de partido sobrescreve a linha; histórico de partido é fatia futura.
+2. **Chave única: (legislatura, id da Câmara).** Dentro da legislatura, troca de partido sobrescreve a linha; histórico de partido é fatia futura (desde a Sessão 298 o perfil mostra as siglas vistas nas votações nominais: ADR 0027, Atualização).
 3. **Nunca apaga.** Quem some da lista continua na tabela; `ingestion_run` guarda a última execução que o viu, o que permite achá-lo.
 4. **Normalização como a do TSE:** comando `normalize_camara`, sem rede, falha fechada (linha inválida ou conflito não gravam nada), mensagens só com nomes de coluna e contagens.
 5. **Ligar deputado a pessoa do TSE é a fatia 4**, com revisão humana, porque um vínculo errado com aparência de certo é pior que nenhum.
