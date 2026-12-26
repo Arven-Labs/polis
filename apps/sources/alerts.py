@@ -107,7 +107,7 @@ def _line(dataset, kind, situation):
 
 
 def _new_columns_line(dataset, names, rest):
-    listed = ", ".join(safe_detail(name) or "?" for name in names)
+    listed = ", ".join(name or safe_detail("?") for name in names)
     more = f" e mais {rest}" if rest > 0 else ""
     return f"NOTA {dataset}: a fonte trouxe colunas que a coleta ignora: {listed}{more}"
 
