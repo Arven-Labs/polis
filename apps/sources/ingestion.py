@@ -386,7 +386,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         error_code = IngestionRun.ErrorCode.SCHEMA
         fields["error_detail"] = safe_detail(error)
     fields["rows_read"] = reader.rows_read
-    fields["dropped_columns"] = sorted(_storable_names(reader.ignored_columns))
+    fields["dropped_columns"] = sorted(n.replace("\x00", "?") for n in reader.ignored_columns)
     fields["rows_loaded"] = 0 if error_code else loaded
     return fields, error_code
 
