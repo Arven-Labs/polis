@@ -149,7 +149,7 @@ def _send_new_columns(datasets, sender):
         return Result(failed=True)
     for dataset, shown in listed:
         # Só as listadas: as cortadas e as que entraram durante o envio saem na volta seguinte.
-        dataset.mark_columns_seen(shown)
+        dataset.mark_columns_seen(shown + dataset.new_dropped_columns)
     return Result(sent=len(lines))
 
 
