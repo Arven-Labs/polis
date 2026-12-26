@@ -14,7 +14,7 @@ function linha({ partido, primeiro_voto: primeiro, ultimo_voto: ultimo }) {
 }
 
 export default function PartidosNosVotos({ periodos }) {
-  if (periodos.length < 2) return null;
+  if (periodos.length < 1) return null;
   return (
     <section aria-labelledby="partido-nos-votos" className="candidatura">
       <h2 id="partido-nos-votos">Partido nas votações nominais</h2>
