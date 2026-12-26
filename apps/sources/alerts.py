@@ -171,4 +171,5 @@ def send_pending(now, sender):
             notices.append((dataset, kind, situation))
     alerts = _send_alerts(notices, now, sender)
     notes = _send_new_columns(with_new_columns, sender)
+    alerts.failed |= notes.failed
     return Result(sent=alerts.sent + notes.sent, failed=alerts.failed, notes_failed=notes.failed)
