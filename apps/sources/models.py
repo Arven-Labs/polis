@@ -233,7 +233,7 @@ class Dataset(models.Model):
                     .first()
                 )
                 if previous is None:
-                    seen = sorted(ignored)
+                    seen = []
                 else:
                     seen = sorted(previous.dropped_columns)
                 changes["seen_dropped_columns"] = seen
