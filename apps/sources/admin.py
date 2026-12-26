@@ -71,7 +71,7 @@ class DatasetAdmin(admin.ModelAdmin):
     def new_columns(self, obj):
         return ", ".join(name or "?" for name in sorted(obj.new_dropped_columns)) or "-"
 
-    @admin.action(description="Marcar colunas novas como vistas", permissions=["change"])
+    @admin.action(description="Marcar colunas novas como vistas")
     def mark_new_columns_seen(self, request, queryset):
         for dataset in queryset:
             dataset.mark_columns_seen(dataset.new_dropped_columns)
