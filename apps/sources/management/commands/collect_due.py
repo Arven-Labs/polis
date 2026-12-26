@@ -62,9 +62,14 @@ class Command(BaseCommand):
         except Exception:  # a exceção pode citar a URL, que carrega o segredo
             self.stdout.write("alerta: falha inesperada ao avisar")
         else:
+            # Alertas e notas são envios separados: um pode sair e o outro não.
             if outcome.failed:
                 self.stdout.write("alerta: o webhook não aceitou o aviso; tenta na próxima volta")
-            elif outcome.sent:
+            if outcome.notes_failed:
+                self.stdout.write(
+                    "alerta: o webhook não aceitou a nota de coluna nova; tenta na próxima volta"
+                )
+            if outcome.sent:
                 self.stdout.write(f"alerta: {outcome.sent} aviso(s) enviado(s)")
         self._send_backup_alert(sender)
 

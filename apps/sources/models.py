@@ -7,11 +7,15 @@ SHA-256 do arquivo original, nunca valores de linha nem texto livre de erro.
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
 SHA256_HEX_REGEX = r"^[0-9a-f]{64}$"
+
+
+# O `max_length` das listas de colunas ignoradas, aqui e na execução.
+DROPPED_NAME_MAX = 100
 
 
 class Source(models.Model):
@@ -177,6 +181,78 @@ class Dataset(models.Model):
         blank=True,
         help_text="Quando o último aviso (alerta, lembrete ou recuperação) foi entregue.",
     )
+    seen_dropped_columns = ArrayField(
+        models.CharField(max_length=DROPPED_NAME_MAX),
+        null=True,
+        blank=True,
+        verbose_name="colunas ignoradas já vistas",
+        help_text=(
+            "Colunas ignoradas que não contam como novas: as da linha de base, as já avisadas e as "
+            "marcadas no admin."
+        ),
+    )
+    new_dropped_columns = ArrayField(
+        models.CharField(max_length=DROPPED_NAME_MAX),
+        default=list,
+        blank=True,
+        verbose_name="colunas novas na fonte",
+        help_text="Colunas ignoradas que apareceram e ainda não foram avisadas (ADR 0048).",
+    )
+
+    def _locked_columns(self):
+        """A linha deste conjunto, travada, com o que o banco tem agora (e não o objeto)."""
+        return (
+            type(self)
+            .objects.select_for_update(no_key=True)
+            .only("seen_dropped_columns", "new_dropped_columns", "allowed_columns")
+            .get(pk=self.pk)
+        )
+
+    def record_dropped_columns(self, ignored):
+        """Registra as colunas que uma carga lida ignorou (ADR 0048).
+
+        A base é o que a última carga anterior com linhas ignorou; sem nenhuma, a desta carga. O
+        que nunca foi visto fica pendente. A comparação é com tudo o que já foi visto, não com a
+        carga anterior: chave opcional de JSON some e volta. O que entrou na allowlist sai da
+        pendência. Chamar antes de `_close` gravar esta execução como concluída.
+        """
+        # O banco corta em silêncio no cast para `varchar(100)[]`: compara-se já cortado.
+        ignored = {name[:DROPPED_NAME_MAX] for name in ignored}
+        with transaction.atomic():
+            row = self._locked_columns()
+            seen = row.seen_dropped_columns
+            changes = {}
+            if seen is None:
+                previous = (
+                    IngestionRun.objects.filter(
+                        dataset_id=self.pk,
+                        state=IngestionRun.State.SUCCEEDED,
+                        rows_read__gt=0,
+                    )
+                    .order_by("-started_at", "-pk")
+                    .first()
+                )
+                if previous is None:
+                    seen = sorted(ignored)
+                else:
+                    seen = sorted(previous.dropped_columns)
+                changes["seen_dropped_columns"] = seen
+            pending = (ignored - set(seen)) | set(row.new_dropped_columns)
+            changes["new_dropped_columns"] = sorted(pending - set(row.allowed_columns))
+            type(self).objects.filter(pk=self.pk).update(**changes)
+
+    def mark_columns_seen(self, names):
+        """Passa `names` de pendentes a vistas; o que entrou depois continua pendente."""
+        names = set(names)
+        with transaction.atomic():
+            row = self._locked_columns()
+            if row.seen_dropped_columns is None:
+                # Sem linha de base não há pendência; gravar `[]` criaria uma base vazia.
+                return
+            type(self).objects.filter(pk=self.pk).update(
+                seen_dropped_columns=sorted(names | set(row.seen_dropped_columns)),
+                new_dropped_columns=sorted(set(row.new_dropped_columns) - names),
+            )
 
     class Meta:
         verbose_name = "conjunto de dados"
@@ -270,7 +346,7 @@ class IngestionRun(models.Model):
     rows_read = models.PositiveIntegerField("linhas lidas", default=0)
     rows_loaded = models.PositiveIntegerField("linhas gravadas", default=0)
     dropped_columns = ArrayField(
-        models.CharField(max_length=100),
+        models.CharField(max_length=DROPPED_NAME_MAX),
         default=list,
         blank=True,
         verbose_name="colunas descartadas (só nomes)",
