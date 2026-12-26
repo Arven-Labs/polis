@@ -240,7 +240,7 @@ def _partidos_nos_votos(votes):
             {
                 "partido": party,
                 "primeiro_voto": days[0].isoformat(),
-                "ultimo_voto": days[-1].isoformat(),
+                "ultimo_voto": days[0].isoformat(),
             }
         )
     return periods
