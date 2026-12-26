@@ -392,9 +392,10 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
 
 
 def _storable_names(names):
-    """Nomes de coluna ignorada como o banco os aceita: o PostgreSQL recusa NUL, que vira `?` (P-33).
+    """Nomes de coluna ignorada como o banco os aceita (P-33).
 
-    O nome vem da fonte e é gravado na execução e no conjunto, também quando a carga falha.
+    O PostgreSQL recusa NUL, que vira `?`. O nome vem da fonte e é gravado na execução e no
+    conjunto, também quando a carga falha.
     """
     return {name.replace("\x00", "?") for name in names}
 
