@@ -32,8 +32,20 @@ const PREMISSA = {
   "camara/proposicoes/": "Proposições da Câmara",
   "camara/proposicoes/?ano=2003": "Proposições da Câmara",
   "camara/proposicoes/?pagina=5": "Proposições da Câmara",
-  "deputados/57-9100001/": "Deputado Sintético do CI",
-  "senado/senadores/9100002/": "Senador Sintético do CI",
+  // Nos perfis entra também a seção "Partido nas votações nominais" (ADR 0027), que só existe com
+  // duas siglas na semente: um período de um dia (deputado) e um intervalo "Sem partido" (senador).
+  "deputados/57-9100001/": [
+    "Deputado Sintético do CI",
+    "Partido nas votações nominais",
+    "ANTES: votações em 02/11/2026",
+    "PART: votações de 03/11/2026 a 25/11/2026",
+  ],
+  "senado/senadores/9100002/": [
+    "Senador Sintético do CI",
+    "Partido nas votações nominais",
+    "Sem partido: votações de 02/11/2026 a 03/11/2026",
+    "PART: votações de 04/11/2026 a 25/11/2026",
+  ],
   "senado/processos/9100003/": "PL 1001/2026",
 };
 
@@ -45,14 +57,14 @@ after(async () => {
   await chrome?.fechar();
 });
 
-const MEDIR = (trecho) => `(async () => {
+const MEDIR = (trechos) => `(async () => {
   await document.fonts.ready;
   const main = document.querySelector("main");
   return {
     larguraDaJanela: window.innerWidth,
     larguraDeLayout: document.documentElement.clientWidth,
     scrollWidthDaPagina: document.documentElement.scrollWidth,
-    temPremissa: (main?.textContent ?? "").includes(${JSON.stringify(trecho)}),
+    faltando: ${JSON.stringify(trechos)}.filter((t) => !(main?.textContent ?? "").includes(t)),
   };
 })()`;
 
@@ -61,12 +73,15 @@ for (const [caminho] of TELAS) {
     const aba = await abrirAba(PORTA);
     try {
       await abrirPagina(aba, caminho, LARGURA);
-      const trecho = PREMISSA[caminho];
-      assert.ok(trecho, `premissa: há um trecho esperado para ${caminho}`);
-      const m = await avaliar(aba, MEDIR(trecho));
+      const trechos = [PREMISSA[caminho] ?? []].flat();
+      assert.ok(
+        trechos.length && trechos.every(Boolean),
+        `premissa: há um trecho esperado para ${caminho}`,
+      );
+      const m = await avaliar(aba, MEDIR(trechos));
       const dica = JSON.stringify(m);
       assert.equal(m.larguraDaJanela, LARGURA, `premissa: a emulação está em ${LARGURA} px: ${dica}`);
-      assert.ok(m.temPremissa, `premissa: a tela tem "${trecho}": ${dica}`);
+      assert.deepEqual(m.faltando, [], `premissa: a tela tem os trechos esperados: ${dica}`);
       assert.ok(
         m.scrollWidthDaPagina <= m.larguraDeLayout,
         `a página não rola na horizontal a ${LARGURA} px: ${dica}`,
