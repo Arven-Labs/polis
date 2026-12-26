@@ -217,7 +217,6 @@ function pessoaNoTseValida(item) {
 function periodoDePartidoValido(item) {
   return (
     typeof item?.partido === "string" &&
-    item.partido !== "" &&
     dataValida(item.primeiro_voto) &&
     dataValida(item.ultimo_voto) &&
     item.primeiro_voto <= item.ultimo_voto
