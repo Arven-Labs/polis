@@ -372,6 +372,8 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             if reader.rejected_rows:
                 raise _MalformedRows
             _apply_retention(dataset, run, keep_loads)
+            # Só a carga que leu o arquivo e deu certo: falha desfaz junto (ADR 0048).
+            dataset.record_dropped_columns(reader.ignored_columns)
     except _MalformedRows:
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW
         # Só o número: nenhum texto da fonte chega ao registro nem ao alerta (P-26).

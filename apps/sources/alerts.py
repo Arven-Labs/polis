@@ -24,6 +24,10 @@ O aviso de coleta falhou leva a mesma frase quando, além disso, a última norma
 (`last_normalization_error` preenchido): a coleta falhada vence a normalização na situação, mas as
 retiradas continuam paradas. Nele a mensagem da recusa não entra, só a frase. Nunca a URL do
 conjunto nem a do webhook.
+
+Na mesma mensagem vai uma linha `NOTA` por conjunto com coluna nova na fonte (ADR 0048). Não é
+situação nem lembrete: sai uma vez, e só a entrega (ou a ação no admin) tira a pendência. O nome da
+coluna é texto da fonte e passa por `safe_detail`.
 """
 
 from dataclasses import dataclass
@@ -33,6 +37,7 @@ from django.conf import settings
 
 from . import monitoring
 from .freshness import Situation
+from .ingestion import safe_detail
 from .models import Dataset, IngestionRun
 from .webhook import WebhookError
 
@@ -41,6 +46,7 @@ REMINDER = "reminder"
 RECOVERY = "recovery"
 
 REMINDER_AFTER = timedelta(hours=24)
+NEW_COLUMNS_LISTED = 10
 BAD_SITUATIONS = frozenset({Situation.LATE, Situation.FAILED, Situation.NORMALIZATION_FAILED})
 # Frase fixa, sem dado de linha. Carga recusada não efetiva nenhuma retirada (ADR 0026).
 RETIREMENTS_HELD_TEXT = "Enquanto isso, nenhuma retirada pedida pela fonte é efetivada."
@@ -98,10 +104,21 @@ def _line(dataset, kind, situation):
     return f"{prefix} {name}: {situation.label}{_detail(dataset, situation)}"
 
 
+def _new_columns_line(dataset):
+    names = sorted(dataset.new_dropped_columns)
+    listed = ", ".join(safe_detail(name) or "?" for name in names[:NEW_COLUMNS_LISTED])
+    rest = len(names) - NEW_COLUMNS_LISTED
+    more = f" e mais {rest}" if rest > 0 else ""
+    return f"NOTA {dataset}: a fonte trouxe colunas que a coleta ignora: {listed}{more}"
+
+
 def send_pending(now, sender):
     """Manda os avisos devidos com `sender(texto)`; o estado só é gravado se o envio deu certo."""
     notices = []
+    with_new_columns = []
     for dataset in monitoring.annotate(Dataset.objects.select_related("source")):
+        if dataset.new_dropped_columns:
+            with_new_columns.append(dataset)
         situation = monitoring.situation_of(dataset, now)
         kind = decide(
             situation=situation,
@@ -111,10 +128,12 @@ def send_pending(now, sender):
         )
         if kind is not None:
             notices.append((dataset, kind, situation))
-    if not notices:
+    lines = [_line(dataset, kind, situation) for dataset, kind, situation in notices]
+    lines += [_new_columns_line(dataset) for dataset in with_new_columns]
+    if not lines:
         return Result()
 
-    text = "\n".join(_line(dataset, kind, situation) for dataset, kind, situation in notices)
+    text = "\n".join(lines)
     try:
         sender(text)
     except WebhookError:
@@ -125,4 +144,7 @@ def send_pending(now, sender):
             last_alert_situation="" if kind == RECOVERY else situation.value,
             last_alert_at=now,
         )
-    return Result(sent=len(notices))
+    for dataset in with_new_columns:
+        # Só as que foram na mensagem (as cortadas inclusive): o que entrou durante o envio fica.
+        dataset.mark_columns_seen(dataset.new_dropped_columns)
+    return Result(sent=len(lines))

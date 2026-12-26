@@ -7,7 +7,7 @@ SHA-256 do arquivo original, nunca valores de linha nem texto livre de erro.
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
@@ -194,6 +194,42 @@ class Dataset(models.Model):
         verbose_name="colunas novas na fonte",
         help_text="Colunas ignoradas que apareceram e ainda não foram avisadas (ADR 0048).",
     )
+
+    def _locked_columns(self):
+        """A linha deste conjunto, travada, com o que o banco tem agora (e não o objeto)."""
+        return (
+            type(self)
+            .objects.select_for_update(no_key=True)
+            .only("seen_dropped_columns", "new_dropped_columns")
+            .get(pk=self.pk)
+        )
+
+    def record_dropped_columns(self, ignored):
+        """Registra as colunas que uma carga lida ignorou (ADR 0048).
+
+        A primeira é a linha de base; depois, o que nunca foi visto fica pendente. A comparação é
+        com tudo o que já foi visto, não com a carga anterior: chave opcional de JSON some e volta.
+        """
+        with transaction.atomic():
+            row = self._locked_columns()
+            if row.seen_dropped_columns is None:
+                changes = {"seen_dropped_columns": sorted(ignored)}
+            else:
+                unseen = set(ignored) - set(row.seen_dropped_columns)
+                changes = {
+                    "new_dropped_columns": sorted(unseen | set(row.new_dropped_columns)),
+                }
+            type(self).objects.filter(pk=self.pk).update(**changes)
+
+    def mark_columns_seen(self, names):
+        """Passa `names` de pendentes a vistas; o que entrou depois continua pendente."""
+        names = set(names)
+        with transaction.atomic():
+            row = self._locked_columns()
+            type(self).objects.filter(pk=self.pk).update(
+                seen_dropped_columns=sorted(names | set(row.seen_dropped_columns or [])),
+                new_dropped_columns=sorted(set(row.new_dropped_columns) - names),
+            )
 
     class Meta:
         verbose_name = "conjunto de dados"

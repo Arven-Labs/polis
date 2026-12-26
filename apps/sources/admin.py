@@ -49,8 +49,12 @@ class DatasetAdmin(admin.ModelAdmin):
         "last_result",
         "last_normalization",
         "next_collection_at",
+        "new_columns",
     ]
+    actions = ["mark_new_columns_seen"]
     readonly_fields = [
+        "seen_dropped_columns",
+        "new_dropped_columns",
         "last_normalization_at",
         "last_normalization_error",
         "last_alert_situation",
@@ -62,6 +66,15 @@ class DatasetAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return monitoring.annotate(super().get_queryset(request))
+
+    @admin.display(description="colunas novas na fonte")
+    def new_columns(self, obj):
+        return ", ".join(sorted(obj.new_dropped_columns)) or "-"
+
+    @admin.action(description="Marcar colunas novas como vistas", permissions=["change"])
+    def mark_new_columns_seen(self, request, queryset):
+        for dataset in queryset:
+            dataset.mark_columns_seen(dataset.new_dropped_columns)
 
     @admin.display(description="situação")
     def situation(self, obj):
