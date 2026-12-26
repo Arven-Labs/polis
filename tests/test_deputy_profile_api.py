@@ -387,11 +387,11 @@ def test_o_perfil_custa_tres_consultas_so(client, run, deputado, django_assert_n
     assert len(resposta.json()["partidos_nos_votos"]) == 2
 
 
-# Siglas vistas nos votos nominais (ADR 0027, Atualização): períodos de votos consecutivos com a
+# Siglas vistas nas votações nominais (ADR 0027, Atualização): períodos seguidos com a
 # mesma sigla, em ordem de data. Não é data de filiação.
 
 
-def _voto_em(run, dia, sigla, *, camara_id=ID_CAMARA, legislatura=LEGISLATURA):
+def _voto_em(run, dia, sigla, *, camara_id=ID_CAMARA, legislatura=LEGISLATURA, voto="Sim"):
     from apps.legislature.models import CamaraVote, CamaraVoting
 
     numero = CamaraVoting.objects.count() + 1
@@ -412,7 +412,7 @@ def _voto_em(run, dia, sigla, *, camara_id=ID_CAMARA, legislatura=LEGISLATURA):
         camara_id=camara_id,
         legislature_id=legislatura,
         party_acronym=sigla,
-        vote="Sim",
+        vote=voto,
         ingestion_run=run,
     )
 
@@ -429,6 +429,16 @@ def test_duas_siglas_viram_dois_periodos_em_ordem_de_data(client, run, deputado)
 
     assert _perfil(client)["partidos_nos_votos"] == [
         _periodo("PL", "2026-02-03", "2026-03-12"),
+        _periodo("PP", "2026-04-05", "2026-04-05"),
+    ]
+
+
+def test_votacao_sem_posicao_registrada_entra_no_periodo(client, run, deputado):
+    _voto_em(run, date(2026, 2, 3), "PL")
+    _voto_em(run, date(2026, 4, 5), "PP", voto="")
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PL", "2026-02-03", "2026-02-03"),
         _periodo("PP", "2026-04-05", "2026-04-05"),
     ]
 

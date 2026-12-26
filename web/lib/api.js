@@ -212,7 +212,7 @@ function pessoaNoTseValida(item) {
   );
 }
 
-// Período de votos com a mesma sigla (ADR 0027, Atualização): datas `aaaa-mm-dd`, que comparam
+// Período de votações com a mesma sigla (ADR 0027, Atualização): datas `aaaa-mm-dd`, que comparam
 // como texto.
 function periodoDePartidoValido(item) {
   return (

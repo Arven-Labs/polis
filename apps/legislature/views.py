@@ -218,7 +218,7 @@ def deputy_list(request):
 
 
 def _partidos_nos_votos(votes):
-    """Períodos de votos consecutivos com a mesma sigla, em ordem de data (ADR 0027, Atualização).
+    """Períodos de votações seguidas com a mesma sigla, em ordem de data (ADR 0027, Atualização).
 
     A sigla é a registrada em cada votação. Entra toda linha da votação nominal, inclusive as de
     quem não votou (ausência, licença) e as secretas: a tela diz "votações". Não é data de

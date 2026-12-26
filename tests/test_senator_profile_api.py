@@ -334,7 +334,7 @@ def test_o_perfil_custa_tres_consultas_so(client, run, senador, django_assert_nu
     assert len(resposta.json()["partidos_nos_votos"]) == 2
 
 
-# Siglas vistas nos votos nominais (ADR 0027, Atualização): períodos de votos consecutivos com a
+# Siglas vistas nas votações nominais (ADR 0027, Atualização): períodos seguidos com a
 # mesma sigla, em ordem de data. Não é data de filiação.
 
 
