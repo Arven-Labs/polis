@@ -7,7 +7,7 @@ import { partidoParaExibir } from "../lib/siglas.js";
 
 function linha({ partido, primeiro_voto: primeiro, ultimo_voto: ultimo }) {
   const quando =
-    primeiro === ultimo
+    primeiro === undefined
       ? `votações em ${dataBr(primeiro)}`
       : `votações de ${dataBr(primeiro)} a ${dataBr(ultimo)}`;
   return `${partidoParaExibir(partido)}: ${quando}`;
