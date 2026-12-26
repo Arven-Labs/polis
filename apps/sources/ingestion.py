@@ -397,7 +397,7 @@ def _storable_names(names):
     O PostgreSQL recusa NUL, que vira `?`. O nome vem da fonte e é gravado na execução e no
     conjunto, também quando a carga falha.
     """
-    return {name.replace("\x00", "?") for name in names}
+    return {name for name in names if "\x00" not in name}
 
 
 def _store(reader, run, batch_size):
