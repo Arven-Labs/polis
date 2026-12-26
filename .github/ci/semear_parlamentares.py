@@ -173,7 +173,9 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
         voting=votacao,
         camara_id=DEPUTADO,
         legislature_id=LEGISLATURA,
-        party_acronym="PART",
+        # A 1ª votação tem outra sigla: o perfil mostra "Partido nas votações nominais" (ADR 0027),
+        # com um período de um dia e um intervalo.
+        party_acronym="ANTES" if n == 1 else "PART",
         vote=("Sim", "Não", "Abstenção", "Obstrução")[n % 4],
         ingestion_run=run_votos_camara,
     )
@@ -262,7 +264,8 @@ for n in range(1, NUMERO_DE_VOTACOES + 1):
         voting=votacao,
         senate_id=SENADOR,
         name="Senador Sintético do CI",
-        party_acronym="PART",
+        # As duas primeiras sem partido: o perfil mostra a seção de partido, com "Sem partido".
+        party_acronym="S/Partido" if n <= 2 else "PART",
         state="RJ",
         vote_code=("Sim", "Não", "Abstenção", "P-NRV")[n % 4],
         ingestion_run=run_votacoes_senado,
