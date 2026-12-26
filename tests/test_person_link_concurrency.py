@@ -14,9 +14,9 @@ uma conexão não alcançam:
 
 Cada worker abre a conexão antes de o teste começar, e as paradas da coordenação têm prazo (3 s):
 onde o outro lado está bloqueado no lock do PostgreSQL, o lado que segura o lock espera o prazo
-e segue. Os dois primeiros testes levam ~3 s cada nesse caminho; o terceiro coordena por eventos
-e é rápido. O prazo também é a janela de detecção das mutações (sem o lock, os dois lados passam
-antes dele e o teste cai).
+e segue (revisões, retirada da Câmara e propostas simultâneas levam ~3 s por caso). Os dois da
+retirada do TSE coordenam por eventos e são rápidos. Nos testes de revisão e de retirada da
+Câmara o prazo é a janela de detecção: sem o lock, os dois lados passam antes dele.
 """
 
 import threading
@@ -256,7 +256,7 @@ def test_duas_propostas_simultaneas_a_segunda_ve_as_ligacoes_da_primeira(banco, 
     primeira_travou = threading.Event()
     segunda_pediu_a_trava = threading.Event()
     segunda_terminou = threading.Event()
-    segunda_ficou_bloqueada = []
+    segunda_nao_terminou = []
 
     def pede_a_trava(sql):
         return f'FROM "legislature_{tipo}"' in sql and "FOR UPDATE" in sql
@@ -266,7 +266,7 @@ def test_duas_propostas_simultaneas_a_segunda_ve_as_ligacoes_da_primeira(banco, 
         if pede_a_trava(sql):
             primeira_travou.set()
             assert segunda_pediu_a_trava.wait(PRAZO * 2), "a segunda não chegou à trava"
-            segunda_ficou_bloqueada.append(not segunda_terminou.wait(PRAZO))
+            segunda_nao_terminou.append(not segunda_terminou.wait(PRAZO))
         return resultado
 
     def na_segunda(execute, sql, params, many, context):
@@ -289,7 +289,7 @@ def test_duas_propostas_simultaneas_a_segunda_ve_as_ligacoes_da_primeira(banco, 
     resultados, erros = _em_duas_conexoes(primeira, segunda)
 
     assert erros == [None, None]
-    assert segunda_ficou_bloqueada == [True]
+    assert segunda_nao_terminou == [True]
     assert [(r.proposed, r.existing) for r in resultados] == [(1, 0), (0, 1)]
     assert ParliamentarianPersonLink.objects.count() == 1
 
