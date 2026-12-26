@@ -18,6 +18,8 @@ não a do fim do mandato.
 import re
 import unicodedata
 from collections import Counter
+from itertools import groupby
+from operator import itemgetter
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -215,6 +217,33 @@ def deputy_list(request):
     )
 
 
+def _partidos_nos_votos(votes):
+    """Períodos de votos consecutivos com a mesma sigla, em ordem de data (ADR 0027, Atualização).
+
+    A sigla é a do momento de cada voto. Não é data de filiação: só se vê o que houve voto
+    nominal carregado, e o período vai do primeiro ao último voto, sem preencher lacunas. Voto sem
+    sigla é ignorado. Agrupar por sigla (MIN e MAX) sobreporia os períodos de quem volta a uma
+    sigla anterior; por isso só os votos vizinhos se juntam.
+    """
+    rows = (
+        votes.exclude(party_acronym="")
+        .values_list("voting__voted_on", "party_acronym")
+        .order_by("voting__voted_on", "party_acronym")
+        .distinct()
+    )
+    periods = []
+    for party, group in groupby(rows, key=itemgetter(1)):
+        days = [day for day, _ in group]
+        periods.append(
+            {
+                "partido": party,
+                "primeiro_voto": days[0].isoformat(),
+                "ultimo_voto": days[-1].isoformat(),
+            }
+        )
+    return periods
+
+
 def _pessoas_no_tse(**filtro):
     """Pessoas do TSE ligadas por ligação confirmada (ADR 0047); só os ids para o link.
 
@@ -255,6 +284,9 @@ def deputy_profile(request, legislature, camara_id):
                 else None,
             },
             "pessoas_no_tse": _pessoas_no_tse(deputy=deputy),
+            "partidos_nos_votos": _partidos_nos_votos(
+                CamaraVote.objects.filter(legislature_id=legislature, camara_id=camara_id)
+            ),
             "atribuicao": _attribution(deputy.ingestion_run),
         },
         json_dumps_params={"ensure_ascii": False},
@@ -338,6 +370,9 @@ def senator_profile(request, senate_id):
                 else None,
             },
             "pessoas_no_tse": _pessoas_no_tse(senator=senator),
+            "partidos_nos_votos": _partidos_nos_votos(
+                SenateVote.objects.filter(senate_id=senate_id)
+            ),
             "atribuicao": _attribution(senator.ingestion_run),
         },
         json_dumps_params={"ensure_ascii": False},

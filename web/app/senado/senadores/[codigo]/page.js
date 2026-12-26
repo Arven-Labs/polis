@@ -9,6 +9,7 @@ import {
   siglaConhecida,
 } from "../../../../lib/siglas.js";
 import Atribuicao from "../../../pessoas/[id]/Atribuicao.js";
+import PartidosNosVotos from "../../../PartidosNosVotos.js";
 import TabelaRolavel from "../../../TabelaRolavel.js";
 
 // Sem cache: quem a fonte tirar da lista de exercício precisa aparecer na hora (ADR 0027).
@@ -121,7 +122,12 @@ export default async function Senador({ params, searchParams }) {
   if (!perfil) notFound();
   const historico = await buscarVotosDoSenador(codigo, prepararPagina(paginaBruta));
 
-  const { senador, atribuicao, pessoas_no_tse: pessoasNoTse } = perfil;
+  const {
+    senador,
+    atribuicao,
+    pessoas_no_tse: pessoasNoTse,
+    partidos_nos_votos: partidosNosVotos,
+  } = perfil;
   return (
     <>
       <h1>{senador.nome}</h1>
@@ -154,6 +160,7 @@ export default async function Senador({ params, searchParams }) {
           ))}
         </p>
       )}
+      <PartidosNosVotos periodos={partidosNosVotos} />
       <Votos caminho={`/senado/senadores/${senador.id_senado}/`} historico={historico} />
     </>
   );
