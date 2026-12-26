@@ -15,11 +15,11 @@ Regras (fatia 2):
   proposta para outra `Person` (1:N). A unicidade do banco é a última barreira contra duplicata.
 - Só cria linhas novas em `proposed`; nunca altera campos das origens nem faz rede. Uma
   transação para ler e gravar. As mensagens e a saída citam só contagens, nunca nomes ou valores.
-- Duas execuções simultâneas podem fazer a segunda falhar em `IntegrityError` na unicidade (o
-  comando é manual; nada fica parcial porque a transação reverte). As linhas de `Deputy` e
-  `Senator` lidas são travadas com `select_for_update` até o fim da transação: uma retirada da
-  Câmara concorrente espera e depois apaga as ligações recém-criadas, ou o comando vê os campos
-  já limpos e não propõe. A retirada do TSE concorrente tem a FK `CASCADE` como barreira; uma
+- As linhas de `Deputy` e `Senator` lidas são travadas com `select_for_update` até o fim da
+  transação, e os pares já ligados são lidos depois da trava: uma segunda execução simultânea
+  espera e conta como `existing` o que a primeira criou. Uma retirada da Câmara concorrente
+  espera e depois apaga as ligações recém-criadas, ou o comando vê os campos já limpos e não
+  propõe. A retirada do TSE concorrente tem a FK `CASCADE` como barreira; uma
   proposta que perca a corrida para o `Person` apagado falha com `IntegrityError` da FK e não
   deixa ligação (exercitada em `tests/test_person_link_concurrency.py`).
 
@@ -86,12 +86,20 @@ def _person_candidates():
     return indice, pessoas
 
 
-def _links_novos(modelo, campo, indice, existentes, propostas):
+def _links_novos(modelo, campo, indice, propostas):
     """Propõe para um dos lados; devolve `(with_identity, existing, unpaired, ambiguous)`."""
-    linhas = (
+    linhas = list(
         modelo.objects.order_by("pk")
         .select_for_update()
         .values_list("pk", "civil_name", "birth_date", "birth_state")
+    )
+    # Só depois da trava: uma segunda execução que esperou por ela precisa ver o que a primeira
+    # gravou (em READ COMMITTED cada consulta enxerga o que já foi confirmado quando começa).
+    lado = campo.removesuffix("_id")
+    existentes = set(
+        ParliamentarianPersonLink.objects.filter(**{f"{lado}__isnull": False}).values_list(
+            campo, "person_id"
+        )
     )
     with_identity = existing = unpaired = ambiguous = 0
     for pk, civil_name, birth_date, birth_state in linhas:
@@ -129,26 +137,11 @@ def propose_links():
     """Cria as propostas que ainda não existem; as contagens voltam em `Result`."""
     with transaction.atomic():
         indice, pessoas = _person_candidates()
-        existentes_deputado = set(
-            ParliamentarianPersonLink.objects.filter(deputy__isnull=False).values_list(
-                "deputy_id", "person_id"
-            )
-        )
-        existentes_senador = set(
-            ParliamentarianPersonLink.objects.filter(senator__isnull=False).values_list(
-                "senator_id", "person_id"
-            )
-        )
-
         propostas = []
         deputados = Deputy.objects.count()
         senadores = Senator.objects.count()
-        d_uni, d_exist, d_sem, d_ambiguos = _links_novos(
-            Deputy, "deputy_id", indice, existentes_deputado, propostas
-        )
-        s_uni, s_exist, s_sem, s_ambiguos = _links_novos(
-            Senator, "senator_id", indice, existentes_senador, propostas
-        )
+        d_uni, d_exist, d_sem, d_ambiguos = _links_novos(Deputy, "deputy_id", indice, propostas)
+        s_uni, s_exist, s_sem, s_ambiguos = _links_novos(Senator, "senator_id", indice, propostas)
         if propostas:
             ParliamentarianPersonLink.objects.bulk_create(propostas)
 
