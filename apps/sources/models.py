@@ -177,6 +177,23 @@ class Dataset(models.Model):
         blank=True,
         help_text="Quando o último aviso (alerta, lembrete ou recuperação) foi entregue.",
     )
+    seen_dropped_columns = ArrayField(
+        models.CharField(max_length=100),
+        null=True,
+        blank=True,
+        verbose_name="colunas ignoradas já vistas",
+        help_text=(
+            "Colunas que a coleta ignora e que já foram avisadas ou existiam na primeira carga. "
+            "Vazio (nulo): nenhuma carga registrada ainda."
+        ),
+    )
+    new_dropped_columns = ArrayField(
+        models.CharField(max_length=100),
+        default=list,
+        blank=True,
+        verbose_name="colunas novas na fonte",
+        help_text="Colunas ignoradas que apareceram e ainda não foram avisadas (ADR 0048).",
+    )
 
     class Meta:
         verbose_name = "conjunto de dados"
