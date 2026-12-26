@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='dataset',
             name='seen_dropped_columns',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=100), blank=True, help_text='Colunas que a coleta ignora e que já foram avisadas ou existiam na primeira carga. Vazio (nulo): nenhuma carga registrada ainda.', null=True, size=None, verbose_name='colunas ignoradas já vistas'),
+            field=django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=100), blank=True, help_text='Colunas ignoradas que não contam como novas: as da linha de base, as já avisadas e as marcadas no admin.', null=True, size=None, verbose_name='colunas ignoradas já vistas'),
         ),
         migrations.AddField(
             model_name='dataset',

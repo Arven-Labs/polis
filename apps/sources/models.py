@@ -14,6 +14,10 @@ from django.utils import timezone
 SHA256_HEX_REGEX = r"^[0-9a-f]{64}$"
 
 
+# O `max_length` das listas de colunas ignoradas, aqui e na execução.
+DROPPED_NAME_MAX = 100
+
+
 class Source(models.Model):
     """Instituição ou portal que publica dados (PRD §8.1)."""
 
@@ -183,8 +187,8 @@ class Dataset(models.Model):
         blank=True,
         verbose_name="colunas ignoradas já vistas",
         help_text=(
-            "Colunas que a coleta ignora e que já foram avisadas ou existiam na primeira carga. "
-            "Vazio (nulo): nenhuma carga registrada ainda."
+            "Colunas ignoradas que não contam como novas: as da linha de base, as já avisadas e as "
+            "marcadas no admin."
         ),
     )
     new_dropped_columns = ArrayField(
@@ -200,25 +204,41 @@ class Dataset(models.Model):
         return (
             type(self)
             .objects.select_for_update(no_key=True)
-            .only("seen_dropped_columns", "new_dropped_columns")
+            .only("seen_dropped_columns", "new_dropped_columns", "allowed_columns")
             .get(pk=self.pk)
         )
 
     def record_dropped_columns(self, ignored):
         """Registra as colunas que uma carga lida ignorou (ADR 0048).
 
-        A primeira é a linha de base; depois, o que nunca foi visto fica pendente. A comparação é
-        com tudo o que já foi visto, não com a carga anterior: chave opcional de JSON some e volta.
+        A base é o que a última carga anterior com linhas ignorou; sem nenhuma, a desta carga. O
+        que nunca foi visto fica pendente. A comparação é com tudo o que já foi visto, não com a
+        carga anterior: chave opcional de JSON some e volta. O que entrou na allowlist sai da
+        pendência. Chamar antes de `_close` gravar esta execução como concluída.
         """
+        # O banco corta em silêncio no cast para `varchar(100)[]`: compara-se já cortado.
+        ignored = {name[:DROPPED_NAME_MAX] for name in ignored}
         with transaction.atomic():
             row = self._locked_columns()
-            if row.seen_dropped_columns is None:
-                changes = {"seen_dropped_columns": sorted(ignored)}
-            else:
-                unseen = set(ignored) - set(row.seen_dropped_columns)
-                changes = {
-                    "new_dropped_columns": sorted(unseen | set(row.new_dropped_columns)),
-                }
+            seen = row.seen_dropped_columns
+            changes = {}
+            if seen is None:
+                previous = (
+                    IngestionRun.objects.filter(
+                        dataset_id=self.pk,
+                        state=IngestionRun.State.SUCCEEDED,
+                        rows_read__gt=0,
+                    )
+                    .order_by("-started_at", "-pk")
+                    .first()
+                )
+                if previous is None:
+                    seen = sorted(ignored)
+                else:
+                    seen = sorted(previous.dropped_columns)
+                changes["seen_dropped_columns"] = seen
+            pending = (ignored - set(seen)) | set(row.new_dropped_columns)
+            changes["new_dropped_columns"] = sorted(pending - set(row.allowed_columns))
             type(self).objects.filter(pk=self.pk).update(**changes)
 
     def mark_columns_seen(self, names):
@@ -226,8 +246,11 @@ class Dataset(models.Model):
         names = set(names)
         with transaction.atomic():
             row = self._locked_columns()
+            if row.seen_dropped_columns is None:
+                # Sem linha de base não há pendência; gravar `[]` criaria uma base vazia.
+                return
             type(self).objects.filter(pk=self.pk).update(
-                seen_dropped_columns=sorted(names | set(row.seen_dropped_columns or [])),
+                seen_dropped_columns=sorted(names | set(row.seen_dropped_columns)),
                 new_dropped_columns=sorted(set(row.new_dropped_columns) - names),
             )
 
