@@ -1,8 +1,9 @@
 """Aviso de coluna nova na fonte (ADR 0048). Dados sintéticos, sem rede.
 
-A coleta ignora o que não está na allowlist. A primeira carga lida é a linha de base; depois, cada
-coluna ignorada nunca vista fica pendente até o webhook entregar o aviso ou o dono dar ciência no
-admin.
+A coleta ignora o que não está na allowlist. A linha de base são as colunas ignoradas da última
+carga anterior com linhas (sem nenhuma, as da primeira lida); depois, cada coluna ignorada nunca
+vista fica pendente até o webhook entregar o aviso, o dono dar ciência no admin ou ela entrar na
+allowlist.
 """
 
 import hashlib

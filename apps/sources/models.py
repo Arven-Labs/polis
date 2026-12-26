@@ -182,7 +182,7 @@ class Dataset(models.Model):
         help_text="Quando o último aviso (alerta, lembrete ou recuperação) foi entregue.",
     )
     seen_dropped_columns = ArrayField(
-        models.CharField(max_length=100),
+        models.CharField(max_length=DROPPED_NAME_MAX),
         null=True,
         blank=True,
         verbose_name="colunas ignoradas já vistas",
@@ -192,7 +192,7 @@ class Dataset(models.Model):
         ),
     )
     new_dropped_columns = ArrayField(
-        models.CharField(max_length=100),
+        models.CharField(max_length=DROPPED_NAME_MAX),
         default=list,
         blank=True,
         verbose_name="colunas novas na fonte",
@@ -346,7 +346,7 @@ class IngestionRun(models.Model):
     rows_read = models.PositiveIntegerField("linhas lidas", default=0)
     rows_loaded = models.PositiveIntegerField("linhas gravadas", default=0)
     dropped_columns = ArrayField(
-        models.CharField(max_length=100),
+        models.CharField(max_length=DROPPED_NAME_MAX),
         default=list,
         blank=True,
         verbose_name="colunas descartadas (só nomes)",

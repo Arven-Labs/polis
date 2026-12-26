@@ -9,7 +9,7 @@ cada minuto vira ruído que se aprende a ignorar. Cada `Dataset` lembra o últim
 3. situação que deixou de ser ruim, com aviso aberto: **recuperação**;
 4. senão, nada.
 
-`send_pending` junta tudo o que precisa de aviso numa mensagem só (4 conjuntos ruins = 1 aviso) e
+`send_pending` junta todos os alertas numa mensagem só (4 conjuntos ruins = 1 aviso) e
 só grava que avisou DEPOIS de o envio dar certo: se o webhook estiver fora do ar o aviso não se
 perde, e o pior caso é avisar de novo na volta seguinte.
 
@@ -27,8 +27,8 @@ conjunto nem a do webhook.
 
 Depois dos alertas, em mensagem separada, vai uma linha `NOTA` por conjunto com coluna nova na
 fonte (ADR 0048). Não é situação nem lembrete: cada coluna sai uma vez, até 10 por conjunto a cada
-volta, e só a entrega (ou a ação no admin) tira a pendência. O nome da coluna é texto da fonte e
-passa por `safe_detail`.
+volta. A pendência sai com a entrega, com a ação no admin ou quando uma carga lida encontra a
+coluna já na allowlist. O nome da coluna é texto da fonte e passa por `safe_detail`.
 """
 
 from dataclasses import dataclass
@@ -171,4 +171,4 @@ def send_pending(now, sender):
             notices.append((dataset, kind, situation))
     alerts = _send_alerts(notices, now, sender)
     notes = _send_new_columns(with_new_columns, sender)
-    return Result(sent=alerts.sent + notes.sent, failed=alerts.failed or notes.failed)
+    return Result(sent=alerts.sent + notes.sent, failed=alerts.failed, notes_failed=notes.failed)
