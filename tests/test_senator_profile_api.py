@@ -19,7 +19,7 @@ URL = f"/internal/v1/senadores/{CODIGO}/"
 COLETADO_EM = datetime(2026, 11, 12, 15, 30, tzinfo=UTC)
 URL_ORIGEM = "https://example.org/dadosabertos/senador/lista/atual.json"
 
-CHAVES_RAIZ = {"senador", "pessoas_no_tse", "atribuicao"}
+CHAVES_RAIZ = {"senador", "pessoas_no_tse", "partidos_nos_votos", "atribuicao"}
 CHAVES_SENADOR = {"id_senado", "nome", "partido", "uf", "em_exercicio", "saiu_da_lista_em"}
 CHAVES_ATRIBUICAO = {"fonte", "conjunto", "coletado_em", "url_origem", "licenca"}
 CHAVES_LICENCA = {"id", "url"}
@@ -319,13 +319,98 @@ def test_so_aceita_leitura(client, senador, metodo):
     assert getattr(client, metodo)(URL).status_code == 405
 
 
-def test_o_perfil_custa_duas_consultas_so(client, senador, django_assert_num_queries):
-    # Uma para o senador (com a origem) e uma para as ligações confirmadas com pessoa do TSE,
-    # mesmo com mais de uma ligação.
+def test_o_perfil_custa_tres_consultas_so(client, run, senador, django_assert_num_queries):
+    # Senador (com a origem), ligações confirmadas com pessoa do TSE e siglas dos votos, mesmo
+    # com mais de uma ligação e mais de um voto.
     _ligacao(senador, _pessoa(cycle_year=2022, tse_candidate_id=1000000001))
     _ligacao(senador, _pessoa())
+    _voto_em(run, date(2026, 2, 24), "PDT")
+    _voto_em(run, date(2026, 3, 24), "PSB")
     _perfil(client)  # controle (e aquece o que o Django guarda em cache)
 
-    with django_assert_num_queries(2):
+    with django_assert_num_queries(3):
         resposta = client.get(URL)
     assert len(resposta.json()["pessoas_no_tse"]) == 2
+    assert len(resposta.json()["partidos_nos_votos"]) == 2
+
+
+# Siglas vistas nas votações nominais (ADR 0027, Atualização): períodos seguidos com a
+# mesma sigla, em ordem de data. Não é data de filiação.
+
+
+def _voto_em(run, dia, sigla, *, senate_id=CODIGO, secreta=False, sigla_do_voto="Sim"):
+    from apps.legislature.models import SenateVote, SenateVoting
+
+    numero = SenateVoting.objects.count() + 1
+    votacao = SenateVoting.objects.create(
+        session_voting_code=numero,
+        voted_on=dia,
+        type_acronym="PL",
+        number="1",
+        year=2026,
+        identification=f"PL 1/2026 ({numero})",
+        summary="Votação de teste.",
+        result="A",
+        secret=secreta,
+        process_id=100,
+        matter_id=200,
+        ingestion_run=run,
+    )
+    return SenateVote.objects.create(
+        voting=votacao,
+        senate_id=senate_id,
+        name="Ana do Senado",
+        party_acronym=sigla,
+        state="SP",
+        vote_code="Votou" if secreta else sigla_do_voto,
+        ingestion_run=run,
+    )
+
+
+def _periodo(sigla, primeiro, ultimo):
+    return {"partido": sigla, "primeiro_voto": primeiro, "ultimo_voto": ultimo}
+
+
+def test_duas_siglas_viram_dois_periodos_em_ordem_de_data(client, run, senador):
+    # Inseridos fora de ordem de propósito: quem ordena é a data da sessão, não a do cadastro.
+    _voto_em(run, date(2026, 4, 8), "PSB")
+    _voto_em(run, date(2026, 3, 24), "PDT")
+    _voto_em(run, date(2026, 2, 24), "PDT")
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PDT", "2026-02-24", "2026-03-24"),
+        _periodo("PSB", "2026-04-08", "2026-04-08"),
+    ]
+
+
+def test_voto_em_votacao_secreta_entra_no_resumo(client, run, senador):
+    _voto_em(run, date(2026, 2, 24), "PL")
+    _voto_em(run, date(2026, 10, 14), "S/Partido", secreta=True)
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PL", "2026-02-24", "2026-02-24"),
+        _periodo("S/Partido", "2026-10-14", "2026-10-14"),
+    ]
+
+
+def test_votacao_sem_voto_do_senador_entra_no_periodo(client, run, senador):
+    # A fonte registra ausência e licença (`AP`, `LS`) com a sigla do partido: contam, e por isso
+    # a tela diz "votações", não "votos".
+    _voto_em(run, date(2026, 2, 24), "PL")
+    _voto_em(run, date(2026, 4, 8), "PSD", sigla_do_voto="AP")
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PL", "2026-02-24", "2026-02-24"),
+        _periodo("PSD", "2026-04-08", "2026-04-08"),
+    ]
+
+
+def test_sem_voto_a_lista_de_partidos_e_vazia(client, senador):
+    assert _perfil(client)["partidos_nos_votos"] == []
+
+
+def test_votos_de_outro_senador_nao_entram(client, run, senador):
+    _voto_em(run, date(2026, 2, 24), "PL")
+    _voto_em(run, date(2026, 3, 24), "OUTRO", senate_id=CODIGO + 1)
+
+    assert _perfil(client)["partidos_nos_votos"] == [_periodo("PL", "2026-02-24", "2026-02-24")]

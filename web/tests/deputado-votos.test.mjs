@@ -60,6 +60,7 @@ function perfil() {
   return {
     deputado: { legislatura: 57, id_camara: 204554, nome: "ANA DA CÂMARA", partido: "XYZ", uf: "SP" },
     pessoas_no_tse: [],
+    partidos_nos_votos: [],
     atribuicao: atribuicaoPadrao(),
   };
 }

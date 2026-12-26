@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { buscarDeputado, buscarVotosDoDeputado, prepararPagina } from "../../../lib/api.js";
 import { dataBr } from "../../../lib/formatar.js";
 import Nota from "../../camara/Nota.js";
+import PartidosNosVotos from "../../PartidosNosVotos.js";
 import TabelaRolavel from "../../TabelaRolavel.js";
 import Atribuicao from "../../pessoas/[id]/Atribuicao.js";
 
@@ -113,7 +114,12 @@ export default async function Deputado({ params, searchParams }) {
   if (!perfil) notFound();
   const historico = await buscarVotosDoDeputado(id, prepararPagina(paginaBruta));
 
-  const { deputado, atribuicao, pessoas_no_tse: pessoasNoTse } = perfil;
+  const {
+    deputado,
+    atribuicao,
+    pessoas_no_tse: pessoasNoTse,
+    partidos_nos_votos: partidosNosVotos,
+  } = perfil;
   return (
     <>
       <h1>{deputado.nome}</h1>
@@ -141,6 +147,7 @@ export default async function Deputado({ params, searchParams }) {
           ))}
         </p>
       )}
+      <PartidosNosVotos periodos={partidosNosVotos} />
       <Votos caminho={`/deputados/${id}/`} historico={historico} />
     </>
   );

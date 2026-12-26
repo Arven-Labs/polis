@@ -25,7 +25,7 @@
 - `em_exercicio: false` pode ser só licença: quem consome a API não deve apresentar como "perdeu o mandato". Isso vale também para qualquer página futura, que depende do P-16 (ADR 0021, decisão 4).
 - `saiu_da_lista_em` tem a resolução da frequência da coleta (24 h por padrão, ADR 0023).
 - Duas normalizações simultâneas continuam sem trava (aviso antigo do código).
-- Não trata histórico de mandatos nem de partido (fatia futura).
+- Não trata histórico de mandatos. De partido, o perfil mostra só as siglas vistas nas votações nominais carregadas (Atualização Sessão 298); histórico por filiação continua fora.
 
 ## Atualização (Sessão 288, PR #1593): linha nova da carga antiga e `ingestion_run`
 
@@ -47,3 +47,35 @@ Corrige o achado do revisor (P-30) em `apps/legislature/normalization.py` e
   intermediárias; nenhum consumidor compara os dois hoje. O `help_text` de `models.py` não mudou
   (evitar migração).
 - Testes em `tests/test_deputy_exit.py` e `tests/test_senator_normalization.py`.
+
+## Atualização (Sessão 298, PR #1701): siglas vistas nas votações nominais
+
+**Decisão (dono, 2026-12-26):** os perfis de deputado e de senador mostram a seção "Partido nas
+votações nominais", com uma linha por período (`PL: votações de 03/02/2026 a 12/03/2026`; num dia só,
+`PP: votações em 05/04/2026`) e a nota "Sigla registrada em cada votação. Não é a data de filiação.".
+A seção só aparece com 2 ou mais períodos. A API devolve `partidos_nos_votos`, lista de `{partido,
+primeiro_voto, ultimo_voto}` em ordem de data, sem migração nem coleta nova (perfil: 2 → 3 consultas).
+
+- **"Votações", não "votos":** o Senado registra uma linha por senador também para quem não votou
+  (ausência, licença), com a sigla do partido; votação secreta entra. O primeiro texto dizia "votos"
+  e o `adversarial-reviewer` mostrou que era falso: nos arquivos de 2026, 6 das 26 linhas do Senado
+  começavam ou terminavam num dia sem voto da pessoa.
+- **Períodos:** só votações vizinhas com a mesma sigla se juntam; quem volta a uma sigla anterior tem
+  3 linhas. Linha sem sigla de partido é ignorada. Lacunas não são preenchidas.
+- **Sem atribuição própria:** a fonte é a dos votos, citada na tabela logo abaixo.
+
+**Medição antes do código (arquivos públicos de 2026, sem banco):** Câmara, 74.589 votos, nenhum sem
+sigla, 569 deputados: 431 com uma sigla, 138 com duas ou mais, 0 voltas, 0 duas siglas no mesmo dia;
+dos 513 da lista atual, 136 têm voto com sigla diferente da atual. Senado, 88 votações (40 secretas),
+7.128 linhas, 93 senadores: 80 com uma, 13 com duas ou mais, 0 voltas, 0 no mesmo dia; 12 de 81
+diferem da atual. A sigla da votação é a da época. Nenhuma sigla sumiu do ano (sem renomeação).
+
+**Limites:**
+- Só o que está carregado (hoje, votações de 2026). Não é histórico de filiação.
+- Duas siglas no mesmo dia são ordenadas por nome e podem criar uma volta que não houve (0 casos).
+- Quem tem uma sigla só nas votações pode ter outra no campo "Partido" do perfil, e a seção não
+  aparece (2 deputados na medição, 0 senadores).
+- Em `?pagina=` além da última a tabela de votos vem vazia e sem atribuição, e o resumo continua.
+- A data é a da votação (`voted_on`); a medição da Câmara usou a data do voto. Não comparadas.
+- Aparência no navegador e no banco do dono não verificadas; a semente do ponta a ponta tem uma sigla
+  por parlamentar, então a seção não aparece nele.

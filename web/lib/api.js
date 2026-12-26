@@ -212,6 +212,18 @@ function pessoaNoTseValida(item) {
   );
 }
 
+// Período de votações com a mesma sigla (ADR 0027, Atualização): datas `aaaa-mm-dd`, que comparam
+// como texto.
+function periodoDePartidoValido(item) {
+  return (
+    typeof item?.partido === "string" &&
+    item.partido !== "" &&
+    dataValida(item.primeiro_voto) &&
+    dataValida(item.ultimo_voto) &&
+    item.primeiro_voto <= item.ultimo_voto
+  );
+}
+
 function perfilDeDeputadoValido(perfil) {
   const { deputado, atribuicao } = perfil ?? {};
   return (
@@ -222,6 +234,8 @@ function perfilDeDeputadoValido(perfil) {
     typeof deputado.uf === "string" &&
     Array.isArray(perfil?.pessoas_no_tse) &&
     perfil.pessoas_no_tse.every(pessoaNoTseValida) &&
+    Array.isArray(perfil.partidos_nos_votos) &&
+    perfil.partidos_nos_votos.every(periodoDePartidoValido) &&
     typeof atribuicao?.fonte === "string" &&
     typeof atribuicao.conjunto === "string"
   );
@@ -376,6 +390,8 @@ function perfilDeSenadorValido(corpo) {
     textoOuNulo(senador.saiu_da_lista_em) &&
     Array.isArray(corpo?.pessoas_no_tse) &&
     corpo.pessoas_no_tse.every(pessoaNoTseValida) &&
+    Array.isArray(corpo.partidos_nos_votos) &&
+    corpo.partidos_nos_votos.every(periodoDePartidoValido) &&
     atribuicaoValida(corpo.atribuicao)
   );
 }

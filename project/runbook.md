@@ -93,6 +93,9 @@ Estado: modelo, comando e revisão no admin só exercidos no CI com dados sinté
 3. Retirada da Câmara: ao limpar os campos internos do `Deputy` retirado, as ligações dele são apagadas na mesma transação; `apply_tombstones` repete depois de restore. Retirada do TSE: a `Person` apagada leva a ligação por cascata.
 4. Limites: a revisão é manual/lote (não medida com dado real); duas execuções concorrentes de `propose_person_links` podem fazer uma falhar em `IntegrityError` (a transação reverte tudo); ~~`select_for_update` nas revisões e na proposta não foi medido em duas conexões~~ (medido em duas conexões no CI, Sessão 296); consumidor nos perfis desde a Sessão 297 (ADR 0047, Atualização); nada em busca, listas ou API pública.
 
+## Partido nas votações nos perfis (ADR 0027, Sessão 298)
+O front novo exige o campo `partidos_nos_votos` da API: com a API antiga o perfil do deputado e o do senador dão erro 500. Atualize a API antes do front (ou os dois juntos). Sem migração e sem comando a rodar. A seção só aparece para quem tem 2 ou mais períodos nas votações carregadas.
+
 ## Carga do TSE recusada por linha inválida ou conflito (não é o disjuntor)
 **Como reconhecer:** o alerta "Normalização falhou" de `tse/consulta-cand-2026` termina com "Enquanto isso, nenhuma retirada pedida pela fonte é efetivada." A frase sai em **três** casos, que se distinguem pela mensagem entre parênteses (a mesma da coluna "última normalização" do admin):
 - "linhas inválidas" ou "dados conflitantes entre linhas do bruto": **esta seção**.
