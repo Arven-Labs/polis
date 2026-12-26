@@ -145,11 +145,10 @@ def _send_new_columns(datasets, sender):
         lines.append(_new_columns_line(dataset, shown, len(names) - len(shown)))
     if not lines:
         return Result()
+    for dataset, shown in listed:
+        dataset.mark_columns_seen(shown)
     if not _deliver(sender, lines):
         return Result(failed=True)
-    for dataset, shown in listed:
-        # Só as listadas: as cortadas e as que entraram durante o envio saem na volta seguinte.
-        dataset.mark_columns_seen(shown)
     return Result(sent=len(lines))
 
 
