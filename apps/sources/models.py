@@ -225,7 +225,6 @@ class Dataset(models.Model):
             if seen is None:
                 previous = (
                     IngestionRun.objects.filter(
-                        dataset_id=self.pk,
                         state=IngestionRun.State.SUCCEEDED,
                         rows_read__gt=0,
                     )
