@@ -73,7 +73,7 @@ class DatasetAdmin(admin.ModelAdmin):
 
     @admin.action(description="Marcar colunas novas como vistas", permissions=["change"])
     def mark_new_columns_seen(self, request, queryset):
-        for dataset in queryset:
+        for dataset in self.get_queryset(request):
             dataset.mark_columns_seen(dataset.new_dropped_columns)
 
     @admin.display(description="situação")
