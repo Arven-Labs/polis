@@ -230,7 +230,7 @@ def _partidos_nos_votos(votes):
     rows = (
         votes.exclude(party_acronym="")
         .values_list("voting__voted_on", "party_acronym")
-        .order_by("voting__voted_on", "party_acronym")
+        .order_by("party_acronym", "voting__voted_on")
         .distinct()
     )
     periods = []
