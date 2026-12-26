@@ -9,8 +9,11 @@ uma conexão não alcançam:
   enxerga as ligações da primeira e as conta como já existentes;
 - proposta × retirada da Câmara (`propose_links` × `deputy_identity_retirement.erase`): a proposta
   trava os `Deputy`; a retirada espera, limpa os campos e apaga a ligação recém-criada;
-- proposta × retirada do TSE (`Person` apagada durante a proposta): o `INSERT` da proposta perde
-  a corrida para a FK (`IntegrityError`, sqlstate 23503) e nenhuma ligação fica no banco.
+- proposta × retirada do TSE com par já ligado (`Person` apagada durante a espera da trava ou
+  entre a leitura dos pares e a das pessoas): nada é proposto e o comando termina;
+- proposta × retirada do TSE com par novo (`Person` apagada depois de lida): o `INSERT` da
+  proposta perde a corrida para a FK (`IntegrityError`, sqlstate 23503) e nenhuma ligação fica no
+  banco.
 
 Cada worker abre a conexão antes de o teste começar, e as paradas da coordenação têm prazo (3 s):
 onde o outro lado está bloqueado no lock do PostgreSQL, o lado que segura o lock espera o prazo
@@ -327,6 +330,47 @@ def test_par_ja_ligado_com_pessoa_apagada_na_espera_da_trava_nao_falha(banco):
             return person_link_proposal.propose_links()
 
     resultados, erros = _em_duas_conexoes(propor, segurar_e_apagar)
+
+    assert erros == [None, None]
+    proposta = resultados[0]
+    assert (proposta.proposed, proposta.existing, proposta.unpaired) == (0, 0, 1)
+    assert ParliamentarianPersonLink.objects.count() == 0
+
+
+def test_par_ja_ligado_com_pessoa_apagada_entre_as_leituras_nao_falha(banco):
+    """Os pares são lidos antes das pessoas: a retirada entre as duas leituras não vira insert."""
+    from apps.legislature import person_link_proposal
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    _, run = banco
+    deputado = _deputado(run, civil_name="Nome Civil da Ana", birth_date=date(1980, 3, 4))
+    pessoa = _pessoa()
+    _ligar(pessoa, deputado)
+    primeira_leitura = threading.Event()
+    pessoa_apagada = threading.Event()
+
+    def na_proposta(execute, sql, params, many, context):
+        resultado = execute(sql, params, many, context)
+        leu_pares_ou_pessoas = (
+            'FROM "legislature_parliamentarianpersonlink"' in sql
+            or 'FROM "elections_person"' in sql
+        )
+        if leu_pares_ou_pessoas and not primeira_leitura.is_set():
+            primeira_leitura.set()
+            assert pessoa_apagada.wait(PRAZO * 2), "a retirada do TSE não terminou"
+        return resultado
+
+    def propor():
+        with connection.execute_wrapper(na_proposta):
+            return person_link_proposal.propose_links()
+
+    def apagar_pessoa():
+        assert primeira_leitura.wait(PRAZO * 2), "a proposta não leu pares nem pessoas"
+        pessoa.delete()
+        pessoa_apagada.set()
+        return True
+
+    resultados, erros = _em_duas_conexoes(propor, apagar_pessoa)
 
     assert erros == [None, None]
     proposta = resultados[0]
