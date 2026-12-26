@@ -391,7 +391,6 @@ function perfilDeSenadorValido(corpo) {
     Array.isArray(corpo?.pessoas_no_tse) &&
     corpo.pessoas_no_tse.every(pessoaNoTseValida) &&
     Array.isArray(corpo.partidos_nos_votos) &&
-    corpo.partidos_nos_votos.every(periodoDePartidoValido) &&
     atribuicaoValida(corpo.atribuicao)
   );
 }
