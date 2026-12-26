@@ -115,7 +115,12 @@ def test_a_volta_do_agendador_segue_para_o_proximo_conjunto(fonte, caso):
 
     resultado = scheduling.collect_due(cliente, now=NOW)
 
-    assert [linha.split(":")[0] for linha in resultado.lines] == ["fonte/a-ruim", "fonte/b-outro"]
+    codigo = "malformed_row" if caso == "linha_malformada" else "schema"
+    assert [linha.split(", próxima")[0] for linha in resultado.lines] == [
+        f"fonte/a-ruim: failed, erro {codigo}",
+        "fonte/b-outro: succeeded, erro -",
+    ]
+    assert resultado.unexpected == 0
 
 
 def test_a_carga_boa_com_nul_no_nome_de_coluna_carrega_e_troca_o_nul(fonte):
@@ -130,7 +135,7 @@ def test_a_carga_boa_com_nul_no_nome_de_coluna_carrega_e_troca_o_nul(fonte):
     assert conjunto.seen_dropped_columns == ["ex?tra"]
 
 
-def test_a_coluna_nova_com_nul_entra_no_aviso_com_o_nul_trocado(fonte):
+def test_a_coluna_nova_com_nul_fica_pendente_com_o_nul_trocado(fonte):
     conjunto = _conjunto(fonte, "sucesso")
     ingest(conjunto, Cliente({"/cand": _zip(["1;ANA;x"], extra="antiga")}))
 
@@ -146,4 +151,17 @@ def test_so_o_nul_e_trocado_e_em_todas_as_posicoes(fonte):
 
     run = ingest(conjunto, Cliente({"/cand": corpo}))
 
+    run.refresh_from_db()
+    conjunto.refresh_from_db()
     assert run.dropped_columns == ["?A @?b?"]
+    assert conjunto.seen_dropped_columns == ["?A @?b?"]
+
+
+def test_dois_nomes_que_se_confundem_depois_da_troca_viram_um(fonte):
+    conjunto = _conjunto(fonte, "sucesso")
+    corpo = _zip(["1;ANA;x;x"], extra=f"{COM_NUL};ex?tra")
+
+    run = ingest(conjunto, Cliente({"/cand": corpo}))
+
+    run.refresh_from_db()
+    assert run.dropped_columns == ["ex?tra"]
