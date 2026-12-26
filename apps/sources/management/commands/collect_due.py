@@ -69,7 +69,7 @@ class Command(BaseCommand):
                 self.stdout.write(
                     "alerta: o webhook não aceitou a nota de coluna nova; tenta na próxima volta"
                 )
-            if outcome.sent:
+            elif outcome.sent:
                 self.stdout.write(f"alerta: {outcome.sent} aviso(s) enviado(s)")
         self._send_backup_alert(sender)
 
