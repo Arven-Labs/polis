@@ -9,18 +9,22 @@ import hashlib
 import io
 import zipfile
 from datetime import UTC, datetime, timedelta
+from io import StringIO
 from pathlib import Path
 
 import pytest
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.db import connection
 from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from apps.sources import alerts
+from apps.sources import alerts, webhook
 from apps.sources.http_client import DownloadResult
 from apps.sources.ingestion import ingest
+from apps.sources.management.commands.collect_due import Command
 from apps.sources.models import Dataset, IngestionRun, Source
 from apps.sources.webhook import WebhookError
 
@@ -370,10 +374,106 @@ def test_nota_recusada_nao_segura_o_alerta(fonte):
 
     resultado = alerts.send_pending(NOW, sender)
 
-    assert (resultado.sent, resultado.failed) == (1, True)
+    assert (resultado.sent, resultado.failed, resultado.notes_failed) == (1, False, True)
     conjunto.refresh_from_db()
     assert (conjunto.last_alert_situation, conjunto.last_alert_at) == ("late", NOW)
     assert conjunto.new_dropped_columns == ["apelido"]
+
+
+def test_alerta_recusado_nao_segura_a_nota(fonte):
+    conjunto = _pendente(fonte, ["apelido"], ha_horas=100)
+
+    class RecusaAlerta(Sender):
+        def __call__(self, texto):
+            self.textos.append(texto)
+            if texto.startswith("ALERTA"):
+                raise WebhookError("Falha de rede.")
+
+    resultado = alerts.send_pending(NOW, RecusaAlerta())
+
+    assert (resultado.sent, resultado.failed, resultado.notes_failed) == (1, True, False)
+    conjunto.refresh_from_db()
+    assert (conjunto.last_alert_situation, conjunto.new_dropped_columns) == ("", [])
+
+
+@pytest.mark.parametrize(
+    ("recusado", "linhas"),
+    [
+        (
+            "NOTA",
+            [
+                "alerta: o webhook não aceitou a nota de coluna nova; tenta na próxima volta",
+                "alerta: 1 aviso(s) enviado(s)",
+            ],
+        ),
+        (
+            "ALERTA",
+            [
+                "alerta: o webhook não aceitou o aviso; tenta na próxima volta",
+                "alerta: 1 aviso(s) enviado(s)",
+            ],
+        ),
+    ],
+)
+def test_o_log_do_agendador_diz_qual_envio_falhou(fonte, settings, monkeypatch, recusado, linhas):
+    # Atrasado em relação ao relógio de verdade, que é o que o comando usa.
+    _pendente(fonte, ["apelido"], ha_horas=100)
+    settings.ALERT_WEBHOOK_URL = "https://example.org/aviso"
+    settings.BACKUP_HEARTBEAT_PATH = ""
+
+    def post_text(url, texto):
+        if texto.startswith(recusado):
+            raise WebhookError("Falha de rede.")
+
+    monkeypatch.setattr(webhook, "post_text", post_text)
+    saida = StringIO()
+
+    Command(stdout=saida)._send_alerts()
+
+    assert saida.getvalue().splitlines() == linhas
+
+
+def test_a_base_do_historico_e_a_ultima_carga_boa_deste_conjunto(fonte):
+    conjunto = _conjunto(fonte)
+
+    def execucao(dono, colunas, ha_horas, estado=IngestionRun.State.SUCCEEDED):
+        falha = estado == IngestionRun.State.FAILED
+        IngestionRun.objects.create(
+            dataset=dono,
+            source_url=dono.url,
+            state=estado,
+            error_code=IngestionRun.ErrorCode.MALFORMED_ROW if falha else "",
+            sha256_original="b" * 64,
+            rows_read=1,
+            dropped_columns=colunas,
+            started_at=NOW - timedelta(hours=ha_horas),
+            finished_at=NOW - timedelta(hours=ha_horas),
+        )
+
+    execucao(conjunto, ["antiga"], 30)
+    execucao(conjunto, ["extra"], 20)
+    execucao(conjunto, ["extra", "apelido"], 10, IngestionRun.State.FAILED)
+    execucao(_conjunto(fonte, "outro"), ["alheia"], 5)
+
+    _carregar(conjunto, ["extra", "apelido"])
+
+    assert _campos(conjunto) == (["extra"], ["apelido"])
+
+
+def test_a_carga_trava_o_conjunto_antes_de_apagar_o_bruto(fonte):
+    # A normalização de identidade trava o conjunto e depois apaga o bruto: ordem inversa na
+    # carga daria deadlock.
+    conjunto = _conjunto(fonte)
+    _carregar(conjunto, ["extra"])
+
+    with CaptureQueriesContext(connection) as consultas:
+        ingest(conjunto, Cliente(_zip(["extra"], linhas=("2;BIA",))), keep_loads=1)
+
+    sqls = [consulta["sql"] for consulta in consultas.captured_queries]
+    trava = [i for i, s in enumerate(sqls) if "sources_dataset" in s and "FOR NO KEY UPDATE" in s]
+    apaga = [i for i, s in enumerate(sqls) if s.startswith('DELETE FROM "sources_rawrecord"')]
+    assert trava and apaga
+    assert trava[0] < apaga[0]
 
 
 def test_dois_conjuntos_com_coluna_nova_saem_juntos_e_os_dois_sao_marcados(fonte):

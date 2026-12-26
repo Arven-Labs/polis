@@ -57,6 +57,7 @@ RETIREMENTS_HELD_TEXT = "Enquanto isso, nenhuma retirada pedida pela fonte é ef
 class Result:
     sent: int = 0
     failed: bool = False
+    notes_failed: bool = False
 
 
 def decide(*, situation, last_alert_situation, last_alert_at, now):
