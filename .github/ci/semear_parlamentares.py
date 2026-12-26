@@ -7,7 +7,9 @@ Dados todos sintéticos (nomes genéricos, nenhuma pessoa real), no formato dos 
 `tests/test_senate_process_api.py` (de onde vêm os campos). Grava com o ORM, sem passar pelo
 normalizador. Não tem teste próprio: o passo "As telas de parlamentares trazem a tabela larga"
 só prova que cada tabela existe com pelo menos 1 linha (ela some com a lista vazia); as
-contagens abaixo não são conferidas por ele.
+contagens abaixo não são conferidas por ele. `web/e2e/reflow-320.e2e.test.mjs` depende das siglas
+e das datas dos votos do deputado 9100001 e do senador 9100002: mudar a data base ou
+`NUMERO_DE_VOTACOES` derruba os testes dos dois perfis.
 
 O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b) e para o índice
 "Nesta página" da votação:
@@ -21,6 +23,8 @@ O que prepara, para as telas que têm tabela larga (P-28, tarefa 3, fatia 2b) e 
 - a votação 9100150 do Senado com 81 votantes sintéticos (a tabela "Votos" com muitas linhas; o 81 é
   o que a fonte traz por votação; P-22, Sessão 260);
 - senador 9100002 com 24 votos, um por votação do Senado (5 colunas);
+- duas siglas nos votos desses dois (`ANTES` na 1ª votação do deputado, `S/Partido` nas 2 primeiras
+  do senador), para a seção "Partido nas votações nominais" aparecer (ADR 0027);
 - processo 9100003 do Senado com 5 informes e 3 votações (as tabelas Informes e Votações).
 """
 

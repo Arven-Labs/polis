@@ -44,7 +44,7 @@ after(async () => {
 
 // Código que roda dentro da página: lê as caixas dos elementos das duas telas (os que não existem
 // voltam `null`, e o teste confere a premissa antes de medir). `ficha` é a `section.candidatura`
-// que contém a `.rolagem` (na página do deputado há duas).
+// que contém a `.rolagem` (na página do deputado há três).
 const MEDIR = `(async () => {
   await document.fonts.ready;
   const caixa = (el) => {

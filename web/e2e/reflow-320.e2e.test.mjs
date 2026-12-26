@@ -74,7 +74,10 @@ for (const [caminho] of TELAS) {
     try {
       await abrirPagina(aba, caminho, LARGURA);
       const trechos = [PREMISSA[caminho] ?? []].flat();
-      assert.ok(trechos.length, `premissa: há um trecho esperado para ${caminho}`);
+      assert.ok(
+        trechos.length && trechos.every(Boolean),
+        `premissa: há um trecho esperado para ${caminho}`,
+      );
       const m = await avaliar(aba, MEDIR(trechos));
       const dica = JSON.stringify(m);
       assert.equal(m.larguraDaJanela, LARGURA, `premissa: a emulação está em ${LARGURA} px: ${dica}`);
