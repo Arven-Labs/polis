@@ -136,6 +136,7 @@ def propose_links():
         # começa). Primeiro as travas; depois os pares, para ver o que outra execução gravou
         # enquanto esta esperava; por último as pessoas, para um par já ligado cuja `Person` foi
         # apagada nesse meio tempo não voltar como proposta.
+        indice, pessoas = _person_candidates()
         linhas_deputado = _linhas_travadas(Deputy)
         linhas_senador = _linhas_travadas(Senator)
         existentes_deputado = set(
@@ -148,7 +149,6 @@ def propose_links():
                 "senator_id", "person_id"
             )
         )
-        indice, pessoas = _person_candidates()
 
         propostas = []
         deputados = Deputy.objects.count()
