@@ -137,15 +137,15 @@ def propose_links():
         # enquanto esta esperava; por último as pessoas, para um par já ligado cuja `Person` foi
         # apagada nesse meio tempo não voltar como proposta.
         linhas_deputado = _linhas_travadas(Deputy)
+        existentes_senador = set(
+            ParliamentarianPersonLink.objects.filter(senator__isnull=False).values_list(
+                "senator_id", "person_id"
+            )
+        )
         linhas_senador = _linhas_travadas(Senator)
         existentes_deputado = set(
             ParliamentarianPersonLink.objects.filter(deputy__isnull=False).values_list(
                 "deputy_id", "person_id"
-            )
-        )
-        existentes_senador = set(
-            ParliamentarianPersonLink.objects.filter(senator__isnull=False).values_list(
-                "senator_id", "person_id"
             )
         )
         indice, pessoas = _person_candidates()
