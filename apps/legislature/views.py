@@ -287,7 +287,7 @@ def deputy_profile(request, legislature, camara_id):
             },
             "pessoas_no_tse": _pessoas_no_tse(deputy=deputy),
             "partidos_nos_votos": _partidos_nos_votos(
-                CamaraVote.objects.filter(legislature_id=legislature, camara_id=camara_id)
+                CamaraVote.objects.filter(camara_id=camara_id)
             ),
             "atribuicao": _attribution(deputy.ingestion_run),
         },
