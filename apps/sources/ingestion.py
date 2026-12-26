@@ -376,7 +376,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             # Antes da retenção: trava o conjunto e só depois o bruto, na mesma ordem da
             # normalização de identidade (senão há deadlock).
             if reader.rows_read or reader.ignored_columns:
-                dataset.record_dropped_columns(_storable_names(reader.ignored_columns))
+                dataset.record_dropped_columns(reader.ignored_columns)
             _apply_retention(dataset, run, keep_loads)
     except _MalformedRows:
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW
