@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-26 — Sessão 300 (duas propostas de ligação simultâneas; PR #1715; sessão individual)
+
+- **Pedido:** "bora continuar em código"; o dono escolheu corrigir a falha de duas execuções simultâneas de `propose_person_links`. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `apps/legislature/person_link_proposal.py` trava as linhas, depois lê os pares já ligados, depois o índice de `Person`; 4 casos de teste novos em `tests/test_person_link_concurrency.py`. Sem migração nem texto novo na saída.
+- **Fora do plano:** o índice de `Person` mudou de lugar. A primeira correção (só os pares depois da trava) fazia um par já ligado, com a `Person` apagada na espera, falhar na FK; o `adversarial-reviewer` achou, o teste `453c49b` reproduziu. O plano dizia "nenhum caso que hoje termina passa a falhar" e estava errado naquela versão.
+- **Provas e mutações:** ADR 0047, Atualização da Sessão 300.
+- **Revisão:** `adversarial-reviewer` em `acdc123` (1 importante, aplicado) e no delta até `fd60ace` (sem crítico nem importante; teste da ordem e docstring aplicados). Depois do delta entraram só esse teste, o docstring do teste e docs. Não é §4.
+- **Não verificado:** banco do dono; tempo das travas com dado real; `Compose` das mutações. A falha de FK para par novo continua possível.
+- **Próximo:** nada de código pendente neste tema (P-30: rodar no banco do dono é passo dele).
+
 ### 2026-12-26 — Sessão 299 (seção de partido nas fotos do ponta a ponta; PR #1714; sessão individual)
 
 - **Pedido:** depois do merge do #1701, "bora continuar"; o dono aprovou mudar a semente do CI. Não conta para o marco (produto da vez: anchor).
