@@ -237,7 +237,7 @@ class Dataset(models.Model):
                 else:
                     seen = sorted(previous.dropped_columns)
                 changes["seen_dropped_columns"] = seen
-            pending = (ignored - set(seen)) | set(row.new_dropped_columns)
+            pending = ignored - set(seen)
             changes["new_dropped_columns"] = sorted(pending - set(row.allowed_columns))
             type(self).objects.filter(pk=self.pk).update(**changes)
 
