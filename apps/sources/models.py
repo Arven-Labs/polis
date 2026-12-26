@@ -227,7 +227,6 @@ class Dataset(models.Model):
                     IngestionRun.objects.filter(
                         dataset_id=self.pk,
                         state=IngestionRun.State.SUCCEEDED,
-                        rows_read__gt=0,
                     )
                     .order_by("-started_at", "-pk")
                     .first()
