@@ -228,7 +228,7 @@ def _partidos_nos_votos(votes):
     mesmo dia a ordem é alfabética e pode criar uma volta que não houve (0 casos medidos em 2026).
     """
     rows = (
-        votes.exclude(party_acronym="")
+        votes.exclude(party_acronym="-")
         .values_list("voting__voted_on", "party_acronym")
         .order_by("voting__voted_on", "party_acronym")
         .distinct()
