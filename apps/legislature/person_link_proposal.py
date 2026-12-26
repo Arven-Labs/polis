@@ -138,6 +138,7 @@ def propose_links():
         # apagada nesse meio tempo não voltar como proposta.
         linhas_deputado = _linhas_travadas(Deputy)
         linhas_senador = _linhas_travadas(Senator)
+        indice, pessoas = _person_candidates()
         existentes_deputado = set(
             ParliamentarianPersonLink.objects.filter(deputy__isnull=False).values_list(
                 "deputy_id", "person_id"
@@ -148,7 +149,6 @@ def propose_links():
                 "senator_id", "person_id"
             )
         )
-        indice, pessoas = _person_candidates()
 
         propostas = []
         deputados = Deputy.objects.count()
