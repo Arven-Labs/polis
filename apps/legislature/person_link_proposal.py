@@ -88,7 +88,7 @@ def _person_candidates():
 
 def _linhas_travadas(modelo):
     """Lê já as linhas de identidade, travadas até o fim da transação."""
-    return list(
+    return (
         modelo.objects.order_by("pk")
         .select_for_update()
         .values_list("pk", "civil_name", "birth_date", "birth_state")
