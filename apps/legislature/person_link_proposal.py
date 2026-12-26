@@ -136,13 +136,13 @@ def propose_links():
         # começa). Primeiro as travas; depois os pares, para ver o que outra execução gravou
         # enquanto esta esperava; por último as pessoas, para um par já ligado cuja `Person` foi
         # apagada nesse meio tempo não voltar como proposta.
-        linhas_deputado = _linhas_travadas(Deputy)
-        linhas_senador = _linhas_travadas(Senator)
         existentes_deputado = set(
             ParliamentarianPersonLink.objects.filter(deputy__isnull=False).values_list(
                 "deputy_id", "person_id"
             )
         )
+        linhas_deputado = _linhas_travadas(Deputy)
+        linhas_senador = _linhas_travadas(Senator)
         existentes_senador = set(
             ParliamentarianPersonLink.objects.filter(senator__isnull=False).values_list(
                 "senator_id", "person_id"
