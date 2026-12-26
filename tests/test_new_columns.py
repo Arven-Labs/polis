@@ -284,7 +284,7 @@ def test_envio_recusado_mantem_a_pendencia(fonte):
     resultado = alerts.send_pending(NOW, sender)
 
     assert len(sender.textos) == 1
-    assert resultado.failed is True
+    assert (resultado.sent, resultado.failed, resultado.notes_failed) == (0, False, True)
     assert _campos(conjunto) == (["velha"], ["apelido"])
 
 
