@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-26 — Sessão 299 (seção de partido nas fotos do ponta a ponta; PR #1714; sessão individual)
+
+- **Pedido:** depois do merge do #1701, "bora continuar"; o dono aprovou mudar a semente do CI. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `.github/ci/semear_parlamentares.py` dá a um deputado (`ANTES` na 1ª votação) e a um senador (`S/Partido` nas 2 primeiras) duas siglas; `web/e2e/reflow-320.e2e.test.mjs` exige o título e as linhas da seção. Sem código de produto.
+- **Rodada vermelha** em `523b826` (só o teste): `Ponta a ponta` 87 passam, 2 falham, os dois perfis, sem os 3 trechos cada. Verde em `f275b98` nos 6 workflows.
+- **Visto:** fotos do artefato `telas`: deputado 375 e 1440 px, senador 320 e 1440 px (claro), sem corte. As demais fotos não foram abertas.
+- **Próximo:** merge do dono (mudança de CI).
+
 ### 2026-12-26 — Sessão 298 ("Partido nas votações nominais" nos perfis; PR #1701; sessão individual)
 
 - **Pedido:** código sem rodar nada na máquina do dono → resumo das siglas vistas nas votações nos perfis de deputado e senador. Não conta para o marco (produto da vez: anchor).

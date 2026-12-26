@@ -77,5 +77,6 @@ diferem da atual. A sigla da votação é a da época. Nenhuma sigla sumiu do an
   aparece (2 deputados na medição, 0 senadores).
 - Em `?pagina=` além da última a tabela de votos vem vazia e sem atribuição, e o resumo continua.
 - A data é a da votação (`voted_on`); a medição da Câmara usou a data do voto. Não comparadas.
-- Aparência no navegador e no banco do dono não verificadas; a semente do ponta a ponta tem uma sigla
-  por parlamentar, então a seção não aparece nele.
+- Sessão 299 (PR #1714): a semente do ponta a ponta dá duas siglas a um deputado e a um senador, e o
+  teste de 320 px exige os textos da seção. Fotos abertas: 375 e 1440 px (deputado), 320 e 1440 px
+  (senador), sem corte. Só Chrome do CI e dado sintético; o banco do dono não foi visto.
