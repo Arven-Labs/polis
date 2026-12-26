@@ -246,11 +246,8 @@ class Dataset(models.Model):
         names = set(names)
         with transaction.atomic():
             row = self._locked_columns()
-            if row.seen_dropped_columns is None:
-                # Sem linha de base não há pendência; gravar `[]` criaria uma base vazia.
-                return
             type(self).objects.filter(pk=self.pk).update(
-                seen_dropped_columns=sorted(names | set(row.seen_dropped_columns)),
+                seen_dropped_columns=sorted(names | set(row.seen_dropped_columns or [])),
                 new_dropped_columns=sorted(set(row.new_dropped_columns) - names),
             )
 
