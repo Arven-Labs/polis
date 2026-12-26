@@ -5,6 +5,8 @@ uma conexão não alcançam:
 
 - duas revisões simultâneas no admin (`person_link_review.decide`): o `select_for_update` deixa só
   uma decidir; a outra espera e conta a linha como ignorada;
+- duas propostas simultâneas (`propose_links`, deputado e senador): a segunda espera a trava,
+  enxerga as ligações da primeira e as conta como já existentes;
 - proposta × retirada da Câmara (`propose_links` × `deputy_identity_retirement.erase`): a proposta
   trava os `Deputy`; a retirada espera, limpa os campos e apaga a ligação recém-criada;
 - proposta × retirada do TSE (`Person` apagada durante a proposta): o `INSERT` da proposta perde
@@ -223,6 +225,73 @@ def test_proposta_e_retirada_da_camara_simultaneas_nao_deixam_ligacao(banco):
     deputado.refresh_from_db()
     assert (deputado.civil_name, deputado.birth_date, deputado.birth_state) == ("", None, "")
     assert ParliamentarianPersonLink.objects.count() == 0
+
+
+def _senador(run):
+    from apps.legislature.models import Senator
+
+    return Senator.objects.create(
+        senate_id=5895,
+        name="Ana do Senado",
+        party_acronym="XYZ",
+        state="SP",
+        civil_name="Nome Civil da Ana",
+        birth_date=date(1980, 3, 4),
+        birth_state="SP",
+        ingestion_run=run,
+    )
+
+
+@pytest.mark.parametrize("tipo", ["deputy", "senator"])
+def test_duas_propostas_simultaneas_a_segunda_ve_as_ligacoes_da_primeira(banco, tipo):
+    from apps.legislature import person_link_proposal
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    _, run = banco
+    if tipo == "deputy":
+        _deputado(run, civil_name="Nome Civil da Ana", birth_date=date(1980, 3, 4))
+    else:
+        _senador(run)
+    _pessoa()
+    primeira_travou = threading.Event()
+    segunda_pediu_a_trava = threading.Event()
+    segunda_terminou = threading.Event()
+    segunda_ficou_bloqueada = []
+
+    def pede_a_trava(sql):
+        return f'FROM "legislature_{tipo}"' in sql and "FOR UPDATE" in sql
+
+    def na_primeira(execute, sql, params, many, context):
+        resultado = execute(sql, params, many, context)
+        if pede_a_trava(sql):
+            primeira_travou.set()
+            assert segunda_pediu_a_trava.wait(PRAZO * 2), "a segunda não chegou à trava"
+            segunda_ficou_bloqueada.append(not segunda_terminou.wait(PRAZO))
+        return resultado
+
+    def na_segunda(execute, sql, params, many, context):
+        if pede_a_trava(sql):
+            segunda_pediu_a_trava.set()
+        return execute(sql, params, many, context)
+
+    def primeira():
+        with connection.execute_wrapper(na_primeira):
+            return person_link_proposal.propose_links()
+
+    def segunda():
+        try:
+            assert primeira_travou.wait(PRAZO * 2), "a primeira não travou as linhas"
+            with connection.execute_wrapper(na_segunda):
+                return person_link_proposal.propose_links()
+        finally:
+            segunda_terminou.set()
+
+    resultados, erros = _em_duas_conexoes(primeira, segunda)
+
+    assert erros == [None, None]
+    assert segunda_ficou_bloqueada == [True]
+    assert [(r.proposed, r.existing) for r in resultados] == [(1, 0), (0, 1)]
+    assert ParliamentarianPersonLink.objects.count() == 1
 
 
 def test_retirada_do_tse_durante_a_proposta_falha_na_fk_e_nao_deixa_ligacao(banco):
