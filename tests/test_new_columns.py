@@ -165,8 +165,71 @@ def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte):
 
     assert (pulada.state, pulada.rows_read) == (IngestionRun.State.SUCCEEDED, 0)
     assert _campos(conjunto) == (None, [])
+    # A base vem da última carga que leu linhas (a primeira), não da pulada: `apelido` é nova.
     _carregar(conjunto, ["extra", "apelido"])
-    assert _campos(conjunto) == (["apelido", "extra"], [])
+    assert _campos(conjunto) == (["extra"], ["apelido"])
+
+
+def test_arquivo_so_com_cabecalho_e_sem_coluna_ignorada_nao_vira_linha_de_base(fonte):
+    conjunto = _conjunto(fonte)
+
+    vazia = _carregar(conjunto, [], linhas=())
+
+    assert (vazia.state, vazia.rows_read) == (IngestionRun.State.SUCCEEDED, 0)
+    assert _campos(conjunto) == (None, [])
+    _carregar(conjunto, ["extra"])
+    assert _campos(conjunto) == (["extra"], [])
+
+
+def test_pendente_que_some_da_carga_seguinte_continua_pendente(fonte):
+    conjunto = _conjunto(fonte)
+    _carregar(conjunto, ["extra"])
+    _carregar(conjunto, ["extra", "apelido"])
+
+    _carregar(conjunto, ["extra"], linhas=("2;BIA",))
+
+    assert _campos(conjunto) == (["extra"], ["apelido"])
+
+
+def test_pendente_que_entrou_na_allowlist_deixa_de_ser_pendente(fonte):
+    conjunto = _conjunto(fonte)
+    _carregar(conjunto, ["extra"])
+    _carregar(conjunto, ["extra", "apelido"])
+    assert _campos(conjunto) == (["extra"], ["apelido"])
+    conjunto.allowed_columns = [*BASE, "apelido"]
+    conjunto.save(update_fields=["allowed_columns"])
+
+    run = _carregar(conjunto, ["extra", "apelido"])
+
+    assert run.rows_loaded == 1
+    assert _campos(conjunto) == (["extra"], [])
+
+
+def test_nome_acima_de_100_caracteres_nao_volta_a_ser_novo(fonte):
+    longo = "z" * 101
+    conjunto = _conjunto(fonte)
+    _carregar(conjunto, ["extra"])
+    _carregar(conjunto, ["extra", longo])
+    assert _campos(conjunto) == (["extra"], ["z" * 100])
+    conjunto.mark_columns_seen(["z" * 100])
+
+    _carregar(conjunto, ["extra", longo], linhas=("2;BIA",))
+
+    assert _campos(conjunto) == (["extra", "z" * 100], [])
+
+
+def test_acao_antes_da_primeira_carga_nao_cria_linha_de_base(admin_client, fonte):
+    conjunto = _conjunto(fonte)
+
+    resposta = admin_client.post(
+        reverse("admin:sources_dataset_changelist"),
+        {"action": ACAO, "_selected_action": [conjunto.pk]},
+    )
+
+    assert resposta.status_code == 302
+    assert _campos(conjunto) == (None, [])
+    _carregar(conjunto, ["extra"])
+    assert _campos(conjunto) == (["extra"], [])
 
 
 def test_carga_que_falha_nao_mexe_nos_campos(fonte):
@@ -245,7 +308,24 @@ def test_a_mensagem_lista_no_maximo_dez_nomes(fonte, total, sufixo):
         f"NOTA fonte/cand: a fonte trouxe colunas que a coleta ignora: {listados}{sufixo}"
     ]
     seen, new = _campos(conjunto)
-    assert (len(seen), new) == (total + 1, [])
+    assert (sorted(seen), new) == ([*nomes[:10], "velha"], nomes[10:])
+
+
+def test_os_nomes_cortados_saem_nas_voltas_seguintes(fonte):
+    nomes = [f"c{i:02}" for i in range(1, 26)]
+    conjunto = _pendente(fonte, nomes)
+    sender = Sender()
+
+    for minuto in range(4):
+        alerts.send_pending(NOW + timedelta(minutes=minuto), sender)
+
+    prefixo = "NOTA fonte/cand: a fonte trouxe colunas que a coleta ignora: "
+    assert sender.textos == [
+        prefixo + ", ".join(nomes[:10]) + " e mais 15",
+        prefixo + ", ".join(nomes[10:20]) + " e mais 5",
+        prefixo + ", ".join(nomes[20:]),
+    ]
+    assert _campos(conjunto)[1] == []
 
 
 def test_nome_vindo_da_fonte_sai_filtrado_e_vazio_vira_interrogacao(fonte):
@@ -260,19 +340,56 @@ def test_nome_vindo_da_fonte_sai_filtrado_e_vazio_vira_interrogacao(fonte):
     assert sorted(_campos(conjunto)[0]) == ["", "a@b\n/x", "velha"]
 
 
-def test_nota_acompanha_o_alerta_sem_mudar_o_estado_dele(fonte):
+def test_nota_vai_em_mensagem_separada_depois_do_alerta(fonte):
     conjunto = _pendente(fonte, ["apelido"], ha_horas=100)
     sender = Sender()
 
     resultado = alerts.send_pending(NOW, sender)
 
-    linhas = sender.textos[0].splitlines()
-    assert len(linhas) == 2
-    assert linhas[0].startswith("ALERTA fonte/cand: ")
-    assert linhas[1] == "NOTA fonte/cand: a fonte trouxe colunas que a coleta ignora: apelido"
-    assert resultado.sent == 2
+    assert len(sender.textos) == 2
+    assert sender.textos[0].startswith("ALERTA fonte/cand: ")
+    assert "NOTA" not in sender.textos[0]
+    assert sender.textos[1] == (
+        "NOTA fonte/cand: a fonte trouxe colunas que a coleta ignora: apelido"
+    )
+    assert (resultado.sent, resultado.failed) == (2, False)
     conjunto.refresh_from_db()
-    assert conjunto.last_alert_situation == "late"
+    assert (conjunto.last_alert_situation, conjunto.new_dropped_columns) == ("late", [])
+
+
+def test_nota_recusada_nao_segura_o_alerta(fonte):
+    conjunto = _pendente(fonte, ["apelido"], ha_horas=100)
+
+    class RecusaNota(Sender):
+        def __call__(self, texto):
+            self.textos.append(texto)
+            if "NOTA" in texto:
+                raise WebhookError("Mensagem grande demais.")
+
+    sender = RecusaNota()
+
+    resultado = alerts.send_pending(NOW, sender)
+
+    assert (resultado.sent, resultado.failed) == (1, True)
+    conjunto.refresh_from_db()
+    assert (conjunto.last_alert_situation, conjunto.last_alert_at) == ("late", NOW)
+    assert conjunto.new_dropped_columns == ["apelido"]
+
+
+def test_dois_conjuntos_com_coluna_nova_saem_juntos_e_os_dois_sao_marcados(fonte):
+    um = _pendente(fonte, ["apelido"], slug="um")
+    dois = _pendente(fonte, ["corRaca"], slug="dois")
+    sender = Sender()
+
+    resultado = alerts.send_pending(NOW, sender)
+
+    assert len(sender.textos) == 1
+    assert sorted(sender.textos[0].splitlines()) == [
+        "NOTA fonte/dois: a fonte trouxe colunas que a coleta ignora: corRaca",
+        "NOTA fonte/um: a fonte trouxe colunas que a coleta ignora: apelido",
+    ]
+    assert resultado.sent == 2
+    assert (_campos(um)[1], _campos(dois)[1]) == ([], [])
 
 
 # --- Admin ----------------------------------------------------------------------------------------
@@ -294,6 +411,27 @@ def test_admin_mostra_as_colunas_novas_e_a_acao_as_marca_como_vistas(admin_clien
     seen, new = _campos(conjunto)
     assert (sorted(seen), new) == (["apelido", "corRaca", "velha"], [])
     assert "apelido, corRaca" not in admin_client.get(lista).content.decode()
+
+
+def test_a_acao_marca_so_os_conjuntos_selecionados(admin_client, fonte):
+    escolhido = _pendente(fonte, ["apelido"], slug="um")
+    outro = _pendente(fonte, ["corRaca"], slug="dois")
+
+    admin_client.post(
+        reverse("admin:sources_dataset_changelist"),
+        {"action": ACAO, "_selected_action": [escolhido.pk]},
+    )
+
+    assert _campos(escolhido)[1] == []
+    assert _campos(outro) == (["velha"], ["corRaca"])
+
+
+def test_admin_mostra_interrogacao_para_coluna_de_nome_vazio(fonte):
+    conjunto = _pendente(fonte, [""])
+
+    conjunto.refresh_from_db()
+    assert conjunto.new_dropped_columns == [""]
+    assert admin.site._registry[Dataset].new_columns(conjunto) == "?"
 
 
 def test_quem_so_pode_ver_nao_tem_a_acao(fonte):
