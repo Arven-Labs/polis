@@ -294,6 +294,46 @@ def test_duas_propostas_simultaneas_a_segunda_ve_as_ligacoes_da_primeira(banco, 
     assert ParliamentarianPersonLink.objects.count() == 1
 
 
+def test_par_ja_ligado_com_pessoa_apagada_na_espera_da_trava_nao_falha(banco):
+    """A retirada do TSE termina enquanto a proposta espera a trava: nada a inserir."""
+    from django.db import transaction
+
+    from apps.legislature import person_link_proposal
+    from apps.legislature.models import Deputy, ParliamentarianPersonLink
+
+    _, run = banco
+    deputado = _deputado(run, civil_name="Nome Civil da Ana", birth_date=date(1980, 3, 4))
+    pessoa = _pessoa()
+    _ligar(pessoa, deputado)
+    linha_travada = threading.Event()
+    proposta_pediu_a_trava = threading.Event()
+
+    def na_proposta(execute, sql, params, many, context):
+        if 'FROM "legislature_deputy"' in sql and "FOR UPDATE" in sql:
+            proposta_pediu_a_trava.set()
+        return execute(sql, params, many, context)
+
+    def segurar_e_apagar():
+        with transaction.atomic():
+            list(Deputy.objects.select_for_update())
+            linha_travada.set()
+            assert proposta_pediu_a_trava.wait(PRAZO * 2), "a proposta não chegou à trava"
+            pessoa.delete()
+        return True
+
+    def propor():
+        assert linha_travada.wait(PRAZO * 2), "a linha não foi travada"
+        with connection.execute_wrapper(na_proposta):
+            return person_link_proposal.propose_links()
+
+    resultados, erros = _em_duas_conexoes(propor, segurar_e_apagar)
+
+    assert erros == [None, None]
+    proposta = resultados[0]
+    assert (proposta.proposed, proposta.existing, proposta.unpaired) == (0, 0, 1)
+    assert ParliamentarianPersonLink.objects.count() == 0
+
+
 def test_retirada_do_tse_durante_a_proposta_falha_na_fk_e_nao_deixa_ligacao(banco):
     from apps.elections.models import Person
     from apps.legislature import person_link_proposal
