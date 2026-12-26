@@ -21,7 +21,7 @@ URL = f"/internal/v1/deputados/{LEGISLATURA}-{ID_CAMARA}/"
 COLETADO_EM = datetime(2026, 11, 10, 15, 30, tzinfo=UTC)
 URL_ORIGEM = "https://example.org/api/v2/deputados?itens=100"
 
-CHAVES_RAIZ = {"deputado", "pessoas_no_tse", "atribuicao"}
+CHAVES_RAIZ = {"deputado", "pessoas_no_tse", "partidos_nos_votos", "atribuicao"}
 CHAVES_DEPUTADO = {
     "legislatura",
     "id_camara",
@@ -372,13 +372,107 @@ def test_so_aceita_leitura(client, deputado, metodo):
     assert resposta.status_code == 405
 
 
-def test_o_perfil_custa_duas_consultas_so(client, deputado, django_assert_num_queries):
-    # Uma para o deputado (com a origem) e uma para as ligações confirmadas com pessoa do TSE,
-    # mesmo com mais de uma ligação.
+def test_o_perfil_custa_tres_consultas_so(client, run, deputado, django_assert_num_queries):
+    # Deputado (com a origem), ligações confirmadas com pessoa do TSE e siglas dos votos, mesmo
+    # com mais de uma ligação e mais de um voto.
     _ligacao(deputado, _pessoa(cycle_year=2022, tse_candidate_id=1000000001))
     _ligacao(deputado, _pessoa())
+    _voto_em(run, date(2026, 2, 3), "PL")
+    _voto_em(run, date(2026, 4, 5), "PP")
     _perfil(client)  # controle (e aquece o que o Django guarda em cache)
 
-    with django_assert_num_queries(2):
+    with django_assert_num_queries(3):
         resposta = client.get(URL)
     assert len(resposta.json()["pessoas_no_tse"]) == 2
+    assert len(resposta.json()["partidos_nos_votos"]) == 2
+
+
+# Siglas vistas nos votos nominais (ADR 0027, Atualização): períodos de votos consecutivos com a
+# mesma sigla, em ordem de data. Não é data de filiação.
+
+
+def _voto_em(run, dia, sigla, *, camara_id=ID_CAMARA, legislatura=LEGISLATURA):
+    from apps.legislature.models import CamaraVote, CamaraVoting
+
+    numero = CamaraVoting.objects.count() + 1
+    votacao = CamaraVoting.objects.create(
+        camara_voting_id=f"{numero}-1",
+        voted_on=dia,
+        organ_acronym="PLEN",
+        approval="1",
+        total_yes=300,
+        total_no=150,
+        total_other=2,
+        description="Votação de teste.",
+        proposition_id=0,
+        ingestion_run=run,
+    )
+    return CamaraVote.objects.create(
+        voting=votacao,
+        camara_id=camara_id,
+        legislature_id=legislatura,
+        party_acronym=sigla,
+        vote="Sim",
+        ingestion_run=run,
+    )
+
+
+def _periodo(sigla, primeiro, ultimo):
+    return {"partido": sigla, "primeiro_voto": primeiro, "ultimo_voto": ultimo}
+
+
+def test_duas_siglas_viram_dois_periodos_em_ordem_de_data(client, run, deputado):
+    # Inseridos fora de ordem de propósito: quem ordena é a data do voto, não a do cadastro.
+    _voto_em(run, date(2026, 4, 5), "PP")
+    _voto_em(run, date(2026, 3, 12), "PL")
+    _voto_em(run, date(2026, 2, 3), "PL")
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PL", "2026-02-03", "2026-03-12"),
+        _periodo("PP", "2026-04-05", "2026-04-05"),
+    ]
+
+
+def test_volta_a_sigla_anterior_vira_tres_periodos(client, run, deputado):
+    _voto_em(run, date(2026, 2, 3), "PL")
+    _voto_em(run, date(2026, 3, 12), "PP")
+    _voto_em(run, date(2026, 4, 5), "PL")
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PL", "2026-02-03", "2026-02-03"),
+        _periodo("PP", "2026-03-12", "2026-03-12"),
+        _periodo("PL", "2026-04-05", "2026-04-05"),
+    ]
+
+
+def test_uma_sigla_so_sai_como_um_periodo(client, run, deputado):
+    _voto_em(run, date(2026, 2, 3), "PL")
+    _voto_em(run, date(2026, 3, 12), "PL")
+
+    assert _perfil(client)["partidos_nos_votos"] == [_periodo("PL", "2026-02-03", "2026-03-12")]
+
+
+def test_sem_voto_a_lista_de_partidos_e_vazia(client, deputado):
+    assert _perfil(client)["partidos_nos_votos"] == []
+
+
+def test_so_sigla_vazia_a_lista_de_partidos_e_vazia(client, run, deputado):
+    _voto_em(run, date(2026, 2, 3), "")
+
+    assert _perfil(client)["partidos_nos_votos"] == []
+
+
+def test_voto_sem_sigla_no_meio_nao_quebra_o_periodo(client, run, deputado):
+    _voto_em(run, date(2026, 2, 3), "PL")
+    _voto_em(run, date(2026, 3, 12), "")
+    _voto_em(run, date(2026, 4, 5), "PL")
+
+    assert _perfil(client)["partidos_nos_votos"] == [_periodo("PL", "2026-02-03", "2026-04-05")]
+
+
+def test_votos_de_outro_deputado_ou_de_outra_legislatura_nao_entram(client, run, deputado):
+    _voto_em(run, date(2026, 2, 3), "PL")
+    _voto_em(run, date(2026, 3, 12), "OUTRO", camara_id=ID_CAMARA + 1)
+    _voto_em(run, date(2026, 4, 5), "ANTIGA", legislatura=LEGISLATURA - 1)
+
+    assert _perfil(client)["partidos_nos_votos"] == [_periodo("PL", "2026-02-03", "2026-02-03")]

@@ -38,6 +38,7 @@ function perfil({ nome = "ANA DA CÂMARA", partido = "XYZ", atribuicao, ...extra
   return {
     deputado: { legislatura: 57, id_camara: 204554, nome, partido, uf: "SP" },
     pessoas_no_tse: [],
+    partidos_nos_votos: [],
     atribuicao: atribuicao ?? atribuicaoPadrao(),
     ...extra,
   };
@@ -141,6 +142,63 @@ test("nome com HTML aparece escapado, sem tag ativa", async () => {
   assert.ok(!html.includes("<script>alert(1)</script>"));
   assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
 });
+
+const periodo = (partido, primeiro_voto, ultimo_voto) => ({ partido, primeiro_voto, ultimo_voto });
+const DOIS_PERIODOS = [
+  periodo("PL", "2026-02-03", "2026-03-12"),
+  periodo("PP", "2026-04-05", "2026-04-05"),
+];
+const comPartidos = (partidos_nos_votos) => ({ status: 200, corpo: perfil({ partidos_nos_votos }) });
+
+test("duas siglas nos votos: título, um item por período e a nota", async () => {
+  const { status, html } = await pagina(ID, comPartidos(DOIS_PERIODOS));
+
+  assert.equal(status, 200);
+  assert.match(html, /<h2[^>]*>Partido nos votos nominais<\/h2>/);
+  assert.match(
+    html,
+    /<li>PL: votos de 03\/02\/2026 a 12\/03\/2026<\/li><li>PP: votos em 05\/04\/2026<\/li>/,
+  );
+  assert.match(
+    html,
+    /<p class="nota">Sigla registrada em cada voto\. Não é a data de filiação\.<\/p>/,
+  );
+});
+
+test("um período só, ou nenhum: a seção não aparece", async () => {
+  const controle = await pagina(ID, comPartidos(DOIS_PERIODOS));
+  assert.ok(controle.html.includes("Partido nos votos nominais"), "controle: com dois aparece");
+
+  for (const partidos of [[], [periodo("PL", "2026-02-03", "2026-03-12")]]) {
+    const { status, html } = await pagina(ID, comPartidos(partidos));
+
+    assert.equal(status, 200);
+    assert.ok(!html.includes("Partido nos votos nominais"));
+    assert.ok(!html.includes("votos de 03/02/2026"));
+  }
+});
+
+for (const [caso, partidos] of [
+  ["ausente", undefined],
+  ["não é lista", { partido: "PL" }],
+  ["item nulo", [null]],
+  ["partido vazio", [periodo("", "2026-02-03", "2026-03-12")]],
+  ["partido que não é texto", [periodo(13, "2026-02-03", "2026-03-12")]],
+  ["primeira data inexistente", [periodo("PL", "2026-02-30", "2026-03-12")]],
+  ["última data fora do formato", [periodo("PL", "2026-02-03", "12/03/2026")]],
+  ["período invertido", [periodo("PL", "2026-03-12", "2026-02-03")]],
+]) {
+  test(`partidos_nos_votos fora do formato recusa a resposta inteira (500): ${caso}`, async () => {
+    const corpo = perfil();
+    if (partidos === undefined) delete corpo.partidos_nos_votos;
+    else corpo.partidos_nos_votos = partidos;
+
+    const { status, html } = await pagina(ID, { status: 200, corpo });
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes(api.url));
+  });
+}
 
 test("pessoa no TSE confirmada aparece como link", async () => {
   const { status, html } = await pagina(ID, {
