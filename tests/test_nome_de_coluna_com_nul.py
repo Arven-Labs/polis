@@ -2,7 +2,7 @@
 
 O PostgreSQL recusa NUL em texto. A carga que falha grava os nomes das colunas ignoradas na
 execução, e o `DataError` escapava do `ingest`: o agendador só captura `ValueError` e
-`IngestionError`, então a volta inteira caía.
+`IngestionError`, então a volta inteira caía. O NUL vira `?` no nome gravado (escolha do dono).
 """
 
 import hashlib
@@ -13,11 +13,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from django.db import DataError
 
 from apps.sources import scheduling
 from apps.sources.http_client import DownloadResult
-from apps.sources.ingestion import IngestionError, ingest
+from apps.sources.ingestion import ingest
 from apps.sources.models import Dataset, IngestionRun, Source
 
 pytestmark = pytest.mark.django_db
@@ -104,6 +103,8 @@ def test_a_carga_que_falha_com_nome_de_coluna_com_nul_fecha_a_execucao(fonte, ca
     run.refresh_from_db()
     assert run.state == IngestionRun.State.FAILED
     assert run.finished_at is not None
+    codigo = "malformed_row" if caso == "linha_malformada" else "schema"
+    assert (run.error_code, run.dropped_columns) == (codigo, ["ex?tra"])
 
 
 @pytest.mark.parametrize("caso", FALHAS)
@@ -117,23 +118,32 @@ def test_a_volta_do_agendador_segue_para_o_proximo_conjunto(fonte, caso):
     assert [linha.split(":")[0] for linha in resultado.lines] == ["fonte/a-ruim", "fonte/b-outro"]
 
 
-# --- Medições da etapa 0 (P-33): saem ou mudam no commit da correção ------------------------------
-
-
-def test_medicao_a_carga_sem_falha_com_nul_hoje_vira_erro_inesperado(fonte):
+def test_a_carga_boa_com_nul_no_nome_de_coluna_carrega_e_troca_o_nul(fonte):
     conjunto = _conjunto(fonte, "sucesso")
 
-    with pytest.raises(IngestionError):
-        ingest(conjunto, Cliente({"/cand": _corpo("sucesso")}))
+    run = ingest(conjunto, Cliente({"/cand": _corpo("sucesso")}))
 
-    run = IngestionRun.objects.get()
-    assert (run.state, run.error_code, run.rows_read) == ("failed", "other", 0)
+    run.refresh_from_db()
+    conjunto.refresh_from_db()
+    assert (run.state, run.error_code, run.rows_loaded) == ("succeeded", "", 1)
+    assert run.dropped_columns == ["ex?tra"]
+    assert conjunto.seen_dropped_columns == ["ex?tra"]
 
 
-def test_medicao_etag_acima_de_200_caracteres_hoje_escapa_do_ingest(fonte):
+def test_a_coluna_nova_com_nul_entra_no_aviso_com_o_nul_trocado(fonte):
     conjunto = _conjunto(fonte, "sucesso")
-    # Sem NUL no cabeçalho: só o ETag está fora do que o banco aceita.
-    cliente = Cliente({"/cand": _zip(["1;ANA;x"], extra="extra")}, etag="e" * 201)
+    ingest(conjunto, Cliente({"/cand": _zip(["1;ANA;x"], extra="antiga")}))
 
-    with pytest.raises(DataError):
-        ingest(conjunto, cliente)
+    ingest(conjunto, Cliente({"/cand": _zip(["2;BIA;x;x"], extra=f"antiga;{COM_NUL}")}))
+
+    conjunto.refresh_from_db()
+    assert conjunto.new_dropped_columns == ["ex?tra"]
+
+
+def test_so_o_nul_e_trocado_e_em_todas_as_posicoes(fonte):
+    conjunto = _conjunto(fonte, "sucesso")
+    corpo = _zip(["1;ANA;x"], extra="\x00A @\x00b\x00")
+
+    run = ingest(conjunto, Cliente({"/cand": corpo}))
+
+    assert run.dropped_columns == ["?A @?b?"]
