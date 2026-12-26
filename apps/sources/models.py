@@ -217,7 +217,7 @@ class Dataset(models.Model):
         pendência. Chamar antes de `_close` gravar esta execução como concluída.
         """
         # O banco corta em silêncio no cast para `varchar(100)[]`: compara-se já cortado.
-        ignored = {name[:DROPPED_NAME_MAX] for name in ignored}
+        ignored = set(ignored)
         with transaction.atomic():
             row = self._locked_columns()
             seen = row.seen_dropped_columns
