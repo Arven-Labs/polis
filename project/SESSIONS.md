@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-26 — Sessão 301 (aviso de coluna nova na fonte; PR #1721; sessão individual)
+
+- **Pedido:** "quero continuar aqui"; o dono escolheu "Coluna nova na fonte": webhook e painel, com migração. Não conta para o marco (produto da vez: anchor).
+- **Feito:** migração `0019` (`Dataset.seen_dropped_columns`, `new_dropped_columns`); registro na carga lida; linha `NOTA` em mensagem separada dos alertas; coluna e ação no admin. Decisão e limites: ADR 0048.
+- **Decisões do dono depois da revisão:** nota em envio separado; linha de base pelo histórico; só os 10 nomes listados viram vistos; linha própria no log para a nota recusada; a rajada de muitas colunas fica só documentada.
+- **Rodadas vermelhas:** `690fab3` 16 falhas (4.299 passaram); `576f746` 11 (4.314); `7a808ad` 3 (4.327). Em `4ddad16` caiu 1 teste antigo do PR, que ainda esperava `failed` para nota recusada (corrigido em `280087a`). Verde em `280087a` nos 6 workflows.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `b6b344f`, no delta até `88e52ce` e até `280087a`: sem crítico; os importantes e médios foram aplicados ou viraram limite no ADR 0048. Sugestão não aplicada: a linha "N aviso(s) enviado(s)" conta alertas e notas juntos.
+- **Mutações** na base `280087a`, PRs `mut/p301-m01` a `m18` (#1722–#1739), fechados sem merge. As 18 caíram só nos testes previstos (m01: 10; m11, m12, m14: 3; m05, m13: 2; as outras: 1). Lido o workflow `Tests`; o `Compose` das mutações não foi lido. `m14` e `m15` foram reescritas depois de caírem no lint.
+- **Não verificado:** webhook real (tamanho e cota); o deadlock evitado pela ordem das travas; colunas reais das fontes; banco do dono.
+- **Próximo:** merge do dono (migração). Aplicar a `0019` antes de subir o código. P-33 aberta.
+
 ### 2026-12-26 — Sessão 300 (duas propostas de ligação simultâneas; PR #1715; sessão individual)
 
 - **Pedido:** "bora continuar em código"; o dono escolheu corrigir a falha de duas execuções simultâneas de `propose_person_links`. Não conta para o marco (produto da vez: anchor).

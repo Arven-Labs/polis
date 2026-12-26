@@ -125,6 +125,13 @@ O `collect_due` (rodado a cada minuto pelo `agendador`) avisa por webhook quando
 A mensagem leva só `fonte/conjunto`, a situação e o código de erro ou a mensagem da recusa (só colunas e contagens). Se o webhook estiver fora do ar, o aviso **não se perde**: o estado só é gravado depois de o envio dar certo e a volta seguinte tenta de novo (uma requisição por minuto).
 **O que este alerta não vê:** o servidor, o Docker ou o próprio agendador parados (ninguém roda o envio), e uma coleta pendurada (o aviso roda depois da coleta, na mesma volta). Para o servidor caído é preciso um serviço **externo** que espere um batimento e avise quando ele parar (*dead man's switch*): é o ping de saída da seção "Aviso do servidor caído", mais abaixo. O backup parado tem aviso próprio, abaixo.
 
+### Coluna nova na fonte (Sessão 301, ADR 0048)
+Quando uma fonte passa a trazer uma coluna que a coleta ignora e nunca viu, sai uma mensagem separada: `NOTA camara/deputados: a fonte trouxe colunas que a coleta ignora: corRaca`. Cada coluna sai uma vez, até 10 por conjunto a cada volta. No admin, a lista de conjuntos tem a coluna "colunas novas na fonte".
+- **O que fazer:** se o polis deve ler a coluna, a allowlist muda por PR (ADR 0005). Senão, nada: depois de entregue, ela não volta.
+- **Sem `ALERT_WEBHOOK_URL`**, a lista fica no admin até a ação "Marcar colunas novas como vistas".
+- **`alerta: o webhook não aceitou a nota de coluna nova; tenta na próxima volta`** no log: os alertas não são afetados. Se repetir, a mensagem pode ser grande demais para o seu webhook, ou chegaram colunas demais; a ação do admin destrava.
+- **Aplique a migração `0019` antes de subir o código** (sem ela o `collect_due` falha inteiro).
+
 ### Aviso do backup parado (Sessão 270)
 O serviço `backup` renova o arquivo `/batimento/ultimo` (volume `batimento`) só quando um backup termina com sucesso; o `agendador` o lê (só leitura) a cada volta do `collect_due` e avisa pelo **mesmo webhook** (`ALERT_WEBHOOK_URL`), com a mesma regra: avisa por mudança, repete a cada 24 h, avisa a recuperação.
 - `ALERTA backup: nenhum backup bem-sucedido há mais de 26 h. Veja `dc logs backup`.`: o arquivo tem 26 h ou mais (o mesmo limite do healthcheck do `backup`, 1560 min). Olhe `dc logs backup` (S3 fora, `pg_dump` falhando e contêiner morto parecem iguais para o arquivo).

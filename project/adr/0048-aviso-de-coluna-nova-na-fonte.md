@@ -1,0 +1,35 @@
+# 0048: Aviso de coluna nova na fonte
+
+**Data:** 2026-12-26
+
+**Estado:** aceito pelo dono em 2026-12-26 (Sessão 301).
+
+## Contexto
+A coleta ignora o que não está na allowlist (ADR 0005) e gravava os nomes em `IngestionRun.dropped_columns`, que nada lia. Uma fonte podia passar a publicar dado novo sem o dono saber.
+
+## Decisão
+1. **Estado no conjunto:** `Dataset.seen_dropped_columns` (nulo: sem linha de base) e `new_dropped_columns` (pendentes), migração `0019`.
+2. **Quem registra:** só a carga que lê o arquivo e dá certo, na mesma transação. Carga pulada (arquivo igual) ou que falha não registra. Lista JSON vazia, sem coluna ignorada, também não.
+3. **Linha de base:** as colunas ignoradas da última carga anterior concluída e com linhas lidas; sem nenhuma, as da própria carga.
+4. **"Nova":** nunca vista pelo conjunto. A comparação não é com a carga anterior, porque chave opcional de JSON some e volta. Nomes são comparados já cortados em 100 caracteres, que é o que o banco guarda.
+5. **Webhook:** linha `NOTA <fonte>/<conjunto>: a fonte trouxe colunas que a coleta ignora: a, b`, em mensagem separada dos alertas, para uma recusa não segurar alerta. Até 10 nomes por conjunto a cada volta, depois ` e mais N`; os outros saem nas voltas seguintes. Cada nome passa por `safe_detail`.
+6. **Admin:** coluna "colunas novas na fonte" e ação "Marcar colunas novas como vistas" (permissão de alterar).
+7. **O que tira a pendência:** a entrega, a ação no admin, ou uma carga lida que encontre a coluna na allowlist. Sem `ALERT_WEBHOOK_URL`, só as duas últimas.
+
+## Alternativas descartadas
+- **Só no painel, comparando as duas últimas execuções:** a marca sumiria na carga seguinte.
+- **Uma mensagem só com os alertas:** nomes vêm da fonte e podiam estourar o limite do webhook, segurando os alertas.
+- **Marcar como vistas também as cortadas:** os nomes não apareceriam em lugar nenhum como novos.
+
+## Consequências e limites
+- **Aplique a migração `0019` antes de subir o código:** sem ela o `collect_due` falha inteiro.
+- **Nota grande demais:** as notas de todos os conjuntos vão numa mensagem só. Se o webhook a recusar pelo tamanho, nenhuma sai e a tentativa se repete a cada minuto; a ação no admin destrava. O limite do webhook real não foi medido.
+- **Rajada:** uma fonte que passe a publicar milhares de nomes gera uma mensagem por minuto e pode gastar a cota do webhook, que os alertas e o aviso do backup também usam. A ação no admin para a rajada. O dono escolheu só documentar.
+- **Listas sem teto:** `seen` e `new` crescem com o que a fonte publicar.
+- **Dado pessoal em nome de coluna:** se uma fonte usar nome ou CPF como chave, ele vai ao webhook (antes ficava só na execução). Hipótese; não visto em dado real.
+- **A ação do admin** marca o que está no banco no momento do clique, não o que a página mostrou, e não grava registro do que marcou.
+- **Base pela última carga:** chave opcional que faltou justamente nela sai uma vez como nova.
+- **O que o aviso não vê:** `senado/senadores-identidade` monta a linha com chaves fixas; em `senado/informes`, todo nome fora do padrão vira `?_nome_invalido` e o segundo não avisa. Ali o nome novo leva `?` na frente, então pôr a coluna na allowlist não o tira da pendência.
+- **Entre a allowlist e a carga seguinte** a coluna ainda aparece como nova.
+- **Ordem das travas:** a carga trava o conjunto antes de apagar o bruto, a mesma ordem da normalização de identidade. O teste confere a ordem das consultas; o deadlock não foi reproduzido. A trava de linha em si não tem teste.
+- **Anterior a esta decisão, não corrigido:** nome com caractere NUL numa carga que falha ainda quebra o fechamento da execução.
