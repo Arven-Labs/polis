@@ -338,7 +338,7 @@ def test_o_perfil_custa_tres_consultas_so(client, run, senador, django_assert_nu
 # mesma sigla, em ordem de data. Não é data de filiação.
 
 
-def _voto_em(run, dia, sigla, *, senate_id=CODIGO, secreta=False):
+def _voto_em(run, dia, sigla, *, senate_id=CODIGO, secreta=False, sigla_do_voto="Sim"):
     from apps.legislature.models import SenateVote, SenateVoting
 
     numero = SenateVoting.objects.count() + 1
@@ -362,7 +362,7 @@ def _voto_em(run, dia, sigla, *, senate_id=CODIGO, secreta=False):
         name="Ana do Senado",
         party_acronym=sigla,
         state="SP",
-        vote_code="Votou" if secreta else "Sim",
+        vote_code="Votou" if secreta else sigla_do_voto,
         ingestion_run=run,
     )
 
@@ -390,6 +390,18 @@ def test_voto_em_votacao_secreta_entra_no_resumo(client, run, senador):
     assert _perfil(client)["partidos_nos_votos"] == [
         _periodo("PL", "2026-02-24", "2026-02-24"),
         _periodo("S/Partido", "2026-10-14", "2026-10-14"),
+    ]
+
+
+def test_votacao_sem_voto_do_senador_entra_no_periodo(client, run, senador):
+    # A fonte registra ausência e licença (`AP`, `LS`) com a sigla do partido: contam, e por isso
+    # a tela diz "votações", não "votos".
+    _voto_em(run, date(2026, 2, 24), "PL")
+    _voto_em(run, date(2026, 4, 8), "PSD", sigla_do_voto="AP")
+
+    assert _perfil(client)["partidos_nos_votos"] == [
+        _periodo("PL", "2026-02-24", "2026-02-24"),
+        _periodo("PSD", "2026-04-08", "2026-04-08"),
     ]
 
 

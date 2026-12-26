@@ -220,10 +220,12 @@ def deputy_list(request):
 def _partidos_nos_votos(votes):
     """Períodos de votos consecutivos com a mesma sigla, em ordem de data (ADR 0027, Atualização).
 
-    A sigla é a do momento de cada voto. Não é data de filiação: só se vê o que houve voto
-    nominal carregado, e o período vai do primeiro ao último voto, sem preencher lacunas. Voto sem
-    sigla é ignorado. Agrupar por sigla (MIN e MAX) sobreporia os períodos de quem volta a uma
-    sigla anterior; por isso só os votos vizinhos se juntam.
+    A sigla é a registrada em cada votação. Entra toda linha da votação nominal, inclusive as de
+    quem não votou (ausência, licença) e as secretas: a tela diz "votações". Não é data de
+    filiação: o período vai da primeira à última votação carregada, sem preencher lacunas. Linha
+    sem sigla de partido é ignorada. Agrupar por sigla (MIN e MAX) sobreporia os períodos de quem
+    volta a uma sigla anterior; por isso só os vizinhos se juntam. Limite: com duas siglas no
+    mesmo dia a ordem é alfabética e pode criar uma volta que não houve (0 casos medidos em 2026).
     """
     rows = (
         votes.exclude(party_acronym="")

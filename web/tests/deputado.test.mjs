@@ -154,27 +154,27 @@ test("duas siglas nos votos: título, um item por período e a nota", async () =
   const { status, html } = await pagina(ID, comPartidos(DOIS_PERIODOS));
 
   assert.equal(status, 200);
-  assert.match(html, /<h2[^>]*>Partido nos votos nominais<\/h2>/);
+  assert.match(html, /<h2[^>]*>Partido nas votações nominais<\/h2>/);
   assert.match(
     html,
-    /<li>PL: votos de 03\/02\/2026 a 12\/03\/2026<\/li><li>PP: votos em 05\/04\/2026<\/li>/,
+    /<li>PL: votações de 03\/02\/2026 a 12\/03\/2026<\/li><li>PP: votações em 05\/04\/2026<\/li>/,
   );
   assert.match(
     html,
-    /<p class="nota">Sigla registrada em cada voto\. Não é a data de filiação\.<\/p>/,
+    /<p class="nota">Sigla registrada em cada votação\. Não é a data de filiação\.<\/p>/,
   );
 });
 
 test("um período só, ou nenhum: a seção não aparece", async () => {
   const controle = await pagina(ID, comPartidos(DOIS_PERIODOS));
-  assert.ok(controle.html.includes("Partido nos votos nominais"), "controle: com dois aparece");
+  assert.ok(controle.html.includes("Partido nas votações nominais"), "controle: com dois aparece");
 
   for (const partidos of [[], [periodo("PL", "2026-02-03", "2026-03-12")]]) {
     const { status, html } = await pagina(ID, comPartidos(partidos));
 
     assert.equal(status, 200);
-    assert.ok(!html.includes("Partido nos votos nominais"));
-    assert.ok(!html.includes("votos de 03/02/2026"));
+    assert.ok(!html.includes("Partido nas votações nominais"));
+    assert.ok(!html.includes("votações de 03/02/2026"));
   }
 });
 
