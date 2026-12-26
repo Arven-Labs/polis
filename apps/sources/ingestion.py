@@ -376,7 +376,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             # Antes da retenção: trava o conjunto e só depois o bruto, na mesma ordem da
             # normalização de identidade (senão há deadlock).
             if reader.rows_read or reader.ignored_columns:
-                dataset.record_dropped_columns(reader.ignored_columns)
+                dataset.record_dropped_columns(_storable_names(reader.ignored_columns))
             _apply_retention(dataset, run, keep_loads)
     except _MalformedRows:
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW
@@ -386,9 +386,18 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         error_code = IngestionRun.ErrorCode.SCHEMA
         fields["error_detail"] = safe_detail(error)
     fields["rows_read"] = reader.rows_read
-    fields["dropped_columns"] = sorted(reader.ignored_columns)
+    fields["dropped_columns"] = sorted(_storable_names(reader.ignored_columns))
     fields["rows_loaded"] = 0 if error_code else loaded
     return fields, error_code
+
+
+def _storable_names(names):
+    """Nomes de coluna ignorada sem o caractere NUL (P-33).
+
+    O PostgreSQL recusa NUL, que vira `?`. O nome vem da fonte e é gravado na execução e no
+    conjunto, também quando a carga falha.
+    """
+    return {name.replace("\x00", "?") for name in names}
 
 
 def _store(reader, run, batch_size):

@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-26 — Sessão 302 (P-33: NUL em nome de coluna; PR #1740; agente, retomada após queda do PC)
+
+- **Pedido:** finalizar o que ficou aberto quando o PC desligou. O dono escolheu "segue a recomendação": NUL vira `?` nos dois usos; o ETag vira item novo (P-34). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `_storable_names` em `apps/sources/ingestion.py`, usado na execução e em `record_dropped_columns`; `tests/test_nome_de_coluna_com_nul.py`. Sem migração nem texto novo na tela. Decisão e limites: ADR 0048, Atualização.
+- **Rodadas vermelhas:** `710f3d2` 6 falhas (reprodução, `DataError` de NUL; 2 medições passaram: carga boa virava `other`, ETag de 201 caracteres escapava). `ceb1470` 9 falhas, com os testes pela escolha do dono. Depois da revisão os testes foram reforçados (`a2294aa`, asserções do agendador e um teste de colisão): essa versão final não teve rodada vermelha, só as mutações. `108670f` caiu no lint.
+- **Revisões** em `150299a`: `security-auditor` sem crítico, alto ou médio; `adversarial-reviewer` sem crítico, 3 importantes (registro, escopo do item do ETag, nome com `?` na allowlist), aplicados no registro. Depois delas: só testes e a 1ª linha do docstring.
+- **Mutações** na base `a2294aa`, PRs `mut/p33-m1` a `m7` (#1741–#1747), fechados sem merge. Caíram só nos testes previstos: m1 e m3 10, m2 e m4 7, m6 6, m5 e m7 1. Lido o workflow `Tests`; o `Compose` das mutações não foi lido.
+- **Não verificado:** se alguma fonte real já publicou NUL em nome de coluna; o banco do dono; NUL dentro de um valor (por leitura, vira `other`); ETag com NUL no banco.
+- **Próximo:** merge do dono; P-34 (`project/PENDING.md`).
+
 ### 2026-12-26 — Sessão 301 (aviso de coluna nova na fonte; PR #1721; sessão individual)
 
 - **Pedido:** "quero continuar aqui"; o dono escolheu "Coluna nova na fonte": webhook e painel, com migração. Não conta para o marco (produto da vez: anchor).

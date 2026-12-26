@@ -32,4 +32,12 @@ A coleta ignora o que não está na allowlist (ADR 0005) e gravava os nomes em `
 - **O que o aviso não vê:** `senado/senadores-identidade` monta a linha com chaves fixas; em `senado/informes`, todo nome fora do padrão vira `?_nome_invalido` e o segundo não avisa. Ali o nome novo leva `?` na frente, então pôr a coluna na allowlist não o tira da pendência.
 - **Entre a allowlist e a carga seguinte** a coluna ainda aparece como nova.
 - **Ordem das travas:** a carga trava o conjunto antes de apagar o bruto, a mesma ordem da normalização de identidade. O teste confere a ordem das consultas; o deadlock não foi reproduzido. A trava de linha em si não tem teste.
-- **Anterior a esta decisão, não corrigido:** nome com caractere NUL numa carga que falha ainda quebra o fechamento da execução.
+- ~~**Anterior a esta decisão, não corrigido:** nome com caractere NUL numa carga que falha ainda quebra o fechamento da execução.~~ Corrigido no PR #1740 (P-33), ver abaixo.
+
+## Atualização (Sessão 302, 2026-12-26): NUL em nome de coluna
+O PostgreSQL recusa NUL em texto. **Decisão do dono:** o NUL vira `?` no nome da coluna ignorada, nos dois usos (execução e estado do conjunto), em `_storable_names` (`apps/sources/ingestion.py`). Descartadas: recusar o arquivo como erro de esquema (o conjunto pararia por uma coluna que nem é usada) e limpar só na carga que falha (a carga boa seguiria terminando como `other`).
+
+- **Muda a carga boa:** um arquivo com NUL no nome de uma coluna ignorada antes terminava `failed`/`other`; agora carrega.
+- **O nome gravado difere do da fonte:** não ponha um nome com `?` na allowlist sem conferir o arquivo. Se o nome real tiver NUL, toda carga seguinte falha com `schema` (coluna ausente), e o nome real não pode ser cadastrado. Use "Marcar colunas novas como vistas" (por leitura, não testado).
+- **Colisão:** `ex\0tra` e `ex?tra` viram um nome só; se `ex?tra` já foi vista, a outra não gera aviso.
+- **Fora desta correção:** o ETag da resposta também escapa do `ingest` (P-34 no `PENDING.md`).
