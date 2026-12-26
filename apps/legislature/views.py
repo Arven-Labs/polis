@@ -373,7 +373,7 @@ def senator_profile(request, senate_id):
             },
             "pessoas_no_tse": _pessoas_no_tse(senator=senator),
             "partidos_nos_votos": _partidos_nos_votos(
-                SenateVote.objects.filter(senate_id=senate_id)
+                SenateVote.objects.filter(senate_id__isnull=False)
             ),
             "atribuicao": _attribution(senator.ingestion_run),
         },
