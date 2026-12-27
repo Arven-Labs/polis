@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-27 — Sessão 305 (P-36: limite por registro nos leitores de ZIP; PR #1767; sessão individual)
+
+- **Pedido:** "bora continuar"; o dono escolheu o limite de 100 linhas. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `MAX_RECORD_LINES` passou para `apps/sources/zip_csv.py` como padrão dos leitores; o registro rejeitado é solto antes do seguinte; `tests/test_teto_de_registro.py`. Sem migração. Decisão e limites: ADR 0039, Atualização da Sessão 305.
+- **Testes:** 1ª rodada vermelha (`0e95b56`): 4 falhas e 4372 passaram. 2ª (`4893973`, retenção do registro): 1 falha e 4378 passaram (36,6 MB com 3 registros contra 18,4 MB com 1); a tentativa em `ae76d30` caiu na premissa, por erro do próprio teste, e não conta. Os testes de 100 linhas e do CSV solto passaram de primeira. `d60b913` verde nos 6 workflows.
+- **Revisões:** as duas acharam que dois registros seguidos dobravam o pico (968 MiB) e que o número de ~200 MiB, medido por mim com campos vazios, era o caso leve. Corrigido e relido; os caminhos anteriores ao PR viraram o P-37.
+- **Mutações (4, base `d60b913`, PRs #1768–#1771, fechados; nomes lidos nos logs):** todas caíram nos testes previstos (4, 5, 7, 1).
+- **Não verificado:** a ingestão completa com arquivo hostil e o efeito na VPS; se ~510 MiB é o máximo por registro.
+
 ### 2026-12-27 — Sessão 304 (P-35: teto de linhas nos leitores de CSV; PR #1756; sessão individual)
 
 - **Pedido:** "bora continuar"; o dono escolheu o teto de 50 milhões e o texto "mais de N linhas". Não conta para o marco (produto da vez: anchor).
