@@ -302,7 +302,6 @@ class ZipCsvReader:
                 if len(record) != width or multiline:
                     self.rejected_rows += physical
                     # Solta já: senão dois registros grandes ficam vivos juntos na memória.
-                    record = None
                     continue
                 yield info.filename, {column: record[index] for column, index in indices}
 
