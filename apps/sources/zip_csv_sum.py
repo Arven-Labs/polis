@@ -127,7 +127,7 @@ class ZipCsvSumReader(ZipCsvReader):
             ):
                 if len(text) > MAX_KEY_CHARS:
                     raise InvalidFormatError(f"{column} com mais de {MAX_KEY_CHARS} caracteres.")
-            if key not in totals and len(totals) >= self.max_keys:
+            if key not in totals and len(totals) > self.max_keys:
                 raise InvalidFormatError(
                     f"ZIP ou CSV inválido: mais de {self.max_keys} pares (candidato, turno)."
                 )
