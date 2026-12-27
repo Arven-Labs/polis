@@ -51,14 +51,25 @@ COUNT_COLUMN = "LINHAS_SOMADAS"
 # mantêm longe o limite de conversão de inteiros do Python.
 _VOTES = re.compile(r"[0-9]{1,12}")
 
+# Teto de pares (candidato, turno) somados numa carga (P-37). Aprovado pelo dono em 2026-12-27:
+# ~11x o medido (17.986 a 18.587).
+MAX_KEYS = 200_000
+
 
 class ZipCsvSumReader(ZipCsvReader):
     def __init__(
-        self, path, allowed_columns, *, max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES, **options
+        self,
+        path,
+        allowed_columns,
+        *,
+        max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
+        max_keys=MAX_KEYS,
+        **options,
     ):
         super().__init__(
             path, allowed_columns, max_uncompressed_bytes=max_uncompressed_bytes, **options
         )
+        self.max_keys = max_keys
         missing = [column for column in REQUIRED_COLUMNS if column not in self.allowed_columns]
         if missing:
             raise ValueError(f"A allowlist precisa ter as colunas {missing}.")
