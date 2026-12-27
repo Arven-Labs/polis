@@ -287,7 +287,7 @@ class ZipCsvReader:
                 if not record:
                     continue
                 self.rows_read += physical
-                if self.rows_read > self.max_rows:
+                if self.rows_read > self.max_rows and len(record) == width:
                     raise _Rejected(f"mais de {self.max_rows} linhas")
                 multiline = physical > 1 and not self.allow_multiline_records
                 if len(record) != width or multiline:
