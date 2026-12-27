@@ -92,8 +92,8 @@ def test_texto_guardado_de_41_caracteres_recusa_sem_mostrar_o_valor(coluna):
     assert str(erro.value) == f"{coluna} com mais de 40 caracteres."
 
 
-@pytest.mark.parametrize("coluna", COLUNAS_DE_ID)
-def test_id_e_medido_como_fica_guardado_com_os_espacos(coluna):
+@pytest.mark.parametrize("coluna", [*COLUNAS_DE_ID, "DT_GERACAO", "HH_GERACAO"])
+def test_texto_e_medido_como_fica_guardado_com_os_espacos(coluna):
     leitor = _leitor([_linha(**{coluna: "9" + " " * 40})])
 
     with pytest.raises(InvalidFormatError) as erro:

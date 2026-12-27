@@ -55,10 +55,10 @@ _VOTES = re.compile(r"[0-9]{1,12}")
 
 # Teto de pares (candidato, turno) somados numa carga (P-37). Aprovado pelo dono em 2026-12-27:
 # ~11x o medido (17.986 a 18.587). Medido só em eleição geral (2026): um conjunto municipal tem
-# muito mais candidaturas e pede outro teto.
+# mais candidaturas e provavelmente pede outro teto (não medido).
 MAX_KEYS = 200_000
 
-# Teto de cada texto que o leitor guarda ou repete nas linhas de saída (P-37): o da coluna
+# Teto de cada coluna de texto que o leitor guarda ou repete nas linhas de saída (P-37): o da coluna
 # `CandidacyVotes.destination`. Fora espaços nas pontas, o normalizador aceita ids de até 18
 # dígitos, data de 10 caracteres e hora de 8. A data e a hora são uma cópia só aqui, mas cada
 # linha gravada na ingestão as serializa de novo.
