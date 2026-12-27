@@ -79,7 +79,7 @@ MAX_ROWS = 50_000_000
 # linha, o pior registro tem ~20 milhões de caracteres. Pico medido nos leitores de ZIP: ~200 MiB
 # com campos vazios e ~510 MiB com campos de 2 letras acentuadas; no CSV solto (UTF-8) chegou a
 # ~745 MiB. São os piores achados, não provados como o máximo.
-MAX_RECORD_LINES = 100
+MAX_RECORD_LINES = 99
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
