@@ -136,8 +136,10 @@ def test_o_mesmo_arquivo_com_etag_que_o_banco_recusa_fecha_com_sucesso(fonte, et
     assert segunda.etag == ""
 
 
-def test_o_etag_de_200_caracteres_e_gravado_inteiro(fonte):
-    etag = '"' + "a" * 198 + '"'
+@pytest.mark.parametrize("letra", ["a", "é"], ids=["ascii", "acentuado"])
+def test_o_etag_de_200_caracteres_e_gravado_inteiro(fonte, letra):
+    """O campo conta caracteres, não bytes: 198 letras acentuadas são 398 bytes e cabem."""
+    etag = '"' + letra * 198 + '"'
     assert len(etag) == 200
 
     run = _carregar(_conjunto(fonte), BOM, etag)
