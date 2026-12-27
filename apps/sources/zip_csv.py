@@ -71,7 +71,7 @@ MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 # Teto de linhas físicas lidas numa carga (P-35): `rows_read` é um `integer` no banco, e um ZIP de
 # linhas curtas passaria dele. 50 milhões são ~7x o maior arquivo medido (o `_BRASIL` de votos de
 # 2026, 6.742.678 linhas, `project/fontes/tse-votacao.md`; outros anos não medidos).
-MAX_ROWS = 50_000_000
+MAX_ROWS = 60_000_000
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
