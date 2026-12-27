@@ -230,6 +230,11 @@ class ZipCsvReader:
             if self.max_record_lines is not None and self._record_lines > self.max_record_lines:
                 del line
                 raise _Rejected(f"registro com mais de {self.max_record_lines} linhas")
+            # O teto da carga também vale DENTRO do registro (P-35): `rows_read` só recebe o
+            # registro pronto, e um só, de bilhões de linhas, já passaria do `integer`.
+            if self._record_lines > self.max_rows:
+                del line
+                raise _Rejected(f"mais de {self.max_rows} linhas")
             yield line
 
     def _read_layout(self, zf, info):
@@ -243,6 +248,7 @@ class ZipCsvReader:
         with self._open_text(zf, info) as text:
             # O cabeçalho vai direto como argumento: nenhuma variável local o guarda,
             # porque num arquivo sem cabeçalho a "primeira linha" são dados.
+            self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             error, payload = self._analyze(next(reader, None))
         if error is not None:
@@ -269,6 +275,7 @@ class ZipCsvReader:
 
     def _read_item(self, zf, info, indices, width):
         with self._open_text(zf, info) as text:
+            self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             next(reader, None)  # cabeçalho, já validado
             previous = reader.line_num
