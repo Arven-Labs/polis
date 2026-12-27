@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-27 — Sessão 304 (P-35: teto de linhas nos leitores de CSV; PR #1756; sessão individual)
+
+- **Pedido:** "bora continuar"; o dono escolheu o teto de 50 milhões e o texto "mais de N linhas". Não conta para o marco (produto da vez: anchor).
+- **Feito:** `MAX_ROWS` e `max_rows` em `apps/sources/zip_csv.py`; `tests/test_teto_de_linhas.py`. Sem migração. Decisão e limites: ADR 0039, Atualização da Sessão 304.
+- **Testes:** 1ª rodada vermelha (`f173813`): 10 falhas e 4355 passaram; a medição do `DataError` passou e saiu no commit da correção. 2ª (`f903697`, registro de várias linhas): 4 falhas e 4367 passaram; 3 testes novos passaram de primeira (teto exato num registro, cabeçalhos que não se acumulam, teto padrão no leitor de votos). `36abd29` verde nos 6 workflows.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` acharam que um único registro multilinha passava do teto (o limite escrito no plano, "passa um pouco", estava errado). Corrigido e relido pelos dois; sem achado crítico, alto ou médio aberto. Sobra a memória (P-36).
+- **Mutações (10, base `36abd29`, PRs #1757–#1766, fechados; nomes lidos nos logs):** todas caíram (6, 4, 2, 1, 4, 1, 4, 1, 1, 2 testes). Nove bateram com a previsão; a m3 (contar por item) derrubou o previsto e também `test_carga_grava_as_linhas_e_fecha_a_execucao_com_sucesso`.
+- **Não verificado:** um arquivo real com 50 milhões de linhas (tempo); a carga com banco pelo `ZIP_CSV_SUM` acima do teto; cabeçalho multilinha acima do teto (coberto pelo código, sem teste).
+
 ### 2026-12-27 — Sessão 303 (P-34: ETag que o banco recusa; PR #1748; sessão individual)
 
 - **Pedido:** abrir o polis; o dono aprovou a recomendação (P-34, opção A: esvaziar) e o plano. Não conta para o marco (produto da vez: anchor).
