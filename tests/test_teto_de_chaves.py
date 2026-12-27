@@ -10,11 +10,13 @@ import zipfile
 
 import pytest
 
+from apps.elections.models import CandidacyVotes
 from apps.sources.zip_csv import InvalidFormatError
 from apps.sources.zip_csv_sum import REQUIRED_COLUMNS, ZipCsvSumReader
 
 COLUNAS = list(REQUIRED_COLUMNS)
-COLUNAS_GUARDADAS = ["SQ_CANDIDATO", "NR_TURNO", "CD_ELEICAO", "NM_TIPO_DESTINACAO_VOTOS"]
+COLUNAS_DE_ID = ["SQ_CANDIDATO", "NR_TURNO", "CD_ELEICAO"]
+COLUNAS_GUARDADAS = [*COLUNAS_DE_ID, "NM_TIPO_DESTINACAO_VOTOS", "DT_GERACAO", "HH_GERACAO"]
 RECUSA_DE_PARES = "ZIP ou CSV inválido: mais de 3 pares (candidato, turno)."
 
 
@@ -90,8 +92,24 @@ def test_texto_guardado_de_41_caracteres_recusa_sem_mostrar_o_valor(coluna):
     assert str(erro.value) == f"{coluna} com mais de 40 caracteres."
 
 
+@pytest.mark.parametrize("coluna", COLUNAS_DE_ID)
+def test_id_e_medido_como_fica_guardado_com_os_espacos(coluna):
+    leitor = _leitor([_linha(**{coluna: "9" + " " * 40})])
+
+    with pytest.raises(InvalidFormatError) as erro:
+        list(leitor.rows())
+
+    assert str(erro.value) == f"{coluna} com mais de 40 caracteres."
+
+
+def test_o_teto_de_caracteres_e_o_da_coluna_de_destinacao():
+    assert CandidacyVotes._meta.get_field("destination").max_length == 40
+
+
 def test_textos_guardados_de_40_caracteres_sao_aceitos():
-    valores = {coluna: letra * 40 for coluna, letra in zip(COLUNAS_GUARDADAS, "abcd", strict=True)}
+    valores = {
+        coluna: letra * 40 for coluna, letra in zip(COLUNAS_GUARDADAS, "áâãéêí", strict=True)
+    }
     leitor = _leitor([_linha(**valores)])
 
     [(_, linha)] = list(leitor.rows())
