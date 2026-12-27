@@ -18,7 +18,8 @@ final é levantado fora de qualquer `except`, então não carrega `__context__` 
 O módulo não escreve nada em disco (itens lidos em memória, em fluxo) e não importa Django.
 
 Contadores: `rows_read` conta linhas físicas não vazias e `rejected_rows` as rejeitadas.
-O consumidor conta quantas linhas recebeu.
+O consumidor conta quantas linhas recebeu. Acima de `max_rows` (padrão `MAX_ROWS`, somando os
+itens) o arquivo é recusado; linha em branco não conta, então só o teto de bytes a limita.
 
 Atenção para quem consome:
 - O leitor é de uso único: `rows()` só pode ser chamado uma vez.
@@ -66,6 +67,11 @@ MAX_DOWNLOAD_BYTES = 256 * 1024**2
 # ~1,6 a 1,8 GiB; 256 MiB x 8 = 2 GiB). Só dois pontos de razão foram medidos: se o TSE mudar a
 # compressão, a coleta falha com `error_code=schema` (o rótulo da recusa deste leitor).
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
+
+# Teto de linhas físicas lidas numa carga (P-35): `rows_read` é um `integer` no banco, e um ZIP de
+# linhas curtas passaria dele. 50 milhões são ~7x o maior arquivo medido (o `_BRASIL` de votos de
+# 2026, 6.742.678 linhas, `project/fontes/tse-votacao.md`; outros anos não medidos).
+MAX_ROWS = 50_000_000
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
@@ -124,6 +130,7 @@ class ZipCsvReader:
         max_items=1_000,
         max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
         max_record_lines=None,
+        max_rows=None,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -143,9 +150,8 @@ class ZipCsvReader:
         limits = (max_columns, max_line_chars, max_items, max_uncompressed_bytes)
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
-        if max_record_lines is not None and not (
-            isinstance(max_record_lines, int) and max_record_lines > 0
-        ):
+        optional = (max_record_lines, max_rows)
+        if not all(limit is None or (isinstance(limit, int) and limit > 0) for limit in optional):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
         self.allowed_columns = columns
@@ -157,6 +163,7 @@ class ZipCsvReader:
         self.max_items = max_items
         self.max_uncompressed_bytes = max_uncompressed_bytes
         self.max_record_lines = max_record_lines
+        self.max_rows = MAX_ROWS if max_rows is None else max_rows
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
@@ -223,6 +230,11 @@ class ZipCsvReader:
             if self.max_record_lines is not None and self._record_lines > self.max_record_lines:
                 del line
                 raise _Rejected(f"registro com mais de {self.max_record_lines} linhas")
+            # O teto da carga também vale DENTRO do registro (P-35): `rows_read` só recebe o
+            # registro pronto, e um só, de bilhões de linhas, já passaria do `integer`.
+            if self._record_lines > self.max_rows:
+                del line
+                raise _Rejected(f"mais de {self.max_rows} linhas")
             yield line
 
     def _read_layout(self, zf, info):
@@ -236,6 +248,7 @@ class ZipCsvReader:
         with self._open_text(zf, info) as text:
             # O cabeçalho vai direto como argumento: nenhuma variável local o guarda,
             # porque num arquivo sem cabeçalho a "primeira linha" são dados.
+            self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             error, payload = self._analyze(next(reader, None))
         if error is not None:
@@ -262,6 +275,7 @@ class ZipCsvReader:
 
     def _read_item(self, zf, info, indices, width):
         with self._open_text(zf, info) as text:
+            self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             next(reader, None)  # cabeçalho, já validado
             previous = reader.line_num
@@ -273,6 +287,8 @@ class ZipCsvReader:
                 if not record:
                     continue
                 self.rows_read += physical
+                if self.rows_read > self.max_rows:
+                    raise _Rejected(f"mais de {self.max_rows} linhas")
                 multiline = physical > 1 and not self.allow_multiline_records
                 if len(record) != width or multiline:
                     self.rejected_rows += physical
