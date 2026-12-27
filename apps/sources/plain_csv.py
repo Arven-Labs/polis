@@ -29,10 +29,15 @@ import stat
 from pathlib import Path
 from types import SimpleNamespace
 
-from .zip_csv import _FOREIGN_ERRORS, InvalidFormatError, ZipCsvReader, _Rejected
+from .zip_csv import (
+    _FOREIGN_ERRORS,
+    MAX_RECORD_LINES,
+    InvalidFormatError,
+    ZipCsvReader,
+    _Rejected,
+)
 
 MAX_BYTES = 100 * 1024**2
-MAX_RECORD_LINES = 100
 
 
 class PlainCsvReader(ZipCsvReader):

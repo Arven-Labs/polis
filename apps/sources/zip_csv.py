@@ -20,6 +20,7 @@ O módulo não escreve nada em disco (itens lidos em memória, em fluxo) e não 
 Contadores: `rows_read` conta linhas físicas não vazias e `rejected_rows` as rejeitadas.
 O consumidor conta quantas linhas recebeu. Acima de `max_rows` (padrão `MAX_ROWS`, somando os
 itens) o arquivo é recusado; linha em branco não conta, então só o teto de bytes a limita.
+Registro (inclusive o cabeçalho) de mais de `max_record_lines` linhas também recusa o arquivo.
 
 Atenção para quem consome:
 - O leitor é de uso único: `rows()` só pode ser chamado uma vez.
@@ -72,6 +73,11 @@ MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 # linhas curtas passaria dele. 50 milhões são ~7x o maior arquivo medido (o `_BRASIL` de votos de
 # 2026, 6.742.678 linhas, `project/fontes/tse-votacao.md`; outros anos não medidos).
 MAX_ROWS = 50_000_000
+
+# Teto de linhas físicas de um registro (P-36, ADR 0031): o `csv.reader` junta linhas enquanto
+# houver aspas abertas, e o registro inteiro fica em memória. Com o teto de `max_line_chars` por
+# linha, o pior registro tem ~20 milhões de caracteres (pico medido de ~200 MiB).
+MAX_RECORD_LINES = 100
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
@@ -129,7 +135,7 @@ class ZipCsvReader:
         max_line_chars=200_000,
         max_items=1_000,
         max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
-        max_record_lines=None,
+        max_record_lines=MAX_RECORD_LINES,
         max_rows=None,
     ):
         if isinstance(allowed_columns, str):
