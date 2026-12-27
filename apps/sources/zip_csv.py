@@ -163,7 +163,7 @@ class ZipCsvReader:
         self.max_items = max_items
         self.max_uncompressed_bytes = max_uncompressed_bytes
         self.max_record_lines = max_record_lines
-        self.max_rows = MAX_ROWS if max_rows is None else max_rows
+        self.max_rows = 2**62 if max_rows is None else max_rows
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
