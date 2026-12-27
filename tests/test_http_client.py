@@ -146,6 +146,13 @@ def test_sem_etag_nem_data_devolve_texto_vazio(server, clock, tmp_path):
     assert resultado.last_modified == ""
 
 
+def test_o_etag_com_nul_chega_como_a_fonte_mandou(server, clock, tmp_path):
+    """Quem decide o que o banco aceita é a ingestão (P-34), não o cliente."""
+    server.script = [Resposta(headers={"ETag": '"ab\x00c"'})]
+    resultado = make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert resultado.etag == '"ab\x00c"'
+
+
 def test_baixa_arquivo_grande_em_pedacos_com_hash_correto(server, clock, tmp_path):
     corpo = bytes(range(256)) * 20_000
     server.script = [Resposta(body=corpo, chunked=True)]
