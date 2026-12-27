@@ -248,7 +248,6 @@ class ZipCsvReader:
         with self._open_text(zf, info) as text:
             # O cabeçalho vai direto como argumento: nenhuma variável local o guarda,
             # porque num arquivo sem cabeçalho a "primeira linha" são dados.
-            self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             error, payload = self._analyze(next(reader, None))
         if error is not None:
