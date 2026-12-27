@@ -11,7 +11,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from django.db import DataError
 
 from apps.sources import zip_csv
 from apps.sources.http_client import DownloadResult
@@ -170,18 +169,3 @@ def test_a_carga_acima_do_teto_falha_como_esquema_e_nao_grava_linhas(monkeypatch
     assert run.error_detail == "ZIP ou CSV inválido: mais de 2 linhas."
     assert (run.rows_read, run.rows_loaded) == (3, 0)
     assert not RawRecord.objects.exists()
-
-
-@pytest.mark.django_db
-def test_medicao_o_contador_acima_do_inteiro_escapa_do_ingest(monkeypatch):
-    """Etapa 0 do P-35: sai no commit da correção."""
-    original = ZipCsvReader.rows
-
-    def rows(self):
-        yield from original(self)
-        self.rows_read = 2**31
-
-    monkeypatch.setattr(ZipCsvReader, "rows", rows)
-
-    with pytest.raises(DataError):
-        ingest(_conjunto(), Cliente(_corpo(1)))

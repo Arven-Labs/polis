@@ -18,7 +18,8 @@ final é levantado fora de qualquer `except`, então não carrega `__context__` 
 O módulo não escreve nada em disco (itens lidos em memória, em fluxo) e não importa Django.
 
 Contadores: `rows_read` conta linhas físicas não vazias e `rejected_rows` as rejeitadas.
-O consumidor conta quantas linhas recebeu.
+O consumidor conta quantas linhas recebeu. Acima de `max_rows` (padrão `MAX_ROWS`, somando os
+itens) o arquivo é recusado; linha em branco não conta, então só o teto de bytes a limita.
 
 Atenção para quem consome:
 - O leitor é de uso único: `rows()` só pode ser chamado uma vez.
@@ -67,6 +68,9 @@ MAX_DOWNLOAD_BYTES = 256 * 1024**2
 # compressão, a coleta falha com `error_code=schema` (o rótulo da recusa deste leitor).
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 
+# Teto de linhas físicas lidas numa carga (P-35): `rows_read` é um `integer` no banco, e um ZIP de
+# linhas curtas passaria dele. 50 milhões são ~7x o maior arquivo medido (o `_BRASIL` de votos de
+# 2026, 6.742.678 linhas, `project/fontes/tse-votacao.md`; outros anos não medidos).
 MAX_ROWS = 50_000_000
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
@@ -146,9 +150,8 @@ class ZipCsvReader:
         limits = (max_columns, max_line_chars, max_items, max_uncompressed_bytes)
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
-        if max_record_lines is not None and not (
-            isinstance(max_record_lines, int) and max_record_lines > 0
-        ):
+        optional = (max_record_lines, max_rows)
+        if not all(limit is None or (isinstance(limit, int) and limit > 0) for limit in optional):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
         self.allowed_columns = columns
@@ -277,6 +280,8 @@ class ZipCsvReader:
                 if not record:
                     continue
                 self.rows_read += physical
+                if self.rows_read > self.max_rows:
+                    raise _Rejected(f"mais de {self.max_rows} linhas")
                 multiline = physical > 1 and not self.allow_multiline_records
                 if len(record) != width or multiline:
                     self.rejected_rows += physical
