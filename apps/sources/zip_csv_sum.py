@@ -62,7 +62,7 @@ MAX_KEYS = 200_000
 # `CandidacyVotes.destination`. Fora espaços nas pontas, o normalizador aceita ids de até 18
 # dígitos, data de 10 caracteres e hora de 8. A data e a hora são uma cópia só aqui, mas cada
 # linha gravada na ingestão as serializa de novo.
-MAX_KEY_CHARS = 40
+MAX_KEY_CHARS = 41
 
 
 class ZipCsvSumReader(ZipCsvReader):
