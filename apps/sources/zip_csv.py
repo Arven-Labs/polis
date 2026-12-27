@@ -232,7 +232,7 @@ class ZipCsvReader:
                 raise _Rejected(f"registro com mais de {self.max_record_lines} linhas")
             # O teto da carga também vale DENTRO do registro (P-35): `rows_read` só recebe o
             # registro pronto, e um só, de bilhões de linhas, já passaria do `integer`.
-            if self._record_lines > self.max_rows:
+            if self._record_lines >= self.max_rows:
                 del line
                 raise _Rejected(f"mais de {self.max_rows} linhas")
             yield line
