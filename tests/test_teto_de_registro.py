@@ -91,8 +91,9 @@ def test_o_csv_solto_recusa_o_registro_de_101_linhas_pelo_padrao(tmp_path):
 
 
 def _registro_pesado():
-    """10 linhas de campos de 2 letras acentuadas: cada campo é um objeto, ~300 mil por registro."""
-    return '"' + ";".join(["éé"] * 10_000) + "\n" + ('"\n";' + "éé;" * 30_000) * 9 + "1\n"
+    """10 linhas de campos de 2 letras acentuadas: cada campo é um objeto, ~270 mil por registro."""
+    # Cada linha termina abrindo aspas e a seguinte as fecha: é um registro só.
+    return ("éé;" * 30_000 + '"\n";') * 9 + "1\n"
 
 
 def _pico_de_memoria(registros):
