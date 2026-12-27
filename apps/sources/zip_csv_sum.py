@@ -11,8 +11,8 @@ inteiro sem sinal de até 12 dígitos, votos válidos acima dos nominais, `CD_EL
 mesmo candidato e turno, `NM_TIPO_DESTINACAO_VOTOS` diferente para o mesmo candidato e turno
 (fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira;
 compara sem espaço nas pontas, e o valor sai assim),
-mais de `max_keys` pares (candidato, turno) ou um texto guardado por par com mais de
-`MAX_KEY_CHARS` caracteres (P-37),
+mais de `max_keys` pares (candidato, turno) ou um id, destinação, data ou hora de geração com
+mais de `MAX_KEY_CHARS` caracteres (P-37),
 ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
 só nomes de coluna e contagens, nunca valores. Os dois conflitos por candidato (`CD_ELEICAO` e
 destinação) não param no primeiro: o leitor segue até o fim, conta os pares (candidato, turno) em
@@ -54,11 +54,14 @@ COUNT_COLUMN = "LINHAS_SOMADAS"
 _VOTES = re.compile(r"[0-9]{1,12}")
 
 # Teto de pares (candidato, turno) somados numa carga (P-37). Aprovado pelo dono em 2026-12-27:
-# ~11x o medido (17.986 a 18.587).
+# ~11x o medido (17.986 a 18.587). Medido só em eleição geral (2026): um conjunto municipal tem
+# muito mais candidaturas e pede outro teto.
 MAX_KEYS = 200_000
 
-# Teto de cada texto guardado por par até o fim do arquivo (P-37): o da coluna
-# `CandidacyVotes.destination`; os ids que o normalizador aceita têm até 18 dígitos.
+# Teto de cada texto que o leitor guarda ou repete nas linhas de saída (P-37): o da coluna
+# `CandidacyVotes.destination`. Fora espaços nas pontas, o normalizador aceita ids de até 18
+# dígitos, data de 10 caracteres e hora de 8. A data e a hora são uma cópia só aqui, mas cada
+# linha gravada na ingestão as serializa de novo.
 MAX_KEY_CHARS = 40
 
 
@@ -119,6 +122,8 @@ class ZipCsvSumReader(ZipCsvReader):
                 ("NR_TURNO", values["NR_TURNO"]),
                 ("CD_ELEICAO", values["CD_ELEICAO"]),
                 ("NM_TIPO_DESTINACAO_VOTOS", destination),
+                ("DT_GERACAO", values["DT_GERACAO"]),
+                ("HH_GERACAO", values["HH_GERACAO"]),
             ):
                 if len(text) > MAX_KEY_CHARS:
                     raise InvalidFormatError(f"{column} com mais de {MAX_KEY_CHARS} caracteres.")
