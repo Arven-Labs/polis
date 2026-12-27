@@ -6,6 +6,7 @@ O CSV solto já limita o registro a 100 linhas (ADR 0031); os leitores de ZIP pa
 
 import hashlib
 import io
+import tracemalloc
 import zipfile
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 from apps.sources.http_client import DownloadResult
 from apps.sources.ingestion import ingest
 from apps.sources.models import Dataset, IngestionRun, RawRecord, Source
+from apps.sources.plain_csv import PlainCsvReader
 from apps.sources.zip_csv import InvalidFormatError, ZipCsvReader
 from apps.sources.zip_csv_sum import REQUIRED_COLUMNS, ZipCsvSumReader
 
@@ -66,6 +68,50 @@ def test_um_cabecalho_de_101_linhas_recusa_o_arquivo():
         list(leitor.rows())
 
     assert str(erro.value) == RECUSA
+
+
+def test_um_cabecalho_e_um_registro_de_100_linhas_cada_sao_lidos():
+    extra = '"' + "\n" * 99 + '"'
+    colunas = [*COLUNAS, extra]
+    leitor = ZipCsvReader(_zip(colunas, _registro(colunas, 100)), COLUNAS)
+
+    assert list(leitor.rows()) == []
+    assert leitor.rejected_rows == 100
+
+
+def test_o_csv_solto_recusa_o_registro_de_101_linhas_pelo_padrao(tmp_path):
+    arquivo = tmp_path / "a.csv"
+    arquivo.write_text(";".join(COLUNAS) + "\n" + _registro(COLUNAS, 101), encoding="utf-8")
+    leitor = PlainCsvReader(arquivo, COLUNAS, allow_multiline_records=True)
+
+    with pytest.raises(InvalidFormatError) as erro:
+        list(leitor.rows())
+
+    assert str(erro.value) == "CSV inválido: registro com mais de 100 linhas."
+
+
+def _registro_pesado():
+    """10 linhas de campos de 2 letras acentuadas: cada campo é um objeto, ~300 mil por registro."""
+    return '"' + ";".join(["éé"] * 10_000) + "\n" + ('"\n";' + "éé;" * 30_000) * 9 + "1\n"
+
+
+def _pico_de_memoria(registros):
+    leitor = ZipCsvReader(_zip(COLUNAS, _registro_pesado() * registros), COLUNAS)
+    tracemalloc.start()
+    try:
+        assert list(leitor.rows()) == []
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert leitor.rejected_rows == 10 * registros
+    return pico
+
+
+def test_o_registro_rejeitado_e_solto_antes_de_ler_o_seguinte():
+    """Sem soltar, dois registros grandes ficam vivos juntos e o pico quase dobra."""
+    um = _pico_de_memoria(1)
+
+    assert _pico_de_memoria(3) < um * 1.4
 
 
 class Cliente:
