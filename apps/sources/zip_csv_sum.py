@@ -122,7 +122,7 @@ class ZipCsvSumReader(ZipCsvReader):
                 ("NR_TURNO", values["NR_TURNO"]),
                 ("CD_ELEICAO", values["CD_ELEICAO"]),
                 ("NM_TIPO_DESTINACAO_VOTOS", destination),
-                ("DT_GERACAO", values["DT_GERACAO"]),
+                ("DT_GERACAO", values["DT_GERACAO"].strip()),
                 ("HH_GERACAO", values["HH_GERACAO"]),
             ):
                 if len(text) > MAX_KEY_CHARS:
