@@ -123,7 +123,6 @@ class ZipCsvSumReader(ZipCsvReader):
                 ("CD_ELEICAO", values["CD_ELEICAO"]),
                 ("NM_TIPO_DESTINACAO_VOTOS", destination),
                 ("DT_GERACAO", values["DT_GERACAO"]),
-                ("HH_GERACAO", values["HH_GERACAO"]),
             ):
                 if len(text) > MAX_KEY_CHARS:
                     raise InvalidFormatError(f"{column} com mais de {MAX_KEY_CHARS} caracteres.")
