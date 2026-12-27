@@ -405,7 +405,7 @@ def _storable_etag(etag):
 
     Vazio e não cortado: um pedaço de ETag seria um valor que a fonte nunca mandou.
     """
-    if "\x00" in etag or len(etag) > IngestionRun._meta.get_field("etag").max_length:
+    if "\x00" in etag:
         return ""
     return etag
 
