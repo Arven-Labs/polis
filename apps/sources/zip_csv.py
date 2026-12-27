@@ -76,7 +76,8 @@ MAX_ROWS = 50_000_000
 
 # Teto de linhas físicas de um registro (P-36, ADR 0031): o `csv.reader` junta linhas enquanto
 # houver aspas abertas, e o registro inteiro fica em memória. Com o teto de `max_line_chars` por
-# linha, o pior registro tem ~20 milhões de caracteres (pico medido de ~200 MiB).
+# linha, o pior registro tem ~20 milhões de caracteres. Pico medido: ~200 MiB com campos vazios e
+# ~510 MiB com campos de 2 letras acentuadas (o pior achado, não provado como o máximo).
 MAX_RECORD_LINES = 100
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
@@ -237,7 +238,8 @@ class ZipCsvReader:
                 del line
                 raise _Rejected(f"registro com mais de {self.max_record_lines} linhas")
             # O teto da carga também vale DENTRO do registro (P-35): `rows_read` só recebe o
-            # registro pronto, e um só, de bilhões de linhas, já passaria do `integer`.
+            # registro pronto. Com os padrões o teto por registro age antes; este vale se ele
+            # for desligado (`max_record_lines=None`).
             if self._record_lines > self.max_rows:
                 del line
                 raise _Rejected(f"mais de {self.max_rows} linhas")
@@ -298,6 +300,8 @@ class ZipCsvReader:
                 multiline = physical > 1 and not self.allow_multiline_records
                 if len(record) != width or multiline:
                     self.rejected_rows += physical
+                    # Solta já: senão dois registros grandes ficam vivos juntos na memória.
+                    record = None
                     continue
                 yield info.filename, {column: record[index] for column, index in indices}
 
