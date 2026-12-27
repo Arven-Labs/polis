@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-27 — Sessão 306 (P-37, caminho 1: tetos no leitor de soma de votos; PR #1772; sessão individual)
+
+- **Pedido:** P-37 (1); o dono escolheu 200.000 pares, 40 caracteres e os textos de erro. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `MAX_KEYS`, `MAX_KEY_CHARS` e o parâmetro `max_keys` em `apps/sources/zip_csv_sum.py`; `tests/test_teto_de_chaves.py`. Sem migração. Decisão, medições e limites: ADR 0039, Atualização da Sessão 306.
+- **Fora do plano, com aval do dono:** data e hora de geração entraram no teto (os dois revisores acharam que a ingestão as repete em cada linha).
+- **Testes:** 1ª rodada vermelha (`5baed97`): 9 falhas e 4384 passaram. 2ª (`4c7d003`, data e hora): 2 falhas e 4397 passaram. Passaram de primeira, como caracterização: teto exato de pares, contagem por par, 40 caracteres aceitos, destinação aparada, padrão de 200 mil, e os acrescentados depois (texto medido com os espaços e coluna de destinação).
+- **Revisões:** `security-auditor` e `adversarial-reviewer`, com releitura do delta até `9ecf0a4`; sem achado crítico, alto ou médio aberto. Depois dela só entraram um caso a mais de teste e redação de comentário (`9346647`), não relidos.
+- **Mutações (10, base `9346647`, PRs #1773–#1782, fechados; nomes lidos nos logs):** todas caíram nos testes previstos (2, 1, 2, 1, 2, 2, 1, 5, 1, 12). A m3 derrubou também um teste de `test_new_columns.py`, sem relação (P-38).
+- **Não verificado:** a ingestão completa com banco, o efeito na VPS e a leitura do ZIP real do TSE com este código. O nome do item do ZIP segue sem teto (P-37, 5).
+
 ### 2026-12-27 — Sessão 305 (P-36: limite por registro nos leitores de ZIP; PR #1767; sessão individual)
 
 - **Pedido:** "bora continuar"; o dono escolheu o limite de 100 linhas. Não conta para o marco (produto da vez: anchor).
