@@ -125,7 +125,7 @@ class ZipCsvSumReader(ZipCsvReader):
                 ("DT_GERACAO", values["DT_GERACAO"]),
                 ("HH_GERACAO", values["HH_GERACAO"]),
             ):
-                if len(text) > MAX_KEY_CHARS:
+                if len(text) >= MAX_KEY_CHARS:
                     raise InvalidFormatError(f"{column} com mais de {MAX_KEY_CHARS} caracteres.")
             if key not in totals and len(totals) >= self.max_keys:
                 raise InvalidFormatError(
