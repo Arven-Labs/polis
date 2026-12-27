@@ -210,7 +210,7 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
     fields = {
         "sha256_original": result.sha256,
         "size_bytes": result.size_bytes,
-        "etag": result.etag,
+        "etag": _storable_etag(result.etag),
     }
     if _same_as_last_load(dataset, result.sha256):
         return fields, ""
@@ -398,6 +398,16 @@ def _storable_names(names):
     conjunto, também quando a carga falha.
     """
     return {name.replace("\x00", "?") for name in names}
+
+
+def _storable_etag(etag):
+    """O ETag da fonte, ou vazio se o banco o recusaria: com NUL ou acima do campo (P-34).
+
+    Vazio e não cortado: um pedaço de ETag seria um valor que a fonte nunca mandou.
+    """
+    if "\x00" in etag or len(etag) > IngestionRun._meta.get_field("etag").max_length:
+        return ""
+    return etag
 
 
 def _store(reader, run, batch_size):
