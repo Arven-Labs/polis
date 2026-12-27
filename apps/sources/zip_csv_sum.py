@@ -121,7 +121,6 @@ class ZipCsvSumReader(ZipCsvReader):
                 ("SQ_CANDIDATO", values["SQ_CANDIDATO"]),
                 ("NR_TURNO", values["NR_TURNO"]),
                 ("CD_ELEICAO", values["CD_ELEICAO"]),
-                ("NM_TIPO_DESTINACAO_VOTOS", destination),
                 ("DT_GERACAO", values["DT_GERACAO"]),
                 ("HH_GERACAO", values["HH_GERACAO"]),
             ):
