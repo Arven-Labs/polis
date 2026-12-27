@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-27 — Sessão 303 (P-34: ETag que o banco recusa; PR #1748; sessão individual)
+
+- **Pedido:** abrir o polis; o dono aprovou a recomendação (P-34, opção A: esvaziar) e o plano. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `_storable_etag` em `apps/sources/ingestion.py`; `tests/test_etag_que_o_banco_recusa.py` e um teste no cliente HTTP. Sem migração nem texto de tela. Decisão e limites: ADR 0048, Atualização da Sessão 303.
+- **Rodada vermelha** (`7721ebc`): 8 falhas, 4.342 passaram, todas com `DataError` no fechamento da execução (tamanho e NUL); as asserções depois dele não rodaram, quem as prova são as mutações. 2 testes verdes de primeira (200 caracteres e NUL no cliente). O `Compose` caiu junto (lido pelo revisor).
+- **Revisões** em `6af6154`: `security-auditor` e `adversarial-reviewer` sem crítico, alto ou médio no código. Depois delas, só testes (`4d2c767`: 200 caracteres acentuados e 201 no cliente), verde nos 6 workflows.
+- **Mutações** na base `4d2c767`, PRs `mut/p34-m1` a `m7` (#1749–#1755), fechados sem merge: m1 8 falhas, m2 e m3 4, m4 2, m5 3, m6 3, m7 1. Previ 4 na m6 e caíram 3: o teste do agendador confere só as linhas da volta, e com o ETag cortado ela segue. Lido o workflow `Tests`; o `Compose` das mutações não foi lido.
+- **Achado fora do escopo:** P-35 (`rows_read`).
+- **Não verificado:** se alguma fonte real já mandou um ETag assim; o banco do dono (uma execução presa em `running` por esse defeito não é consertada).
+- **Próximo:** P-35 (`project/PENDING.md`).
+
 ### 2026-12-26 — Sessão 302 (P-33: NUL em nome de coluna; PR #1740; agente, retomada após queda do PC)
 
 - **Pedido:** finalizar o que ficou aberto quando o PC desligou. O dono escolheu "segue a recomendação": NUL vira `?` nos dois usos; o ETag vira item novo (P-34). Não conta para o marco (produto da vez: anchor).

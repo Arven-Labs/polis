@@ -40,4 +40,10 @@ O PostgreSQL recusa NUL em texto. **Decisão do dono:** o NUL vira `?` no nome d
 - **Muda a carga boa:** um arquivo com NUL no nome de uma coluna ignorada antes terminava `failed`/`other`; agora carrega.
 - **O nome gravado difere do da fonte:** não ponha um nome com `?` na allowlist sem conferir o arquivo. Se o nome real tiver NUL, toda carga seguinte falha com `schema` (coluna ausente), e o nome real não pode ser cadastrado. Use "Marcar colunas novas como vistas" (por leitura, não testado).
 - **Colisão:** `ex\0tra` e `ex?tra` viram um nome só; se `ex?tra` já foi vista, a outra não gera aviso.
-- **Fora desta correção:** o ETag da resposta também escapa do `ingest` (P-34 no `PENDING.md`).
+- **Fora desta correção:** o ETag da resposta também escapava do `ingest` (P-34, corrigido na Sessão 303, abaixo).
+
+## Atualização (Sessão 303, 2026-12-27): ETag que o banco recusa
+**Decisão do dono:** o `ETag` (ADR 0007, decisão 4) com NUL ou acima do tamanho do campo é gravado vazio, em `_storable_etag` (`apps/sources/ingestion.py`). Descartadas: cortar em 200 (não resolve o NUL e guarda um valor que a fonte não mandou) e proteger o `_close` inteiro (pede decidir como registrar a falha de gravação).
+
+- **Vazio passa a ter dois sentidos:** a fonte não mandou, ou mandou um valor que não cabe. Não há log que os separe. Nenhum código relê o campo.
+- **Só o ETag:** o `_close` continua fora de `try` (P-35 no `PENDING.md`).
