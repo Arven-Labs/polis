@@ -137,7 +137,7 @@ class ZipCsvReader:
         max_line_chars=200_000,
         max_items=1_000,
         max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
-        max_record_lines=MAX_RECORD_LINES,
+        max_record_lines=None,
         max_rows=None,
     ):
         if isinstance(allowed_columns, str):
