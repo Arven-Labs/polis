@@ -275,6 +275,7 @@ class ZipCsvReader:
 
     def _read_item(self, zf, info, indices, width):
         with self._open_text(zf, info) as text:
+            self.rows_read = 0
             self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             next(reader, None)  # cabeçalho, já validado
