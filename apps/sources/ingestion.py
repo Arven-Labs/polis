@@ -210,7 +210,7 @@ def _execute(dataset, client, run, destination, batch_size, keep_loads):
     fields = {
         "sha256_original": result.sha256,
         "size_bytes": result.size_bytes,
-        "etag": _storable_etag(result.etag),
+        "etag": result.etag,
     }
     if _same_as_last_load(dataset, result.sha256):
         return fields, ""
