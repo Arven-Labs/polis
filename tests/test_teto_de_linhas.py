@@ -84,6 +84,59 @@ def test_o_leitor_que_soma_votos_tambem_respeita_o_teto():
     assert _recusa(leitor) == "ZIP ou CSV inválido: mais de 3 linhas."
 
 
+def _zip_de_um_registro(colunas, linhas_fisicas):
+    """Um só registro que ocupa `linhas_fisicas` linhas: aspas abertas juntam linhas."""
+    campo = '"' + "\n" * (linhas_fisicas - 1) + '"'
+    registro = ";".join([campo, *["1"] * (len(colunas) - 1)])
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        texto = ";".join(colunas) + "\n" + registro + "\n"
+        zf.writestr("um_BRASIL.csv", texto.encode("iso-8859-1"))
+    buffer.seek(0)
+    return buffer
+
+
+@pytest.mark.parametrize(
+    ("classe", "colunas"),
+    [(ZipCsvReader, PERMITIDAS), (ZipCsvSumReader, list(REQUIRED_COLUMNS))],
+    ids=["zip_csv", "soma"],
+)
+@pytest.mark.parametrize("linhas_fisicas", [4, 100_000])
+def test_um_so_registro_acima_do_teto_para_antes_de_ser_contado(classe, colunas, linhas_fisicas):
+    """O contador não pode receber o tamanho do registro inteiro: é ele que estoura o banco."""
+    leitor = classe(_zip_de_um_registro(colunas, linhas_fisicas), colunas, max_rows=3)
+
+    assert _recusa(leitor) == "ZIP ou CSV inválido: mais de 3 linhas."
+    assert leitor.rows_read == 0
+
+
+def test_um_registro_com_exatamente_o_teto_de_linhas_e_lido():
+    leitor = ZipCsvReader(
+        _zip_de_um_registro(PERMITIDAS, 3),
+        PERMITIDAS,
+        max_rows=3,
+        allow_multiline_records=True,
+    )
+
+    assert len(list(leitor.rows())) == 1
+    assert leitor.rows_read == 3
+
+
+def test_os_cabecalhos_dos_itens_nao_se_acumulam_no_teto():
+    leitor = ZipCsvReader(_zip({"um.csv": [], "dois.csv": []}), PERMITIDAS, max_rows=1)
+
+    assert list(leitor.rows()) == []
+
+
+def test_o_leitor_que_soma_votos_usa_o_teto_padrao(monkeypatch):
+    monkeypatch.setattr(zip_csv, "MAX_ROWS", 3)
+    colunas = list(REQUIRED_COLUMNS)
+
+    leitor = ZipCsvSumReader(_zip_de_um_registro(colunas, 4), colunas)
+
+    assert _recusa(leitor) == "ZIP ou CSV inválido: mais de 3 linhas."
+
+
 def test_o_csv_solto_respeita_o_teto_padrao(tmp_path, monkeypatch):
     monkeypatch.setattr(zip_csv, "MAX_ROWS", 3)
     arquivo = tmp_path / "a.csv"
