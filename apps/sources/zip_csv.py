@@ -67,6 +67,8 @@ MAX_DOWNLOAD_BYTES = 256 * 1024**2
 # compressão, a coleta falha com `error_code=schema` (o rótulo da recusa deste leitor).
 MAX_UNCOMPRESSED_BYTES = 2 * 1024**3
 
+MAX_ROWS = 50_000_000
+
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
 
@@ -124,6 +126,7 @@ class ZipCsvReader:
         max_items=1_000,
         max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
         max_record_lines=None,
+        max_rows=None,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -157,6 +160,7 @@ class ZipCsvReader:
         self.max_items = max_items
         self.max_uncompressed_bytes = max_uncompressed_bytes
         self.max_record_lines = max_record_lines
+        self.max_rows = MAX_ROWS if max_rows is None else max_rows
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
