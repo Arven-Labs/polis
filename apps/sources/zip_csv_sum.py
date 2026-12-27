@@ -11,6 +11,8 @@ inteiro sem sinal de até 12 dígitos, votos válidos acima dos nominais, `CD_EL
 mesmo candidato e turno, `NM_TIPO_DESTINACAO_VOTOS` diferente para o mesmo candidato e turno
 (fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira;
 compara sem espaço nas pontas, e o valor sai assim),
+mais de `max_keys` pares (candidato, turno) ou um texto guardado por par com mais de
+`MAX_KEY_CHARS` caracteres (P-37),
 ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
 só nomes de coluna e contagens, nunca valores. Os dois conflitos por candidato (`CD_ELEICAO` e
 destinação) não param no primeiro: o leitor segue até o fim, conta os pares (candidato, turno) em
@@ -55,6 +57,10 @@ _VOTES = re.compile(r"[0-9]{1,12}")
 # ~11x o medido (17.986 a 18.587).
 MAX_KEYS = 200_000
 
+# Teto de cada texto guardado por par até o fim do arquivo (P-37): o da coluna
+# `CandidacyVotes.destination`; os ids que o normalizador aceita têm até 18 dígitos.
+MAX_KEY_CHARS = 40
+
 
 class ZipCsvSumReader(ZipCsvReader):
     def __init__(
@@ -69,6 +75,8 @@ class ZipCsvSumReader(ZipCsvReader):
         super().__init__(
             path, allowed_columns, max_uncompressed_bytes=max_uncompressed_bytes, **options
         )
+        if not (isinstance(max_keys, int) and max_keys > 0):
+            raise ValueError("Os limites devem ser inteiros positivos.")
         self.max_keys = max_keys
         missing = [column for column in REQUIRED_COLUMNS if column not in self.allowed_columns]
         if missing:
@@ -105,6 +113,19 @@ class ZipCsvSumReader(ZipCsvReader):
             # Sem espaço nas pontas, como o normalizador (`tse._text`): só diferença de verdade
             # (texto ou caixa) é mistura. Valor vazio e valor preenchido continuam diferentes.
             destination = values["NM_TIPO_DESTINACAO_VOTOS"].strip()
+            # Antes de guardar: o que passa daqui fica na memória até o fim do arquivo (P-37).
+            for column, text in (
+                ("SQ_CANDIDATO", values["SQ_CANDIDATO"]),
+                ("NR_TURNO", values["NR_TURNO"]),
+                ("CD_ELEICAO", values["CD_ELEICAO"]),
+                ("NM_TIPO_DESTINACAO_VOTOS", destination),
+            ):
+                if len(text) > MAX_KEY_CHARS:
+                    raise InvalidFormatError(f"{column} com mais de {MAX_KEY_CHARS} caracteres.")
+            if key not in totals and len(totals) >= self.max_keys:
+                raise InvalidFormatError(
+                    f"ZIP ou CSV inválido: mais de {self.max_keys} pares (candidato, turno)."
+                )
             total = totals.setdefault(key, [values["CD_ELEICAO"], 0, 0, 0, destination])
             # Os dois `if` são independentes: uma linha que difere nas duas colunas conta nas duas.
             # A soma segue mesmo em conflito, porque a carga falha de qualquer forma, no fim.
