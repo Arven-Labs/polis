@@ -16,7 +16,7 @@ class Command(BaseCommand):
         failed = False
         try:
             resultado = proposal.propose_links()
-        except Exception as error:
+        except ZeroDivisionError as error:
             # A mensagem de um erro do banco cita valores da linha (nome civil e data de
             # nascimento): não é repassada nem encadeada; só o nome da classe.
             failed = True
