@@ -60,6 +60,9 @@ from .zip_csv_sum import ZipCsvSumReader
 
 KEEP_LOADS = 3
 BATCH_SIZE = 1000
+# O lote também fecha por tamanho (caracteres do nome do item e dos valores): quem controla o
+# tamanho da linha é a fonte, e 1000 linhas enormes ficariam em memória e num `INSERT` só (P-37).
+BATCH_CHARS = 5_000_000
 LOAD_TIMEOUT = 1200
 ERROR_DETAIL_MAX = 200
 
