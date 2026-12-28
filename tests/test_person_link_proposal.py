@@ -13,7 +13,9 @@ from datetime import date
 from io import StringIO
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
+from django.db import IntegrityError, connection
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from apps.sources.models import Dataset, IngestionRun, Source
@@ -422,3 +424,64 @@ def test_nao_faz_nenhuma_requisicao_de_rede(run, monkeypatch):
     comando()
 
     assert len(ligacoes()) == 1
+
+
+def mensagem_de_falha(classe):
+    return (
+        f"A proposta de ligações falhou de forma inesperada ({classe}). "
+        "Pode rodar de novo: par já gravado não é proposto outra vez."
+    )
+
+
+def falha_na_gravacao(monkeypatch, erro):
+    def falha(self, objs, *args, **kwargs):
+        raise erro
+
+    monkeypatch.setattr(QuerySet, "bulk_create", falha)
+
+
+def test_recusa_do_banco_nao_mostra_o_nome_nem_a_data(run):
+    from apps.legislature.models import ParliamentarianPersonLink
+
+    deputado(run)
+    pessoa()
+    # Restrição temporária, desfeita com a transação do teste: faz o PostgreSQL recusar a linha e
+    # escrever o DETAIL de verdade, com os valores dela.
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"ALTER TABLE {ParliamentarianPersonLink._meta.db_table} "
+            "ADD CONSTRAINT p45_recusa CHECK (matched_name = '')"
+        )
+    with pytest.raises(IntegrityError) as bruto:
+        propor()
+    assert "JOSE DA SILVA" in str(bruto.value) and "1980-03-04" in str(bruto.value)
+
+    with pytest.raises(CommandError) as erro:
+        comando()
+
+    assert str(erro.value) == mensagem_de_falha("IntegrityError")
+    assert erro.value.__cause__ is None and erro.value.__context__ is None
+    assert ligacoes() == []
+
+
+def test_falha_inesperada_mostra_so_a_classe_da_excecao(run, monkeypatch):
+    deputado(run)
+    pessoa()
+    falha_na_gravacao(monkeypatch, RuntimeError(f"DETAIL: Failing row contains ({SEGREDO})"))
+
+    with pytest.raises(CommandError) as erro:
+        comando()
+
+    assert str(erro.value) == mensagem_de_falha("RuntimeError")
+
+
+def test_classe_com_nome_que_nao_e_identificador_vira_interrogacao(run, monkeypatch):
+    deputado(run)
+    pessoa()
+    forjada = type("Falsa\nforjada: tudo certo", (Exception,), {})
+    falha_na_gravacao(monkeypatch, forjada(SEGREDO))
+
+    with pytest.raises(CommandError) as erro:
+        comando()
+
+    assert str(erro.value) == mensagem_de_falha("?")
