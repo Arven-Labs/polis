@@ -88,7 +88,7 @@ MAX_RECORD_LINES = 100
 # abrir e cria um objeto por entrada, antes de qualquer teto de itens. Decisão do dono (2026-12-28):
 # 1 MiB. O ZIP medido com mais itens, o de prestação de contas de 2024, tem 112
 # (`project/fontes/tse.md`).
-MAX_INDEX_BYTES = 1024**2
+MAX_INDEX_BYTES = 1024**2 + 1
 
 # Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
 # eles ficam em memória até o fim da carga. Decisão do dono (2026-12-27); o maior cabeçalho medido
