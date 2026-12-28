@@ -213,7 +213,6 @@ class ZipCsvReader:
     def _rows(self):
         failure = None
         try:
-            self._check_index()
             with zipfile.ZipFile(self.path) as zf:
                 items = self._csv_items(zf)
                 layouts = self._read_layouts(zf, items)
