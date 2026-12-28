@@ -6,7 +6,8 @@ Decisões do ADR 0005 que este módulo aplica:
 - falha fechada: se qualquer item do ZIP tiver coluna permitida ausente ou duplicada,
   nenhuma linha de nenhum item é devolvida (decisão 6). Um ZIP sem nenhum CSV também falha:
   ele não pode passar por "arquivo íntegro sem registros" (decisão 9);
-- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`;
+- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`; acima de
+  `max_ignored_chars` caracteres de nomes distintos, somando os itens, o arquivo é recusado;
 - linha com número de colunas diferente do cabeçalho, ou registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas), é rejeitado e contado em `rejected_rows`.
   O conteúdo nunca é guardado nem citado.
@@ -32,7 +33,7 @@ Atenção para quem consome:
   corromperia os acentos em silêncio.
 - `csv.field_size_limit` (global do processo) não é alterado.
 - Limites de recursos (colunas, caracteres por linha, itens, tamanho descomprimido
-  declarado) têm padrões folgados e são configuráveis. O `zipfile` não lê além do tamanho
+  declarado, nomes de colunas ignoradas) têm padrões folgados e são configuráveis. O `zipfile` não lê além do tamanho
   declarado de cada item. Tempo de CPU não é limitado.
 """
 
@@ -82,8 +83,9 @@ MAX_ROWS = 50_000_000
 MAX_RECORD_LINES = 100
 
 # Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
-# eles ficam em memória até o fim da carga. O maior cabeçalho medido nas fontes em ZIP tem 51
-# colunas (`project/fontes/tse.md`).
+# eles ficam em memória até o fim da carga. Decisão do dono (2026-12-27); o maior cabeçalho medido
+# nas fontes em ZIP tem 51 colunas (`project/fontes/tse.md`). Limita o acúmulo entre itens, não o
+# pico de um cabeçalho, que é lido inteiro antes da conta (P-36).
 MAX_IGNORED_CHARS = 100_000
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.

@@ -41,6 +41,18 @@ def test_a_soma_dos_itens_acima_do_teto_recusa_o_arquivo():
     leitor = ZipCsvReader(_zip(["AAAA"], ["BBBB"]), COLUNAS, max_ignored_chars=7)
 
     assert _recusado(leitor) == _recusa(7)
+    # O 1º item já tinha sido aceito: uma lista parcial não pode parecer a completa.
+    assert leitor.ignored_columns == set()
+
+
+def test_o_teto_conta_caracteres_como_vem_no_cabecalho():
+    # 4 letras acentuadas são 4 caracteres (8 bytes em UTF-8).
+    acentuado = ZipCsvReader(_zip(["çççç"]), COLUNAS, max_ignored_chars=4)
+    assert len(list(acentuado.rows())) == 1
+
+    # Os espaços ficam guardados, então contam.
+    com_espacos = ZipCsvReader(_zip(["    A"]), COLUNAS, max_ignored_chars=4)
+    assert _recusado(com_espacos) == _recusa(4)
 
 
 def test_a_soma_exatamente_no_teto_e_aceita():
