@@ -45,11 +45,33 @@ def _recusado(origem, leitor=ZipCsvReader, colunas=COLUNAS):
     return str(erro.value)
 
 
-def test_posicao_negativa_lendo_de_arquivo(tmp_path):
+def _na_posicao(posicao):
+    """O índice (campo zip64) declara o item em `posicao`."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("cand_BRASIL.csv", ";".join(COLUNAS) + "\n1;1\n")
+        zf.filelist[0].header_offset = posicao
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize("quanto", [1, 50])
+def test_posicao_negativa_lendo_de_arquivo(tmp_path, quanto):
     caminho = tmp_path / "um.zip"
-    caminho.write_bytes(_adiantado(_zip()))
+    caminho.write_bytes(_adiantado(_zip(), quanto))
 
     assert _recusado(caminho) == RECUSA
+
+
+@pytest.mark.parametrize("posicao", [2**63 - 1, 2**63])
+def test_posicao_enorme_lendo_de_arquivo(tmp_path, posicao):
+    caminho = tmp_path / "um.zip"
+    caminho.write_bytes(_na_posicao(posicao))
+
+    assert _recusado(caminho) == RECUSA
+
+
+def test_zip_comum_sem_bytes_antes_carrega():
+    assert len(list(ZipCsvReader(io.BytesIO(_zip()), COLUNAS).rows())) == 1
 
 
 def test_posicao_negativa_lendo_de_memoria():
