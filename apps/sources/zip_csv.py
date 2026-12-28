@@ -373,7 +373,6 @@ class ZipCsvReader:
                 if (
                     len(record) != width
                     or multiline
-                    or any("\x00" in record[index] for _, index in indices)
                 ):
                     self.rejected_rows += physical
                     # Solta já: senão dois registros grandes ficam vivos juntos na memória.
