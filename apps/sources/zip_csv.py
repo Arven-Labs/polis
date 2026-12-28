@@ -236,7 +236,7 @@ class ZipCsvReader:
         recusado aqui. O que `_EndRecData` não reconhecer segue para o `ZipFile`; o que ela mesma
         recusar (zip64 corrompido) sai como `BadZipFile`, o erro de antes.
         """
-        opened = isinstance(self.path, str | os.PathLike)
+        opened = isinstance(self.path, os.PathLike)
         fp = open(self.path, "rb") if opened else self.path
         try:
             endrec = zipfile._EndRecData(fp)
