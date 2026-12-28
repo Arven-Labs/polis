@@ -82,6 +82,11 @@ MAX_ROWS = 50_000_000
 # ~745 MiB. São os piores achados, não provados como o máximo.
 MAX_RECORD_LINES = 100
 
+# Teto dos bytes do índice (diretório central) do ZIP (P-37, caminho 4): o `zipfile` o lê inteiro ao
+# abrir e cria um objeto por entrada, antes de qualquer teto de itens. Decisão do dono (2026-12-28):
+# 1 MiB. O ZIP de candidatos de 2024 tem 28 itens (`project/fontes/tse.md`).
+MAX_INDEX_BYTES = 1024**2
+
 # Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
 # eles ficam em memória até o fim da carga. Decisão do dono (2026-12-27); o maior cabeçalho medido
 # nas fontes em ZIP tem 51 colunas (`project/fontes/tse.md`). Limita o acúmulo entre itens, não o
@@ -147,6 +152,7 @@ class ZipCsvReader:
         max_record_lines=MAX_RECORD_LINES,
         max_rows=None,
         max_ignored_chars=MAX_IGNORED_CHARS,
+        max_index_bytes=None,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
