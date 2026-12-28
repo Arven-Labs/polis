@@ -266,6 +266,10 @@ class ZipCsvReader:
         return items
 
     def _open_text(self, zf, info):
+        # Um fim de ZIP que declara o índice mais adiante do que está dá posição negativa, e o
+        # `zf.open` levantaria `OSError` ou `ValueError`, que não são erros previstos (P-39).
+        if info.header_offset < 0:
+            raise zipfile.BadZipFile
         return io.TextIOWrapper(zf.open(info), encoding=self.encoding, newline="")
 
     def _lines(self, text):
