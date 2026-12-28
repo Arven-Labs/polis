@@ -426,7 +426,6 @@ def _store(reader, run, batch_size):
             RawRecord.objects.bulk_create(batch)
             loaded += len(batch)
             batch = []
-            chars = 0
     if batch:
         RawRecord.objects.bulk_create(batch)
         loaded += len(batch)
