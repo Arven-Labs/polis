@@ -415,13 +415,16 @@ def _storable_etag(etag):
 
 def _store(reader, run, batch_size):
     batch = []
+    chars = 0
     loaded = 0
     for item_name, values in reader.rows():
         batch.append(RawRecord(run=run, item_name=item_name, values=values))
-        if len(batch) >= batch_size:
+        chars += len(item_name) + sum(map(len, values.values()))
+        if len(batch) >= batch_size or chars >= BATCH_CHARS:
             RawRecord.objects.bulk_create(batch)
             loaded += len(batch)
             batch = []
+            chars = 0
     if batch:
         RawRecord.objects.bulk_create(batch)
         loaded += len(batch)
