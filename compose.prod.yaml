@@ -18,8 +18,6 @@ services:
     command:
       - postgres
       - -c
-      - log_min_error_statement=panic
-      - -c
       - log_error_verbosity=terse
     volumes:
       - pgdata:/var/lib/postgresql
