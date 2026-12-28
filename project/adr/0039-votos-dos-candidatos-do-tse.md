@@ -156,6 +156,6 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
 
 - **Decisão do dono:** os leitores de ZIP (`ZipCsvReader` e o de soma) recusam a carga (`schema`) quando os nomes **distintos** das colunas fora da allowlist, somando os itens, passam de **100.000 caracteres**, com `ZIP ou CSV inválido: nomes de colunas ignoradas com mais de 100000 caracteres.`. A recusa vem antes de ler o cabeçalho seguinte.
 - **Medido fora do CI, leitor sem banco, ZIP sintético de 842 KB (60 itens, 132 colunas de 99.000 caracteres cada), pico de RSS:** 963 MiB antes (aceito) e 32 MiB depois (recusado). Controle com 28 itens de cabeçalho igual: 19 e 18 MiB. O `security-auditor`, com outro ZIP, mediu 969 e 35 MiB.
-- **Não limita** o pico de um cabeçalho sozinho, que é lido inteiro antes da conta (P-36). Os cabeçalhos medidos nas fontes somam menos de 1.000 caracteres (contagem do `security-auditor` sobre `project/fontes/tse.md`, sem baixar o arquivo).
+- **Não limita** o pico de um cabeçalho sozinho, que é lido inteiro antes da conta (P-36). As 51 colunas do `consulta_cand` somam 668 caracteres (contagem do `security-auditor` sobre `project/fontes/tse.md`, sem baixar o arquivo); o cabeçalho do ZIP de votos não foi somado.
 - **Fora:** `PlainCsvReader` (um cabeçalho só) e `JsonListReader` (une nomes sem teto, não medido).
 - **Aceito sem mudança:** os nomes já lidos ficam nas variáveis locais do traceback quando um item posterior falha. Nome de coluna é citável; reabrir se o projeto passar a registrar variáveis locais.
