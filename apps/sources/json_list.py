@@ -10,8 +10,9 @@ um SHA-256 (não reler carga igual, retenção, falha que não apaga a anterior)
   fechada: página fora do formato, id repetido ou páginas demais (`MAX_PAGES`).
 - `JsonListReader`: leitura por **nome** de campo; campo permitido que falta é erro (exceto os
   declarados em `optional_columns`, que podem faltar em alguns itens mas não em todos); campo novo é
-  ignorado e contado; valor que não seja texto, número ou nulo rejeita a linha (tolerância zero,
-  quem decide é o `ingest`). As mensagens de erro nunca citam valores, só nomes de campo.
+  ignorado e contado; valor que não seja texto, número ou nulo, ou texto com o caractere NUL,
+  rejeita a linha (tolerância zero, quem decide é o `ingest`). As mensagens de erro nunca citam
+  valores, só nomes de campo.
 """
 
 import hashlib
@@ -207,7 +208,7 @@ class JsonListReader:
             yield ITEM_NAME, values
 
     def _text(self, value):
-        """Texto do valor escalar; `None` se inaceitável (objeto, lista, booleano, longo)."""
+        """Texto do valor escalar; `None` se inaceitável (objeto, lista, booleano, NUL, longo)."""
         if value is None:
             return ""
         if isinstance(value, bool) or not isinstance(value, str | int | float):

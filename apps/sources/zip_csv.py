@@ -8,9 +8,9 @@ Decisões do ADR 0005 que este módulo aplica:
   ele não pode passar por "arquivo íntegro sem registros" (decisão 9);
 - coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`; acima de
   `max_ignored_chars` caracteres de nomes distintos, somando os itens, o arquivo é recusado;
-- linha com número de colunas diferente do cabeçalho, ou registro que ocupa mais de uma
-  linha física (aspas abertas juntam linhas), é rejeitado e contado em `rejected_rows`.
-  O conteúdo nunca é guardado nem citado.
+- linha com número de colunas diferente do cabeçalho, registro que ocupa mais de uma
+  linha física (aspas abertas juntam linhas) ou com o caractere NUL numa coluna permitida
+  é rejeitado e contado em `rejected_rows`. O conteúdo nunca é guardado nem citado.
 
 Segurança dos erros: as mensagens citam só NOMES de item e de coluna, nunca valores. O erro
 final é levantado fora de qualquer `except`, então não carrega `__context__` nem os quadros
