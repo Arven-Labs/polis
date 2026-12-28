@@ -181,3 +181,10 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
 - Descartado pôr `OSError` e `ValueError` nos erros previstos: esconderia erro real de disco ou bug nosso.
 - `start_dir` é atributo não documentado do `zipfile`; se sumir, os testes caem.
 - Fica aberto: dado corrompido em bzip2, lzma e zstd (P-40).
+
+## Atualização (Sessão 312, 2026-12-28): NUL em valor é linha malformada (P-41, PR #1825)
+
+- **Decisão do dono:** linha com o caractere NUL numa coluna permitida conta como rejeitada, e a carga falha como `malformed_row` (`N linha(s) rejeitada(s)`). O caractere não é trocado nem removido.
+- Vale para os leitores de ZIP, de soma, de CSV solto e de JSON. NUL em coluna ignorada continua aceito.
+- No leitor de soma, NUL em votos ou destinação antes falhava como `schema`; agora é `malformed_row`. Se todas as linhas tiverem NUL, sai `schema` ("não tem linhas de dados"), como já ocorre com largura errada.
+- A carga deixa de ser erro inesperado: o `collect_due` não sai mais com erro por isso; o aviso fica no alerta.

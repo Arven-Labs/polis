@@ -17,8 +17,8 @@ ou `DT_GERACAO` e `HH_GERACAO` diferentes entre linhas. As mensagens citam
 só nomes de coluna e contagens, nunca valores. Os dois conflitos por candidato (`CD_ELEICAO` e
 destinação) não param no primeiro: o leitor segue até o fim, conta os pares (candidato, turno) em
 conflito e levanta ao terminar (P-26); os outros erros continuam parando na hora. Linha rejeitada
-(número de colunas errado) fica fora da soma e é contada em `rejected_rows`; quem consome deve
-recusar a carga se ela for maior que zero.
+(as do leitor de ZIP: largura, registro em várias linhas, NUL) fica fora da soma e é contada em
+`rejected_rows`; quem consome deve recusar a carga se ela for maior que zero.
 """
 
 import re
