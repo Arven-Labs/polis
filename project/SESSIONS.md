@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 313 (P-42: o log do banco de produção não guarda o comando nem o detalhe dos erros; PR #1836; sessão individual)
+
+- **Pedido:** continuar o polis; o dono escolheu calar o log no compose de produção e provar no CI. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `command` do `db` em `compose.prod.yaml`; passo novo no job `producao` de `.github/workflows/compose.yml`; runbook e ADR 0005. A produção ainda não existe: é prevenção.
+- **Testes:** rodada vermelha (`b0b5b96`, só o passo): a isca apareceu em `CONTEXT`, `DETAIL` e `STATEMENT`. A terceira isca (conexão derrubada) entrou depois das revisões e não teve rodada vermelha; a mutação `panic` → `fatal` a prova. CI de `f735f8b` verde.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `dd0085d`, com releitura do delta até `f735f8b`; sem achado crítico, alto ou médio do auditor. Ficaram o P-44 e o P-45.
+- **Mutações (3, base `f735f8b`, PRs #1837–#1839):** sem `panic`, vazam os `STATEMENT`; sem `terse`, `CONTEXT` e `DETAIL`; com `fatal`, só o `STATEMENT` da conexão derrubada. As três falharam no passo novo, como previsto.
+
 ### 2026-12-28 — Sessão 312 (P-41: valor com NUL é linha malformada; PR #1825; sessão individual)
 
 - **Pedido:** continuar o polis; o dono escolheu o P-41 e "falhar com motivo" (nem trocar nem remover o caractere). Não conta para o marco (produto da vez: anchor).
