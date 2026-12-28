@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 310 (P-37, caminho 4: teto do índice do ZIP; PR #1808; sessão individual)
+
+- **Pedido:** continuar o P-37; o dono escolheu o caminho 4, o teto de 1 MiB e o texto do erro (com "declarado", depois das revisões). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `MAX_INDEX_BYTES`, o parâmetro `max_index_bytes` e `_check_index` em `apps/sources/zip_csv.py`; `tests/test_teto_do_indice_zip.py`. Sem migração. Medições e limites: ADR 0039, atualização desta sessão.
+- **Testes:** rodada vermelha (`8a4a642`): 10 falhas e 4425 passaram; o teto exato, o 1 MiB aceito e os 3 casos de "não é ZIP" passaram de primeira, como caracterização. Os testes de erro de leitura, caminho em texto e fim corrompido entraram depois, e o texto do erro mudou: a versão final não teve rodada vermelha (as mutações provam o que mudou). CI de `cec74a3` verde.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `d123849`, com releitura em `77931cb`; sem achado crítico, alto ou médio. O delta até `cec74a3` é um teste e a docstring.
+- **Mutações (8, base `cec74a3`, PRs #1810–#1817):** todas caíram, com os testes previstos (m1 a m8: 3, 8, 2, 8, 2, 3, 1 e 1 testes).
+- **Medição:** a primeira saiu errada (o filho herdava o pico do processo que montou o ZIP) e foi refeita com `VmHWM`.
+- **Achado anterior ao PR:** P-39 aberto (`project/PENDING.md`).
+- **Não verificado:** a ingestão completa com banco, o efeito na VPS e o índice de um ZIP real.
+- **Próximo:** P-37 (5) e P-39 (`project/PENDING.md`).
+
 ### 2026-12-28 — Sessão 309 (P-37, caminho 3: o lote da ingestão fecha por tamanho; PR #1796; sessão individual)
 
 - **Pedido:** continuar o P-37; plano aprovado pelo dono. Não conta para o marco (produto da vez: anchor).

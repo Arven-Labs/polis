@@ -33,14 +33,16 @@ Atenção para quem consome:
   corromperia os acentos em silêncio.
 - `csv.field_size_limit` (global do processo) não é alterado.
 - Limites de recursos (colunas, caracteres por linha, itens, tamanho descomprimido
-  declarado, nomes de colunas ignoradas) têm padrões folgados e são configuráveis. O `zipfile`
-  não lê além do tamanho declarado de cada item. Tempo de CPU não é limitado.
+  declarado, nomes de colunas ignoradas, bytes do índice) têm padrões folgados e são
+  configuráveis. O `zipfile` não lê além do tamanho declarado de cada item. Tempo de CPU não é
+  limitado. O índice é medido antes de o `zipfile` abrir o arquivo (`max_index_bytes`).
 """
 
 import codecs
 import csv
 import hashlib
 import io
+import os
 import zipfile
 import zlib
 from collections import Counter
@@ -81,6 +83,12 @@ MAX_ROWS = 50_000_000
 # com campos vazios e ~510 MiB com campos de 2 letras acentuadas; no CSV solto (UTF-8) chegou a
 # ~745 MiB. São os piores achados, não provados como o máximo.
 MAX_RECORD_LINES = 100
+
+# Teto dos bytes do índice (diretório central) do ZIP (P-37, caminho 4): o `zipfile` o lê inteiro ao
+# abrir e cria um objeto por entrada, antes de qualquer teto de itens. Decisão do dono (2026-12-28):
+# 1 MiB. O ZIP medido com mais itens, o de prestação de contas de 2024, tem 112
+# (`project/fontes/tse.md`).
+MAX_INDEX_BYTES = 1024**2
 
 # Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
 # eles ficam em memória até o fim da carga. Decisão do dono (2026-12-27); o maior cabeçalho medido
@@ -147,6 +155,7 @@ class ZipCsvReader:
         max_record_lines=MAX_RECORD_LINES,
         max_rows=None,
         max_ignored_chars=MAX_IGNORED_CHARS,
+        max_index_bytes=None,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -172,7 +181,7 @@ class ZipCsvReader:
         )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
-        optional = (max_record_lines, max_rows)
+        optional = (max_record_lines, max_rows, max_index_bytes)
         if not all(limit is None or (isinstance(limit, int) and limit > 0) for limit in optional):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
@@ -187,6 +196,7 @@ class ZipCsvReader:
         self.max_record_lines = max_record_lines
         self.max_rows = MAX_ROWS if max_rows is None else max_rows
         self.max_ignored_chars = max_ignored_chars
+        self.max_index_bytes = MAX_INDEX_BYTES if max_index_bytes is None else max_index_bytes
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
@@ -203,6 +213,7 @@ class ZipCsvReader:
     def _rows(self):
         failure = None
         try:
+            self._check_index()
             with zipfile.ZipFile(self.path) as zf:
                 items = self._csv_items(zf)
                 layouts = self._read_layouts(zf, items)
@@ -215,6 +226,27 @@ class ZipCsvReader:
         if failure is not None:
             # Fora do `except`: sem __context__ e sem os quadros da falha original.
             raise InvalidFormatError(f"ZIP ou CSV inválido: {failure}.")
+
+    def _check_index(self):
+        """Recusa o índice grande ANTES de o `zipfile` lê-lo e criar um objeto por entrada.
+
+        Usa as funções privadas do próprio `zipfile` para saber quantos bytes ele vai ler (zip64
+        incluído): um segundo parser poderia discordar dele num arquivo hostil. O valor conferido é
+        o DECLARADO no fim do arquivo, então um arquivo corrompido que declare um índice grande é
+        recusado aqui. O que `_EndRecData` não reconhecer segue para o `ZipFile`; o que ela mesma
+        recusar (zip64 corrompido) sai como `BadZipFile`, o erro de antes.
+        """
+        opened = isinstance(self.path, str | os.PathLike)
+        fp = open(self.path, "rb") if opened else self.path
+        try:
+            endrec = zipfile._EndRecData(fp)
+        except OSError:
+            return
+        finally:
+            if opened:
+                fp.close()
+        if endrec and endrec[zipfile._ECD_SIZE] > self.max_index_bytes:
+            raise _Rejected(f"índice declarado do ZIP com mais de {self.max_index_bytes} bytes")
 
     def _csv_items(self, zf):
         items = [info for info in zf.infolist() if info.filename.lower().endswith(".csv")]
