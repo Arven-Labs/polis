@@ -1,7 +1,7 @@
-"""Item do ZIP com posição negativa falha como arquivo corrompido (P-39). Sem rede.
+"""Item do ZIP fora do lugar (posição negativa ou além do índice) falha como corrompido (P-39).
 
-Um fim de ZIP que declara o índice mais adiante do que ele está faz o `zipfile` calcular uma
-posição negativa para o item, e a leitura levantava um erro fora dos previstos.
+Um fim de ZIP que declara o índice mais adiante do que ele está dá posição negativa, e o campo
+zip64 pode declarar uma posição enorme: a leitura levantava um erro fora dos previstos. Sem rede.
 """
 
 import hashlib
@@ -62,7 +62,7 @@ def test_posicao_negativa_lendo_de_arquivo(tmp_path, quanto):
     assert _recusado(caminho) == RECUSA
 
 
-@pytest.mark.parametrize("posicao", [2**63 - 1, 2**63])
+@pytest.mark.parametrize("posicao", [2**62, 2**63 - 1, 2**63])
 def test_posicao_enorme_lendo_de_arquivo(tmp_path, posicao):
     caminho = tmp_path / "um.zip"
     caminho.write_bytes(_na_posicao(posicao))
