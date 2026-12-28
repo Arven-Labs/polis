@@ -2,6 +2,14 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 312 (P-41: valor com NUL é linha malformada; PR #1825; sessão individual)
+
+- **Pedido:** continuar o polis; o dono escolheu o P-41 e "falhar com motivo" (nem trocar nem remover o caractere). Não conta para o marco (produto da vez: anchor).
+- **Feito:** recusa em `_read_item` (`apps/sources/zip_csv.py`) e em `_text` (`apps/sources/json_list.py`); `tests/test_nul_em_valor.py`. Sem migração nem texto novo. ADR 0039 (atualização) e ADR 0031 (frase corrigida).
+- **Testes:** rodada vermelha (`0dc88ea`): 5 falharam e 4450 passaram; no log do banco, `\u0000 cannot be converted to text`. Os casos acrescentados depois (NUL em `id` e sozinho, CSV com várias linhas e pela carga) não tiveram rodada vermelha; as mutações os provam. CI de `5474ff7` verde.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `ba29058`; sem achado crítico ou alto, sem bug no código. Lacunas de teste e docstrings aplicadas em `5474ff7` (só teste e docstring). Ficaram o P-42 e o P-43.
+- **Mutações (base `5474ff7`):** 7 válidas, todas caíram como previsto (m2, m5 a m10: 2, 3, 2, 2, 7, 2 e 1 testes; PRs #1827, #1830–#1835). A m1, a m3 e a m4 (#1826, #1828, #1829) caíram na formatação, sem rodar teste (eu publiquei conferindo só o `ruff check`), e foram refeitas como m8, m10 e m9.
+
 ### 2026-12-28 — Sessão 311 (P-39: item do ZIP fora do lugar falha como `schema`; PR #1818; sessão individual)
 
 - **Pedido:** continuar o polis; o dono escolheu o P-39 e o mesmo texto dos outros ZIPs corrompidos. Não conta para o marco (produto da vez: anchor).
