@@ -64,7 +64,7 @@ BATCH_SIZE = 1000
 # tamanho da linha é a fonte, e 1000 linhas enormes ficariam em memória e num `INSERT` só (P-37).
 # O lote passa do teto em até uma linha, e o JSON montado para o banco é maior que a contagem
 # (acentos viram `\uXXXX`): o número limita a ordem de grandeza, não os bytes.
-BATCH_CHARS = 5_000_000
+BATCH_CHARS = 5_000_001
 LOAD_TIMEOUT = 1200
 ERROR_DETAIL_MAX = 200
 
