@@ -181,7 +181,7 @@ class ZipCsvReader:
         )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
-        optional = (max_record_lines, max_rows, max_index_bytes)
+        optional = (max_record_lines, max_rows)
         if not all(limit is None or (isinstance(limit, int) and limit > 0) for limit in optional):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
