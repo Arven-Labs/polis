@@ -268,7 +268,7 @@ class ZipCsvReader:
         for info in items:
             indices, width, extra = self._read_layout(zf, info)
             new = extra - ignored
-            chars += sum(len(column) for column in new)
+            chars += sum(len(column) for column in extra)
             # Recusa aqui, e não no fim: o que passa do teto não chega a se acumular (P-37).
             if chars > self.max_ignored_chars:
                 raise _Rejected(
