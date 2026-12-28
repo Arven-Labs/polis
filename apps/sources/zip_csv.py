@@ -269,7 +269,7 @@ class ZipCsvReader:
         # O cabeçalho de um item fica antes do índice. Fora disso (negativa, por um offset mentido
         # no fim do ZIP, ou enorme, no campo zip64) o `zf.open` levantaria `OSError` ou
         # `ValueError`, que não são erros previstos (P-39).
-        if not 0 <= info.header_offset < zf.start_dir:
+        if info.header_offset >= zf.start_dir:
             raise zipfile.BadZipFile
         return io.TextIOWrapper(zf.open(info), encoding=self.encoding, newline="")
 
