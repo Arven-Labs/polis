@@ -224,10 +224,24 @@ def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
 
 
+def niveis_que_o_dumps_nao_grava():
+    """Primeira profundidade (em passos de 25%) em que o `json.dumps` estoura nesta máquina."""
+    niveis = 5_000
+    while True:
+        objeto = 1
+        for _ in range(niveis):
+            objeto = {"a": objeto}
+        try:
+            json.dumps(objeto, sort_keys=True)
+        except RecursionError:
+            return niveis
+        niveis = niveis * 5 // 4
+
+
 def test_item_que_le_mas_nao_regrava_por_aninhamento_vira_esquema(tmp_path):
-    # P-43: o `json.loads` aceita mais níveis de objeto do que o `json.dumps` grava (medido no
-    # Python 3.14.10 com pilha de 8 MiB: ~52 mil contra ~29 mil). 40 mil fica no meio.
-    niveis = 40_000
+    # P-43: o `json.loads` aceita mais níveis de objeto do que o `json.dumps` grava (~52 mil contra
+    # ~29 mil com pilha de 8 MiB). O limite depende da pilha, então a profundidade é procurada.
+    niveis = niveis_que_o_dumps_nao_grava()
     fundo = b'{"a":' * niveis + b"1" + b"}" * niveis
     corpo = pagina(item(1, x="MARCA")).replace(b'"MARCA"', fundo)
     (tmp_path / "pagina.json").write_bytes(corpo)
