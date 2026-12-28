@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-27 — Sessão 308 (P-37, caminho 2: teto dos nomes de colunas ignoradas; PR #1784; sessão individual)
+
+- **Pedido:** P-37 (2); o dono escolheu 100.000 caracteres e o texto do erro. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `MAX_IGNORED_CHARS`, o parâmetro `max_ignored_chars` e `_read_layouts` em `apps/sources/zip_csv.py`; `tests/test_teto_de_colunas_ignoradas.py`. Sem migração. Medições e limites: ADR 0039, Atualização da Sessão 308; emenda à decisão 6 do ADR 0005.
+- **Testes:** rodada vermelha (`bd3b3bd`): 6 falhas e 4404 passaram. Passaram de primeira, como caracterização: soma exata no teto, nome repetido, colunas permitidas. O teste de caracteres e a asserção de lista vazia entraram depois (achados da revisão), sem rodada vermelha no CI; a prova deles são as mutações. No head `307f89f`, 4411 passaram.
+- **Revisões:** `security-auditor` e `adversarial-reviewer`, com releitura do delta até `307f89f`; sem achado crítico, alto ou médio aberto.
+- **Deslize:** o commit `ed3bdcb` foi empurrado com uma linha longa que o `ruff` acusava (o `set -e` não parou o comando); corrigido em `307f89f`.
+- **Mutações (11, base `307f89f`, PRs #1785–#1795):** todas caíram, com os nomes lidos nos logs (na ordem m1 a m11: 5, 1, 1, 6, 1, 25, 1, 1, 1, 1 e 1 testes). Erro de previsão: na m6 previ também o teste de `test_catalog.py` sobre o CSV de deputados, que não caiu (o `PlainCsvReader` não passa por `_read_layouts`).
+- **Não verificado:** a ingestão completa com banco, o efeito na VPS e a leitura do ZIP real do TSE com este código.
+- **Próximo:** P-37 (3), (4) e (5), ainda abertos (`project/PENDING.md`).
+
 ### 2026-12-27 — Sessão 307 (P-38: teste que dependia do relógio; PR #1783; sessão individual)
 
 - **Pedido:** "bora continuar". Não conta para o marco (produto da vez: anchor).

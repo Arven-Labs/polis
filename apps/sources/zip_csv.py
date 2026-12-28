@@ -6,7 +6,8 @@ Decisões do ADR 0005 que este módulo aplica:
 - falha fechada: se qualquer item do ZIP tiver coluna permitida ausente ou duplicada,
   nenhuma linha de nenhum item é devolvida (decisão 6). Um ZIP sem nenhum CSV também falha:
   ele não pode passar por "arquivo íntegro sem registros" (decisão 9);
-- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`;
+- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`; acima de
+  `max_ignored_chars` caracteres de nomes distintos, somando os itens, o arquivo é recusado;
 - linha com número de colunas diferente do cabeçalho, ou registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas), é rejeitado e contado em `rejected_rows`.
   O conteúdo nunca é guardado nem citado.
@@ -32,8 +33,8 @@ Atenção para quem consome:
   corromperia os acentos em silêncio.
 - `csv.field_size_limit` (global do processo) não é alterado.
 - Limites de recursos (colunas, caracteres por linha, itens, tamanho descomprimido
-  declarado) têm padrões folgados e são configuráveis. O `zipfile` não lê além do tamanho
-  declarado de cada item. Tempo de CPU não é limitado.
+  declarado, nomes de colunas ignoradas) têm padrões folgados e são configuráveis. O `zipfile`
+  não lê além do tamanho declarado de cada item. Tempo de CPU não é limitado.
 """
 
 import codecs
@@ -80,6 +81,12 @@ MAX_ROWS = 50_000_000
 # com campos vazios e ~510 MiB com campos de 2 letras acentuadas; no CSV solto (UTF-8) chegou a
 # ~745 MiB. São os piores achados, não provados como o máximo.
 MAX_RECORD_LINES = 100
+
+# Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
+# eles ficam em memória até o fim da carga. Decisão do dono (2026-12-27); o maior cabeçalho medido
+# nas fontes em ZIP tem 51 colunas (`project/fontes/tse.md`). Limita o acúmulo entre itens, não o
+# pico de um cabeçalho, que é lido inteiro antes da conta (P-36).
+MAX_IGNORED_CHARS = 100_000
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
@@ -139,6 +146,7 @@ class ZipCsvReader:
         max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
         max_record_lines=MAX_RECORD_LINES,
         max_rows=None,
+        max_ignored_chars=MAX_IGNORED_CHARS,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -155,7 +163,13 @@ class ZipCsvReader:
             codecs.lookup(encoding)
         except LookupError:
             raise ValueError("Codificação desconhecida.") from None
-        limits = (max_columns, max_line_chars, max_items, max_uncompressed_bytes)
+        limits = (
+            max_columns,
+            max_line_chars,
+            max_items,
+            max_uncompressed_bytes,
+            max_ignored_chars,
+        )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
         optional = (max_record_lines, max_rows)
@@ -172,6 +186,7 @@ class ZipCsvReader:
         self.max_uncompressed_bytes = max_uncompressed_bytes
         self.max_record_lines = max_record_lines
         self.max_rows = MAX_ROWS if max_rows is None else max_rows
+        self.max_ignored_chars = max_ignored_chars
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
@@ -190,9 +205,8 @@ class ZipCsvReader:
         try:
             with zipfile.ZipFile(self.path) as zf:
                 items = self._csv_items(zf)
-                layouts = [(info, *self._read_layout(zf, info)) for info in items]
-                self.ignored_columns = set().union(*(ignored for _, _, _, ignored in layouts))
-                for info, indices, width, _ in layouts:
+                layouts = self._read_layouts(zf, items)
+                for info, indices, width in layouts:
                     yield from self._read_item(zf, info, indices, width)
         except _Rejected as exc:
             failure = exc.reason
@@ -245,6 +259,25 @@ class ZipCsvReader:
                 del line
                 raise _Rejected(f"mais de {self.max_rows} linhas")
             yield line
+
+    def _read_layouts(self, zf, items):
+        """Valida todos os cabeçalhos antes da 1ª linha e junta as colunas ignoradas."""
+        layouts = []
+        ignored = set()
+        chars = 0
+        for info in items:
+            indices, width, extra = self._read_layout(zf, info)
+            new = extra - ignored
+            chars += sum(len(column) for column in new)
+            # Recusa aqui, e não no fim: o que passa do teto não chega a se acumular (P-37).
+            if chars > self.max_ignored_chars:
+                raise _Rejected(
+                    f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
+                )
+            ignored |= new
+            layouts.append((info, indices, width))
+        self.ignored_columns = ignored
+        return layouts
 
     def _read_layout(self, zf, info):
         """Valida o cabeçalho de um item: (índices das permitidas, largura, colunas ignoradas)."""
