@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 311 (P-39: item do ZIP fora do lugar falha como `schema`; PR #1818; sessão individual)
+
+- **Pedido:** continuar o polis; o dono escolheu o P-39 e o mesmo texto dos outros ZIPs corrompidos. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `_open_text` de `apps/sources/zip_csv.py` recusa item com `header_offset` fora de `0 <= posição < start_dir`; `tests/test_posicao_negativa_no_zip.py`. Sem migração. ADR 0039, atualização desta sessão.
+- **Fora do plano (mudança minha, reversível):** o plano dizia `< 0`; as duas revisões acharam a posição enorme do campo zip64, e o teto `< start_dir` entrou. `start_dir` é atributo não documentado do `zipfile`; se uma versão do Python o tirar, os testes caem.
+- **Testes:** 1ª rodada vermelha (`f8dd0c0`): 4 falharam e 4439 passaram (`OSError` de arquivo, `ValueError` de memória, carga inesperada). 2ª (`d31cffc`, teto): 2 falharam e 4445 passaram. O offset 1 byte adiante, o ZIP sem bytes antes e o caso de 2**62 não tiveram rodada vermelha (as mutações os provam). CI de `4dbd11b` verde.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `be68d43`, com releitura em `95d972a`; sem achado crítico, alto ou médio do auditor; os dois importantes do revisor foram aplicados. O delta até `4dbd11b` é só teste e docstring. Ficaram o P-40 e o P-41.
+- **Mutações (6, base `4dbd11b`, PRs #1819–#1824):** todas caíram (m1 a m6: 8, 3, 5, 207, 1 e 1 testes). Na m6 (teto `2**63 - 1`) eu previ o caso de 2**63-1 e caiu o de 2**62, que é o único que escapa dela: a previsão estava errada.
+
 ### 2026-12-28 — Sessão 310 (P-37, caminho 4: teto do índice do ZIP; PR #1808; sessão individual)
 
 - **Pedido:** continuar o P-37; o dono escolheu o caminho 4, o teto de 1 MiB e o texto do erro (com "declarado", depois das revisões). Não conta para o marco (produto da vez: anchor).

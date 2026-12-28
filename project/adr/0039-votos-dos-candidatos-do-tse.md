@@ -174,3 +174,10 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
 - **Medido fora do CI, leitor sem banco, ZIP de 18 MB com 200 mil entradas, pico do processo (`VmHWM`):** 133 MiB antes (aceito) e 20 MiB depois (recusado).
 - **Folga:** o ZIP medido com mais itens, o de prestação de contas de 2024, tem 112 (`project/fontes/tse.md`); o tamanho do índice em bytes dos ZIPs reais não foi medido.
 - **Não limita:** um erro de leitura só na checagem deixa o arquivo seguir para o `ZipFile` sem o teto (exige falha de disco).
+
+## Atualização (Sessão 311, 2026-12-28): item do ZIP fora do lugar é arquivo corrompido (P-39, PR #1818)
+
+- Os leitores de ZIP recusam como `BadZipFile` o item cuja posição não fica em `0 <= posição < start_dir` (o cabeçalho de um item vem antes do índice). Antes, a posição negativa (offset do índice mentido no fim) ou enorme (campo zip64) levantava `OSError` ou `ValueError`, e a carga falhava como `other`.
+- Descartado pôr `OSError` e `ValueError` nos erros previstos: esconderia erro real de disco ou bug nosso.
+- `start_dir` é atributo não documentado do `zipfile`; se sumir, os testes caem.
+- Fica aberto: dado corrompido em bzip2, lzma e zstd (P-40).
