@@ -8,6 +8,7 @@ allowlist.
 
 import hashlib
 import io
+import time
 import zipfile
 from datetime import UTC, datetime, timedelta
 from io import StringIO
@@ -159,12 +160,15 @@ def test_pendencia_nao_repete_e_coluna_vista_que_some_e_volta_nao_e_nova(fonte):
     assert _campos(conjunto) == (["extra"], ["apelido", "corRaca"])
 
 
-def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte):
+def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte, monkeypatch):
     conjunto = _conjunto(fonte)
     _carregar(conjunto, ["extra"])
     assert _campos(conjunto) == (["extra"], [])
     # Como um conjunto que já tinha carga antes da migração: nada registrado.
     Dataset.objects.filter(pk=conjunto.pk).update(seen_dropped_columns=None)
+    # O ZIP pode guardar a hora em que foi montado: o mesmo arquivo não pode depender do relógio.
+    relogio = time.time
+    monkeypatch.setattr(time, "time", lambda: relogio() + 10)
 
     pulada = _carregar(conjunto, ["extra"])
 
