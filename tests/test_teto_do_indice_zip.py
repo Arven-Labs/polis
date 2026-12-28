@@ -136,6 +136,14 @@ def test_arquivo_que_nao_e_zip_segue_com_o_erro_de_antes(corpo):
     assert _recusado(corpo) == "ZIP ou CSV inválido: BadZipFile."
 
 
+def test_fim_corrompido_que_declara_indice_grande_cai_no_teto():
+    corpo = bytearray(_zip())
+    fim = corpo.rindex(EOCD)
+    corpo[fim + 12 : fim + 16] = struct.pack("<L", 2 * MIB)
+
+    assert _recusado(bytes(corpo)) == _recusa(MIB)
+
+
 def test_erro_de_leitura_na_checagem_fica_com_o_zipfile():
     class Ilegivel(io.BytesIO):
         def read(self, *args):

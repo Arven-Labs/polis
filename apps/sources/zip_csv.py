@@ -233,7 +233,8 @@ class ZipCsvReader:
         Usa as funções privadas do próprio `zipfile` para saber quantos bytes ele vai ler (zip64
         incluído): um segundo parser poderia discordar dele num arquivo hostil. O valor conferido é
         o DECLARADO no fim do arquivo, então um arquivo corrompido que declare um índice grande é
-        recusado aqui. O que não tiver um fim de ZIP legível segue para o `ZipFile`.
+        recusado aqui. O que `_EndRecData` não reconhecer segue para o `ZipFile`; o que ela mesma
+        recusar (zip64 corrompido) sai como `BadZipFile`, o erro de antes.
         """
         opened = isinstance(self.path, str | os.PathLike)
         fp = open(self.path, "rb") if opened else self.path
