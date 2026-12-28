@@ -20,7 +20,7 @@ class Command(BaseCommand):
             # A mensagem de um erro do banco cita valores da linha (nome civil e data de
             # nascimento): não é repassada nem encadeada; só o nome da classe.
             failed = True
-            error_class = unexpected_error_class(error)
+            error_class = unexpected_error_class(error) and type(error).__name__
         if failed:
             raise CommandError(
                 f"A proposta de ligações falhou de forma inesperada ({error_class}). "
