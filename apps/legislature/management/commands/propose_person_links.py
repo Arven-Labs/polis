@@ -1,3 +1,5 @@
+import logging
+
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.legislature import person_link_proposal as proposal
@@ -21,6 +23,7 @@ class Command(BaseCommand):
             # nascimento): não é repassada nem encadeada; só o nome da classe.
             failed = True
             error_class = unexpected_error_class(error)
+            logging.getLogger(__name__).exception("proposta falhou")
         if failed:
             raise CommandError(
                 f"A proposta de ligações falhou de forma inesperada ({error_class}). "
