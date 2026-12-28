@@ -1,6 +1,7 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.legislature import person_link_proposal as proposal
+from apps.sources.normalization import unexpected_error_class
 
 
 class Command(BaseCommand):
@@ -12,7 +13,19 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
-        resultado = proposal.propose_links()
+        failed = False
+        try:
+            resultado = proposal.propose_links()
+        except Exception as error:
+            # A mensagem de um erro do banco cita valores da linha (nome civil e data de
+            # nascimento): não é repassada nem encadeada; só o nome da classe.
+            failed = True
+            error_class = unexpected_error_class(error)
+        if failed:
+            raise CommandError(
+                f"A proposta de ligações falhou de forma inesperada ({error_class}). "
+                "Pode rodar de novo: par já gravado não é proposto outra vez."
+            )
         self.stdout.write(
             f"Deputados {resultado.deputies}, senadores {resultado.senators}, "
             f"com identidade {resultado.with_identity}, pessoas {resultado.persons}; "

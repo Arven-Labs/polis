@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 314 (P-45: erro do banco em `propose_person_links` não mostra dado de pessoa; PR #1841; sessão individual)
+
+- **Pedido:** o dono seguiu a recomendação (P-45) e escolheu o texto ("Pode rodar de novo…"). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `propose_person_links` captura a falha da proposta e mostra só a classe do erro; runbook e ADR 0005 ajustados. A produção não existe: é prevenção.
+- **Testes:** rodada vermelha (`9291192`): os 3 testes novos caíram, e a premissa mostrou o `DETAIL` com nome e data sintéticos. As asserções de `stdout`, `stderr` e log entraram depois das revisões e não tiveram rodada vermelha; as mutações m5 e m6 as provam. CI de `a2a0d96` verde (6 workflows).
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `fb05aef`, sem achado crítico, alto ou médio; o delta até `a2a0d96` (teste e docs) não foi relido por eles. Ficaram o limite do Ctrl-C (P-45) e o P-46.
+- **Mutações (6, base `a2a0d96`, PRs #1842–#1847):** sem capturar e com o erro na mensagem, caem os 3 testes; `raise` dentro do `except`, erro no `stderr` e no log, cai o da recusa do banco; `type(error).__name__` direto, cai o do nome forjado. Todas como previsto.
+- **Não verificado:** falha no commit pelo comando (por leitura o `try` a cobre); dado real num servidor.
+- **Próximo:** P-44, P-37, P-40, P-43 e P-46 (`project/PENDING.md`; não reli P-37 nesta sessão); Dependabot #1809 (psycopg) aberto. O P-29 espera o dono criar o check no Healthchecks.
+
 ### 2026-12-28 — Sessão 313 (P-42: o log do banco de produção não guarda o comando nem o detalhe dos erros; PR #1836; sessão individual)
 
 - **Pedido:** continuar o polis; o dono escolheu calar o log no compose de produção e provar no CI. Não conta para o marco (produto da vez: anchor).

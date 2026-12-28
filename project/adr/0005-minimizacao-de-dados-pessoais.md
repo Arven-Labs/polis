@@ -81,4 +81,4 @@ Os informes legislativos dos processos do Senado (`GET /processo/{id}`, `autuaco
 ## Atualização (Sessão 313, 2026-12-28): log do banco de produção (P-42, PR #1836)
 
 - O PostgreSQL de `compose.prod.yaml` sobe com `log_min_error_statement=panic` e `log_error_verbosity=terse`: o erro registrado não leva o comando nem `DETAIL` e `CONTEXT`, que carregavam os valores das linhas (decisão 8). Um passo do CI prova com um valor-isca.
-- **Limites:** a mensagem principal de alguns erros ainda cita um valor; um `PANIC` ainda registra o comando (não provocado); o banco de desenvolvimento continua gravando tudo (P-44); o erro que chega ao cliente continua completo (P-45).
+- **Limites:** a mensagem principal de alguns erros ainda cita um valor; um `PANIC` ainda registra o comando (não provocado); o banco de desenvolvimento continua gravando tudo (P-44); o erro que chega ao cliente continua completo nos comandos sem tratamento próprio (`propose_person_links` passou a mostrar só a classe na Sessão 314, P-45; `apply_tombstones` é o P-46).
