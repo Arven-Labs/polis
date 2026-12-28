@@ -81,6 +81,11 @@ MAX_ROWS = 50_000_000
 # ~745 MiB. São os piores achados, não provados como o máximo.
 MAX_RECORD_LINES = 100
 
+# Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
+# eles ficam em memória até o fim da carga. O maior cabeçalho medido nas fontes em ZIP tem 51
+# colunas (`project/fontes/tse.md`).
+MAX_IGNORED_CHARS = 100_000
+
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
 
@@ -139,6 +144,7 @@ class ZipCsvReader:
         max_uncompressed_bytes=MAX_UNCOMPRESSED_BYTES,
         max_record_lines=MAX_RECORD_LINES,
         max_rows=None,
+        max_ignored_chars=MAX_IGNORED_CHARS,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
