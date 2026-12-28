@@ -42,7 +42,8 @@ def _zip(extras, linhas=("1;ANA",)):
     corpo = "".join(f"{linha}{';x' * len(extras)}\n" for linha in linhas)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
-        zf.writestr("cand_AC.csv", f"{cabecalho}\n{corpo}")
+        # `ZipInfo` tem data fixa (1980); o nome em texto gravaria a hora atual e mudaria o hash.
+        zf.writestr(zipfile.ZipInfo("cand_AC.csv"), f"{cabecalho}\n{corpo}")
     return buffer.getvalue()
 
 
