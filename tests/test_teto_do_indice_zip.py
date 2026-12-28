@@ -25,7 +25,7 @@ EOCD = b"PK\x05\x06"
 
 
 def _recusa(teto):
-    return f"ZIP ou CSV inválido: índice do ZIP com mais de {teto} bytes."
+    return f"ZIP ou CSV inválido: índice declarado do ZIP com mais de {teto} bytes."
 
 
 def _zip(*nomes_extras, colunas=COLUNAS):
@@ -134,6 +134,22 @@ def test_teto_invalido_e_recusado_na_construcao(valor):
 @pytest.mark.parametrize("corpo", [b"", b"isto nao e um zip", EOCD])
 def test_arquivo_que_nao_e_zip_segue_com_o_erro_de_antes(corpo):
     assert _recusado(corpo) == "ZIP ou CSV inválido: BadZipFile."
+
+
+def test_erro_de_leitura_na_checagem_fica_com_o_zipfile():
+    class Ilegivel(io.BytesIO):
+        def read(self, *args):
+            raise OSError("disco")
+
+    with pytest.raises(InvalidFormatError, match=r"ZIP ou CSV inválido: BadZipFile\."):
+        list(ZipCsvReader(Ilegivel(_zip()), COLUNAS).rows())
+
+
+def test_caminho_em_texto_tambem_e_aceito(tmp_path):
+    caminho = tmp_path / "um.zip"
+    caminho.write_bytes(_zip())
+
+    assert len(list(ZipCsvReader(str(caminho), COLUNAS).rows())) == 1
 
 
 class Cliente:

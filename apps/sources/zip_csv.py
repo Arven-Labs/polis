@@ -86,7 +86,8 @@ MAX_RECORD_LINES = 100
 
 # Teto dos bytes do índice (diretório central) do ZIP (P-37, caminho 4): o `zipfile` o lê inteiro ao
 # abrir e cria um objeto por entrada, antes de qualquer teto de itens. Decisão do dono (2026-12-28):
-# 1 MiB. O ZIP de candidatos de 2024 tem 28 itens (`project/fontes/tse.md`).
+# 1 MiB. O ZIP medido com mais itens, o de prestação de contas de 2024, tem 112
+# (`project/fontes/tse.md`).
 MAX_INDEX_BYTES = 1024**2
 
 # Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37, caminho 2):
@@ -230,8 +231,9 @@ class ZipCsvReader:
         """Recusa o índice grande ANTES de o `zipfile` lê-lo e criar um objeto por entrada.
 
         Usa as funções privadas do próprio `zipfile` para saber quantos bytes ele vai ler (zip64
-        incluído): um segundo parser poderia discordar dele num arquivo hostil. O que não for um
-        ZIP legível segue para o `ZipFile`, que o recusa.
+        incluído): um segundo parser poderia discordar dele num arquivo hostil. O valor conferido é
+        o DECLARADO no fim do arquivo, então um arquivo corrompido que declare um índice grande é
+        recusado aqui. O que não tiver um fim de ZIP legível segue para o `ZipFile`.
         """
         opened = isinstance(self.path, str | os.PathLike)
         fp = open(self.path, "rb") if opened else self.path
@@ -243,7 +245,7 @@ class ZipCsvReader:
             if opened:
                 fp.close()
         if endrec and endrec[zipfile._ECD_SIZE] > self.max_index_bytes:
-            raise _Rejected(f"índice do ZIP com mais de {self.max_index_bytes} bytes")
+            raise _Rejected(f"índice declarado do ZIP com mais de {self.max_index_bytes} bytes")
 
     def _csv_items(self, zf):
         items = [info for info in zf.infolist() if info.filename.lower().endswith(".csv")]
