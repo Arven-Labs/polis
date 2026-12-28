@@ -9,6 +9,7 @@ Mais recente no topo.
 - **Testes:** rodada vermelha (`b0b5b96`, só o passo): a isca apareceu em `CONTEXT`, `DETAIL` e `STATEMENT`. A terceira isca (conexão derrubada) entrou depois das revisões e não teve rodada vermelha; a mutação `panic` → `fatal` a prova. CI de `f735f8b` verde.
 - **Revisões:** `security-auditor` e `adversarial-reviewer` em `dd0085d`, com releitura do delta até `f735f8b`; sem achado crítico, alto ou médio do auditor. Ficaram o P-44 e o P-45.
 - **Mutações (3, base `f735f8b`, PRs #1837–#1839):** sem `panic`, vazam os `STATEMENT`; sem `terse`, `CONTEXT` e `DETAIL`; com `fatal`, só o `STATEMENT` da conexão derrubada. As três falharam no passo novo, como previsto.
+- **Próximo:** P-45 (dado pessoal no terminal; lido, não reproduzido: começa por um teste), depois P-44, P-37 (5), P-40 e P-43 (`project/PENDING.md`); Dependabot #1809 (psycopg) aberto. O P-29 espera o dono criar o check no Healthchecks. Nada disto conta para o marco.
 
 ### 2026-12-28 — Sessão 312 (P-41: valor com NUL é linha malformada; PR #1825; sessão individual)
 
