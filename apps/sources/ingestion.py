@@ -60,6 +60,11 @@ from .zip_csv_sum import ZipCsvSumReader
 
 KEEP_LOADS = 3
 BATCH_SIZE = 1000
+# O lote também fecha por tamanho (caracteres do nome do item e dos valores): quem controla o
+# tamanho da linha é a fonte, e 1000 linhas enormes ficariam em memória e num `INSERT` só (P-37).
+# O lote passa do teto em até uma linha, e o JSON montado para o banco é maior que a contagem
+# (acentos viram `\uXXXX`): o número limita a ordem de grandeza, não os bytes.
+BATCH_CHARS = 5_000_000
 LOAD_TIMEOUT = 1200
 ERROR_DETAIL_MAX = 200
 
@@ -412,13 +417,16 @@ def _storable_etag(etag):
 
 def _store(reader, run, batch_size):
     batch = []
+    chars = 0
     loaded = 0
     for item_name, values in reader.rows():
         batch.append(RawRecord(run=run, item_name=item_name, values=values))
-        if len(batch) >= batch_size:
+        chars += len(item_name) + sum(map(len, values.values()))
+        if len(batch) >= batch_size or chars >= BATCH_CHARS:
             RawRecord.objects.bulk_create(batch)
             loaded += len(batch)
             batch = []
+            chars = 0
     if batch:
         RawRecord.objects.bulk_create(batch)
         loaded += len(batch)
