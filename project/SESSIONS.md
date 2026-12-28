@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 309 (P-37, caminho 3: o lote da ingestão fecha por tamanho; PR #1796; sessão individual)
+
+- **Pedido:** continuar o P-37; plano aprovado pelo dono. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `BATCH_CHARS` e `_store` em `apps/sources/ingestion.py`; `tests/test_lote_por_tamanho.py`. Sem migração. Medições e limites: ADR 0039, atualização desta sessão.
+- **Testes:** rodada vermelha (`178dbee`): 5 falhas e 4413 passaram; linhas pequenas e contagem total passaram de primeira, como caracterização. Os testes de caracteres (não bytes) e de recomeço após fechar por linhas entraram depois da revisão, sem rodada vermelha (provados pelas mutações m8 e m9). CI de `393654e` verde.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `78a6de5`; sem achado crítico, alto ou médio. O delta até `393654e` é teste e comentário.
+- **Mutações (9, base `393654e`, PRs #1799–#1807):** todas caíram, com os testes previstos (m1 a m9: 3, 5, 6, 3, 1, 2, 74, 1 e 1 testes; na m7, 6 são do arquivo novo).
+- **Não verificado:** o efeito na VPS, a memória do PostgreSQL e uma carga de arquivo real.
+- **Próximo:** P-37 (4) e (5) (`project/PENDING.md`).
+
 ### 2026-12-27 — Sessão 308 (P-37, caminho 2: teto dos nomes de colunas ignoradas; PR #1784; sessão individual)
 
 - **Pedido:** P-37 (2); o dono escolheu 100.000 caracteres e o texto do erro. Não conta para o marco (produto da vez: anchor).
