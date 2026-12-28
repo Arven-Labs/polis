@@ -11,6 +11,14 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-polis}
       POSTGRES_USER: ${POSTGRES_USER:-polis}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    # P-42: o erro registrado não leva o comando nem o contexto, que carregam os valores das linhas
+    # (nome civil, ADR 0005). A mensagem principal do erro continua (e às vezes cita um valor).
+    command:
+      - postgres
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
