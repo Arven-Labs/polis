@@ -86,7 +86,7 @@ MAX_RECORD_LINES = 100
 # eles ficam em memória até o fim da carga. Decisão do dono (2026-12-27); o maior cabeçalho medido
 # nas fontes em ZIP tem 51 colunas (`project/fontes/tse.md`). Limita o acúmulo entre itens, não o
 # pico de um cabeçalho, que é lido inteiro antes da conta (P-36).
-MAX_IGNORED_CHARS = 100_000
+MAX_IGNORED_CHARS = 100_001
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
