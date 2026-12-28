@@ -23,6 +23,7 @@ Nada em 80/443. No seu computador: `ssh -L 8443:127.0.0.1:8443 usuario@servidor`
 ## Conferir saúde
 - `dc ps`: `db`, `web`, `front`, `agendador` e `backup` devem estar `healthy`; `static` termina (`Exited 0`). `backup` fica `unhealthy` quando passam 26 h sem um backup bem-sucedido: olhe `dc logs backup`.
 - `dc logs --tail=50 agendador`: uma linha por minuto de `collect_due` ("nada vencido" ou o que coletou). Erro de normalização aparece aqui e faz o comando sair com erro; o laço continua.
+- `dc logs db` mostra só a linha principal de cada erro, sem o comando, o `DETAIL` e o `CONTEXT`, porque eles carregam dado pessoal (P-42, ADR 0005). Para uma coleta que falhou como `other`, cruze o horário da execução com a linha `ERROR:` do `db`; se não bastar, reproduza a carga num banco descartável, fora da produção. Não aumente a verbosidade nem ligue log de consultas na produção. O primeiro `up` depois desta mudança recria o `db` (queda curta).
 
 ## Forçar uma coleta
 No admin, ponha uma data passada em `next_collection_at` do conjunto; o agendador pega no minuto seguinte.
