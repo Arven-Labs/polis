@@ -213,8 +213,8 @@ class ZipCsvReader:
     def _rows(self):
         failure = None
         try:
-            self._check_index()
             with zipfile.ZipFile(self.path) as zf:
+                self._check_index()
                 items = self._csv_items(zf)
                 layouts = self._read_layouts(zf, items)
                 for info, indices, width in layouts:
