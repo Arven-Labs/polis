@@ -275,6 +275,7 @@ class ZipCsvReader:
                     f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
                 )
             ignored |= new
+            self.ignored_columns = ignored
             layouts.append((info, indices, width))
         self.ignored_columns = ignored
         return layouts
