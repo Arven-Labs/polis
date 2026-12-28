@@ -167,7 +167,7 @@ def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte, monkeypatch):
     assert _campos(conjunto) == (["extra"], [])
     # Como um conjunto que já tinha carga antes da migração: nada registrado.
     Dataset.objects.filter(pk=conjunto.pk).update(seen_dropped_columns=None)
-    # O ZIP pode guardar a hora em que foi montado: o mesmo arquivo não pode depender do relógio.
+    # Relógio adiantado de propósito: se `_zip` voltar a gravar a hora, o hash muda e nada é pulado.
     relogio = time.time
     monkeypatch.setattr(time, "time", lambda: relogio() + 10)
 
