@@ -25,7 +25,7 @@ A coleta ignora o que não está na allowlist (ADR 0005) e gravava os nomes em `
 - **Aplique a migração `0019` antes de subir o código:** sem ela o `collect_due` falha inteiro.
 - **Nota grande demais:** as notas de todos os conjuntos vão numa mensagem só. Se o webhook a recusar pelo tamanho, nenhuma sai e a tentativa se repete a cada minuto; a ação no admin destrava. O limite do webhook real não foi medido.
 - **Rajada:** uma fonte que passe a publicar milhares de nomes gera uma mensagem por minuto e pode gastar a cota do webhook, que os alertas e o aviso do backup também usam. A ação no admin para a rajada. O dono escolheu só documentar.
-- **Listas sem teto:** `seen` e `new` crescem com o que a fonte publicar.
+- **Listas sem teto:** `seen` e `new` crescem com o que a fonte publicar (cada carga de ZIP traz no máximo 100.000 caracteres de nomes desde a Sessão 308, ADR 0039; o acumulado entre cargas segue sem teto).
 - **Dado pessoal em nome de coluna:** se uma fonte usar nome ou CPF como chave, ele vai ao webhook (antes ficava só na execução). Hipótese; não visto em dado real.
 - **A ação do admin** marca o que está no banco no momento do clique, não o que a página mostrou, e não grava registro do que marcou.
 - **Base pela última carga:** chave opcional que faltou justamente nela sai uma vez como nova.
