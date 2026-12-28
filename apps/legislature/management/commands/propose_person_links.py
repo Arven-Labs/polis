@@ -21,6 +21,7 @@ class Command(BaseCommand):
             # nascimento): não é repassada nem encadeada; só o nome da classe.
             failed = True
             error_class = unexpected_error_class(error)
+            self.stderr.write(str(error))
         if failed:
             raise CommandError(
                 f"A proposta de ligações falhou de forma inesperada ({error_class}). "
