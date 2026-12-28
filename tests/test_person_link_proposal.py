@@ -8,6 +8,7 @@ evidência). Sem par ou com mais de um candidato não propõe; par com ligação
 não é re-proposto; o comando é idempotente, sem rede, e imprime só contagens.
 """
 
+import logging
 import socket
 from datetime import date
 from io import StringIO
@@ -440,7 +441,7 @@ def falha_na_gravacao(monkeypatch, erro):
     monkeypatch.setattr(QuerySet, "bulk_create", falha)
 
 
-def test_recusa_do_banco_nao_mostra_o_nome_nem_a_data(run):
+def test_recusa_do_banco_nao_mostra_o_nome_nem_a_data(run, capsys, caplog):
     from apps.legislature.models import ParliamentarianPersonLink
 
     deputado(run)
@@ -456,12 +457,19 @@ def test_recusa_do_banco_nao_mostra_o_nome_nem_a_data(run):
         propor()
     assert "JOSE DA SILVA" in str(bruto.value) and "1980-03-04" in str(bruto.value)
 
+    caplog.set_level(logging.DEBUG)
+    capsys.readouterr()
+    caplog.clear()
+    saida, erros = StringIO(), StringIO()
+
     with pytest.raises(CommandError) as erro:
-        comando()
+        call_command("propose_person_links", stdout=saida, stderr=erros)
 
     assert str(erro.value) == mensagem_de_falha("IntegrityError")
     assert erro.value.__cause__ is None and erro.value.__context__ is None
-    assert ligacoes() == []
+    do_processo = capsys.readouterr()
+    canais = saida.getvalue() + erros.getvalue() + do_processo.out + do_processo.err + caplog.text
+    assert "JOSE DA SILVA" not in canais and "1980-03-04" not in canais
 
 
 def test_falha_inesperada_mostra_so_a_classe_da_excecao(run, monkeypatch):
