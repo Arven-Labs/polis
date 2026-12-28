@@ -161,7 +161,13 @@ class ZipCsvReader:
             codecs.lookup(encoding)
         except LookupError:
             raise ValueError("Codificação desconhecida.") from None
-        limits = (max_columns, max_line_chars, max_items, max_uncompressed_bytes)
+        limits = (
+            max_columns,
+            max_line_chars,
+            max_items,
+            max_uncompressed_bytes,
+            max_ignored_chars,
+        )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
         optional = (max_record_lines, max_rows)
@@ -178,6 +184,7 @@ class ZipCsvReader:
         self.max_uncompressed_bytes = max_uncompressed_bytes
         self.max_record_lines = max_record_lines
         self.max_rows = MAX_ROWS if max_rows is None else max_rows
+        self.max_ignored_chars = max_ignored_chars
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
@@ -196,9 +203,8 @@ class ZipCsvReader:
         try:
             with zipfile.ZipFile(self.path) as zf:
                 items = self._csv_items(zf)
-                layouts = [(info, *self._read_layout(zf, info)) for info in items]
-                self.ignored_columns = set().union(*(ignored for _, _, _, ignored in layouts))
-                for info, indices, width, _ in layouts:
+                layouts = self._read_layouts(zf, items)
+                for info, indices, width in layouts:
                     yield from self._read_item(zf, info, indices, width)
         except _Rejected as exc:
             failure = exc.reason
@@ -251,6 +257,25 @@ class ZipCsvReader:
                 del line
                 raise _Rejected(f"mais de {self.max_rows} linhas")
             yield line
+
+    def _read_layouts(self, zf, items):
+        """Valida todos os cabeçalhos antes da 1ª linha e junta as colunas ignoradas."""
+        layouts = []
+        ignored = set()
+        chars = 0
+        for info in items:
+            indices, width, extra = self._read_layout(zf, info)
+            new = extra - ignored
+            chars += sum(len(column) for column in new)
+            # Recusa aqui, e não no fim: o que passa do teto não chega a se acumular (P-37).
+            if chars > self.max_ignored_chars:
+                raise _Rejected(
+                    f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
+                )
+            ignored |= new
+            layouts.append((info, indices, width))
+        self.ignored_columns = ignored
+        return layouts
 
     def _read_layout(self, zf, info):
         """Valida o cabeçalho de um item: (índices das permitidas, largura, colunas ignoradas)."""
