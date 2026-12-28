@@ -1,7 +1,7 @@
 """Valor com o caractere NUL vira linha rejeitada (P-41). Sem rede.
 
-O PostgreSQL não guarda NUL em `jsonb`: sem a recusa no leitor, a gravação falhava com um erro
-do banco e a carga terminava sem motivo.
+O PostgreSQL não guarda NUL em `jsonb`: sem a recusa no leitor, a gravação falhava e a carga
+terminava como `other`, sem motivo.
 """
 
 import hashlib
@@ -46,8 +46,11 @@ def _lido(leitor):
 ACEITA = {"id": "2", "nome": "b"}
 
 
-def test_nul_numa_linha_de_zip(tmp_path):
-    corpo = io.BytesIO(_zip(_csv(["1", NUL], ["2", "b"])))
+@pytest.mark.parametrize("valor", [NUL, "\x00"], ids=["no_meio", "sozinho"])
+@pytest.mark.parametrize("coluna", ["nome", "id"])
+def test_nul_numa_linha_de_zip(coluna, valor):
+    ruim = {"fora": "x", "nome": "a", "id": "1", coluna: valor}
+    corpo = io.BytesIO(_zip(_csv(list(ruim.values()), ["x", "b", "2"], colunas=list(ruim))))
 
     assert _lido(ZipCsvReader(corpo, COLUNAS)) == ([ACEITA], 2, 1)
 
@@ -56,7 +59,9 @@ def test_nul_numa_linha_de_csv_solto(tmp_path):
     caminho = tmp_path / "um.csv"
     caminho.write_bytes(_csv(["1", NUL], ["2", "b"]).encode("utf-8"))
 
-    assert _lido(PlainCsvReader(caminho, COLUNAS)) == ([ACEITA], 2, 1)
+    leitor = PlainCsvReader(caminho, COLUNAS, allow_multiline_records=True)
+
+    assert _lido(leitor) == ([ACEITA], 2, 1)
 
 
 def test_nul_num_item_de_json(tmp_path):
@@ -67,7 +72,8 @@ def test_nul_num_item_de_json(tmp_path):
 
 
 def test_nul_em_coluna_ignorada_continua_aceito():
-    texto = _csv(["2", "b", NUL], colunas=[*COLUNAS, "fora"])
+    # A ignorada vem antes das permitidas: a checagem é pelo nome, não pela posição.
+    texto = _csv([NUL, "b", "2"], colunas=["fora", "nome", "id"])
 
     assert _lido(ZipCsvReader(io.BytesIO(_zip(texto)), COLUNAS)) == ([ACEITA], 1, 0)
 
@@ -124,8 +130,9 @@ def _conjunto(formato):
     [
         (Dataset.Format.ZIP_CSV, _zip(_csv(["1", NUL], ["2", "b"]))),
         (Dataset.Format.JSON, _json({"id": "1", "nome": NUL}, {"id": "2", "nome": "b"})),
+        (Dataset.Format.CSV, _csv(["1", NUL], ["2", "b"]).encode("utf-8")),
     ],
-    ids=["zip", "json"],
+    ids=["zip", "json", "csv"],
 )
 def test_a_carga_com_nul_falha_como_linha_malformada(formato, corpo):
     run = ingest(_conjunto(formato), Cliente(corpo))

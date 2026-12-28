@@ -3,7 +3,8 @@
 É o `ZipCsvReader` com a fonte dos bytes trocada: em vez de itens de um ZIP, lê um arquivo.
 Tudo o mais é herdado e vale igual: leitura pelo NOME da coluna, só a allowlist sai, falha fechada
 se uma coluna permitida faltar ou se repetir, coluna nova só é ignorada e registrada, linha de
-largura errada é rejeitada e contada, e nenhuma mensagem de erro cita valor de linha.
+largura errada ou com NUL numa coluna permitida é rejeitada e contada, e nenhuma mensagem de erro
+cita valor de linha.
 A exceção é `max_ignored_chars`: há um cabeçalho só, nada se acumula, e o teto não é conferido.
 
 O que muda para os arquivos anuais da Câmara (medidos em 2026-11-24):
