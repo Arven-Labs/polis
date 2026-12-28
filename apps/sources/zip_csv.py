@@ -245,7 +245,7 @@ class ZipCsvReader:
         finally:
             if opened:
                 fp.close()
-        if endrec and endrec[zipfile._ECD_SIZE] > self.max_index_bytes:
+        if endrec and endrec[zipfile._ECD_SIZE] >= self.max_index_bytes:
             raise _Rejected(f"índice declarado do ZIP com mais de {self.max_index_bytes} bytes")
 
     def _csv_items(self, zf):
