@@ -65,7 +65,8 @@ def _corpo(quantas, nome="AAAA", item=ITEM):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
         linhas = [f"{numero};{nome}" for numero in range(quantas)]
-        zf.writestr(item, "\n".join([";".join(COLUNAS), *linhas]) + "\n")
+        texto = "\n".join([";".join(COLUNAS), *linhas]) + "\n"
+        zf.writestr(item, texto.encode("iso-8859-1"))
     return buffer.getvalue()
 
 
@@ -113,6 +114,24 @@ def test_a_soma_recomeca_depois_de_cada_lote(monkeypatch, lotes):
     monkeypatch.setattr(ingestion, "BATCH_CHARS", 2 * LINHA)
 
     _carrega(_corpo(6))
+
+    assert lotes == [2, 2, 2]
+
+
+@pytest.mark.django_db
+def test_o_tamanho_conta_caracteres_e_nao_bytes(monkeypatch, lotes):
+    monkeypatch.setattr(ingestion, "BATCH_CHARS", LINHA + 1)
+
+    _carrega(_corpo(5, nome="éééé"))
+
+    assert lotes == [2, 2, 1]
+
+
+@pytest.mark.django_db
+def test_a_soma_recomeca_tambem_quando_o_lote_fecha_por_linhas(monkeypatch, lotes):
+    monkeypatch.setattr(ingestion, "BATCH_CHARS", 3 * LINHA)
+
+    _carrega(_corpo(6), batch_size=2)
 
     assert lotes == [2, 2, 2]
 
