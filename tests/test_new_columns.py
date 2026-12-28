@@ -8,6 +8,7 @@ allowlist.
 
 import hashlib
 import io
+import time
 import zipfile
 from datetime import UTC, datetime, timedelta
 from io import StringIO
@@ -41,7 +42,8 @@ def _zip(extras, linhas=("1;ANA",)):
     corpo = "".join(f"{linha}{';x' * len(extras)}\n" for linha in linhas)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
-        zf.writestr("cand_AC.csv", f"{cabecalho}\n{corpo}")
+        # `ZipInfo` tem data fixa (1980); o nome em texto gravaria a hora atual e mudaria o hash.
+        zf.writestr(zipfile.ZipInfo("cand_AC.csv"), f"{cabecalho}\n{corpo}")
     return buffer.getvalue()
 
 
@@ -159,12 +161,15 @@ def test_pendencia_nao_repete_e_coluna_vista_que_some_e_volta_nao_e_nova(fonte):
     assert _campos(conjunto) == (["extra"], ["apelido", "corRaca"])
 
 
-def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte):
+def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte, monkeypatch):
     conjunto = _conjunto(fonte)
     _carregar(conjunto, ["extra"])
     assert _campos(conjunto) == (["extra"], [])
     # Como um conjunto que já tinha carga antes da migração: nada registrado.
     Dataset.objects.filter(pk=conjunto.pk).update(seen_dropped_columns=None)
+    # Relógio adiantado de propósito: se `_zip` voltar a gravar a hora, o hash muda e nada é pulado.
+    relogio = time.time
+    monkeypatch.setattr(time, "time", lambda: relogio() + 10)
 
     pulada = _carregar(conjunto, ["extra"])
 

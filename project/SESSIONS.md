@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2026-12-27 — Sessão 307 (P-38: teste que dependia do relógio; PR #1783; sessão individual)
+
+- **Pedido:** "bora continuar". Não conta para o marco (produto da vez: anchor).
+- **Feito:** em `tests/test_new_columns.py`, o `_zip` passou a usar `ZipInfo` (data fixa) e o teste da carga pulada adianta o relógio 10 s entre as cargas. Nada em `apps/`.
+- **Testes:** rodada vermelha (`1fe519e`): 1 falha, 4400 passaram, com `(SUCCEEDED, 1) == (SUCCEEDED, 0)`, a mesma asserção do run `52186354823`. Sem mutações: a rodada vermelha é a prova.
+- **Não verificado:** que o relógio foi a causa daquele run em particular (o log não traz os hashes).
+
 ### 2026-12-27 — Sessão 306 (P-37, caminho 1: tetos no leitor de soma de votos; PR #1772; sessão individual)
 
 - **Pedido:** P-37 (1); o dono escolheu 200.000 pares, 40 caracteres e os textos de erro. Não conta para o marco (produto da vez: anchor).
