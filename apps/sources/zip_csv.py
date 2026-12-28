@@ -270,12 +270,12 @@ class ZipCsvReader:
             new = extra - ignored
             chars += sum(len(column) for column in new)
             # Recusa aqui, e não no fim: o que passa do teto não chega a se acumular (P-37).
-            if chars > self.max_ignored_chars:
-                raise _Rejected(
-                    f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
-                )
             ignored |= new
             layouts.append((info, indices, width))
+        if chars > self.max_ignored_chars:
+            raise _Rejected(
+                f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
+            )
         self.ignored_columns = ignored
         return layouts
 
