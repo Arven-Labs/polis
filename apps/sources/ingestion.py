@@ -421,7 +421,7 @@ def _store(reader, run, batch_size):
     loaded = 0
     for item_name, values in reader.rows():
         batch.append(RawRecord(run=run, item_name=item_name, values=values))
-        chars += len(item_name) + sum(map(len, values.values()))
+        chars += len(item_name) + len(next(iter(values.values())))
         if len(batch) >= batch_size or chars >= BATCH_CHARS:
             RawRecord.objects.bulk_create(batch)
             loaded += len(batch)
