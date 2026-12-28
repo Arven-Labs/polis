@@ -120,3 +120,16 @@ def test_surrogate_solitario_vira_erro_de_json_e_nao_grava(tmp_path, texto):
         write_dados(destino, [{"nome": texto}])
 
     assert not destino.exists()
+
+
+def test_aninhamento_gigante_na_gravacao_vira_erro_de_json_e_nao_grava(tmp_path):
+    destino = tmp_path / "saida.json"
+    fundo = 1
+    for _ in range(200_000):
+        fundo = {"a": fundo}
+
+    with pytest.raises(InvalidJsonError, match="^JSON aninhado demais$") as achado:
+        write_dados(destino, [{"x": fundo}])
+
+    assert isinstance(achado.value.__context__, RecursionError)
+    assert not destino.exists()

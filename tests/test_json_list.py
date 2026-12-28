@@ -224,6 +224,25 @@ def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
 
 
+def test_item_que_le_mas_nao_regrava_por_aninhamento_vira_esquema(tmp_path):
+    # P-43: o `json.loads` aceita mais níveis de objeto do que o `json.dumps` grava (medido no
+    # Python 3.14.10 com pilha de 8 MiB: ~52 mil contra ~29 mil). 40 mil fica no meio.
+    niveis = 40_000
+    fundo = b'{"a":' * niveis + b"1" + b"}" * niveis
+    corpo = pagina(item(1, x="MARCA")).replace(b'"MARCA"', fundo)
+    (tmp_path / "pagina.json").write_bytes(corpo)
+    # Premissa: a leitura da página passa; a falha é só na gravação.
+    json_list.load_json(tmp_path / "pagina.json", json_list.MAX_PAGE_BYTES)
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi({1: corpo}))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert run.error_detail == "JSON aninhado demais"
+    assert valores_gravados(run) == []
+
+
 def test_valor_gigante_rejeita_a_carga_inteira():
     dataset = make_dataset()
 
