@@ -222,7 +222,8 @@ jobs:
           docker compose run --rm web python manage.py migrate --noinput
 
       # P-42: o erro que o banco registra não pode levar o valor da linha (nome civil, ADR 0005).
-      - name: O log do banco não guarda os valores das linhas
+      # Cobre STATEMENT, DETAIL e CONTEXT, não a mensagem principal do erro.
+      - name: O log do banco não guarda o comando nem o detalhe dos erros
         run: |
           docker compose exec -T db psql -U polis -d polis <<'SQL'
           CREATE TEMP TABLE isca_json (v jsonb);
@@ -231,17 +232,23 @@ jobs:
           INSERT INTO isca_unica VALUES ('ISCA-NAO-VAZAR');
           INSERT INTO isca_unica VALUES ('ISCA-NAO-VAZAR');
           SQL
-          # Controle: os dois erros chegaram ao log. Sem isso, "a isca não aparece" não prova nada.
+          # Conexão derrubada no meio de um comando (um `stop` durante uma carga): FATAL, que só
+          # `panic` cala. O `psql` sai com erro, como esperado.
+          docker compose exec -T db psql -U polis -d polis \
+            -c "SELECT pg_terminate_backend(pg_backend_pid()), pg_sleep(5), 'ISCA-NAO-VAZAR';" || true
+          # Controle: os três erros chegaram ao log. Sem isso, "a isca não aparece" não prova nada.
+          log="$RUNNER_TEMP/db.log"
           for tentativa in $(seq 10); do
-            docker compose logs --no-color db > db.log
-            if grep -q 'ERROR:.*unsupported Unicode escape sequence' db.log &&
-              grep -q 'ERROR:.*duplicate key value' db.log; then
+            docker compose logs --no-color db > "$log"
+            if grep -q 'ERROR:.*unsupported Unicode escape sequence' "$log" &&
+              grep -q 'ERROR:.*duplicate key value' "$log" &&
+              grep -q 'FATAL:.*terminating connection due to administrator command' "$log"; then
               break
             fi
             test "$tentativa" -lt 10 || { echo 'os erros não apareceram no log do banco'; exit 1; }
             sleep 1
           done
-          if grep 'ISCA-NAO-VAZAR' db.log; then
+          if grep 'ISCA-NAO-VAZAR' "$log"; then
             echo 'o valor da linha apareceu no log do banco'
             exit 1
           fi

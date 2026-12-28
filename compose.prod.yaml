@@ -11,8 +11,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-polis}
       POSTGRES_USER: ${POSTGRES_USER:-polis}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
-    # P-42: o erro registrado não leva o comando nem o contexto, que carregam os valores das linhas
-    # (nome civil, ADR 0005). A mensagem principal do erro continua (e às vezes cita um valor).
+    # P-42: o erro registrado não leva o comando (STATEMENT) nem o detalhe e o contexto (DETAIL,
+    # CONTEXT), que carregam os valores das linhas (nome civil, ADR 0005). A mensagem principal
+    # continua (e às vezes cita um valor). Não ligue aqui `log_statement`, `log_min_duration_*` nem
+    # `auto_explain`: eles escrevem a consulta, com os valores, na mensagem principal.
     command:
       - postgres
       - -c
