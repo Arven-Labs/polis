@@ -369,7 +369,12 @@ class ZipCsvReader:
                 if self.rows_read > self.max_rows:
                     raise _Rejected(f"mais de {self.max_rows} linhas")
                 multiline = physical > 1 and not self.allow_multiline_records
-                if len(record) != width or multiline:
+                # NUL numa coluna guardada: o PostgreSQL o recusa em `jsonb` (P-41).
+                if (
+                    len(record) != width
+                    or multiline
+                    or any("\x00" in record[index] for _, index in indices)
+                ):
                     self.rejected_rows += physical
                     # Solta já: senão dois registros grandes ficam vivos juntos na memória.
                     record = None

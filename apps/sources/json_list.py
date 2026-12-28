@@ -213,4 +213,7 @@ class JsonListReader:
         if isinstance(value, bool) or not isinstance(value, str | int | float):
             return None
         text = value if isinstance(value, str) else str(value)
+        # NUL: o PostgreSQL o recusa em `jsonb` (P-41).
+        if "\x00" in text:
+            return None
         return text if len(text) <= self.max_value_chars else None
