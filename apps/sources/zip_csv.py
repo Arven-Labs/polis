@@ -241,7 +241,7 @@ class ZipCsvReader:
         try:
             endrec = zipfile._EndRecData(fp)
         except OSError:
-            return
+            raise
         finally:
             if opened:
                 fp.close()
