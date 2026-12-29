@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 323 (P-37, restante (c): gravação do JSON em fluxo perto do teto; PR #1889; sessão individual)
+
+- **Pedido:** o dono pediu escolher a próxima tarefa segura entre as pendências (Dependabot #1809 não sem o dono). Escolhido o restante (c) do P-37, aberto na Sessão 322; ele também registrou a decisão do Dev sobre arquivo só com cabeçalho (fica para o ADR 0031/P-55 quando tocar neles). Não conta para o marco (produto da vez: anchor).
+- **Feito (código em `6620ce8`):** `write_dados` já validava tudo antes de abrir; agora grava o envelope e cada `part` em fluxo e alimenta o `hashlib.sha256` parte a parte, sem `join` nem concatenação, e solta a `str` de cada linha (`del text`). Bytes, SHA, `size_bytes`, teto e recusa antes de abrir continuam iguais. ADR 0039 atualizado e P-37 (c) fechado; (a) e (b) seguem abertos.
+- **Rodadas:** vermelha `3b2e012` (`Tests`: 1 falha, `assert 4251087 < 2*1024**2`, 4503 passaram); verde `6620ce8` (`Tests`, run 52624798412, 4504 passaram).
+- **Revisões:** `security-auditor` em `6620ce8`: aprovado, sem achados. `adversarial-reviewer` em `6620ce8`: sem crítico; importante só de registro (riscar a frase antiga das três cópias e não chamar o teste de 2 MiB de medição no teto), aplicado; sugestão `del text` não é coberto pelo teste (mantido como micro-otimização) e duas fontes para o tamanho (cobertos pelos testes de 0/1/2/100 linhas).
+- **Mutações (3, base `6620ce8`, PRs #1890–#1892, job `Tests` e `Compose`, fechadas):** m1 (voltar `join`+concatenação: 1, o novo), m2 (sem a vírgula no digest: 1, o novo), m3 (sem o envelope no digest: 4, o novo, `test_gravacao_embrulha_em_dados_compacto_e_devolve_sha_e_tamanho_do_arquivo`, `test_acento_vai_em_utf8_sem_escape` e `test_o_arquivo_e_o_json_compacto_ordenado_com_sha256_e_tamanho_do_conteudo`): todas como previsto.
+- **Não verificado:** pico no teto real de 50 MiB (só 2 MiB em escala, tracemalloc); falha de I/O no meio da escrita em fluxo (mesma classe de `write_bytes`: arquivo parcial/truncado).
+- **Próximo:** P-37 (5), (a) e (b), P-55, P-52, P-44, P-49, P-50 e P-56 (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios dos revisores:** `/tmp/opencode/p37c/`.
+
 ### 2026-12-29 — Sessão 322 (P-37 (6): teto do arquivo JSON já na gravação; PR #1882; sessão individual)
 
 - **Pedido:** retomar e fechar a P-37 (6) depois da interrupção (limite de consumo do Claude; continua no OpenCode). O PC reiniciou no meio; o clone foi consertado (27 arquivos vazios em `.git` apagados, `fetch` e `fsck --full` sem erro). Não conta para o marco (produto da vez: anchor).

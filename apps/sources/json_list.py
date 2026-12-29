@@ -87,7 +87,8 @@ def write_dados(destination, rows):
     grava (o limite da gravação é menor e depende da pilha) é recusado.
 
     O teto `MAX_FILE_BYTES`, o mesmo do leitor, é conferido linha a linha: um valor repetido em
-    milhares de linhas não chega a virar um texto de centenas de MB em memória (P-37).
+    milhares de linhas não chega a virar um texto de centenas de MB em memória (P-37). Depois de
+    validar tudo, grava e alimenta o SHA-256 parte a parte, sem juntar o arquivo inteiro de novo.
     """
     parts = []
     size = len(b'{"dados":[]}')
@@ -100,16 +101,29 @@ def write_dados(destination, rows):
             part = text.encode("utf-8")
         except UnicodeEncodeError:
             raise InvalidJsonError("texto que não é UTF-8 válido") from None
+        del text
         size += len(part) + bool(parts)
         if size > MAX_FILE_BYTES:
             raise InvalidJsonError("arquivo grande demais")
         parts.append(part)
-    data = b'{"dados":[' + b",".join(parts) + b"]}"
-    destination.write_bytes(data)
+    inicio = b'{"dados":['
+    fim = b"]}"
+    digest = hashlib.sha256()
+    with destination.open("wb") as arquivo:
+        arquivo.write(inicio)
+        digest.update(inicio)
+        for indice, part in enumerate(parts):
+            if indice:
+                arquivo.write(b",")
+                digest.update(b",")
+            arquivo.write(part)
+            digest.update(part)
+        arquivo.write(fim)
+        digest.update(fim)
     return DownloadResult(
         path=destination,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
+        sha256=digest.hexdigest(),
+        size_bytes=size,
         etag="",
         last_modified="",
     )

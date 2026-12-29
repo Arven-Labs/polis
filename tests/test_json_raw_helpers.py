@@ -143,6 +143,26 @@ def test_recusa_o_arquivo_grande_sem_monta_lo_na_memoria(tmp_path, monkeypatch):
     assert not (tmp_path / "saida.json").exists()
 
 
+def test_gravacao_que_da_certo_perto_do_teto_nao_multiplica_o_texto(tmp_path, monkeypatch):
+    # Perto do teto, a gravação não pode manter as partes, o join e a concatenação ao mesmo tempo.
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", 2 * 1024**2)
+    linhas = [{"a": "x" * 14_100} for _ in range(100)]
+    destino = tmp_path / "saida.json"
+
+    tracemalloc.start()
+    try:
+        resultado = write_dados(destino, linhas)
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    conteudo = destino.read_bytes()
+    assert 1_400_000 < len(conteudo) < 2 * 1024**2
+    assert resultado.size_bytes == len(conteudo)
+    assert resultado.sha256 == hashlib.sha256(conteudo).hexdigest()
+    assert pico < 2 * 1024**2
+
+
 def test_a_ordem_das_chaves_nao_muda_o_arquivo_nem_o_sha(tmp_path):
     uma = write_dados(tmp_path / "uma.json", [{"b": 1, "a": "x"}])
     outra = write_dados(tmp_path / "outra.json", [{"a": "x", "b": 1}])
