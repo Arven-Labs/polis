@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 318 (P-46: `apply_tombstones` falha com mensagem curta; PR #1859; sessão individual)
+
+- **Pedido:** o dono mandou começar o P-46; em plan mode, escolheu o texto da mensagem (com o aviso de não subir o web). Não conta para o marco (produto da vez: anchor).
+- **Feito:** o comando pega qualquer `Exception` e levanta `CommandError` com a classe, sem a mensagem do banco nem encadeamento. O que é apagado não mudou. Runbook: o que fazer quando falha (a parte sobre backup anterior a uma migração é **hipótese não medida**). Os testes ficaram em `tests/test_retirement.py`, não num arquivo novo como o plano dizia.
+- **Medido:** em `3c1e2b4` os 3 testes falharam (4471 passaram), com o `DETAIL` real citando o nome parlamentar.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `bd0eec4`, sem crítico, alto ou médio; os 2 "importantes" do revisor (runbook e registro) e 2 sugestões de teste foram aplicados depois, não relidos por eles (sem mudança no código do comando).
+- **Mutações (4, base `9a68127`, PRs #1860–#1863, job `Tests`):** `raise` dentro do `except` (3 caem), mensagem com o erro (3), falha da Câmara escapando crua (1), `except DatabaseError` (1): todas como previsto.
+- **Não verificado:** `manage.py` real falhando (stderr e código de saída); um restore de verdade; Ctrl-C.
+- **Próximo:** P-44, P-37, P-40, P-49 e P-50 (`project/PENDING.md`) pedem decisão do dono; Dependabot #1809 aberto.
+
 ### 2026-12-28 — Sessão 317 (P-48: `Content-Length` gigante não vira erro inesperado; PR #1855; sessão individual)
 
 - **Pedido:** o dono mandou seguir com o P-48 e, ao saber que a premissa valia só em parte, escolheu manter a correção. Não conta para o marco (produto da vez: anchor).

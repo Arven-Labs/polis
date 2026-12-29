@@ -1,7 +1,8 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.elections import normalization, retirement
 from apps.legislature import deputy_identity_normalization, deputy_identity_retirement
+from apps.sources.normalization import unexpected_error_class
 
 
 class Command(BaseCommand):
@@ -15,6 +16,21 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        failed = False
+        try:
+            self._reapply()
+        except Exception as error:
+            # A mensagem de um erro do banco cita valores da linha: não é repassada nem
+            # encadeada; só o nome da classe.
+            failed = True
+            error_class = unexpected_error_class(error)
+        if failed:
+            raise CommandError(
+                f"A reaplicação das lápides falhou ({error_class}). Parte pode ter sido "
+                "aplicada. Não suba o web; rode de novo até terminar sem erro (repetir é seguro)."
+            )
+
+    def _reapply(self):
         name = f"{normalization.SOURCE_SLUG}/{normalization.DATASET_SLUG}"
         dataset = normalization.find_dataset()
         if dataset is None:
