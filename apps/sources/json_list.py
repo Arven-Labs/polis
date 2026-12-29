@@ -85,17 +85,26 @@ def write_dados(destination, rows):
     (`\\ud800`), gravar em UTF-8 não, e sem isto a carga cairia em `other` e não em `schema`.
     Pelo mesmo motivo, um aninhamento de objetos que o `json.loads` aceita e o `json.dumps` não
     grava (o limite da gravação é menor e depende da pilha) é recusado.
+
+    O teto `MAX_FILE_BYTES`, o mesmo do leitor, é conferido linha a linha: um valor repetido em
+    milhares de linhas não chega a virar um texto de centenas de MB em memória (P-37).
     """
-    try:
-        text = json.dumps(
-            {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-        )
-    except RecursionError:
-        raise InvalidJsonError("JSON aninhado demais") from None
-    try:
-        data = text.encode("utf-8")
-    except UnicodeEncodeError:
-        raise InvalidJsonError("texto que não é UTF-8 válido") from None
+    parts = []
+    size = len(b'{"dados":[]}')
+    for row in rows:
+        try:
+            text = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        except RecursionError:
+            raise InvalidJsonError("JSON aninhado demais") from None
+        try:
+            part = text.encode("utf-8")
+        except UnicodeEncodeError:
+            raise InvalidJsonError("texto que não é UTF-8 válido") from None
+        size += len(part) + bool(parts)
+        if size > MAX_FILE_BYTES:
+            raise InvalidJsonError("arquivo grande demais")
+        parts.append(part)
+    data = b'{"dados":[' + b",".join(parts) + b"]}"
     destination.write_bytes(data)
     return DownloadResult(
         path=destination,
