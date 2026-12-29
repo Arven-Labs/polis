@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 319 (P-40: ZIP corrompido em bzip2, lzma ou zstd vira formato inválido; PR #1864; sessão individual)
+
+- **Pedido:** o dono mandou escolher uma tarefa segura que não dependesse de decisão dele. Sem plan mode (mesma receita do P-39 e do P-43). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `LZMAError` e `ZstdError` são erros previstos, e o `OSError` puro sem `errno` (o do bz2) também. Com `errno` ou subclasse, sobe como antes. Nenhum ZIP íntegro passa a ser recusado. ADR 0039 atualizado.
+- **Medido:** em `a4d473b` os 3 métodos falharam (4475 passaram); em `7487a79` falhou o caso da subclasse sem `errno` (4479 passaram).
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `1b167f1` e de novo em `48abe0e`, sem crítico nem alto e médio. Depois disso, só comentários e um caso de teste (`b1d8323`), não relidos.
+- **Mutações (5, base `b1d8323`, PRs #1865–#1869, job `Tests`):** sem `LZMAError`, sem `ZstdError`, sem a checagem de tipo, `errno` só 5 (1 cada) e tipo invertido (2): todas como previsto.
+- **Para o dono decidir:** P-52 (aceitar só `STORED` e `DEFLATED`) e P-53 (corrupção no cabeçalho pode gravar valor de linha em `dropped_columns`; este PR passa a alcançar isso também no bzip2).
+- **Não verificado:** a carga com banco nesses métodos; o método que o TSE usa.
+- **Próximo:** P-53, P-52, P-44, P-37, P-49 e P-50 (`project/PENDING.md`); Dependabot #1809 aberto.
+
 ### 2026-12-29 — Sessão 318 (P-46: `apply_tombstones` falha com mensagem curta; PR #1859; sessão individual)
 
 - **Pedido:** o dono mandou começar o P-46; em plan mode, escolheu o texto da mensagem (com o aviso de não subir o web). Não conta para o marco (produto da vez: anchor).
