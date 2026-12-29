@@ -236,6 +236,8 @@ def niveis_que_o_dumps_nao_grava():
         except RecursionError:
             return niveis
         niveis = niveis * 5 // 4
+        # Acima disso a página passaria de `MAX_PAGE_BYTES`: sem o teto, pilha ilimitada não para.
+        assert niveis < 800_000, "a pilha é grande demais para este cenário"
 
 
 def test_item_que_le_mas_nao_regrava_por_aninhamento_vira_esquema(tmp_path):
