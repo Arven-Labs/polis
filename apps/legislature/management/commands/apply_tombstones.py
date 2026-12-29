@@ -23,7 +23,7 @@ class Command(BaseCommand):
             # A mensagem de um erro do banco cita valores da linha: não é repassada nem
             # encadeada; só o nome da classe.
             failed = True
-            error_class = unexpected_error_class(error)
+            error_class = f"{unexpected_error_class(error)} {error}"
         if failed:
             raise CommandError(
                 f"A reaplicação das lápides falhou ({error_class}). Parte pode ter sido "
