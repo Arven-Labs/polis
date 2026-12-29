@@ -39,31 +39,42 @@ async function esperarNoAr(url, processo, saida) {
 }
 
 // `apiUrl` aponta para onde o front acha que está a API; por padrão, uma porta fechada.
+// P-56: `portaLivre()` solta a porta antes de o Next subir; se outro processo a ocupar no meio,
+// o Next sai com `EADDRINUSE` e aqui tentamos outra porta.
+const TENTATIVAS_PORTA = 5;
+
 export async function iniciarNext({
   apiUrl = "http://127.0.0.1:9",
   env = {},
   escolherPorta = portaLivre,
 } = {}) {
-  const porta = await escolherPorta();
-  const base = `http://127.0.0.1:${porta}`;
-  let texto = "";
-  const saida = () => texto;
-  const processo = spawn(process.execPath, ["server.js"], {
-    cwd: STANDALONE,
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      PORT: String(porta),
-      HOSTNAME: "127.0.0.1",
-      NEXT_TELEMETRY_DISABLED: "1",
-      API_URL: apiUrl,
-      ...env,
-    },
-  });
-  processo.stdout.on("data", (pedaco) => (texto += pedaco));
-  processo.stderr.on("data", (pedaco) => (texto += pedaco));
-  await esperarNoAr(`${base}/saude/`, processo, saida);
-  return { base, saida, parar: () => processo.kill() };
+  for (let tentativa = 1; ; tentativa += 1) {
+    const porta = await escolherPorta();
+    const base = `http://127.0.0.1:${porta}`;
+    let texto = "";
+    const saida = () => texto;
+    const processo = spawn(process.execPath, ["server.js"], {
+      cwd: STANDALONE,
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        PORT: String(porta),
+        HOSTNAME: "127.0.0.1",
+        NEXT_TELEMETRY_DISABLED: "1",
+        API_URL: apiUrl,
+        ...env,
+      },
+    });
+    processo.stdout.on("data", (pedaco) => (texto += pedaco));
+    processo.stderr.on("data", (pedaco) => (texto += pedaco));
+    try {
+      await esperarNoAr(`${base}/saude/`, processo, saida);
+      return { base, saida, parar: () => processo.kill() };
+    } catch (erro) {
+      const mensagem = erro instanceof Error ? erro.message : String(erro);
+      if (tentativa >= TENTATIVAS_PORTA || !mensagem.includes("EADDRINUSE")) throw erro;
+    }
+  }
 }
 
 // API falsa. `chamadas` registra "MÉTODO caminho" de cada pedido recebido. Troque `resposta`

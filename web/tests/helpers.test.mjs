@@ -41,3 +41,23 @@ test("iniciarNext tenta outra porta quando a escolhida já está ocupada", async
     await ocupada.fechar();
   }
 });
+
+test("iniciarNext desiste depois do limite de tentativas com a porta ocupada", async () => {
+  const ocupada = await ocuparPorta();
+  let chamadas = 0;
+  try {
+    await assert.rejects(
+      iniciarNext({
+        escolherPorta: async () => {
+          chamadas += 1;
+          return ocupada.port;
+        },
+      }),
+      /EADDRINUSE/,
+    );
+  } finally {
+    await ocupada.fechar();
+  }
+
+  assert.equal(chamadas, 5);
+});
