@@ -554,7 +554,11 @@ def test_resposta_do_ckan_fora_do_formato_para_com_license(ckan):
 
 def test_resposta_do_ckan_aninhada_demais_para_com_license():
     dataset = dataset_com_checagem()
-    cliente = FakeCkanClient(zip_ok("1;ANA"), ckan=b"[" * 200_000)
+    corpo = b"[" * 200_000
+    # Premissa: esta pilha estoura aqui. Sem isso o corpo daria erro comum de JSON.
+    with pytest.raises(RecursionError):
+        json.loads(corpo)
+    cliente = FakeCkanClient(zip_ok("1;ANA"), ckan=corpo)
 
     run = ingest(dataset, cliente)
 
