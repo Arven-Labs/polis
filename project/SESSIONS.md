@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 320 (P-53: carga que falha não grava `dropped_columns`; PR #1870; sessão individual)
+
+- **Pedido:** o dono escolheu "não gravar quando o erro é de formato" e, ao saber que a linha malformada continuava gravando, ampliou: só a carga sem erro grava. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `_load` grava a lista só quando não há `error_code`. ADR 0048 atualizado. Carga com sucesso não muda (P-54, aberto).
+- **Medido:** `8b1d2c2` (2 falharam, com o valor da linha gravado no banco) e `f2e76a3` (3 falharam) são as rodadas vermelhas. Em `a5b0aca` o teste do CRC **passou sem a correção** (arquivo pequeno: o CRC era conferido já no cabeçalho); o arquivo foi aumentado.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `b9f91fa` e de novo em `7925adf`, sem crítico nem alto ou médio. Depois, só texto no `PENDING.md`.
+- **Mutações (3, base `7925adf`, PRs #1871–#1873, job `Tests`):** omitir só no erro de esquema (2), só na linha malformada (3), nunca omitir (5): todas como previsto.
+- **Não verificado:** o P-54 com banco e webhook; execuções antigas em bancos locais.
+- **Próximo:** P-54, P-52, P-44, P-37, P-49 e P-50 (`project/PENDING.md`); Dependabot #1809 aberto.
+
 ### 2026-12-29 — Sessão 319 (P-40: ZIP corrompido em bzip2, lzma ou zstd vira formato inválido; PR #1864; sessão individual)
 
 - **Pedido:** o dono mandou escolher uma tarefa segura que não dependesse de decisão dele. Sem plan mode (mesma receita do P-39 e do P-43). Não conta para o marco (produto da vez: anchor).
