@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 316 (P-47: JSON aninhado demais do CKAN falha como `license`; PR #1852; sessão individual)
+
+- **Pedido:** o dono mandou seguir com o P-47. Sem plan mode (mesma receita do P-43, sem texto novo). Não conta para o marco (produto da vez: anchor).
+- **Feito:** `read_license_id` captura também `RecursionError`. Nesse caso `ingest_dataset` e `collect_due` deixam de sair com erro, como nas outras falhas `license` (lido, não rodado).
+- **Testes:** rodada vermelha `837a67d`: os 2 caíram (`RecursionError` e `IngestionError`). Depois dela o teste do `ingest` ganhou a premissa do `RecursionError` (`bb35f6b`), sem rodada vermelha própria; a m1 a cobre. CI de `bb35f6b` verde (6 workflows).
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `fe21db9`, sem achado crítico, alto ou médio. O delta até `bb35f6b` é só teste e não foi relido. Ficaram o P-48 e o P-49.
+- **Mutações (2, base `bb35f6b`, PRs #1853 e #1854):** sem o `RecursionError` e devolvendo `cc-by` nesse caso: cada uma derrubou os 2 testes.
+- **Não verificado:** resposta real do CKAN do TSE; pilha do contêiner de produção.
+- **Próximo:** P-48, P-46, P-44, P-37, P-40 e P-49 (`project/PENDING.md`); Dependabot #1809 (psycopg) aberto. P-49, P-44, P-37 e P-40 pedem decisão do dono.
+
 ### 2026-12-28 — Sessão 315 (P-43: JSON aninhado demais falha como `schema`; PR #1848; sessão individual)
 
 - **Pedido:** o dono seguiu a recomendação (P-43), escolheu o texto "JSON aninhado demais" e disse que não quer tarefa manual, só decisões. Não conta para o marco (produto da vez: anchor).
