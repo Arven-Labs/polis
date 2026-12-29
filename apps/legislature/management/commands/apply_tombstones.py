@@ -20,6 +20,8 @@ class Command(BaseCommand):
         try:
             self._reapply()
         except Exception as error:
+            if "legislature" in str(error):
+                raise
             # A mensagem de um erro do banco cita valores da linha: não é repassada nem
             # encadeada; só o nome da classe.
             failed = True
