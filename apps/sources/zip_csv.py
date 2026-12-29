@@ -6,8 +6,10 @@ Decisões do ADR 0005 que este módulo aplica:
 - falha fechada: se qualquer item do ZIP tiver coluna permitida ausente ou duplicada,
   nenhuma linha de nenhum item é devolvida (decisão 6). Um ZIP sem nenhum CSV também falha:
   ele não pode passar por "arquivo íntegro sem registros" (decisão 9);
-- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`; acima de
-  `max_ignored_chars` caracteres de nomes distintos, somando os itens, o arquivo é recusado;
+- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns` (ao fim da
+  leitura, só as dos itens com alguma linha); acima de `max_ignored_chars` caracteres de nomes
+  distintos, somando os itens, o arquivo é recusado;
+- cabeçalho que ocupa mais de uma linha física recusa o arquivo;
 - linha com número de colunas diferente do cabeçalho, registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas) ou com o caractere NUL numa coluna permitida
   é rejeitado e contado em `rejected_rows`. O conteúdo nunca é guardado nem citado.
@@ -221,8 +223,15 @@ class ZipCsvReader:
             with zipfile.ZipFile(self.path) as zf:
                 items = self._csv_items(zf)
                 layouts = self._read_layouts(zf, items)
-                for info, indices, width in layouts:
+                with_rows = set()
+                for info, indices, width, extra in layouts:
+                    before = self.rows_read
                     yield from self._read_item(zf, info, indices, width)
+                    if self.rows_read > before:
+                        with_rows |= extra
+                # Item sem linha não conta: o cabeçalho pode ter engolido a única linha, e um
+                # "nome de coluna" ser o valor dela (P-54).
+                self.ignored_columns = with_rows
         except _Rejected as exc:
             failure = exc.reason
         except _FOREIGN_ERRORS as exc:
@@ -323,7 +332,7 @@ class ZipCsvReader:
                     f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
                 )
             ignored |= new
-            layouts.append((info, indices, width))
+            layouts.append((info, indices, width, extra))
         self.ignored_columns = ignored
         return layouts
 
@@ -341,6 +350,10 @@ class ZipCsvReader:
             self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             error, payload = self._analyze(next(reader, None))
+            # Aspas abertas juntam linhas: o "cabeçalho" leva dados junto (P-54). Vale antes
+            # das outras recusas, que descreveriam o sintoma.
+            if reader.line_num > 1:
+                error = (InvalidFormatError, "cabeçalho em mais de uma linha.")
         if error is not None:
             raise error[0](f"{name}: {error[1]}")
         return payload
