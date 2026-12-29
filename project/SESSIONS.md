@@ -2,19 +2,16 @@
 
 Mais recente no topo.
 
-### 2026-12-29 — Sessão 322 (P-37 (6): teto do arquivo JSON já na gravação; PR #1882; sessão individual, INTERROMPIDA)
+### 2026-12-29 — Sessão 322 (P-37 (6): teto do arquivo JSON já na gravação; PR #1882; sessão individual)
 
-- **Estado:** parada a pedido do dono (limite de consumo do Claude; continua no OpenCode). O PC reiniciou no meio; o clone foi consertado (27 arquivos vazios em `.git` apagados, `fetch` e `fsck --full` sem erro).
-- **Feito (código em `1c27258`):** `write_dados` confere o teto linha a linha; `_flatten` devolve um gerador. A execução recusada pelo teto não grava mais `sha256_original` nem `size_bytes`; arquivo com dois defeitos pode trocar o motivo.
+- **Pedido:** retomar e fechar a P-37 (6) depois da interrupção (limite de consumo do Claude; continua no OpenCode). O PC reiniciou no meio; o clone foi consertado (27 arquivos vazios em `.git` apagados, `fetch` e `fsck --full` sem erro). Não conta para o marco (produto da vez: anchor).
+- **Feito (código em `1c27258`):** `write_dados` confere o teto linha a linha; `_flatten` guarda `(header, vote)` e devolve um gerador. A execução recusada pelo teto não grava mais `sha256_original` nem `size_bytes`; arquivo com dois defeitos pode trocar o motivo. ADR 0039 atualizado; P-37 (6) fechado em parte (restantes (a), (b) e (c) na linha) e aberto o P-56.
 - **Rodadas vermelhas (lidas nos relatórios dos revisores):** `5bd8b9c` (2 falhas), `0e68fa8` (1). A asserção de `sha256_original`/`size_bytes` não teve rodada vermelha.
-- **Revisões:** `security-auditor` e `adversarial-reviewer` em `964dc8f`, delta relido em `1c27258`: sem achado de código que impeça o merge. Os 7 checks verdes em `1c27258` (o `web` na 2ª tentativa; tentativa 1 com `EADDRINUSE`).
-- **Mutações (6, base `1c27258`, PRs #1883–#1888, job `Tests`):** m1, m2, m4, m5 e m6 caíram só nos testes previstos. **m3 (#1885) não lida** (ainda rodando).
-- **Próximo passo:**
-  1. `scripts/ci-falhas.sh Arven-Labs/polis 07874e5275af27b935b512f6b34dc3acde4c829b Tests`. Previsto para a m3: só `test_o_teto_do_arquivo_vale_na_gravacao_no_mesmo_byte_do_leitor`.
-  2. `scripts/fechar-mutacoes.sh polis 1883 1884 1885 1886 1887 1888`.
-  3. Completar o registro: ADR 0039 (Atualização da Sessão 322); no `PENDING.md`, abrir como restantes do P-37 (a) leitura de arquivo aceito até 1.151–1.254 MiB com listas vazias, (b) downloads acumulados sem teto total (`fetch_senate_processes`, `fetch_pages`; lido, não medido), (c) gravação perto do teto usa ~50 MiB a mais; e um item para `portaLivre()` em `web/tests/helpers.mjs` (causa do `EADDRINUSE` é hipótese).
-  4. Escrever o corpo do #1882, tirar de rascunho, `scripts/pr-ready.sh` e `merge-gate`. O push deste registro muda o head: conferir o CI no head novo; o delta é só registro.
-- **Relatórios dos revisores e previsão:** `/home/masterlxz/.cache/claude-tmp/claude-1000/s/355646203894/scratchpad/p37/`.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `964dc8f`, delta relido em `1c27258`: sem achado de código que impeça o merge. Os 7 checks verdes em `1c27258` (o `web` na 2ª tentativa; tentativa 1 com `EADDRINUSE`, P-56).
+- **Mutações (6, base `1c27258`, PRs #1883–#1888, job `Tests`, fechadas):** m1 (`* 1000`: 4 testes), m2 (`>=`: 1), m3 (sem as vírgulas: 1), m4 (`size = 0`: 1), m5 (conferir depois do laço: 1) e m6 (lista no lugar do gerador: 1): todas caíram só nos testes previstos.
+- **Não verificado:** a ingestão completa com banco sob entrada hostil e o efeito na VPS.
+- **Próximo:** P-37 (5) e restantes (a)–(c), P-55, P-52, P-44, P-49, P-50 e P-56 (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios dos revisores:** `/home/masterlxz/.cache/claude-tmp/claude-1000/s/355646203894/scratchpad/p37/`.
 
 ### 2026-12-29 — Sessão 321 (P-54: carga que dá certo não grava valor de linha como nome de coluna; PR #1874; sessão individual)
 
