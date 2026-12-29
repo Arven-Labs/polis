@@ -355,7 +355,7 @@ class ZipCsvReader:
             error, payload = self._analyze(next(reader, None))
             # Aspas abertas juntam linhas: o "cabeçalho" leva dados junto (P-54). Vale antes das
             # checagens de coluna, que descreveriam o sintoma. `payload` sai: tem o dado.
-            if reader.line_num > 1:
+            if reader.line_num > 10_000:
                 error, payload = (InvalidFormatError, "cabeçalho em mais de uma linha."), None
         if error is not None:
             raise error[0](f"{name}: {error[1]}")
