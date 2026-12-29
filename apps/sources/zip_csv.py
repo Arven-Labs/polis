@@ -42,11 +42,13 @@ import codecs
 import csv
 import hashlib
 import io
+import lzma
 import os
 import zipfile
 import zlib
 from collections import Counter
 from collections.abc import Iterator
+from compression import zstd
 
 # BOM UTF-8 como aparece depois de decodificar: em UTF-8 (U+FEFF) e em ISO-8859-1/cp1252
 # (bytes EF BB BF).
@@ -107,6 +109,8 @@ _FOREIGN_ERRORS = (
     zipfile.BadZipFile,
     csv.Error,
     zlib.error,
+    lzma.LZMAError,
+    zstd.ZstdError,
     NotImplementedError,  # compressão não suportada pelo zipfile
     EOFError,
     UnicodeError,
@@ -222,6 +226,12 @@ class ZipCsvReader:
         except _Rejected as exc:
             failure = exc.reason
         except _FOREIGN_ERRORS as exc:
+            failure = type(exc).__name__
+        except OSError as exc:
+            # O dado corrompido em bzip2 sai como `OSError` sem `errno` (P-40); com `errno` é
+            # falha de disco ou de sistema e sobe como é.
+            if exc.errno is not None:
+                raise
             failure = type(exc).__name__
         if failure is not None:
             # Fora do `except`: sem __context__ e sem os quadros da falha original.
