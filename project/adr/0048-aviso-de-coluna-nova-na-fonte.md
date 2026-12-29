@@ -47,3 +47,9 @@ O PostgreSQL recusa NUL em texto. **Decisão do dono:** o NUL vira `?` no nome d
 
 - **Vazio passa a ter dois sentidos:** a fonte não mandou, ou mandou um valor que não cabe. Não há log que os separe. Nenhum código relê o campo.
 - **Só o ETag:** o `_close` continua fora de `try` (P-35 no `PENDING.md`).
+
+## Atualização (Sessão 320, 2026-12-29): carga que falha não grava nomes (P-53)
+**Decisão do dono:** `IngestionRun.dropped_columns` só é gravado quando a carga não tem erro. Num arquivo corrompido ou com o cabeçalho colado na 1ª linha, um "nome de coluna" pode ser o valor de uma linha (ADR 0005, decisão 1). Descartado omitir só no erro de formato: o CSV sem CRC falha como `malformed_row` e continuava gravando.
+
+- **Lista vazia numa execução que falhou** não diz se havia colunas fora da allowlist. Nenhum código lê o campo de execução que falhou; só o admin o mostra.
+- **Não limpa o passado** e não alcança a carga que dá certo (P-54).
