@@ -18,6 +18,7 @@ from apps.sources.http_client import (
     BlockedError,
     DownloadError,
     PoliteClient,
+    _parse_length,
 )
 
 WALL = 1_700_000_000.0
@@ -397,6 +398,43 @@ def test_tamanho_declarado_acima_do_limite_e_recusado_antes_de_baixar(server, cl
     with pytest.raises(DownloadError):
         make_client(clock, max_bytes=100).download(url(server), tmp_path / "a.zip")
     assert list(tmp_path.iterdir()) == []
+
+
+# P-48: acima de 4300 dígitos o `int()` levanta `ValueError`. Com resposta `chunked` o
+# `http.client` não lê o `Content-Length`, então o valor chega a `_parse_length` em qualquer versão
+# (sem `chunked`, o 3.14.11 já falha na abertura e o teste não passaria pelo nosso código).
+
+
+def test_content_length_gigante_e_recusado_como_acima_do_limite(server, clock, tmp_path):
+    server.script = [Resposta(headers={"Content-Length": "9" * 4301}, chunked=True)]
+    with pytest.raises(DownloadError, match="anunciou arquivo acima do limite"):
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, clock, tmp_path):
+    server.script = [
+        Resposta(headers={"Content-Length": "0" * 5000 + str(len(CORPO))}, chunked=True)
+    ]
+    destino = tmp_path / "a.zip"
+
+    resultado = make_client(clock).download(url(server), destino)
+
+    assert resultado.size_bytes == len(CORPO)
+    assert destino.read_bytes() == CORPO
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("9" * 4301, 10**20 - 1),
+        ("0" * 5000 + "1000", 1000),
+        ("0" * 5000, 0),
+    ],
+    ids=["gigante", "zeros_a_esquerda", "so_zeros"],
+)
+def test_parse_length_com_milhares_de_digitos(texto, esperado):
+    assert _parse_length(texto) == esperado
 
 
 def test_limite_vale_tambem_sem_content_length(server, clock, tmp_path):

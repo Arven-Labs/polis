@@ -490,4 +490,10 @@ def _parse_length(value):
     if value is None:
         return None
     value = value.strip()
-    return int(value) if value.isascii() and value.isdigit() else None
+    if not (value.isascii() and value.isdigit()):
+        return None
+    # O `int()` recusa mais de 4300 dígitos (`ValueError`). Sem os zeros à esquerda, 20 dígitos já
+    # passam de qualquer limite, então cortar ali mantém a recusa por tamanho. No Python 3.14.11 o
+    # `http.client` já falha na abertura, menos quando ele não converte o valor: resposta `chunked`,
+    # ou um espaço que não seja SP nem tab na ponta (que o `strip()` daqui tira).
+    return int(value.lstrip("0")[:20] or "0")
