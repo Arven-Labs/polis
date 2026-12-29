@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError
 
 from apps.elections import normalization, retirement
 from apps.legislature import deputy_identity_normalization, deputy_identity_retirement
@@ -19,7 +20,7 @@ class Command(BaseCommand):
         failed = False
         try:
             self._reapply()
-        except Exception as error:
+        except DatabaseError as error:
             # A mensagem de um erro do banco cita valores da linha: não é repassada nem
             # encadeada; só o nome da classe.
             failed = True
