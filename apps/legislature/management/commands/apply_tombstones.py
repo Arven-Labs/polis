@@ -16,16 +16,13 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
-        failed = False
         try:
             self._reapply()
         except Exception as error:
             # A mensagem de um erro do banco cita valores da linha: não é repassada nem
             # encadeada; só o nome da classe.
-            failed = True
             error_class = unexpected_error_class(error)
-        if failed:
-            raise CommandError(
+            raise CommandError(  # noqa: B904
                 f"A reaplicação das lápides falhou ({error_class}). Parte pode ter sido "
                 "aplicada. Não suba o web; rode de novo até terminar sem erro (repetir é seguro)."
             )
