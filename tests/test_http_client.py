@@ -29,7 +29,7 @@ class Resposta:
     status: int = 200
     headers: dict = field(default_factory=dict)
     body: bytes = CORPO
-    declared_length: int | None = None
+    declared_length: int | str | None = None  # `str`: o valor do cabeçalho como escrito
     chunked: bool = False
     delay: float = 0.0
     # Gotejamento: manda o corpo 1 byte por vez e, antes de cada byte, adianta `drip_clock` em
@@ -75,7 +75,8 @@ class _Handler(BaseHTTPRequestHandler):
                         self.wfile.write(resposta.body[i : i + 1])
                 else:
                     self.wfile.write(resposta.body)
-                if tamanho > len(resposta.body):
+                # Com o valor em texto, o `http.client` pode não entendê-lo e ler até o fim.
+                if isinstance(tamanho, str) or tamanho > len(resposta.body):
                     self.close_connection = True
         except BrokenPipeError, ConnectionResetError:
             pass
@@ -397,6 +398,26 @@ def test_tamanho_declarado_acima_do_limite_e_recusado_antes_de_baixar(server, cl
     with pytest.raises(DownloadError):
         make_client(clock, max_bytes=100).download(url(server), tmp_path / "a.zip")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_content_length_de_milhares_de_digitos_e_recusado_como_acima_do_limite(
+    server, clock, tmp_path
+):
+    # P-48: acima de 4300 dígitos o `int()` do CPython levanta `ValueError`.
+    server.script = [Resposta(declared_length="9" * 4301)]
+    with pytest.raises(DownloadError, match="anunciou arquivo acima do limite"):
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, clock, tmp_path):
+    server.script = [Resposta(declared_length="0" * 5000 + str(len(CORPO)))]
+    destino = tmp_path / "a.zip"
+
+    resultado = make_client(clock).download(url(server), destino)
+
+    assert resultado.size_bytes == len(CORPO)
+    assert destino.read_bytes() == CORPO
 
 
 def test_limite_vale_tambem_sem_content_length(server, clock, tmp_path):
