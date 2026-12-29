@@ -70,13 +70,14 @@ def test_um_cabecalho_de_101_linhas_recusa_o_arquivo():
     assert str(erro.value) == RECUSA
 
 
-def test_um_cabecalho_e_um_registro_de_100_linhas_cada_sao_lidos():
+def test_um_cabecalho_de_100_linhas_cabe_no_teto_e_e_recusado_por_ter_mais_de_uma():
     extra = '"' + "\n" * 99 + '"'
-    colunas = [*COLUNAS, extra]
-    leitor = ZipCsvReader(_zip(colunas, _registro(colunas, 100)), COLUNAS)
+    leitor = ZipCsvReader(_zip([*COLUNAS, extra], ""), COLUNAS)
 
-    assert list(leitor.rows()) == []
-    assert leitor.rejected_rows == 100
+    with pytest.raises(InvalidFormatError) as erro:
+        list(leitor.rows())
+
+    assert str(erro.value) == "'um_BRASIL.csv': cabeçalho em mais de uma linha."
 
 
 def test_o_csv_solto_recusa_o_registro_de_101_linhas_pelo_padrao(tmp_path):

@@ -569,9 +569,16 @@ def test_execucao_sem_linhas_nao_conta_na_retencao():
         assert RawRecord.objects.filter(run=run).count() == 1
 
 
-def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
-    # Coluna fora da allowlist no cabeçalho: se a 2ª coleta relesse o arquivo, ela apareceria em
-    # `dropped_columns`; pular deixa a lista vazia. A 1ª grava `["EXTRA"]` como controle positivo.
+def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava(monkeypatch):
+    # A 2ª coleta do mesmo arquivo não o relê: o leitor é chamado uma vez só.
+    leituras = []
+    original = zip_csv.ZipCsvReader.rows
+
+    def contar(leitor):
+        leituras.append(leitor)
+        return original(leitor)
+
+    monkeypatch.setattr(zip_csv.ZipCsvReader, "rows", contar)
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
     primeira = ingest(dataset, FakeClient(dados))
@@ -581,8 +588,7 @@ def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
         IngestionRun.State.SUCCEEDED,
     )
     assert (primeira.rows_loaded, segunda.rows_loaded) == (0, 0)
-    assert primeira.dropped_columns == ["EXTRA"]
-    assert segunda.dropped_columns == []
+    assert len(leituras) == 1
     assert RawRecord.objects.count() == 0
 
 
