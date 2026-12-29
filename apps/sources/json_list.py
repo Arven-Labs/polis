@@ -83,8 +83,15 @@ def write_dados(destination, rows):
     `DownloadResult` do arquivo gravado (sem ETag). Um texto que não vira UTF-8 é recusado como
     `InvalidJsonError` antes de gravar qualquer coisa: `json.loads` aceita um surrogate solitário
     (`\\ud800`), gravar em UTF-8 não, e sem isto a carga cairia em `other` e não em `schema`.
+    Pelo mesmo motivo, um aninhamento de objetos que o `json.loads` aceita e o `json.dumps` não
+    grava (o limite da gravação é menor e depende da pilha) é recusado.
     """
-    text = json.dumps({"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    try:
+        text = json.dumps(
+            {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+    except RecursionError:
+        raise InvalidJsonError("JSON aninhado demais") from None
     try:
         data = text.encode("utf-8")
     except UnicodeEncodeError:

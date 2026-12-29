@@ -224,6 +224,41 @@ def test_o_ingest_marca_surrogate_como_esquema_e_nao_como_outro():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
 
 
+def niveis_que_o_dumps_nao_grava():
+    """Primeira profundidade (em passos de 25%) em que o `json.dumps` estoura nesta máquina."""
+    niveis = 5_000
+    while True:
+        objeto = 1
+        for _ in range(niveis):
+            objeto = {"a": objeto}
+        try:
+            json.dumps(objeto, sort_keys=True)
+        except RecursionError:
+            return niveis
+        niveis = niveis * 5 // 4
+        # Acima disso a página passaria de `MAX_PAGE_BYTES`: sem o teto, pilha ilimitada não para.
+        assert niveis < 800_000, "a pilha é grande demais para este cenário"
+
+
+def test_item_que_le_mas_nao_regrava_por_aninhamento_vira_esquema(tmp_path):
+    # P-43: o `json.loads` aceita mais níveis de objeto do que o `json.dumps` grava (~52 mil contra
+    # ~29 mil com pilha de 8 MiB). O limite depende da pilha, então a profundidade é procurada.
+    niveis = niveis_que_o_dumps_nao_grava()
+    fundo = b'{"a":' * niveis + b"1" + b"}" * niveis
+    corpo = pagina(item(1, x="MARCA")).replace(b'"MARCA"', fundo)
+    (tmp_path / "pagina.json").write_bytes(corpo)
+    # Premissa: a leitura da página passa; a falha é só na gravação.
+    json_list.load_json(tmp_path / "pagina.json", json_list.MAX_PAGE_BYTES)
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi({1: corpo}))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert run.error_detail == "JSON aninhado demais"
+    assert valores_gravados(run) == []
+
+
 def test_valor_gigante_rejeita_a_carga_inteira():
     dataset = make_dataset()
 

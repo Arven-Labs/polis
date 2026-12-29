@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 315 (P-43: JSON aninhado demais falha como `schema`; PR #1848; sessão individual)
+
+- **Pedido:** o dono seguiu a recomendação (P-43), escolheu o texto "JSON aninhado demais" e disse que não quer tarefa manual, só decisões. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `write_dados` trata o `RecursionError` do `json.dumps`. Nesse caso o `ingest` passa a devolver execução `failed`/`schema` em vez de levantar `IngestionError`, então `ingest_dataset` e `collect_due` deixam de sair com erro por ele, como nas outras falhas `schema` (lido, não rodado).
+- **Testes:** a 1ª rodada vermelha (`e2c8625`) não valeu para o `ingest`: 40 mil níveis fixos tinham sucesso na pilha do CI. O teste passou a procurar a profundidade; em `df9bb25` os 2 caíram (`IngestionError` e `RecursionError`, não por `assert`). Depois dela entrou um teto na busca (`21e7496`), sem rodada vermelha própria. CI de `21e7496` verde (6 workflows).
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `4d3565d`, sem achado crítico, alto ou médio no código. O delta até `21e7496` (teto no teste e docstring) não foi relido. Ficaram o P-47 (CKAN) e o item 6 do P-37.
+- **Mutações (3, base `21e7496`, PRs #1849–#1851):** sem o `try`, `except ValueError` e mensagem trocada: cada uma derrubou os 2 testes previstos.
+- **Não verificado:** efeito num servidor (não há produção); texto visto no admin ou no webhook.
+- **Próximo:** P-47, P-46, P-44, P-37 e P-40 (`project/PENDING.md`); Dependabot #1809 (psycopg) aberto. P-37 e P-40 pedem decisão do dono.
+
 ### 2026-12-28 — Sessão 314 (P-45: erro do banco em `propose_person_links` não mostra dado de pessoa; PR #1841; sessão individual)
 
 - **Pedido:** o dono seguiu a recomendação (P-45) e escolheu o texto ("Pode rodar de novo…"). Não conta para o marco (produto da vez: anchor).
