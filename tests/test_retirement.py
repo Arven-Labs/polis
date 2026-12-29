@@ -690,6 +690,7 @@ def _restaurado_do_backup(dataset):
     )
     lapidas().create(dataset=dataset, source_key=ANA, retired_in_run=run)
     lapidas().create(dataset=camara, source_key="1", retired_in_run=run_camara)
+    assert Person.objects.count() == 1 and Candidacy.objects.count() == 1
     return camara, deputada
 
 
@@ -739,7 +740,6 @@ def test_apply_tombstones_recusado_na_camara_nao_mostra_a_linha_do_banco(dataset
 
 def test_apply_tombstones_recusado_no_tse_nao_segue_para_a_camara(dataset, capsys, caplog):
     camara, deputada = _restaurado_do_backup(dataset)
-    assert Person.objects.count() == 1
     _sql(
         f"CREATE TABLE p46_ref (person_id bigint REFERENCES {Person._meta.db_table} (id))",
         f"INSERT INTO p46_ref SELECT id FROM {Person._meta.db_table}",  # noqa: S608
@@ -761,12 +761,16 @@ def test_apply_tombstones_com_erro_inesperado_mostra_so_a_classe(
 
     _restaurado_do_backup(dataset)
 
+    # Classe criada aqui: um `except` mais estreito que `Exception` não a pega.
+    class FalhaInesperada(Exception):
+        pass
+
     def falha(*args):
-        raise RuntimeError("DETAIL: SEGREDO-DE-TESTE")
+        raise FalhaInesperada("DETAIL: SEGREDO-DE-TESTE")
 
     monkeypatch.setattr(retirement, "erase", falha)
 
     erro, canais = _falha_do_comando(capsys, caplog)
 
-    assert str(erro) == _mensagem_de_falha("RuntimeError")
+    assert str(erro) == _mensagem_de_falha("FalhaInesperada")
     assert "SEGREDO-DE-TESTE" not in canais
