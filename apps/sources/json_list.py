@@ -115,7 +115,7 @@ def write_dados(destination, rows):
         for indice, part in enumerate(parts):
             if indice:
                 arquivo.write(b",")
-                digest.update(b",")
+                digest.update(b"")
             arquivo.write(part)
             digest.update(part)
         arquivo.write(fim)
