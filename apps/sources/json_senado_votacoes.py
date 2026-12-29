@@ -85,7 +85,7 @@ def _flatten(votings):
                 raise InvalidJsonError("votos demais")
     # Tudo é validado acima; a linha só é montada quando `write_dados` a pede, para um cabeçalho com
     # muitas chaves não ser copiado em cada voto (P-37).
-    return ({**header, **vote} for header, vote in (rows[key] for key in sorted(rows)))
+    return [{**header, **vote} for header, vote in (rows[key] for key in sorted(rows))]
 
 
 def fetch_senate_votings(client, url, destination):
