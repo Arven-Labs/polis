@@ -393,7 +393,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
     fields["rows_read"] = reader.rows_read
     # Numa carga que falha o cabeçalho pode estar quebrado (corrompido, ou colado na 1ª linha),
     # e um "nome de coluna" ser o valor de uma linha (P-53, ADR 0005).
-    ignored = set() if error_code else reader.ignored_columns
+    ignored = set() if not reader else reader.ignored_columns
     fields["dropped_columns"] = sorted(_storable_names(ignored))
     fields["rows_loaded"] = 0 if error_code else loaded
     return fields, error_code
