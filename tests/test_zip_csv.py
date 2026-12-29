@@ -5,13 +5,16 @@ do leitor, nem nos contadores, nem nas mensagens de erro.
 """
 
 import csv
+import errno
 import hashlib
 import inspect
 import io
+import lzma
 import traceback
 import tracemalloc
 import warnings
 import zipfile
+from compression import zstd
 
 import pytest
 
@@ -498,6 +501,48 @@ def test_dados_comprimidos_corrompidos_falham(tmp_path):
     zip_path.write_bytes(bytes(raw))
     with pytest.raises(InvalidFormatError):
         list(ZipCsvReader(zip_path, ALLOW).rows())
+
+
+@pytest.mark.parametrize(
+    ("metodo", "erro"),
+    [
+        (zipfile.ZIP_BZIP2, OSError),
+        (zipfile.ZIP_LZMA, lzma.LZMAError),
+        (zipfile.ZIP_ZSTANDARD, zstd.ZstdError),
+    ],
+    ids=["bzip2", "lzma", "zstd"],
+)
+def test_dado_corrompido_nos_outros_metodos_e_formato_invalido(tmp_path, metodo, erro):
+    rows = [[str(i), f"CANDIDATO NUMERO {i * 7919 % 1000}", "PT"] for i in range(500)]
+    zip_path = build_zip(tmp_path / "a.zip", {"a.csv": csv_bytes(ALLOW, rows)}, compression=metodo)
+    assert len(list(ZipCsvReader(zip_path, ALLOW).rows())) == 500  # íntegro continua aceito
+    raw = bytearray(zip_path.read_bytes())
+    start = 30 + len("a.csv")
+    for position in range(start + 10, start + 40):
+        raw[position] ^= 0xFF
+    zip_path.write_bytes(bytes(raw))
+    with zipfile.ZipFile(zip_path) as zf, pytest.raises(erro):  # a premissa
+        zf.read("a.csv")
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == f"ZIP ou CSV inválido: {erro.__name__}."
+    assert recusa.value.__context__ is None
+
+
+def test_erro_de_disco_na_leitura_continua_subindo_como_e(tmp_path, monkeypatch):
+    zip_path = build_zip(tmp_path / "a.zip", {"a.csv": csv_bytes(ALLOW, [["1", "A", "PT"]])})
+
+    def falha(*args, **kwargs):
+        raise OSError(errno.EIO, "falha de disco")
+
+    monkeypatch.setattr(zipfile.ZipFile, "open", falha)
+
+    with pytest.raises(OSError) as disco:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert disco.value.errno == errno.EIO
 
 
 # --- Limites de recursos (revisão adversária, I3) ---
