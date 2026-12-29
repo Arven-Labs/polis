@@ -531,18 +531,28 @@ def test_dado_corrompido_nos_outros_metodos_e_formato_invalido(tmp_path, metodo,
     assert recusa.value.__context__ is None
 
 
-def test_erro_de_disco_na_leitura_continua_subindo_como_e(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "erro",
+    [OSError(errno.EIO, "falha de disco"), TimeoutError("sem errno")],
+    ids=["com_errno", "subclasse_sem_errno"],
+)
+def test_erro_de_sistema_na_leitura_continua_subindo_como_e(tmp_path, monkeypatch, erro):
     zip_path = build_zip(tmp_path / "a.zip", {"a.csv": csv_bytes(ALLOW, [["1", "A", "PT"]])})
 
     def falha(*args, **kwargs):
-        raise OSError(errno.EIO, "falha de disco")
+        raise erro
 
     monkeypatch.setattr(zipfile.ZipFile, "open", falha)
 
-    with pytest.raises(OSError) as disco:
+    with pytest.raises(OSError) as subiu:
         list(ZipCsvReader(zip_path, ALLOW).rows())
 
-    assert disco.value.errno == errno.EIO
+    assert subiu.value is erro
+
+
+def test_arquivo_que_nao_existe_nao_vira_formato_invalido(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        list(ZipCsvReader(tmp_path / "nao-existe.zip", ALLOW).rows())
 
 
 # --- Limites de recursos (revisão adversária, I3) ---
