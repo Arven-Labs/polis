@@ -533,8 +533,12 @@ def test_dado_corrompido_nos_outros_metodos_e_formato_invalido(tmp_path, metodo,
 
 @pytest.mark.parametrize(
     "erro",
-    [OSError(errno.EIO, "falha de disco"), TimeoutError("sem errno")],
-    ids=["com_errno", "subclasse_sem_errno"],
+    [
+        OSError(errno.EIO, "falha de disco"),
+        OSError(errno.ESTALE, "arquivo velho"),
+        TimeoutError("sem errno"),
+    ],
+    ids=["com_errno", "com_outro_errno", "subclasse_sem_errno"],
 )
 def test_erro_de_sistema_na_leitura_continua_subindo_como_e(tmp_path, monkeypatch, erro):
     zip_path = build_zip(tmp_path / "a.zip", {"a.csv": csv_bytes(ALLOW, [["1", "A", "PT"]])})
