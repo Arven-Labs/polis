@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-28 — Sessão 317 (P-48: `Content-Length` gigante não vira erro inesperado; PR #1855; sessão individual)
+
+- **Pedido:** o dono mandou seguir com o P-48 e, ao saber que a premissa valia só em parte, escolheu manter a correção. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `_parse_length` tira os zeros à esquerda e corta em 20 dígitos.
+- **Achado:** o job `Tests` usa Python 3.14.10 e a imagem Docker, 3.14.11, cujo `http.client` já recusa o valor na abertura da resposta comum. A pergunta ao dono disse que no 3.14.11 o bug não acontecia: **errado**. As revisões mostraram que ele acontece com `chunked` (e, segundo o auditor, com espaço fora de SP/tab).
+- **Testes:** a rodada vermelha (`fe30fc6`) valeu para testes que depois mudaram. A dos testes finais é a mutação m1: 5 caíram nas duas versões.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `1b81107`, sem achado crítico, alto ou médio; os 2 "importantes" do revisor (comentário e teste com `chunked`) foram aplicados em `fc1391a` e `15c2898`, não relidos por eles. Ficaram o P-50 e o P-51.
+- **Mutações (3, base `15c2898`, PRs #1856–#1858, lidas em `Tests` e `Compose`):** sem a correção (5 caem), sem tirar os zeros (2) e devolvendo `None` para valor longo (4): todas como previsto.
+- **Não verificado:** versão do Python num servidor (não há produção); o que as fontes reais mandam no cabeçalho.
+- **Próximo:** P-46, P-44, P-37, P-40, P-49 e P-50 (`project/PENDING.md`); Dependabot #1809 (psycopg) aberto. Menos o P-46, todos pedem decisão do dono.
+
 ### 2026-12-28 — Sessão 316 (P-47: JSON aninhado demais do CKAN falha como `license`; PR #1852; sessão individual)
 
 - **Pedido:** o dono mandou seguir com o P-47. Sem plan mode (mesma receita do P-43, sem texto novo). Não conta para o marco (produto da vez: anchor).
