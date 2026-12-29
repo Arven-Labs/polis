@@ -231,7 +231,7 @@ class ZipCsvReader:
             # O dado corrompido em bzip2 sai como `OSError` puro, sem `errno` (P-40). Com `errno`
             # ou subclasse, sobe como é: falha de disco ou de sistema (na leitura do fim do ZIP,
             # o próprio `zipfile` já a troca por `BadZipFile`).
-            if type(exc) is not OSError or exc.errno is not None:
+            if exc.errno is not None:
                 raise
             failure = type(exc).__name__
         if failure is not None:
