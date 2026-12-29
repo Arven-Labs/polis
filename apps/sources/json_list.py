@@ -90,7 +90,7 @@ def write_dados(destination, rows):
         text = json.dumps(
             {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         )
-    except RecursionError:
+    except ValueError:
         raise InvalidJsonError("JSON aninhado demais") from None
     try:
         data = text.encode("utf-8")
