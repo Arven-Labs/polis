@@ -86,12 +86,7 @@ def write_dados(destination, rows):
     Pelo mesmo motivo, um aninhamento de objetos que o `json.loads` aceita e o `json.dumps` não
     grava (o limite da gravação é menor e depende da pilha) é recusado.
     """
-    try:
-        text = json.dumps(
-            {"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-        )
-    except RecursionError:
-        raise InvalidJsonError("JSON aninhado demais") from None
+    text = json.dumps({"dados": rows}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     try:
         data = text.encode("utf-8")
     except UnicodeEncodeError:
