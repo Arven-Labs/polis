@@ -371,6 +371,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
         reader = ZipCsvReader(path, dataset.allowed_columns)
     loaded = 0
     error_code = ""
+    bad_format = False
     try:
         with transaction.atomic():
             loaded = _store(reader, run, batch_size)
@@ -390,8 +391,12 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
     except (MissingColumnError, DuplicateColumnError, InvalidFormatError, JsonListError) as error:
         error_code = IngestionRun.ErrorCode.SCHEMA
         fields["error_detail"] = safe_detail(error)
+        bad_format = isinstance(error, InvalidFormatError)
     fields["rows_read"] = reader.rows_read
-    fields["dropped_columns"] = sorted(_storable_names(reader.ignored_columns))
+    # Num arquivo de formato inválido o cabeçalho pode estar corrompido (o CRC do ZIP só é
+    # conferido no fim), e um "nome de coluna" ser o valor de uma linha (P-53, ADR 0005).
+    ignored = set() if bad_format else reader.ignored_columns
+    fields["dropped_columns"] = sorted(_storable_names(ignored))
     fields["rows_loaded"] = 0 if error_code else loaded
     return fields, error_code
 
