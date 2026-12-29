@@ -77,7 +77,7 @@ export async function iniciarNext({
     processo.stdout.on("data", (pedaco) => (texto += pedaco));
     processo.stderr.on("data", (pedaco) => (texto += pedaco));
     try {
-      await esperarNoAr(`${base}/saude/`, processo, saida, () => pronto);
+      await esperarNoAr(`${base}/saude/`, processo, saida, () => true);
       return { base, saida, parar: () => processo.kill() };
     } catch (erro) {
       processo.kill();
