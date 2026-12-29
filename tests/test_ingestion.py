@@ -499,7 +499,7 @@ class FakeCkanClient(FakeClient):
         self.calls.append(url)
         if self.ckan_error is not None:
             raise self.ckan_error
-        dados = json.dumps(self.ckan).encode()
+        dados = self.ckan if isinstance(self.ckan, bytes) else json.dumps(self.ckan).encode()
         Path(destination).write_bytes(dados)
         return DownloadResult(
             path=Path(destination),
@@ -550,6 +550,18 @@ def test_resposta_do_ckan_fora_do_formato_para_com_license(ckan):
     run = ingest(dataset, cliente)
     assert run.error_code == IngestionRun.ErrorCode.LICENSE
     assert cliente.calls == [CKAN_URL]
+
+
+def test_resposta_do_ckan_aninhada_demais_para_com_license():
+    dataset = dataset_com_checagem()
+    cliente = FakeCkanClient(zip_ok("1;ANA"), ckan=b"[" * 200_000)
+
+    run = ingest(dataset, cliente)
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.LICENSE
+    assert cliente.calls == [CKAN_URL]
+    assert RawRecord.objects.count() == 0
 
 
 def test_ckan_fora_do_ar_para_com_download_sem_baixar_o_arquivo():

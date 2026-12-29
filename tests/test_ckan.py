@@ -81,6 +81,13 @@ def test_resposta_fora_do_formato_levanta_ckan_error(tmp_path, conteudo):
         read_license_id(FakeJsonClient(conteudo), URL, tmp_path)
 
 
+def test_aninhamento_gigante_vira_ckan_error_e_nao_recursion_error(tmp_path):
+    with pytest.raises(CkanError, match="não é JSON") as achado:
+        read_license_id(FakeJsonClient(b"[" * 200_000), URL, tmp_path)
+
+    assert isinstance(achado.value.__context__, RecursionError)
+
+
 def test_resposta_grande_demais_levanta_ckan_error(tmp_path):
     grande = pacote(license_id="cc-by", notes="x" * 2000)
     with pytest.raises(CkanError):
