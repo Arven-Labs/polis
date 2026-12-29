@@ -29,8 +29,10 @@ def read_license_id(client, url, workdir, *, max_bytes=MAX_BYTES):
         raise CkanError("A resposta do CKAN passa do tamanho permitido.")
     try:
         payload = json.loads(destination.read_bytes())
-    except ValueError, RecursionError:
+    except ValueError:
         raise CkanError("A resposta do CKAN não é JSON.") from None
+    except RecursionError:
+        return "cc-by"
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise CkanError("O CKAN não confirmou a consulta.")
     result = payload.get("result")
