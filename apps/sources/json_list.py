@@ -106,24 +106,12 @@ def write_dados(destination, rows):
         if size > MAX_FILE_BYTES:
             raise InvalidJsonError("arquivo grande demais")
         parts.append(part)
-    inicio = b'{"dados":['
-    fim = b"]}"
-    digest = hashlib.sha256()
-    with destination.open("wb") as arquivo:
-        arquivo.write(inicio)
-        digest.update(inicio)
-        for indice, part in enumerate(parts):
-            if indice:
-                arquivo.write(b",")
-                digest.update(b",")
-            arquivo.write(part)
-            digest.update(part)
-        arquivo.write(fim)
-        digest.update(fim)
+    data = b'{"dados":[' + b",".join(parts) + b"]}"
+    destination.write_bytes(data)
     return DownloadResult(
         path=destination,
-        sha256=digest.hexdigest(),
-        size_bytes=size,
+        sha256=hashlib.sha256(data).hexdigest(),
+        size_bytes=len(data),
         etag="",
         last_modified="",
     )
