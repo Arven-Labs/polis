@@ -101,7 +101,7 @@ def write_dados(destination, rows):
         except UnicodeEncodeError:
             raise InvalidJsonError("texto que não é UTF-8 válido") from None
         size += len(part) + bool(parts)
-        if size > MAX_FILE_BYTES:
+        if size >= MAX_FILE_BYTES:
             raise InvalidJsonError("arquivo grande demais")
         parts.append(part)
     data = b'{"dados":[' + b",".join(parts) + b"]}"
