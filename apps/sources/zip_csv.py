@@ -228,7 +228,7 @@ class ZipCsvReader:
                 for info, indices, width in layouts:
                     before = self.rows_read
                     yield from self._read_item(zf, info, indices, width)
-                    if self.rows_read > before:
+                    if self.rows_read >= before:
                         # Relê o cabeçalho: guardar os nomes de cada item enche a memória com
                         # cabeçalhos repetidos, que o teto de nomes distintos não conta (P-37).
                         with_rows |= self._read_layout(zf, info)[2]
