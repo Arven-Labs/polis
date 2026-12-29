@@ -18,6 +18,7 @@ from apps.sources.http_client import (
     BlockedError,
     DownloadError,
     PoliteClient,
+    _parse_length,
 )
 
 WALL = 1_700_000_000.0
@@ -400,24 +401,27 @@ def test_tamanho_declarado_acima_do_limite_e_recusado_antes_de_baixar(server, cl
     assert list(tmp_path.iterdir()) == []
 
 
-def test_content_length_de_milhares_de_digitos_e_recusado_como_acima_do_limite(
-    server, clock, tmp_path
-):
-    # P-48: acima de 4300 dígitos o `int()` do CPython levanta `ValueError`.
+def test_content_length_de_milhares_de_digitos_falha_como_download(server, clock, tmp_path):
+    # P-48: acima de 4300 dígitos o `int()` levanta `ValueError`. Até o Python 3.14.10 o
+    # `http.client` o engole e o valor chega a `_parse_length`; no 3.14.11 a abertura já falha
+    # ("Falha de rede"). Nas duas versões sai `DownloadError`, sem deixar arquivo.
     server.script = [Resposta(declared_length="9" * 4301)]
-    with pytest.raises(DownloadError, match="anunciou arquivo acima do limite"):
+    with pytest.raises(DownloadError):
         make_client(clock).download(url(server), tmp_path / "a.zip")
     assert list(tmp_path.iterdir()) == []
 
 
-def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, clock, tmp_path):
-    server.script = [Resposta(declared_length="0" * 5000 + str(len(CORPO)))]
-    destino = tmp_path / "a.zip"
-
-    resultado = make_client(clock).download(url(server), destino)
-
-    assert resultado.size_bytes == len(CORPO)
-    assert destino.read_bytes() == CORPO
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("9" * 4301, 10**20 - 1),
+        ("0" * 5000 + "1000", 1000),
+        ("0" * 5000, 0),
+    ],
+    ids=["gigante", "zeros_a_esquerda", "so_zeros"],
+)
+def test_parse_length_com_milhares_de_digitos(texto, esperado):
+    assert _parse_length(texto) == esperado
 
 
 def test_limite_vale_tambem_sem_content_length(server, clock, tmp_path):
