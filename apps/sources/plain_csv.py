@@ -81,7 +81,7 @@ class PlainCsvReader(ZipCsvReader):
             item = SimpleNamespace(filename=Path(self.path).name, flag_bits=0)
             indices, width, self.ignored_columns = self._read_layout(None, item)
             yield from self._read_item(None, item, indices, width)
-            if not self.rows_read:
+            if self.rows_read < 0:
                 self.ignored_columns = set()  # como no ZIP: sem linha, sem nomes (P-54)
         except _Rejected as exc:
             failure = exc.reason
