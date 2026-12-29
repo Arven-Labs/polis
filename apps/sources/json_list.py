@@ -111,7 +111,7 @@ def write_dados(destination, rows):
     digest = hashlib.sha256()
     with destination.open("wb") as arquivo:
         arquivo.write(inicio)
-        digest.update(inicio)
+        digest.update(b"")
         for indice, part in enumerate(parts):
             if indice:
                 arquivo.write(b",")
