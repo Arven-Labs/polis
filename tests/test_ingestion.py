@@ -164,6 +164,18 @@ def test_cabecalho_corrompido_nao_grava_valor_de_linha_nas_colunas_ignoradas():
     assert "12345678909" not in repr(IngestionRun.objects.values().get(pk=run.pk))
 
 
+def test_cabecalho_colado_na_1a_linha_falha_sem_gravar_o_valor():
+    dataset = make_dataset()
+    # Publicado assim pela fonte (CRC certo): o cabeçalho engole a 1ª linha e as outras não cabem.
+    dados = make_zip({"cand_AC.csv": f"{CABECALHO};1;12345678909\n2;BIA\n"})
+
+    run = ingest(dataset, FakeClient(dados))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code) == (IngestionRun.State.FAILED, "malformed_row")
+    assert run.dropped_columns == []
+
+
 def test_o_arquivo_baixado_nao_fica_no_disco():
     dataset = make_dataset()
     cliente = FakeClient(zip_ok("1;ANA"))

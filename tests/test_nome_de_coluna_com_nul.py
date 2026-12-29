@@ -1,8 +1,9 @@
 """Nome de coluna com NUL na fonte (P-33). Dados sintéticos, sem rede.
 
-O PostgreSQL recusa NUL em texto. A carga que falha grava os nomes das colunas ignoradas na
+O PostgreSQL recusa NUL em texto. A carga que falhava gravava os nomes das colunas ignoradas na
 execução, e o `DataError` escapava do `ingest`: o agendador só captura `ValueError` e
 `IngestionError`, então a volta inteira caía. O NUL vira `?` no nome gravado (escolha do dono).
+Desde o P-53 só a carga sem erro grava nomes.
 """
 
 import hashlib
@@ -104,9 +105,8 @@ def test_a_carga_que_falha_com_nome_de_coluna_com_nul_fecha_a_execucao(fonte, ca
     assert run.state == IngestionRun.State.FAILED
     assert run.finished_at is not None
     codigo = "malformed_row" if caso == "linha_malformada" else "schema"
-    # Erro de formato do CSV não grava nomes: o cabeçalho pode estar corrompido (P-53).
-    nomes = [] if caso == "esquema_csv" else ["ex?tra"]
-    assert (run.error_code, run.dropped_columns) == (codigo, nomes)
+    # Carga que falha não grava nomes: o cabeçalho pode estar quebrado (P-53).
+    assert (run.error_code, run.dropped_columns) == (codigo, [])
 
 
 @pytest.mark.parametrize("caso", FALHAS)
