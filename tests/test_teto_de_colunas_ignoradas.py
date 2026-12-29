@@ -5,6 +5,7 @@ muitos itens de cabeçalhos diferentes a enchia. O teto soma os nomes DISTINTOS 
 """
 
 import io
+import tracemalloc
 import zipfile
 
 import pytest
@@ -96,6 +97,24 @@ def test_recusa_antes_de_ler_os_cabecalhos_seguintes(monkeypatch):
     assert lidos == ["item0_BRASIL.csv"]
     assert leitor.rows_read == 0
     assert leitor.ignored_columns == set()
+
+
+def test_cabecalhos_iguais_em_muitos_itens_nao_se_acumulam_na_memoria():
+    # 200 itens, 500 nomes de 100 caracteres iguais em todos: um conjunto só basta (P-54).
+    extras = [f"{numero:0100d}" for numero in range(500)]
+    arquivo = _zip(*[extras] * 200)
+    leitor = ZipCsvReader(arquivo, COLUNAS)
+
+    tracemalloc.start()
+    try:
+        linhas = sum(1 for _ in leitor.rows())
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert linhas == 200
+    assert len(leitor.ignored_columns) == 500
+    assert pico < 8 * 1024**2
 
 
 def test_o_leitor_de_soma_tem_o_mesmo_teto():

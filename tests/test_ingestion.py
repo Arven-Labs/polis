@@ -15,7 +15,14 @@ from pathlib import Path
 import pytest
 from django.core.management import CommandError, call_command
 
-from apps.sources import json_list, json_senado, json_senado_votacoes, plain_csv, zip_csv
+from apps.sources import (
+    json_list,
+    json_senado,
+    json_senado_votacoes,
+    plain_csv,
+    zip_csv,
+    zip_csv_sum,
+)
 from apps.sources.ckan import MAX_BYTES, read_license_id
 from apps.sources.http_client import BlockedError, DownloadError, DownloadResult, PoliteClient
 from apps.sources.ingestion import IngestionError, ingest
@@ -174,6 +181,103 @@ def test_cabecalho_colado_na_1a_linha_falha_sem_gravar_o_valor():
     run.refresh_from_db()
     assert (run.state, run.error_code) == (IngestionRun.State.FAILED, "malformed_row")
     assert run.dropped_columns == []
+
+
+def arquivo_no_formato(formato, conteudo):
+    if formato == Dataset.Format.CSV:
+        return conteudo.encode()
+    return make_zip({"cand_AC.csv": conteudo})
+
+
+def colunas_do_conjunto(dataset):
+    dataset.refresh_from_db()
+    return dataset.seen_dropped_columns, dataset.new_dropped_columns
+
+
+FORMATOS_E_ITEM = pytest.mark.parametrize(
+    ("formato", "item"),
+    [(Dataset.Format.ZIP_CSV, "cand_AC.csv"), (Dataset.Format.CSV, "download.zip")],
+    ids=["zip", "csv"],
+)
+
+
+@FORMATOS_E_ITEM
+@pytest.mark.parametrize(
+    "conteudo",
+    [
+        # Aspas abertas no cabeçalho engolem a 1ª linha; a largura ainda bate com a das outras.
+        f'{CABECALHO};"cpf\n1;ANA;"12345678909"\n2;BIA;x\n',
+        # Faltando coluna permitida também: o motivo é o cabeçalho quebrado, não a ausência.
+        'SQ_CANDIDATO;"12345678909\nNM_URNA_CANDIDATO"\n1;ANA\n',
+    ],
+    ids=["aspas_abertas", "e_sem_coluna_permitida"],
+)
+def test_cabecalho_em_mais_de_uma_linha_falha_sem_gravar_o_valor(formato, item, conteudo):
+    dataset = make_dataset(format=formato)
+
+    run = ingest(dataset, FakeClient(arquivo_no_formato(formato, conteudo)))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code) == (IngestionRun.State.FAILED, "schema")
+    assert run.error_detail == f"'{item}': cabeçalho em mais de uma linha."
+    assert run.dropped_columns == []
+    assert colunas_do_conjunto(dataset) == (None, [])
+
+
+@FORMATOS_E_ITEM
+@pytest.mark.parametrize(
+    "conteudo",
+    [f"{CABECALHO};1;12345678909\n", f"{CABECALHO};nova\n"],
+    ids=["cabecalho_engole_a_unica_linha", "so_cabecalho_com_coluna_nova"],
+)
+def test_arquivo_sem_linhas_nao_registra_nomes_de_coluna(formato, item, conteudo):
+    dataset = make_dataset(format=formato)
+
+    run = ingest(dataset, FakeClient(arquivo_no_formato(formato, conteudo)))
+
+    run.refresh_from_db()
+    assert (run.state, run.rows_read) == (IngestionRun.State.SUCCEEDED, 0)
+    assert run.dropped_columns == []
+    assert colunas_do_conjunto(dataset) == (None, [])
+
+
+@pytest.mark.parametrize("vazio_primeiro", [True, False], ids=["vazio_antes", "vazio_depois"])
+def test_item_do_zip_sem_linhas_nao_entrega_nomes_junto_com_os_outros(vazio_primeiro):
+    dataset = make_dataset()
+    itens = [
+        ("cand_AC.csv", f"{CABECALHO};1;12345678909\n"),
+        ("cand_AL.csv", f"{CABECALHO};nova\n1;ANA;x\n"),
+    ]
+    dados = make_zip(dict(itens if vazio_primeiro else reversed(itens)))
+
+    run = ingest(dataset, FakeClient(dados))
+
+    run.refresh_from_db()
+    assert (run.state, run.rows_loaded) == (IngestionRun.State.SUCCEEDED, 1)
+    assert run.dropped_columns == ["nova"]
+    assert colunas_do_conjunto(dataset) == (["nova"], [])
+
+
+def test_cabecalho_que_engole_a_unica_linha_nao_vira_coluna_nova():
+    dataset = make_dataset()
+    Dataset.objects.filter(pk=dataset.pk).update(seen_dropped_columns=["velha"])
+
+    run = ingest(dataset, FakeClient(make_zip({"cand_AC.csv": f"{CABECALHO};1;12345678909\n"})))
+
+    assert run.state == IngestionRun.State.SUCCEEDED
+    assert colunas_do_conjunto(dataset) == (["velha"], [])
+
+
+def test_o_leitor_de_soma_recusa_cabecalho_em_mais_de_uma_linha():
+    colunas = list(zip_csv_sum.REQUIRED_COLUMNS)
+    cabecalho = ";".join(colunas) + ';"extra\nx"'
+    dados = make_zip({"votos_BRASIL.csv": f"{cabecalho}\n"})
+    leitor = zip_csv_sum.ZipCsvSumReader(io.BytesIO(dados), colunas)
+
+    with pytest.raises(zip_csv.InvalidFormatError) as erro:
+        list(leitor.rows())
+
+    assert str(erro.value) == "'votos_BRASIL.csv': cabeçalho em mais de uma linha."
 
 
 def test_o_arquivo_baixado_nao_fica_no_disco():
@@ -475,9 +579,16 @@ def test_execucao_sem_linhas_nao_conta_na_retencao():
         assert RawRecord.objects.filter(run=run).count() == 1
 
 
-def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
-    # Coluna fora da allowlist no cabeçalho: se a 2ª coleta relesse o arquivo, ela apareceria em
-    # `dropped_columns`; pular deixa a lista vazia. A 1ª grava `["EXTRA"]` como controle positivo.
+def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava(monkeypatch):
+    # A 2ª coleta do mesmo arquivo não o relê: o leitor é chamado uma vez só.
+    leituras = []
+    original = zip_csv.ZipCsvReader.rows
+
+    def contar(leitor):
+        leituras.append(leitor)
+        return original(leitor)
+
+    monkeypatch.setattr(zip_csv.ZipCsvReader, "rows", contar)
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
     primeira = ingest(dataset, FakeClient(dados))
@@ -487,8 +598,7 @@ def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava():
         IngestionRun.State.SUCCEEDED,
     )
     assert (primeira.rows_loaded, segunda.rows_loaded) == (0, 0)
-    assert primeira.dropped_columns == ["EXTRA"]
-    assert segunda.dropped_columns == []
+    assert len(leituras) == 1
     assert RawRecord.objects.count() == 0
 
 

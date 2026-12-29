@@ -2,7 +2,8 @@
 
 É o `ZipCsvReader` com a fonte dos bytes trocada: em vez de itens de um ZIP, lê um arquivo.
 Tudo o mais é herdado e vale igual: leitura pelo NOME da coluna, só a allowlist sai, falha fechada
-se uma coluna permitida faltar ou se repetir, coluna nova só é ignorada e registrada, linha de
+se uma coluna permitida faltar ou se repetir, coluna nova só é ignorada (e registrada se o
+arquivo tiver linhas), cabeçalho de mais de uma linha física é recusado, linha de
 largura errada ou com NUL numa coluna permitida é rejeitada e contada, e nenhuma mensagem de erro
 cita valor de linha.
 A exceção é `max_ignored_chars`: há um cabeçalho só, nada se acumula, e o teto não é conferido.
@@ -80,6 +81,8 @@ class PlainCsvReader(ZipCsvReader):
             item = SimpleNamespace(filename=Path(self.path).name, flag_bits=0)
             indices, width, self.ignored_columns = self._read_layout(None, item)
             yield from self._read_item(None, item, indices, width)
+            if not self.rows_read:
+                self.ignored_columns = set()  # como no ZIP: sem linha, sem nomes (P-54)
         except _Rejected as exc:
             failure = exc.reason
         except _FOREIGN_ERRORS as exc:

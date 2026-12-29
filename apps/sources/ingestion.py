@@ -376,11 +376,11 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             loaded = _store(reader, run, batch_size)
             if reader.rejected_rows:
                 raise _MalformedRows
-            # Só a carga que leu o arquivo e deu certo: falha desfaz junto (ADR 0048). Arquivo só
-            # com cabeçalho e nada ignorado (lista JSON vazia) não diz o que a fonte publica.
+            # Só a carga que leu o arquivo e deu certo: falha desfaz junto (ADR 0048). Arquivo sem
+            # linhas (CSV só com cabeçalho, lista JSON vazia) não diz o que a fonte publica.
             # Antes da retenção: trava o conjunto e só depois o bruto, na mesma ordem da
             # normalização de identidade (senão há deadlock).
-            if reader.rows_read or reader.ignored_columns:
+            if reader.rows_read:
                 dataset.record_dropped_columns(_storable_names(reader.ignored_columns))
             _apply_retention(dataset, run, keep_loads)
     except _MalformedRows:

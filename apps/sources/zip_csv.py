@@ -6,8 +6,10 @@ Decisões do ADR 0005 que este módulo aplica:
 - falha fechada: se qualquer item do ZIP tiver coluna permitida ausente ou duplicada,
   nenhuma linha de nenhum item é devolvida (decisão 6). Um ZIP sem nenhum CSV também falha:
   ele não pode passar por "arquivo íntegro sem registros" (decisão 9);
-- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns`; acima de
-  `max_ignored_chars` caracteres de nomes distintos, somando os itens, o arquivo é recusado;
+- coluna nova fora da allowlist: ignorada e registrada em `ignored_columns` (ao fim da
+  leitura, só as dos itens com alguma linha); acima de `max_ignored_chars` caracteres de nomes
+  distintos, somando os itens, o arquivo é recusado;
+- cabeçalho que ocupa mais de uma linha física recusa o arquivo;
 - linha com número de colunas diferente do cabeçalho, registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas) ou com o caractere NUL numa coluna permitida
   é rejeitado e contado em `rejected_rows`. O conteúdo nunca é guardado nem citado.
@@ -21,7 +23,8 @@ O módulo não escreve nada em disco (itens lidos em memória, em fluxo) e não 
 Contadores: `rows_read` conta linhas físicas não vazias e `rejected_rows` as rejeitadas.
 O consumidor conta quantas linhas recebeu. Acima de `max_rows` (padrão `MAX_ROWS`, somando os
 itens) o arquivo é recusado; linha em branco não conta, então só o teto de bytes a limita.
-Registro (inclusive o cabeçalho) de mais de `max_record_lines` linhas também recusa o arquivo.
+Registro de mais de `max_record_lines` linhas também recusa o arquivo (o cabeçalho, de mais
+de uma).
 
 Atenção para quem consome:
 - O leitor é de uso único: `rows()` só pode ser chamado uma vez.
@@ -221,8 +224,17 @@ class ZipCsvReader:
             with zipfile.ZipFile(self.path) as zf:
                 items = self._csv_items(zf)
                 layouts = self._read_layouts(zf, items)
+                with_rows = set()
                 for info, indices, width in layouts:
+                    before = self.rows_read
                     yield from self._read_item(zf, info, indices, width)
+                    if self.rows_read > before:
+                        # Relê o cabeçalho: guardar os nomes de cada item enche a memória com
+                        # cabeçalhos repetidos, que o teto de nomes distintos não conta (P-37).
+                        with_rows |= self._read_layout(zf, info)[2]
+                # Item sem linha não conta: o cabeçalho pode ter engolido a única linha, e um
+                # "nome de coluna" ser o valor dela (P-54).
+                self.ignored_columns = with_rows
         except _Rejected as exc:
             failure = exc.reason
         except _FOREIGN_ERRORS as exc:
@@ -341,6 +353,10 @@ class ZipCsvReader:
             self._record_lines = 0
             reader = csv.reader(self._lines(text), delimiter=self.delimiter)
             error, payload = self._analyze(next(reader, None))
+            # Aspas abertas juntam linhas: o "cabeçalho" leva dados junto (P-54). Vale antes das
+            # checagens de coluna, que descreveriam o sintoma. `payload` sai: tem o dado.
+            if reader.line_num > 1:
+                error, payload = (InvalidFormatError, "cabeçalho em mais de uma linha."), None
         if error is not None:
             raise error[0](f"{name}: {error[1]}")
         return payload

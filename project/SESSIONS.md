@@ -2,6 +2,18 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 321 (P-54: carga que dá certo não grava valor de linha como nome de coluna; PR #1874; sessão individual)
+
+- **Pedido:** o dono pediu recusar cabeçalho de mais de uma linha e não registrar colunas de CSV sem linhas, conferindo antes as fontes; escolheu o texto do erro. Não conta para o marco (produto da vez: anchor).
+- **Medido antes:** baixados os 8 conjuntos CSV do catálogo; os 64 arquivos (29 + 29 do TSE, 6 da Câmara) têm cabeçalho de uma linha e linhas de dados. Os arquivos foram apagados.
+- **Feito:** recusa em `_read_layout`; `ignored_columns` só de arquivo ou item com linhas; `_load` registra no conjunto só com `rows_read`. ADRs 0005, 0039 e 0048.
+- **Rodadas vermelhas:** `4e49c57` (10), `fb57619` (2: memória e variável local no traceback). Passaram de primeira em `fb57619`, por o código já estar certo: a ordem `vazio_depois` e o caso com linha de base. Em `d92f7da` o teste do traceback falhava pela variável do próprio teste; refeito.
+- **Testes antigos alterados:** o de cabeçalho de 100 linhas passa a esperar a recusa; o do arquivo repetido conta as leituras em vez de olhar `dropped_columns`.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `0e0a1ad` acharam regressão de memória (guardar os nomes por item: 166 MiB contra 1,3 num ZIP hostil) e um teste que não provava a regra por item; corrigidos e relidos em `2f0dcf9`, sem crítico nem importante. Aberto o P-55.
+- **Mutações (7, base `2f0dcf9`, PRs #1875–#1881, job `Tests`):** sem a checagem (7), `> 2` (6), contar item sem linha pelo total (1, só `vazio_depois`), juntar item sem linha (4), não zerar no CSV solto (2), manter o `payload` (1), registrar com 0 linhas (5): todas como previsto. A 3ª foi barrada pelo lint na 1ª forma e refeita.
+- **Não verificado:** um arquivo real quebrado (não há); memória com banco e na VPS.
+- **Próximo:** P-55, P-52, P-44, P-37, P-49 e P-50 (`project/PENDING.md`); Dependabot #1809 aberto.
+
 ### 2026-12-29 — Sessão 320 (P-53: carga que falha não grava `dropped_columns`; PR #1870; sessão individual)
 
 - **Pedido:** o dono escolheu "não gravar quando o erro é de formato" e, ao saber que a linha malformada continuava gravando, ampliou: só a carga sem erro grava. Não conta para o marco (produto da vez: anchor).
