@@ -39,8 +39,12 @@ async function esperarNoAr(url, processo, saida) {
 }
 
 // `apiUrl` aponta para onde o front acha que está a API; por padrão, uma porta fechada.
-export async function iniciarNext({ apiUrl = "http://127.0.0.1:9", env = {} } = {}) {
-  const porta = await portaLivre();
+export async function iniciarNext({
+  apiUrl = "http://127.0.0.1:9",
+  env = {},
+  escolherPorta = portaLivre,
+} = {}) {
+  const porta = await escolherPorta();
   const base = `http://127.0.0.1:${porta}`;
   let texto = "";
   const saida = () => texto;
