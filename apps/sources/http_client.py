@@ -490,4 +490,8 @@ def _parse_length(value):
     if value is None:
         return None
     value = value.strip()
-    return int(value) if value.isascii() and value.isdigit() else None
+    if not (value.isascii() and value.isdigit()):
+        return None
+    # O `int()` recusa mais de 4300 dígitos (`ValueError`). Sem os zeros à esquerda, 20 dígitos já
+    # passam de qualquer limite, então cortar ali mantém a recusa por tamanho.
+    return int(value.lstrip("0")[:20] or "0")
