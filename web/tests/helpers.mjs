@@ -7,6 +7,7 @@ import { createServer as criarServidorTcp } from "node:net";
 import { fileURLToPath } from "node:url";
 
 const STANDALONE = fileURLToPath(new URL("../.next/standalone/", import.meta.url));
+const MARCADOR_ESCUTA = fileURLToPath(new URL("./marcador-de-escuta.mjs", import.meta.url));
 const ESPERA_MAXIMA_MS = 30_000;
 
 export function portaLivre() {
@@ -20,7 +21,7 @@ export function portaLivre() {
   });
 }
 
-async function esperarNoAr(url, processo, saida) {
+async function esperarNoAr(url, processo, saida, estaPronto) {
   const limite = Date.now() + ESPERA_MAXIMA_MS;
   while (Date.now() < limite) {
     if (processo.exitCode !== null) {
@@ -28,12 +29,15 @@ async function esperarNoAr(url, processo, saida) {
         `o servidor saiu (código ${processo.exitCode}) antes de responder:\n${saida()}`,
       );
     }
-    try {
-      await fetch(url);
-      return;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+    if (estaPronto()) {
+      try {
+        await fetch(url, { signal: AbortSignal.timeout(2_000) });
+        return;
+      } catch {
+        // o nosso servidor ainda não respondeu; a próxima volta confere se o processo saiu
+      }
     }
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
   throw new Error(`o servidor não respondeu em ${ESPERA_MAXIMA_MS} ms:\n${saida()}`);
 }
@@ -53,8 +57,10 @@ export async function iniciarNext({
     const base = `http://127.0.0.1:${porta}`;
     let texto = "";
     const saida = () => texto;
-    const processo = spawn(process.execPath, ["server.js"], {
+    let pronto = false;
+    const processo = spawn(process.execPath, ["--import", MARCADOR_ESCUTA, "server.js"], {
       cwd: STANDALONE,
+      stdio: ["ignore", "pipe", "pipe", "ipc"],
       env: {
         ...process.env,
         NODE_ENV: "production",
@@ -65,14 +71,18 @@ export async function iniciarNext({
         ...env,
       },
     });
+    processo.on("message", (mensagem) => {
+      if (mensagem?.pronto === true) pronto = true;
+    });
     processo.stdout.on("data", (pedaco) => (texto += pedaco));
     processo.stderr.on("data", (pedaco) => (texto += pedaco));
     try {
-      await esperarNoAr(`${base}/saude/`, processo, saida);
+      await esperarNoAr(`${base}/saude/`, processo, saida, () => pronto);
       return { base, saida, parar: () => processo.kill() };
     } catch (erro) {
+      processo.kill();
       const mensagem = erro instanceof Error ? erro.message : String(erro);
-      if (tentativa >= TENTATIVAS_PORTA || !mensagem.includes("EADDRINUSE")) throw erro;
+      if (tentativa >= TENTATIVAS_PORTA || !mensagem.includes("listen EADDRINUSE")) throw erro;
     }
   }
 }
