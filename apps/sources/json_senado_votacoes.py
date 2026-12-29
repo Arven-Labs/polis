@@ -80,10 +80,12 @@ def _flatten(votings):
             key = (voting_code, _code(vote.get(SENATOR_KEY)))
             if key in rows:
                 raise DuplicateItemError("voto ou votação repetidos")
-            rows[key] = {**header, **vote}
+            rows[key] = (header, vote)
             if len(rows) > MAX_VOTES:
                 raise InvalidJsonError("votos demais")
-    return [rows[key] for key in sorted(rows)]
+    # Tudo é validado acima; a linha só é montada quando `write_dados` a pede, para um cabeçalho com
+    # muitas chaves não ser copiado em cada voto (P-37).
+    return ({**header, **vote} for header, vote in (rows[key] for key in sorted(rows)))
 
 
 def fetch_senate_votings(client, url, destination):

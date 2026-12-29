@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 322 (P-37 (6): teto do arquivo JSON já na gravação; PR #1882; sessão individual)
+
+- **Pedido:** retomar e fechar a P-37 (6) depois da interrupção (limite de consumo do Claude; continua no OpenCode). O PC reiniciou no meio; o clone foi consertado (27 arquivos vazios em `.git` apagados, `fetch` e `fsck --full` sem erro). Não conta para o marco (produto da vez: anchor).
+- **Feito (código em `1c27258`):** `write_dados` confere o teto linha a linha; `_flatten` guarda `(header, vote)` e devolve um gerador. A execução recusada pelo teto não grava mais `sha256_original` nem `size_bytes`; arquivo com dois defeitos pode trocar o motivo. ADR 0039 atualizado; P-37 (6) fechado em parte (restantes (a), (b) e (c) na linha) e aberto o P-56.
+- **Rodadas vermelhas (lidas nos relatórios dos revisores):** `5bd8b9c` (2 falhas), `0e68fa8` (1). A asserção de `sha256_original`/`size_bytes` não teve rodada vermelha.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `964dc8f`, delta relido em `1c27258`: sem achado de código que impeça o merge. Os 7 checks verdes em `1c27258` (o `web` na 2ª tentativa; tentativa 1 com `EADDRINUSE`, P-56).
+- **Mutações (6, base `1c27258`, PRs #1883–#1888, job `Tests`, fechadas):** m1 (`* 1000`: 4 testes), m2 (`>=`: 1), m3 (sem as vírgulas: 1), m4 (`size = 0`: 1), m5 (conferir depois do laço: 1) e m6 (lista no lugar do gerador: 1): todas caíram só nos testes previstos.
+- **Não verificado:** a ingestão completa com banco sob entrada hostil e o efeito na VPS.
+- **Próximo:** P-37 (5) e restantes (a)–(c), P-55, P-52, P-44, P-49, P-50 e P-56 (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios dos revisores:** `/home/masterlxz/.cache/claude-tmp/claude-1000/s/355646203894/scratchpad/p37/`.
+
 ### 2026-12-29 — Sessão 321 (P-54: carga que dá certo não grava valor de linha como nome de coluna; PR #1874; sessão individual)
 
 - **Pedido:** o dono pediu recusar cabeçalho de mais de uma linha e não registrar colunas de CSV sem linhas, conferindo antes as fontes; escolheu o texto do erro. Não conta para o marco (produto da vez: anchor).

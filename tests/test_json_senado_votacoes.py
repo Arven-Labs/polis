@@ -13,6 +13,7 @@ o parser aceita.
 
 import hashlib
 import json
+import tracemalloc
 from datetime import date
 from pathlib import Path
 
@@ -391,6 +392,38 @@ def test_fonte_so_medida_continua_recusando_a_coleta():
     dataset = make_dataset(status=Source.Status.MEASURED)
     with pytest.raises(ValueError, match="integração"):
         ingest(dataset, FakeApi(corpo(votacao(1, [voto(10)]))))
+
+
+def test_o_achatado_acima_do_teto_falha_como_esquema_com_o_motivo_de_sempre(monkeypatch):
+    # O corpo baixado cabe; o achatado, que repete a ementa em cada voto, não (P-37).
+    monkeypatch.setattr("apps.sources.json_list.MAX_FILE_BYTES", 20_000)
+    dataset = make_dataset()
+    votos = [voto(numero) for numero in range(1, 31)]
+
+    run = ingest(dataset, FakeApi(corpo(votacao(1, votos, ementa="x" * 1_000))))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code) == (IngestionRun.State.FAILED, "schema")
+    assert run.error_detail == "arquivo grande demais"
+    # A recusa é na coleta: não há arquivo achatado para registrar.
+    assert (run.sha256_original, run.size_bytes) == ("", None)
+    assert RawRecord.objects.count() == 0
+
+
+def test_cabecalho_com_muitas_chaves_nao_e_copiado_voto_a_voto_na_memoria(tmp_path, monkeypatch):
+    monkeypatch.setattr("apps.sources.json_list.MAX_FILE_BYTES", 2 * 1024**2)
+    chaves = {f"k{numero}": 0 for numero in range(5_000)}
+    api = FakeApi(corpo(votacao(1, [voto(numero) for numero in range(1, 301)], **chaves)))
+
+    tracemalloc.start()
+    try:
+        with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+            fetch_senate_votings(api, API, tmp_path / "votacoes.json")
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert pico < 16 * 1024**2
 
 
 # --- ponta a ponta -----------------------------------------------------------------------------
