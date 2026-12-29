@@ -228,9 +228,10 @@ class ZipCsvReader:
         except _FOREIGN_ERRORS as exc:
             failure = type(exc).__name__
         except OSError as exc:
-            # O dado corrompido em bzip2 sai como `OSError` sem `errno` (P-40); com `errno` é
-            # falha de disco ou de sistema e sobe como é.
-            if exc.errno is not None:
+            # O dado corrompido em bzip2 sai como `OSError` puro, sem `errno` (P-40). Com `errno`
+            # ou subclasse, sobe como é: falha de disco ou de sistema (na abertura do ZIP, o
+            # próprio `zipfile` já a troca por `BadZipFile`).
+            if type(exc) is not OSError or exc.errno is not None:
                 raise
             failure = type(exc).__name__
         if failure is not None:

@@ -18,7 +18,7 @@ O que muda para os arquivos anuais da Câmara (medidos em 2026-11-24):
 - só arquivo regular: diretório, FIFO e dispositivo são recusados.
 
 Erro de sistema (`OSError`: arquivo sumiu, disco, permissão) não é "CSV inválido" e sobe como no
-leitor de ZIP, para o `ingest` registrá-lo como erro inesperado.
+leitor de ZIP (lá, o `OSError` com `errno`), para o `ingest` registrá-lo como erro inesperado.
 
 Usa `_open_text`, `_read_layout` e `_read_item` do `ZipCsvReader` com um item de mentira (só
 `filename` e `flag_bits`), porque esses métodos só tocam o ZIP para abrir o item. Se o

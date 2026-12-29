@@ -180,7 +180,7 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
 - Os leitores de ZIP recusam como `BadZipFile` o item cuja posição não fica em `0 <= posição < start_dir` (o cabeçalho de um item vem antes do índice). Antes, a posição negativa (offset do índice mentido no fim) ou enorme (campo zip64) levantava `OSError` ou `ValueError`, e a carga falhava como `other`.
 - Descartado pôr `OSError` e `ValueError` nos erros previstos: esconderia erro real de disco ou bug nosso.
 - `start_dir` é atributo não documentado do `zipfile`; se sumir, os testes caem.
-- Fica aberto: dado corrompido em bzip2, lzma e zstd (P-40).
+- ~~Fica aberto: dado corrompido em bzip2, lzma e zstd (P-40).~~ Fechado na Sessão 319 (PR #1864): `LZMAError` e `ZstdError` são erros previstos, e o `OSError` puro sem `errno` (o do bz2) também. O descarte acima continua valendo para `OSError` com `errno` ou subclasse.
 
 ## Atualização (Sessão 312, 2026-12-28): NUL em valor é linha malformada (P-41, PR #1825)
 
