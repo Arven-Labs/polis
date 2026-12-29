@@ -9,10 +9,12 @@ reaparece segue a fonte: volta e a lápide fica reativada. `apply_tombstones` re
 depois de um restore. Deputado da Câmara não é tocado (ADR 0022).
 """
 
+import logging
 from io import StringIO
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.db import IntegrityError, connection
 from django.utils import timezone
 
 from apps.elections import normalization
@@ -641,3 +643,131 @@ def test_lapide_so_tem_campos_de_origem_e_datas():
     campos = {campo.name for campo in sources_models.Tombstone._meta.get_fields()}
     esperado = {"id", "dataset", "source_key", "retired_at", "retired_in_run", "reinstated_at"}
     assert campos == esperado
+
+
+# --- P-46: falha do apply_tombstones sai como mensagem curta, sem o erro do banco ---
+
+NOME_CIVIL = "Nome Civil Ficticio"
+
+
+def _mensagem_de_falha(classe):
+    return (
+        f"A reaplicação das lápides falhou ({classe}). Parte pode ter sido aplicada. "
+        "Não suba o web; rode de novo até terminar sem erro (repetir é seguro)."
+    )
+
+
+def _restaurado_do_backup(dataset):
+    """Estado depois de um restore: lápides ativas e o dado apagado de volta, nas duas fontes."""
+    from apps.legislature.models import Deputy
+
+    run = carga(dataset, [ana()])
+    normalizar()
+    fonte = Source.objects.create(
+        slug="camara",
+        name="Câmara",
+        institution="Câmara dos Deputados",
+        official_url="https://example.org",
+        access_type=Source.AccessType.API,
+    )
+    camara = Dataset.objects.create(
+        source=fonte,
+        slug="deputados-identidade",
+        name="Identidade dos deputados",
+        url="https://example.org/deputados.csv",
+        format=Dataset.Format.CSV,
+        allowed_columns=["uri", "nomeCivil", "dataNascimento", "ufNascimento"],
+    )
+    run_camara = carga(camara, [])
+    deputada = Deputy.objects.create(
+        legislature_id=57,
+        camara_id=1,
+        name="Ana da Câmara",
+        party_acronym="XYZ",
+        state="SP",
+        civil_name=NOME_CIVIL,
+        ingestion_run=run_camara,
+    )
+    lapidas().create(dataset=dataset, source_key=ANA, retired_in_run=run)
+    lapidas().create(dataset=camara, source_key="1", retired_in_run=run_camara)
+    return camara, deputada
+
+
+def _sql(*comandos):
+    with connection.cursor() as cursor:
+        # As FKs adiadas do Django impedem DDL na mesma transação do teste.
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        for comando in comandos:
+            cursor.execute(comando)
+
+
+def _falha_do_comando(capsys, caplog):
+    """Roda o comando esperando falha e devolve o `CommandError` e tudo o que foi escrito."""
+    caplog.set_level(logging.DEBUG)
+    capsys.readouterr()
+    caplog.clear()
+    saida, erros = StringIO(), StringIO()
+    with pytest.raises(CommandError) as erro:
+        call_command("apply_tombstones", stdout=saida, stderr=erros)
+    do_processo = capsys.readouterr()
+    canais = saida.getvalue() + erros.getvalue() + do_processo.out + do_processo.err + caplog.text
+    assert erro.value.__cause__ is None and erro.value.__context__ is None
+    return erro.value, canais
+
+
+def test_apply_tombstones_recusado_na_camara_nao_mostra_a_linha_do_banco(dataset, capsys, caplog):
+    from apps.legislature import deputy_identity_retirement
+
+    camara, deputada = _restaurado_do_backup(dataset)
+    _sql(
+        f"ALTER TABLE {deputada._meta.db_table} "
+        "ADD CONSTRAINT p46_recusa CHECK (civil_name <> '')"
+    )
+    with pytest.raises(IntegrityError) as bruto:
+        deputy_identity_retirement.erase(camara, {"1"})
+    # A premissa: o banco escreve a linha no DETAIL (a nova, já sem o nome civil).
+    assert "Ana da Câmara" in str(bruto.value)
+    assert NOME_CIVIL not in str(bruto.value)
+
+    erro, canais = _falha_do_comando(capsys, caplog)
+
+    assert str(erro) == _mensagem_de_falha("IntegrityError")
+    assert "Ana da Câmara" not in canais and "p46_recusa" not in canais
+    assert Candidacy.objects.count() == 0 and Person.objects.count() == 0  # o TSE foi aplicado
+    deputada.refresh_from_db()
+    assert deputada.civil_name == NOME_CIVIL
+
+
+def test_apply_tombstones_recusado_no_tse_nao_segue_para_a_camara(dataset, capsys, caplog):
+    camara, deputada = _restaurado_do_backup(dataset)
+    assert Person.objects.count() == 1
+    _sql(
+        f"CREATE TABLE p46_ref (person_id bigint REFERENCES {Person._meta.db_table} (id))",
+        f"INSERT INTO p46_ref SELECT id FROM {Person._meta.db_table}",  # noqa: S608
+    )
+
+    erro, canais = _falha_do_comando(capsys, caplog)
+
+    assert str(erro) == _mensagem_de_falha("IntegrityError")
+    assert "p46_ref" not in canais
+    assert Person.objects.count() == 1 and Candidacy.objects.count() == 1
+    deputada.refresh_from_db()
+    assert deputada.civil_name == NOME_CIVIL
+
+
+def test_apply_tombstones_com_erro_inesperado_mostra_so_a_classe(
+    dataset, monkeypatch, capsys, caplog
+):
+    from apps.elections import retirement
+
+    _restaurado_do_backup(dataset)
+
+    def falha(*args):
+        raise RuntimeError("DETAIL: SEGREDO-DE-TESTE")
+
+    monkeypatch.setattr(retirement, "erase", falha)
+
+    erro, canais = _falha_do_comando(capsys, caplog)
+
+    assert str(erro) == _mensagem_de_falha("RuntimeError")
+    assert "SEGREDO-DE-TESTE" not in canais
