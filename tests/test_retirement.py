@@ -720,8 +720,7 @@ def test_apply_tombstones_recusado_na_camara_nao_mostra_a_linha_do_banco(dataset
 
     camara, deputada = _restaurado_do_backup(dataset)
     _sql(
-        f"ALTER TABLE {deputada._meta.db_table} "
-        "ADD CONSTRAINT p46_recusa CHECK (civil_name <> '')"
+        f"ALTER TABLE {deputada._meta.db_table} ADD CONSTRAINT p46_recusa CHECK (civil_name <> '')"
     )
     with pytest.raises(IntegrityError) as bruto:
         deputy_identity_retirement.erase(camara, {"1"})
