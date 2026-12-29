@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 324 (P-56: `portaLivre()`/`iniciarNext` e a porta ocupada; PR #1893; sessão individual)
+
+- **Pedido:** o dono pediu a próxima tarefa segura entre as pendências (Dependabot #1809 não sem o dono). Escolhido o P-56, de ferramenta de teste (`web/tests/helpers.mjs`), sem mudança de produto. Não conta para o marco (produto da vez: anchor).
+- **Feito (código em `0a3953a`):** `iniciarNext` só aceita o `/saude/` depois que o próprio filho manda `{pronto:true}` por IPC quando o `net.Server` consegue escutar (preload `marcador-de-escuta.mjs` via `--import`), com `fetch` de 2 s; se o filho sai com `listen EADDRINUSE`, tenta outra porta (até 5), outros erros propagam na 1ª; `kill()` no catch. Novo `helpers.test.mjs` cobre porta TCP ocupada, servidor HTTP que responde 200 na porta escolhida, erro não-`EADDRINUSE` e limite de 5. P-56 fechado no PENDING; sem ADR (constante de ferramenta de teste).
+- **Rodadas:** `65733e0` (`Web`: 1 falha, `Error: listen EADDRINUSE ... 127.0.0.1:44249`); `4f446ee` (`Web` verde, 1123/1123) foi relido e o revisor achou I1 (falso sucesso com HTTP 200), I2 e I3; `74fee11` (`Web`: 1 falha, `iniciarNext não aceita o 200 de outro servidor na porta escolhida`, `tentou 1 porta(s)`; os outros dois testes novos passaram de primeira, caracterização); `0a3953a` (`Web`, run 52635858589: 1125/1125).
+- **Revisões:** `adversarial-reviewer` em `4f446ee` (importantes I1–I3 + registro I4) e releitura do delta `4f446ee..0a3953a` em `0a3953a`: I1–I3 resolvidos, sem crítico/importante de código novo; só registro. Sem `security-auditor` (não é §4).
+- **Mutações (4, base `0a3953a`, PRs #1894–#1897, job `Web`, fechadas):** m1 (sem retentativa: 3 — tenta outra porta, não aceita 200, desiste limite), m2 (retenta todo erro: 1 — propaga erro não-`EADDRINUSE`), m3 (ignora o marcador e aceita o health de qualquer servidor: 1 — não aceita 200), m4 (`>=` vira `>`: 1 — desiste limite): todas nos testes previstos.
+- **Não verificado:** o `kill()` no timeout e o `AbortSignal.timeout` não têm teste próprio; o marcador escuta qualquer `net.Server` do processo (o Next 16.5.3 não cria outro antes do principal no Web verde; a sugestão do revisor de conferir a porta não foi aplicada); a causa dos 182 erros de `52615795147` segue hipótese (o log não mostra quem ocupava a porta).
+- **Próximo:** P-37 (5), (a) e (b), P-55, P-52, P-44, P-49 e P-50 (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios do revisor:** `/tmp/opencode/p56/relatorio-adversarial-reviewer.md` e `releitura-adversarial-reviewer.md`.
+
 ### 2026-12-29 — Sessão 323 (P-37, restante (c): gravação do JSON em fluxo perto do teto; PR #1889; sessão individual)
 
 - **Pedido:** o dono pediu escolher a próxima tarefa segura entre as pendências (Dependabot #1809 não sem o dono). Escolhido o restante (c) do P-37, aberto na Sessão 322; ele também registrou a decisão do Dev sobre arquivo só com cabeçalho (fica para o ADR 0031/P-55 quando tocar neles). Não conta para o marco (produto da vez: anchor).
