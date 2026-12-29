@@ -241,14 +241,14 @@ def test_arquivo_sem_linhas_nao_registra_nomes_de_coluna(formato, item, conteudo
     assert colunas_do_conjunto(dataset) == (None, [])
 
 
-def test_item_do_zip_sem_linhas_nao_entrega_nomes_junto_com_os_outros():
+@pytest.mark.parametrize("vazio_primeiro", [True, False], ids=["vazio_antes", "vazio_depois"])
+def test_item_do_zip_sem_linhas_nao_entrega_nomes_junto_com_os_outros(vazio_primeiro):
     dataset = make_dataset()
-    dados = make_zip(
-        {
-            "cand_AC.csv": f"{CABECALHO};1;12345678909\n",
-            "cand_AL.csv": f"{CABECALHO};nova\n1;ANA;x\n",
-        }
-    )
+    itens = [
+        ("cand_AC.csv", f"{CABECALHO};1;12345678909\n"),
+        ("cand_AL.csv", f"{CABECALHO};nova\n1;ANA;x\n"),
+    ]
+    dados = make_zip(dict(itens if vazio_primeiro else reversed(itens)))
 
     run = ingest(dataset, FakeClient(dados))
 
@@ -256,6 +256,16 @@ def test_item_do_zip_sem_linhas_nao_entrega_nomes_junto_com_os_outros():
     assert (run.state, run.rows_loaded) == (IngestionRun.State.SUCCEEDED, 1)
     assert run.dropped_columns == ["nova"]
     assert colunas_do_conjunto(dataset) == (["nova"], [])
+
+
+def test_cabecalho_que_engole_a_unica_linha_nao_vira_coluna_nova():
+    dataset = make_dataset()
+    Dataset.objects.filter(pk=dataset.pk).update(seen_dropped_columns=["velha"])
+
+    run = ingest(dataset, FakeClient(make_zip({"cand_AC.csv": f"{CABECALHO};1;12345678909\n"})))
+
+    assert run.state == IngestionRun.State.SUCCEEDED
+    assert colunas_do_conjunto(dataset) == (["velha"], [])
 
 
 def test_o_leitor_de_soma_recusa_cabecalho_em_mais_de_uma_linha():
