@@ -9,7 +9,7 @@ A coleta ignora o que não está na allowlist (ADR 0005) e gravava os nomes em `
 
 ## Decisão
 1. **Estado no conjunto:** `Dataset.seen_dropped_columns` (nulo: sem linha de base) e `new_dropped_columns` (pendentes), migração `0019`.
-2. **Quem registra:** só a carga que lê o arquivo e dá certo, na mesma transação. Carga pulada (arquivo igual) ou que falha não registra. Lista JSON vazia, sem coluna ignorada, também não.
+2. **Quem registra:** só a carga que lê o arquivo e dá certo, na mesma transação. Carga pulada (arquivo igual) ou que falha não registra. Arquivo sem linhas (CSV só com cabeçalho, lista JSON vazia) também não, e num ZIP o item sem linhas não entrega nomes (P-54).
 3. **Linha de base:** as colunas ignoradas da última carga anterior concluída e com linhas lidas; sem nenhuma, as da própria carga.
 4. **"Nova":** nunca vista pelo conjunto. A comparação não é com a carga anterior, porque chave opcional de JSON some e volta. Nomes são comparados já cortados em 100 caracteres, que é o que o banco guarda.
 5. **Webhook:** linha `NOTA <fonte>/<conjunto>: a fonte trouxe colunas que a coleta ignora: a, b`, em mensagem separada dos alertas, para uma recusa não segurar alerta. Até 10 nomes por conjunto a cada volta, depois ` e mais N`; os outros saem nas voltas seguintes. Cada nome passa por `safe_detail`.
@@ -53,3 +53,10 @@ O PostgreSQL recusa NUL em texto. **Decisão do dono:** o NUL vira `?` no nome d
 
 - **Lista vazia numa execução que falhou** não diz se havia colunas fora da allowlist. Nenhum código lê o campo de execução que falhou; só o admin o mostra.
 - **Não limpa o passado** e não alcança a carga que dá certo (P-54).
+
+## Atualização (Sessão 321, 2026-12-29): a carga que dá certo (P-54)
+**Decisão do dono:** os leitores de CSV recusam cabeçalho que ocupe mais de uma linha física (`schema`, `<item>: cabeçalho em mais de uma linha.`) e nomes de coluna de arquivo sem linhas não são registrados. Num ZIP a conta é por item (decisão da sessão, aprovada no plano). Antes de decidir, medido nos 8 conjuntos CSV do catálogo: os 64 arquivos (29 + 29 do TSE, 6 da Câmara) têm cabeçalho de uma linha e linhas de dados.
+
+- **Coluna nova em arquivo ainda sem linhas** só é vista quando chegar a primeira; a linha de base e a limpeza da pendência pela allowlist (decisão 7) também esperam.
+- **Fonte que passe a publicar cabeçalho multilinha** fica parada, com alerta, até o código mudar. Aspas que não fecham em 100 linhas saem com o texto do teto de registro (ADR 0039).
+- **Sobram** (P-55): linhas coladas em padrão regular ainda viram nome, e a única linha engolida pelo cabeçalho some como sucesso com 0 linhas.

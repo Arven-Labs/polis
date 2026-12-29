@@ -141,7 +141,7 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
 
 ## Atualização (Sessão 305, 2026-12-27): limite por registro nos leitores de ZIP (P-36, PR #1767)
 
-- **Decisão do dono:** os leitores de ZIP passam a recusar registro (inclusive cabeçalho) de mais de 100 linhas físicas, como o CSV solto (ADR 0031), com `ZIP ou CSV inválido: registro com mais de 100 linhas.`. Registro de dados de mais de uma linha já derrubava a carga (`malformed_row`); acima de 100 linhas o código passa a ser `schema`. Único caso antes aceito e agora recusado: cabeçalho de mais de 100 linhas. O registro rejeitado é solto antes de ler o seguinte.
+- **Decisão do dono:** os leitores de ZIP passam a recusar registro (inclusive cabeçalho) de mais de 100 linhas físicas, como o CSV solto (ADR 0031), com `ZIP ou CSV inválido: registro com mais de 100 linhas.`. Registro de dados de mais de uma linha já derrubava a carga (`malformed_row`); acima de 100 linhas o código passa a ser `schema`. Único caso antes aceito e agora recusado: cabeçalho de mais de 100 linhas. O registro rejeitado é solto antes de ler o seguinte. Desde a Sessão 321 o cabeçalho de mais de **uma** linha é recusado (ADR 0048, P-54).
 - **Pico por registro, medido fora do CI:** ~200 MiB com campos vazios e ~510 MiB com campos de 2 letras acentuadas nos leitores de ZIP; ~745 MiB no CSV solto. **A memória dos leitores não está limitada** em outros caminhos (P-37).
 - Na Atualização da Sessão 304: com o padrão, `rows_read` passa do teto em no máximo 100 linhas (não 2 x).
 
@@ -158,7 +158,7 @@ Não muda a decisão acima; registra o que o código fez e o que não coube nela
 - **Medido fora do CI, leitor sem banco, ZIP sintético de 842 KB (60 itens, 132 colunas de 99.000 caracteres cada), pico de RSS:** 963 MiB antes (aceito) e 32 MiB depois (recusado). Controle com 28 itens de cabeçalho igual: 19 e 18 MiB. O `security-auditor`, com outro ZIP, mediu 969 e 35 MiB.
 - **Não limita** o pico de um cabeçalho sozinho, que é lido inteiro antes da conta (P-36). As 51 colunas do `consulta_cand` somam 668 caracteres (contagem do `security-auditor` sobre `project/fontes/tse.md`, sem baixar o arquivo); o cabeçalho do ZIP de votos não foi somado.
 - **Fora:** `PlainCsvReader` (um cabeçalho só) e `JsonListReader` (une nomes sem teto, não medido).
-- **Aceito sem mudança:** os nomes já lidos ficam nas variáveis locais do traceback quando um item posterior falha. Nome de coluna é citável; reabrir se o projeto passar a registrar variáveis locais.
+- **Aceito sem mudança:** os nomes já lidos ficam nas variáveis locais do traceback quando um item posterior falha. Reabrir se o projeto passar a registrar variáveis locais: num cabeçalho quebrado, um "nome" pode ser valor de linha (P-54).
 
 ## Atualização (Sessão 309, 2026-12-28): o lote da ingestão fecha por tamanho (P-37, caminho 3, PR #1796)
 
