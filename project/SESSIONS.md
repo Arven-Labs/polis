@@ -2,6 +2,20 @@
 
 Mais recente no topo.
 
+### 2026-12-29 — Sessão 322 (P-37 (6): teto do arquivo JSON já na gravação; PR #1882; sessão individual, INTERROMPIDA)
+
+- **Estado:** parada a pedido do dono (limite de consumo do Claude; continua no OpenCode). O PC reiniciou no meio; o clone foi consertado (27 arquivos vazios em `.git` apagados, `fetch` e `fsck --full` sem erro).
+- **Feito (código em `1c27258`):** `write_dados` confere o teto linha a linha; `_flatten` devolve um gerador. A execução recusada pelo teto não grava mais `sha256_original` nem `size_bytes`; arquivo com dois defeitos pode trocar o motivo.
+- **Rodadas vermelhas (lidas nos relatórios dos revisores):** `5bd8b9c` (2 falhas), `0e68fa8` (1). A asserção de `sha256_original`/`size_bytes` não teve rodada vermelha.
+- **Revisões:** `security-auditor` e `adversarial-reviewer` em `964dc8f`, delta relido em `1c27258`: sem achado de código que impeça o merge. Os 7 checks verdes em `1c27258` (o `web` na 2ª tentativa; tentativa 1 com `EADDRINUSE`).
+- **Mutações (6, base `1c27258`, PRs #1883–#1888, job `Tests`):** m1, m2, m4, m5 e m6 caíram só nos testes previstos. **m3 (#1885) não lida** (ainda rodando).
+- **Próximo passo:**
+  1. `scripts/ci-falhas.sh Arven-Labs/polis 07874e5275af27b935b512f6b34dc3acde4c829b Tests`. Previsto para a m3: só `test_o_teto_do_arquivo_vale_na_gravacao_no_mesmo_byte_do_leitor`.
+  2. `scripts/fechar-mutacoes.sh polis 1883 1884 1885 1886 1887 1888`.
+  3. Completar o registro: ADR 0039 (Atualização da Sessão 322); no `PENDING.md`, abrir como restantes do P-37 (a) leitura de arquivo aceito até 1.151–1.254 MiB com listas vazias, (b) downloads acumulados sem teto total (`fetch_senate_processes`, `fetch_pages`; lido, não medido), (c) gravação perto do teto usa ~50 MiB a mais; e um item para `portaLivre()` em `web/tests/helpers.mjs` (causa do `EADDRINUSE` é hipótese).
+  4. Escrever o corpo do #1882, tirar de rascunho, `scripts/pr-ready.sh` e `merge-gate`. O push deste registro muda o head: conferir o CI no head novo; o delta é só registro.
+- **Relatórios dos revisores e previsão:** `/home/masterlxz/.cache/claude-tmp/claude-1000/s/355646203894/scratchpad/p37/`.
+
 ### 2026-12-29 — Sessão 321 (P-54: carga que dá certo não grava valor de linha como nome de coluna; PR #1874; sessão individual)
 
 - **Pedido:** o dono pediu recusar cabeçalho de mais de uma linha e não registrar colunas de CSV sem linhas, conferindo antes as fontes; escolheu o texto do erro. Não conta para o marco (produto da vez: anchor).
