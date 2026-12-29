@@ -364,6 +364,15 @@ def test_linha_acima_do_limite_nao_deixa_o_canario_no_traceback(tmp_path):
     assert CANARY not in str(info.value) + traceback_text(info.value)
 
 
+def test_cabecalho_em_mais_de_uma_linha_nao_deixa_o_valor_no_traceback(tmp_path):
+    body = f'{";".join(ALLOW)};"extra\r\n1;ANA;PT;{CANARY}"\r\n'
+    zip_path = canary_zip(tmp_path, body.encode("iso-8859-1"))
+    reader = ZipCsvReader(zip_path, ALLOW)
+    with pytest.raises(InvalidFormatError, match="cabeçalho em mais de uma linha") as info:
+        next(reader.rows())
+    assert CANARY not in evidence(reader, [], info.value) + traceback_text(info.value)
+
+
 def test_arquivo_sem_cabecalho_nao_deixa_a_primeira_linha_de_dados_no_traceback(tmp_path):
     zip_path = canary_zip(tmp_path, f"1;ANA;PT;{CANARY}\r\n".encode("iso-8859-1"))
     reader = ZipCsvReader(zip_path, ALLOW)
