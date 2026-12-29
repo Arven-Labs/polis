@@ -496,4 +496,4 @@ def _parse_length(value):
     # passam de qualquer limite, então cortar ali mantém a recusa por tamanho. No Python 3.14.11 o
     # `http.client` já falha na abertura, menos quando ele não converte o valor: resposta `chunked`,
     # ou um espaço que não seja SP nem tab na ponta (que o `strip()` daqui tira).
-    return int(value.lstrip("0")[:20] or "0")
+    return int(value[:20] or "0")
