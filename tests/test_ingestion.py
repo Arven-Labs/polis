@@ -145,12 +145,15 @@ def test_cabecalho_corrompido_nao_grava_valor_de_linha_nas_colunas_ignoradas():
     dataset = make_dataset()
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as zf:
-        zf.writestr("cand_AC.csv", f"{CABECALHO}\n1;12345678909\n2;BIA\n")
+        # Grande o bastante para o CRC não ser conferido já na leitura do cabeçalho.
+        zf.writestr("cand_AC.csv", f"{CABECALHO}\n1;12345678909\n" + "2;BIA\n" * 20_000)
     # A quebra de linha do cabeçalho vira `;`: a 1ª linha passa a ser "coluna ignorada", e o
     # CRC só é conferido no fim.
     dados = buffer.getvalue().replace(b"URNA_CANDIDATO\n", b"URNA_CANDIDATO;", 1)
-    with zipfile.ZipFile(io.BytesIO(dados)) as zf, pytest.raises(zipfile.BadZipFile):
-        assert zf.read("cand_AC.csv")
+    leitor = zip_csv.ZipCsvReader(io.BytesIO(dados), CABECALHO.split(";"))
+    with pytest.raises(zip_csv.InvalidFormatError):
+        list(leitor.rows())
+    assert "12345678909" in leitor.ignored_columns  # a premissa: o leitor viu o valor
 
     run = ingest(dataset, FakeClient(dados))
 
