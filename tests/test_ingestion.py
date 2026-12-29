@@ -141,6 +141,26 @@ def test_coluna_fora_da_allowlist_nunca_chega_ao_banco():
     assert "NR_CPF_CANDIDATO" not in texto
 
 
+def test_cabecalho_corrompido_nao_grava_valor_de_linha_nas_colunas_ignoradas():
+    dataset = make_dataset()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as zf:
+        zf.writestr("cand_AC.csv", f"{CABECALHO}\n1;12345678909\n2;BIA\n")
+    # A quebra de linha do cabeçalho vira `;`: a 1ª linha passa a ser "coluna ignorada", e o
+    # CRC só é conferido no fim.
+    dados = buffer.getvalue().replace(b"URNA_CANDIDATO\n", b"URNA_CANDIDATO;", 1)
+    with zipfile.ZipFile(io.BytesIO(dados)) as zf, pytest.raises(zipfile.BadZipFile):
+        assert zf.read("cand_AC.csv")
+
+    run = ingest(dataset, FakeClient(dados))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code) == (IngestionRun.State.FAILED, "schema")
+    assert "BadZipFile" in run.error_detail  # o cabeçalho passou; a recusa veio no fim
+    assert run.dropped_columns == []
+    assert "12345678909" not in repr(IngestionRun.objects.values().get(pk=run.pk))
+
+
 def test_o_arquivo_baixado_nao_fica_no_disco():
     dataset = make_dataset()
     cliente = FakeClient(zip_ok("1;ANA"))

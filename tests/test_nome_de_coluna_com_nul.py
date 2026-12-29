@@ -104,7 +104,9 @@ def test_a_carga_que_falha_com_nome_de_coluna_com_nul_fecha_a_execucao(fonte, ca
     assert run.state == IngestionRun.State.FAILED
     assert run.finished_at is not None
     codigo = "malformed_row" if caso == "linha_malformada" else "schema"
-    assert (run.error_code, run.dropped_columns) == (codigo, ["ex?tra"])
+    # Erro de formato do CSV não grava nomes: o cabeçalho pode estar corrompido (P-53).
+    nomes = [] if caso == "esquema_csv" else ["ex?tra"]
+    assert (run.error_code, run.dropped_columns) == (codigo, nomes)
 
 
 @pytest.mark.parametrize("caso", FALHAS)
