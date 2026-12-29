@@ -82,7 +82,7 @@ export async function iniciarNext({
     } catch (erro) {
       processo.kill();
       const mensagem = erro instanceof Error ? erro.message : String(erro);
-      if (tentativa >= TENTATIVAS_PORTA || !mensagem.includes("listen EADDRINUSE")) throw erro;
+      if (tentativa > TENTATIVAS_PORTA || !mensagem.includes("listen EADDRINUSE")) throw erro;
     }
   }
 }
