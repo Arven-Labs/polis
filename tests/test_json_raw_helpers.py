@@ -6,9 +6,12 @@ rede: só arquivos em `tmp_path`.
 """
 
 import hashlib
+import json
+import tracemalloc
 
 import pytest
 
+from apps.sources import json_list
 from apps.sources.json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
 
 LIMITE = 20
@@ -92,6 +95,52 @@ def test_gravacao_embrulha_em_dados_compacto_e_devolve_sha_e_tamanho_do_arquivo(
     assert resultado.size_bytes == len(esperado)
     assert resultado.etag == ""
     assert resultado.last_modified == ""
+
+
+@pytest.mark.parametrize(
+    "linhas",
+    [[], [{"b": 1, "a": 'ação "com" aspas'}, {"a": None, "c": [1.5, {"d": True}]}]],
+    ids=["vazio", "duas_linhas"],
+)
+def test_o_arquivo_e_o_json_compacto_de_sempre(tmp_path, linhas):
+    # Mudar um byte mudaria o SHA-256 e releria toda carga igual.
+    write_dados(tmp_path / "saida.json", linhas)
+
+    esperado = json.dumps(
+        {"dados": linhas}, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    assert (tmp_path / "saida.json").read_bytes() == esperado.encode("utf-8")
+
+
+def test_o_teto_do_arquivo_vale_na_gravacao_no_mesmo_byte_do_leitor(tmp_path, monkeypatch):
+    linhas = [{"a": "x"}, {"a": "y"}]
+    tamanho = len(b'{"dados":[{"a":"x"},{"a":"y"}]}')
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho)
+    assert write_dados(tmp_path / "cabe.json", linhas).size_bytes == tamanho
+
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho - 1)
+    destino = tmp_path / "nao_cabe.json"
+    with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+        write_dados(destino, linhas)
+    assert not destino.exists()
+
+
+def test_recusa_o_arquivo_grande_sem_monta_lo_na_memoria(tmp_path, monkeypatch):
+    # Como nas votações do Senado: um valor grande repetido em cada linha (P-37).
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", 2 * 1024**2)
+    ementa = "é" * 50_000
+    linhas = [{"ementa": ementa, "codigo": numero} for numero in range(300)]
+
+    tracemalloc.start()
+    try:
+        with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+            write_dados(tmp_path / "saida.json", linhas)
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert pico < 8 * 1024**2
+    assert not (tmp_path / "saida.json").exists()
 
 
 def test_a_ordem_das_chaves_nao_muda_o_arquivo_nem_o_sha(tmp_path):

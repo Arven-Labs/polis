@@ -393,6 +393,20 @@ def test_fonte_so_medida_continua_recusando_a_coleta():
         ingest(dataset, FakeApi(corpo(votacao(1, [voto(10)]))))
 
 
+def test_o_achatado_acima_do_teto_falha_como_esquema_com_o_motivo_de_sempre(monkeypatch):
+    # O corpo baixado cabe; o achatado, que repete a ementa em cada voto, não (P-37).
+    monkeypatch.setattr("apps.sources.json_list.MAX_FILE_BYTES", 20_000)
+    dataset = make_dataset()
+    votos = [voto(numero) for numero in range(1, 31)]
+
+    run = ingest(dataset, FakeApi(corpo(votacao(1, votos, ementa="x" * 1_000))))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code) == (IngestionRun.State.FAILED, "schema")
+    assert run.error_detail == "arquivo grande demais"
+    assert RawRecord.objects.count() == 0
+
+
 # --- ponta a ponta -----------------------------------------------------------------------------
 
 
