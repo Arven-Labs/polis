@@ -493,6 +493,6 @@ def _parse_length(value):
     if not (value.isascii() and value.isdigit()):
         return None
     # O `int()` recusa mais de 4300 dígitos (`ValueError`). Sem os zeros à esquerda, 20 dígitos já
-    # passam de qualquer limite, então cortar ali mantém a recusa por tamanho. Só se chega aqui com
-    # um valor desses até o Python 3.14.10: no 3.14.11 o `http.client` falha antes, na abertura.
+    # passam de qualquer limite, então cortar ali mantém a recusa por tamanho. No Python 3.14.11 o
+    # `http.client` já falha na abertura, menos em resposta `chunked`, em que não lê o cabeçalho.
     return int(value.lstrip("0")[:20] or "0")
