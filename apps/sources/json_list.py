@@ -90,7 +90,7 @@ def write_dados(destination, rows):
     milhares de linhas não chega a virar um texto de centenas de MB em memória (P-37).
     """
     parts = []
-    size = len(b'{"dados":[]}')
+    size = 0
     for row in rows:
         try:
             text = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
