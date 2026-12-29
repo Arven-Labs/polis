@@ -109,7 +109,7 @@ _FOREIGN_ERRORS = (
     zipfile.BadZipFile,
     csv.Error,
     zlib.error,
-    lzma.LZMAError,
+    *([] if lzma else [lzma.LZMAError]),
     zstd.ZstdError,
     NotImplementedError,  # compressão não suportada pelo zipfile
     EOFError,
