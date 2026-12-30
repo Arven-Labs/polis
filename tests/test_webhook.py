@@ -33,8 +33,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(resposta["status"])
         for nome, valor in resposta.get("headers", {}).items():
             self.send_header(nome, valor)
-        self.send_header("Content-Length", "0")
+        tamanho = resposta.get("declared_length", "0")
+        self.send_header("Content-Length", str(tamanho))
         self.end_headers()
+        if resposta.get("declared_length") is not None:
+            self.close_connection = True
 
 
 @pytest.fixture
@@ -57,6 +60,36 @@ def _postar(url, texto="olá", **extra):
     from apps.sources import webhook
 
     return webhook.post_text(url, texto, allowed_schemes=("http",), **extra)
+
+
+def test_o_opener_do_webhook_usa_conexoes_com_watched_response(monkeypatch):
+    # 3.14.11: o `HTTPResponse` padrão perde o status com `Content-Length` de mais de 4300
+    # dígitos; os dois handlers precisam da conexão com `_WatchedResponse` (P-57).
+    import urllib.request
+
+    from apps.sources import webhook
+    from apps.sources.http_client import _WatchedResponse
+
+    vistos = {}
+
+    def abrir(connection_class, req, **kwargs):
+        vistos[req.type] = connection_class.response_class
+
+    opener = webhook.build_opener()
+    for handler in opener.handlers:
+        if isinstance(handler, urllib.request.HTTPHandler):
+            monkeypatch.setattr(handler, "do_open", abrir)
+        elif isinstance(handler, urllib.request.HTTPSHandler):
+            monkeypatch.setattr(handler, "do_open", abrir)
+    for esquema in ("http", "https"):
+        requisicao = urllib.request.Request(f"{esquema}://example.org/x")  # noqa: S310
+        classe_handler = (
+            urllib.request.HTTPHandler if esquema == "http" else urllib.request.HTTPSHandler
+        )
+        handler = next(h for h in opener.handlers if isinstance(h, classe_handler))
+        getattr(handler, f"{esquema}_open")(requisicao)
+
+    assert vistos == {"http": _WatchedResponse, "https": _WatchedResponse}
 
 
 def test_manda_o_texto_puro_em_utf8_por_post(server):
@@ -136,6 +169,27 @@ def test_falha_de_rede_levanta_webhookerror_sem_a_url():
     assert SEGREDO not in str(erro.value)
     assert erro.value.__cause__ is None
     assert erro.value.__context__ is None
+
+
+@pytest.mark.parametrize("status", [403, 429, 500])
+def test_status_com_content_length_gigante_chega_ao_erro_do_servidor(server, status):
+    # P-57: no 3.14.11 o `HTTPResponse` padrão perde o status com `Content-Length` de mais de
+    # 4300 dígitos e `post_text` dizia "Falha de rede"; o status tem de chegar como no 3.14.10.
+    from apps.sources.webhook import WebhookError
+
+    server.script = [{"status": status, "declared_length": "9" * 5000}]
+
+    with pytest.raises(WebhookError) as erro:
+        _postar(_url(server))
+
+    assert str(erro.value) == f"O webhook respondeu {status}."
+    assert SEGREDO not in str(erro.value)
+
+
+def test_200_com_content_length_gigante_e_sucesso(server):
+    server.script = [{"status": 200, "declared_length": "9" * 5000}]
+
+    assert _postar(_url(server)) is None
 
 
 def test_tempo_limite_estoura_em_webhookerror(server):

@@ -33,8 +33,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(resposta["status"])
         for nome, valor in resposta.get("headers", {}).items():
             self.send_header(nome, valor)
-        self.send_header("Content-Length", "0")
+        tamanho = resposta.get("declared_length", "0")
+        self.send_header("Content-Length", str(tamanho))
         self.end_headers()
+        if resposta.get("declared_length") is not None:
+            self.close_connection = True
 
     do_GET = do_POST = do_HEAD = _responder
 
@@ -109,6 +112,27 @@ def test_o_proxy_do_ambiente_e_ignorado(server, monkeypatch, variavel):
 
     assert _pingar(_url(server)) is None
     assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize("status", [403, 500])
+def test_status_com_content_length_gigante_chega_ao_erro_do_servico(server, status):
+    # P-57: no 3.14.11 o `HTTPResponse` padrão perde o status com `Content-Length` de mais de
+    # 4300 dígitos e `ping` dizia "falha de rede"; o status tem de chegar como no 3.14.10.
+    from apps.sources.heartbeat import HeartbeatError
+
+    server.script = [{"status": status, "declared_length": "9" * 5000}]
+
+    with pytest.raises(HeartbeatError) as erro:
+        _pingar(_url(server))
+
+    assert str(erro.value) == f"o serviço respondeu {status}"
+    assert SEGREDO not in str(erro.value)
+
+
+def test_200_com_content_length_gigante_e_sucesso(server):
+    server.script = [{"status": 200, "declared_length": "9" * 5000}]
+
+    assert _pingar(_url(server)) is None
 
 
 def test_redirecionamento_e_recusado_e_o_destino_nao_recebe_nada(server):
