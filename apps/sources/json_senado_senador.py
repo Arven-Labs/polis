@@ -245,6 +245,6 @@ def fetch_senate_senators(client, url, destination, names):
             raw_file.unlink(missing_ok=True)
         row = _detail_row(body, code)
         row["NomeCompletoParlamentar"] = valid[code]
-        tamanho.add(row)
+        tamanho.add({})
         rows.append(row)
     return write_dados(destination, rows)
