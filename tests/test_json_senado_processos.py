@@ -527,8 +527,9 @@ def test_soma_dos_blocos_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, monk
     from apps.sources import json_list
 
     # O teto é o do arquivo que `write_dados` gravaria (P-37): o bloco seguinte não é baixado
-    # depois de a soma já ter passado dele.
-    vinte = list(range(1, 21))
+    # depois de a soma já ter passado dele. Ids de mesmo tamanho (4 dígitos) para o segundo bloco
+    # sozinho caber no teto: o que estoura é a soma dos blocos.
+    vinte = list(range(1000, 1020))
     tamanho = fetch_senate_processes(
         FakeApi([processo(i) for i in vinte]), API, tmp_path / "vinte.json", vinte
     ).size_bytes
@@ -540,8 +541,9 @@ def test_soma_dos_blocos_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, monk
     assert cabe.size_bytes == tamanho
 
     monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho + 1)
-    api = FakeApi([processo(i) for i in range(1, 42)])
+    ids = list(range(1000, 1041))
+    api = FakeApi([processo(i) for i in ids])
     with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
-        fetch_senate_processes(api, API, tmp_path / "nao-cabe.json", list(range(1, 42)))
+        fetch_senate_processes(api, API, tmp_path / "nao-cabe.json", ids)
     assert len(api.calls) == 2, "não pede o terceiro bloco depois de já ter passado do teto"
     assert not (tmp_path / "nao-cabe.json").exists()
