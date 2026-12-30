@@ -93,7 +93,6 @@ class ZipCsvSumReader(ZipCsvReader):
         ]
         if len(items) != 1:
             raise InvalidFormatError(f"o ZIP deve ter exatamente um item {ITEM_SUFFIX}.")
-        self._check_item_name(items[0])
         if items[0].file_size > self.max_uncompressed_bytes:
             raise InvalidFormatError("tamanho descomprimido declarado acima do limite.")
         return items
