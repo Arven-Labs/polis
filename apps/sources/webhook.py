@@ -6,7 +6,10 @@ auto-hospedado; Slack, Discord e Telegram pedem JSON próprio e ficam para uma f
 Regras que este módulo aplica, as mesmas do cliente de coleta (`http_client.py`):
 - só os esquemas permitidos (https por padrão): `urllib` abriria `file:` e `ftp:` sozinho;
 - redirecionamento (3xx) recusado: seguir um redirecionamento mandaria o texto para outro lugar;
-- tempo limite curto, sem proxy do ambiente.
+- tempo limite curto, sem proxy do ambiente;
+- resposta com `Content-Length` de mais de 4300 dígitos no Python 3.14.11 preserva status e
+  cabeçalhos: os handlers usam `_WatchedResponse` de `http_client.py`, como o cliente de coleta
+  (P-57).
 
 Segurança dos erros: a URL costuma carregar o segredo (token do Telegram, tópico do ntfy), então
 nenhuma mensagem de `WebhookError` a cita, nem o host, o corpo da resposta ou o texto da exceção
@@ -20,7 +23,7 @@ import urllib.request
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
-from .http_client import USER_AGENT
+from .http_client import USER_AGENT, _WatchedResponse
 
 DEFAULT_TIMEOUT = 10.0
 
@@ -29,12 +32,33 @@ class WebhookError(Exception):
     """O envio falhou. A mensagem nunca cita a URL."""
 
 
+class _ResponseHTTPConnection(http.client.HTTPConnection):
+    response_class = _WatchedResponse
+
+
+class _ResponseHTTPSConnection(http.client.HTTPSConnection):
+    response_class = _WatchedResponse
+
+
+class _ResponseHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_ResponseHTTPConnection, req)
+
+
+class _ResponseHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        # `context` é o padrão do urllib, como no `https_open` original.
+        return self.do_open(_ResponseHTTPSConnection, req, context=self._context)
+
+
 def build_opener():
     # Sem HTTPRedirectHandler (3xx vira erro), sem ProxyHandler, sem File/FTP.
+    # `_WatchedResponse` nas duas conexões (P-57); sem o watchdog do `PoliteClient`, que estes
+    # clientes não têm.
     opener = urllib.request.OpenerDirector()
     for handler in (
-        urllib.request.HTTPHandler(),
-        urllib.request.HTTPSHandler(),
+        _ResponseHTTPHandler(),
+        _ResponseHTTPSHandler(),
         urllib.request.HTTPDefaultErrorHandler(),
         urllib.request.HTTPErrorProcessor(),
     ):

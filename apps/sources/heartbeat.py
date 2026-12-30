@@ -5,7 +5,9 @@ sinal; por isso o ping vem depois do trabalho e não passa pelo `ALERT_WEBHOOK_U
 junto com o agendador. Mesmas travas do webhook (`webhook.py`):
 - só os esquemas permitidos (https por padrão);
 - redirecionamento (3xx) recusado e sem proxy do ambiente (o opener é o mesmo);
-- tempo limite curto.
+- tempo limite curto;
+- resposta com `Content-Length` gigante no Python 3.14.11 preserva o status (o opener usa
+  `_WatchedResponse`, P-57).
 
 Segurança dos erros: a URL é o segredo (quem a tem mantém o aviso verde com o servidor caído), então
 nenhuma mensagem de `HeartbeatError` a cita: os textos são fixos (`URL inválida`, `falha de rede`,
