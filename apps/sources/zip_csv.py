@@ -297,7 +297,7 @@ class ZipCsvReader:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
         # Antes dos nomes repetidos: um nome longo demais não chega à mensagem que lista nomes
         # (que não os corta) nem a leitura do item (P-37).
-        for info in items:
+        for info in zf.infolist():
             self._check_item_name(info)
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
