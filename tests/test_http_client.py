@@ -424,6 +424,44 @@ def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, c
     assert destino.read_bytes() == CORPO
 
 
+# P-50: `Content-Length` presente mas ilegível não vira "sem tamanho declarado". Com `chunked`
+# o valor chega a `_save` também no Python 3.14.11, cujo `http.client` já recusa o cabeçalho na
+# abertura da resposta comum; o enquadramento em pedaços ainda garante o corpo íntegro.
+
+
+@pytest.mark.parametrize(
+    "valor",
+    ["+2000", "2000, 2000", "1000abc", "1 000", ""],
+    ids=["mais", "lista", "texto", "espaco_interno", "vazio"],
+)
+def test_content_length_ilegivel_e_recusado_antes_de_ler_o_corpo(server, clock, tmp_path, valor):
+    assert _parse_length(valor) is None
+    server.script = [Resposta(headers={"Content-Length": valor}, chunked=True)]
+    with pytest.raises(DownloadError) as erro:
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert str(erro.value) == "Download de 127.0.0.1 recusado: Content-Length inválido."
+    assert erro.value.__cause__ is None
+    assert erro.value.__context__ is None
+    assert len(server.requests) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_sem_content_length_continua_aceito(server, clock, tmp_path):
+    server.script = [Resposta(chunked=True)]
+    destino = tmp_path / "a.zip"
+    resultado = make_client(clock).download(url(server), destino)
+    assert destino.read_bytes() == CORPO
+    assert resultado.size_bytes == len(CORPO)
+
+
+def test_content_length_com_espacos_nas_pontas_continua_valendo(server, clock, tmp_path):
+    server.script = [Resposta(headers={"Content-Length": f"  {len(CORPO)}\t"}, chunked=True)]
+    destino = tmp_path / "a.zip"
+    resultado = make_client(clock).download(url(server), destino)
+    assert destino.read_bytes() == CORPO
+    assert resultado.size_bytes == len(CORPO)
+
+
 @pytest.mark.parametrize(
     ("texto", "esperado"),
     [
