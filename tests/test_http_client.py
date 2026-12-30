@@ -5,6 +5,8 @@ cliente são falsos: o teste confere quanto o cliente pediu para esperar, sem es
 """
 
 import hashlib
+import http.client
+import io
 import threading
 import time
 from dataclasses import dataclass, field
@@ -20,6 +22,7 @@ from apps.sources.http_client import (
     DownloadError,
     PoliteClient,
     _parse_length,
+    _WatchedResponse,
 )
 
 WALL = 1_700_000_000.0
@@ -31,7 +34,7 @@ class Resposta:
     status: int = 200
     headers: dict = field(default_factory=dict)
     body: bytes = CORPO
-    declared_length: int | None = None
+    declared_length: int | str | None = None
     chunked: bool = False
     delay: float = 0.0
     # Gotejamento: manda o corpo 1 byte por vez e, antes de cada byte, adianta `drip_clock` em
@@ -81,7 +84,7 @@ class _Handler(BaseHTTPRequestHandler):
                         self.wfile.write(resposta.body[i : i + 1])
                 else:
                     self.wfile.write(resposta.body)
-                if tamanho > len(resposta.body):
+                if not isinstance(tamanho, int) or tamanho > len(resposta.body):
                     self.close_connection = True
         except BrokenPipeError, ConnectionResetError:
             pass
@@ -260,6 +263,17 @@ def test_429_recua_3_segundos_e_tenta_de_novo(server, clock, tmp_path):
     assert resultado.size_bytes == len(CORPO)
 
 
+def test_429_com_content_length_gigante_recua_e_tenta_de_novo(server, clock, tmp_path):
+    server.script = [
+        Resposta(status=429, headers={"Retry-After": "90"}, declared_length="9" * 5000),
+        Resposta(),
+    ]
+    resultado = make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert clock.sleeps == [90.0]
+    assert len(server.requests) == 2
+    assert resultado.size_bytes == len(CORPO)
+
+
 def test_recuo_dobra_a_cada_tentativa(server, clock, tmp_path):
     falha = Resposta(status=503, body=b"")
     server.script = [falha, falha, falha, Resposta()]
@@ -320,6 +334,16 @@ def test_403_levanta_bloqueio_sem_tentar_de_novo(server, clock, tmp_path):
     server.script = [Resposta(status=403, body=b"Access Denied")]
     with pytest.raises(BlockedError):
         make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert len(server.requests) == 1
+    assert clock.sleeps == []
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_403_com_content_length_gigante_pausa_a_fonte(server, clock, tmp_path):
+    server.script = [Resposta(status=403, body=b"", declared_length="9" * 5000)]
+    with pytest.raises(BlockedError) as erro:
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert str(erro.value) == "127.0.0.1 respondeu 403; a coleta deste host parou."
     assert len(server.requests) == 1
     assert clock.sleeps == []
     assert list(tmp_path.iterdir()) == []
@@ -406,8 +430,9 @@ def test_tamanho_declarado_acima_do_limite_e_recusado_antes_de_baixar(server, cl
 
 
 # P-48: acima de 4300 dígitos o `int()` levanta `ValueError`. Com resposta `chunked` o
-# `http.client` não lê o `Content-Length`, então o valor chega a `_parse_length` em qualquer versão
-# (sem `chunked`, o 3.14.11 já falha na abertura e o teste não passaria pelo nosso código).
+# `http.client` não lê o `Content-Length`, então o valor chega a `_parse_length` pelo caminho de
+# enquadramento em pedaços; o caminho não-`chunked` (que no 3.14.11 passa por `_WatchedResponse`,
+# P-51) é o teste de 200 com `Content-Length` gigante abaixo.
 
 
 def test_content_length_gigante_e_recusado_como_acima_do_limite(server, clock, tmp_path):
@@ -415,6 +440,135 @@ def test_content_length_gigante_e_recusado_como_acima_do_limite(server, clock, t
     with pytest.raises(DownloadError, match="anunciou arquivo acima do limite"):
         make_client(clock).download(url(server), tmp_path / "a.zip")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_200_com_content_length_gigante_e_recusado_como_acima_do_limite(server, clock, tmp_path):
+    server.script = [Resposta(declared_length="9" * 5000, body=b"")]
+    with pytest.raises(DownloadError) as erro:
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert str(erro.value) == (
+        f"127.0.0.1 anunciou arquivo acima do limite de {2 * 1024**3} bytes."
+    )
+    assert len(server.requests) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_200_com_content_length_gigante_de_zeros_baixa_o_corpo(server, clock, tmp_path):
+    server.script = [Resposta(declared_length="0" * 5000 + str(len(CORPO)))]
+    destino = tmp_path / "a.zip"
+
+    resultado = make_client(clock).download(url(server), destino)
+
+    assert destino.read_bytes() == CORPO
+    assert resultado.size_bytes == len(CORPO)
+    assert resultado.sha256 == hashlib.sha256(CORPO).hexdigest()
+
+
+class _SocketFalso:
+    def __init__(self, bruto):
+        self._bruto = bruto
+
+    def makefile(self, mode):
+        assert mode == "rb"
+        return io.BytesIO(self._bruto)
+
+
+@pytest.mark.parametrize(
+    ("method", "bruto", "status", "length", "will_close"),
+    [
+        (
+            "GET",
+            b"HTTP/1.1 204 No Content\r\nContent-Length: " + b"9" * 5000 + b"\r\n"
+            b"Connection: keep-alive\r\n\r\n",
+            204,
+            0,
+            False,
+        ),
+        (
+            "GET",
+            b"HTTP/1.1 304 Not Modified\r\nContent-Length: " + b"9" * 5000 + b"\r\n"
+            b"Connection: keep-alive\r\n\r\n",
+            304,
+            0,
+            False,
+        ),
+        (
+            "HEAD",
+            b"HTTP/1.1 200 OK\r\nContent-Length: " + b"9" * 5000 + b"\r\n"
+            b"Connection: keep-alive\r\n\r\n",
+            200,
+            0,
+            False,
+        ),
+        (
+            "GET",
+            b"HTTP/1.1 101 Switching Protocols\r\nContent-Length: " + b"9" * 5000 + b"\r\n"
+            b"Connection: keep-alive\r\n\r\n",
+            101,
+            0,
+            False,
+        ),
+        (
+            "GET",
+            b"HTTP/1.1 200 OK\r\nContent-Length: " + b"9" * 5000 + b"\r\n"
+            b"Connection: keep-alive\r\n\r\n",
+            200,
+            None,
+            True,
+        ),
+        (
+            "GET",
+            b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: "
+            + b"9" * 5000
+            + b"\r\nConnection: keep-alive\r\n\r\n",
+            200,
+            None,
+            True,
+        ),
+    ],
+    ids=["204", "304", "head", "101", "200_keep_alive", "100_depois_200"],
+)
+def test_resposta_preserva_status_e_cabecalhos_com_content_length_gigante(
+    method, bruto, status, length, will_close
+):
+    resposta = _WatchedResponse(_SocketFalso(bruto), method=method)
+    try:
+        resposta.begin()
+        assert resposta.status == status
+        assert resposta.headers.get("Content-Length") == "9" * 5000
+        assert resposta.length == length
+        assert resposta.chunked is False
+        assert resposta.will_close is will_close
+    finally:
+        resposta.close()
+
+
+def test_value_error_antes_dos_cabecalhos_sobe(monkeypatch):
+    def falha(self):
+        raise ValueError("erro de outro lugar")
+
+    monkeypatch.setattr(http.client.HTTPResponse, "begin", falha)
+    resposta = _WatchedResponse(_SocketFalso(b""))
+    try:
+        with pytest.raises(ValueError, match="erro de outro lugar"):
+            resposta.begin()
+    finally:
+        resposta.close()
+
+
+def test_value_error_com_begin_incompleto_sobe(monkeypatch):
+    def falha(self):
+        self.headers = Message()
+        self.status = 200
+        raise ValueError("erro de outro lugar")
+
+    monkeypatch.setattr(http.client.HTTPResponse, "begin", falha)
+    resposta = _WatchedResponse(_SocketFalso(b""))
+    try:
+        with pytest.raises(ValueError, match="erro de outro lugar"):
+            resposta.begin()
+    finally:
+        resposta.close()
 
 
 def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, clock, tmp_path):
@@ -430,9 +584,8 @@ def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, c
 
 
 # P-50: `Content-Length` presente mas ilegível (ou repetido) não vira "sem tamanho declarado".
-# Com `chunked` o valor chega a `_save` também no Python 3.14.11, cujo `http.client` já recusa o
-# cabeçalho na abertura da resposta comum; o enquadramento em pedaços ainda garante o corpo
-# íntegro.
+# Com `chunked` o `http.client` não lê o `Content-Length`, então o valor chega a `_save` em ambas
+# as versões; o enquadramento em pedaços ainda garante o corpo íntegro.
 
 
 @pytest.mark.parametrize(
