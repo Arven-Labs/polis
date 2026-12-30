@@ -288,8 +288,8 @@ class JsonListReader:
     def rows(self) -> Iterator[tuple[str, dict[str, str]]]:
         """Gera `(ITEM_NAME, {campo: texto})` só com os campos da allowlist.
 
-        `ignored_columns` só é publicado ao fim da leitura (como no leitor de ZIP): uma recusa
-        não expõe uma lista parcial.
+        `ignored_columns` só é publicado ao esgotar a leitura com sucesso: recusa ou consumo
+        parcial do gerador não expõe lista parcial.
         """
         items = _load_items(self.path, MAX_FILE_BYTES)
         if len(items) > self.max_items:

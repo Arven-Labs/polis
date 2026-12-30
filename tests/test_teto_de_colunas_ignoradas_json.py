@@ -8,7 +8,8 @@ import json
 
 import pytest
 
-from apps.sources.json_list import InvalidJsonError, JsonListReader
+from apps.sources import json_list, zip_csv
+from apps.sources.json_list import InvalidJsonError, JsonListReader, MissingFieldError
 
 PERMITIDAS = ["id", "nome"]
 
@@ -45,7 +46,7 @@ def test_a_soma_dos_itens_acima_do_teto_recusa_o_arquivo(tmp_path):
     assert leitor.ignored_columns == set()
 
 
-def test_o_teto_conta_caracteres_como_vem_no_cabecalho(tmp_path):
+def test_o_teto_conta_caracteres_como_vem_no_json(tmp_path):
     # 4 letras acentuadas são 4 caracteres (8 bytes em UTF-8).
     acentuado = JsonListReader(
         _arquivo(tmp_path, [_item(1, "çççç")]), PERMITIDAS, max_ignored_chars=4
@@ -120,3 +121,42 @@ def test_o_teto_padrao_e_de_100_mil_caracteres(tmp_path):
 def test_o_teto_invalido_e_recusado(tmp_path, teto):
     with pytest.raises(ValueError, match="inteiros positivos"):
         JsonListReader(_arquivo(tmp_path, [_item(1)]), PERMITIDAS, max_ignored_chars=teto)
+
+
+def test_o_teto_e_o_mesmo_valor_do_leitor_de_zip():
+    assert json_list.MAX_IGNORED_CHARS == zip_csv.MAX_IGNORED_CHARS == 100_000
+
+
+def test_linha_rejeitada_com_nome_ignorado_ainda_conta_no_teto(tmp_path):
+    # A contagem vem antes da validação do valor: uma linha rejeitada não escapa do teto.
+    item_rejeitado = {"id": True, "nome": "Pessoa", "AAAA": "v"}
+    leitor = JsonListReader(_arquivo(tmp_path, [item_rejeitado]), PERMITIDAS, max_ignored_chars=3)
+
+    assert _recusado(leitor) == _recusa(3)
+
+
+def test_linha_rejeitada_registra_o_nome_ignorado_dentro_do_teto(tmp_path):
+    item_rejeitado = {"id": True, "nome": "Pessoa", "AAAA": "v"}
+    leitor = JsonListReader(_arquivo(tmp_path, [item_rejeitado]), PERMITIDAS, max_ignored_chars=4)
+
+    assert list(leitor.rows()) == []
+    assert leitor.rejected_rows == 1
+    assert leitor.ignored_columns == {"AAAA"}
+
+
+def test_falha_de_campo_obrigatorio_nao_publica_lista_parcial(tmp_path):
+    leitor = JsonListReader(_arquivo(tmp_path, [_item(1, "AAAA"), {"id": 2}]), PERMITIDAS)
+
+    with pytest.raises(MissingFieldError, match="campo permitido ausente: nome"):
+        list(leitor.rows())
+    assert leitor.ignored_columns == set()
+
+
+def test_campo_obrigatorio_ausente_vem_antes_do_teto(tmp_path):
+    leitor = JsonListReader(
+        _arquivo(tmp_path, [{"id": 1, "AAAA": "v"}]), PERMITIDAS, max_ignored_chars=3
+    )
+
+    with pytest.raises(MissingFieldError, match="campo permitido ausente: nome"):
+        list(leitor.rows())
+    assert leitor.ignored_columns == set()
