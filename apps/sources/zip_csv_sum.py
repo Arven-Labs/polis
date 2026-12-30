@@ -4,7 +4,8 @@ O `votacao_candidato_munzona` do TSE tem uma linha por candidato × município �
 em 2026, `project/fontes/tse-votacao.md`), e o item `_BRASIL.csv` repete exatamente as UFs e o
 `_BR`. Este leitor lê só o `_BRASIL` (ler os outros itens duplicaria cada voto), em fluxo, e devolve
 uma linha por `SQ_CANDIDATO` + `NR_TURNO` com os totais. Reaproveita o `ZipCsvReader` (allowlist,
-leitura pelo nome da coluna, limites de linha, linhas rejeitadas, erros sem valores).
+leitura pelo nome da coluna, limites de linha, linhas rejeitadas, teto do nome do item, erros
+sem valores).
 
 Falha fechada (ADR 0039, decisão 4): sem item `_BRASIL`, item sem linhas de dados, voto que não é
 inteiro sem sinal de até 12 dígitos, votos válidos acima dos nominais, `CD_ELEICAO` diferente para o
@@ -91,6 +92,7 @@ class ZipCsvSumReader(ZipCsvReader):
         ]
         if len(items) != 1:
             raise InvalidFormatError(f"o ZIP deve ter exatamente um item {ITEM_SUFFIX}.")
+        self._check_item_name(items[0])
         if items[0].file_size > self.max_uncompressed_bytes:
             raise InvalidFormatError("tamanho descomprimido declarado acima do limite.")
         return items

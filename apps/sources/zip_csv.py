@@ -9,6 +9,8 @@ Decisões do ADR 0005 que este módulo aplica:
 - coluna nova fora da allowlist: ignorada e registrada em `ignored_columns` (ao fim da
   leitura, só as dos itens com alguma linha); acima de `max_ignored_chars` caracteres de nomes
   distintos, somando os itens, o arquivo é recusado;
+- nome de item CSV acima de `max_item_name_chars` caracteres (o nome vai em cada linha gravada
+  e a coluna `RawRecord.item_name` é `varchar(255)`): o arquivo é recusado antes de ler o item;
 - cabeçalho que ocupa mais de uma linha física recusa o arquivo;
 - linha com número de colunas diferente do cabeçalho, registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas) ou com o caractere NUL numa coluna permitida
@@ -280,12 +282,23 @@ class ZipCsvReader:
         if endrec and endrec[zipfile._ECD_SIZE] > self.max_index_bytes:
             raise _Rejected(f"índice declarado do ZIP com mais de {self.max_index_bytes} bytes")
 
+    def _check_item_name(self, info):
+        """Recusa o nome do item acima do teto, antes de ele chegar às linhas gravadas (P-37)."""
+        if len(info.filename) > self.max_item_name_chars:
+            raise _Rejected(
+                f"nome de item do ZIP com mais de {self.max_item_name_chars} caracteres"
+            )
+
     def _csv_items(self, zf):
         items = [info for info in zf.infolist() if info.filename.lower().endswith(".csv")]
         if not items:
             raise _Rejected("nenhum item CSV no ZIP")
         if len(items) > self.max_items:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
+        # Antes dos nomes repetidos: um nome longo demais não chega à mensagem que lista nomes
+        # (que não os corta) nem a leitura do item (P-37).
+        for info in items:
+            self._check_item_name(info)
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
