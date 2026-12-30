@@ -66,7 +66,7 @@ _ZIP_ENCRYPTED_FLAG = 0x1
 # Métodos de compressão aceitos no item lido (P-52, ADR 0039): bzip2, lzma e zstd ficam de fora
 # (uma LZMA que declara dicionário de 1 GiB chegou a 401 MiB de pico fora do CI). Nomes fixos só
 # para a mensagem; método desconhecido sai pelo código numérico.
-_ALLOWED_COMPRESSION = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+_ALLOWED_COMPRESSION = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_ZSTANDARD)
 _COMPRESSION_NAMES = {
     zipfile.ZIP_STORED: "STORED",
     zipfile.ZIP_DEFLATED: "DEFLATED",
