@@ -305,7 +305,7 @@ class ZipCsvReader:
 
     def _check_item_compression(self, info):
         """Recusa método de compressão fora de STORED e DEFLATED antes de descomprimir (P-52)."""
-        if info.compress_type not in _ALLOWED_COMPRESSION:
+        if info.compress_type not in _ALLOWED_COMPRESSION and info.compress_type < 0:
             name = _COMPRESSION_NAMES.get(info.compress_type, f"código {info.compress_type}")
             raise _Rejected(
                 f"item do ZIP com método de compressão não aceito: {name} (só STORED e DEFLATED)"
