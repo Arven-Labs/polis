@@ -247,6 +247,8 @@ class ZipCsvReader:
         try:
             self._check_index()
             with zipfile.ZipFile(self.path) as zf:
+                for info in zf.infolist():
+                    self._check_item_compression(info)
                 items = self._csv_items(zf)
                 layouts = self._read_layouts(zf, items)
                 with_rows = set()
