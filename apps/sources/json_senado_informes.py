@@ -35,9 +35,11 @@ Falha fechada: ids que não são inteiros até o INT32, lista vazia ou mais de `
 `NaN`/`Infinity`, chave repetida, arquivo acima de `MAX_BYTES`), `id` do corpo diferente do pedido,
 `autuacoes` que não tem exatamente 1, `informesLegislativos` presente e que não é lista, informe ou
 objeto de sigla fora do formato, data fora de 1988 a 2100, `id` repetido com campo projetado
-diferente na mesma resposta, informes demais por processo (contados brutos) ou linhas demais na
-carga (`MAX_ITEMS`, o teto real da coleta) e "nenhum informe" (ADR 0037, decisão 9, duas
-cláusulas: NENHUM processo com a chave `informesLegislativos`, porque a fonte pode tê-la renomeado;
+diferente na mesma resposta, informes demais por processo (contados brutos), linhas demais na
+carga (`MAX_ITEMS`, o teto real da coleta), soma serializada das linhas acima de
+`MAX_FILE_BYTES` (recusa já ao somar cada linha, sem baixar o processo seguinte, P-37) e "nenhum
+informe" (ADR 0037, decisão 9, duas cláusulas: NENHUM processo com a chave `informesLegislativos`,
+porque a fonte pode tê-la renomeado;
 ou zero informes na carga com `MIN_PROCESSES_FOR_EMPTY_REFUSAL` processos ou mais, a leitura de
 "dezenas") recusam a carga (`JsonListError`), em vez de gravar um recorte silenciosamente menor.
 `informesLegislativos` AUSENTE ou `[]` vale zero linhas (requerimento sem informes, medido em
@@ -52,7 +54,13 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
+from .json_list import (
+    DadosSize,
+    DuplicateItemError,
+    InvalidJsonError,
+    load_json,
+    write_dados,
+)
 from .json_senado_processos import MAX_ID
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -232,6 +240,7 @@ def fetch_senate_steps(client, url, destination, ids):
     destination = Path(destination)
     raw_file = destination.with_name(destination.name + ".bruto")
     rows = []
+    tamanho = DadosSize()
     new_columns = set()
     with_key = 0
     for process_id in wanted:
@@ -243,9 +252,11 @@ def fetch_senate_steps(client, url, destination, ids):
         process_rows, has_key = _process_rows(body, process_id)
         if has_key:
             with_key += 1
-        rows.extend(process_rows)
-        if len(rows) > MAX_ITEMS:
+        if len(rows) + len(process_rows) > MAX_ITEMS:
             raise InvalidJsonError("linhas demais na carga")
+        for row in process_rows:
+            tamanho.add(row)
+        rows.extend(process_rows)
         new_columns.update(name for row in process_rows for name in row if name.startswith("?"))
         if len(new_columns) > MAX_NEW_KEYS_PER_LOAD:
             raise InvalidJsonError("colunas novas demais na carga")

@@ -25,9 +25,11 @@ campos.
 
 Falha fechada: ids/nomes do bruto inválidos ou ausentes (nome vazio, só espaços, com controle ou
 acima de 100 caracteres), bruto da lista sem `NomeCompletoParlamentar`, códigos demais, base com
-query/fragmento/barra, JSON inválido ou grande demais, resposta sem `DetalheParlamentar`/
-`Parlamentar`/`IdentificacaoParlamentar`/`DadosBasicosParlamentar`, código do detalhe diferente do
-pedido, `DataNascimento` ou `UfNaturalidade` fora do formato ou que não seja texto, chave repetida
+query/fragmento/barra, JSON inválido ou grande demais, soma serializada das linhas acima de
+`MAX_FILE_BYTES` (recusa já ao somar a linha, sem baixar o detalhe seguinte, P-37), resposta sem
+`DetalheParlamentar`/`Parlamentar`/`IdentificacaoParlamentar`/`DadosBasicosParlamentar`, código do
+detalhe diferente do pedido, `DataNascimento` ou `UfNaturalidade` fora do formato ou que não seja
+texto, chave repetida
 e `NaN`/`Infinity` recusam a carga inteira (`JsonListError`), sem gravar nada. Nome, data e UF são
 validados já na coleta (e de novo no parser da normalização); `UfNaturalidade` ausente num item é
 omitida, mas ausente em TODOS os itens falha no leitor (`JsonListReader`, coluna opcional não pode
@@ -44,7 +46,13 @@ import unicodedata
 from datetime import date
 from pathlib import Path
 
-from .json_list import DuplicateItemError, InvalidJsonError, load_json, write_dados
+from .json_list import (
+    DadosSize,
+    DuplicateItemError,
+    InvalidJsonError,
+    load_json,
+    write_dados,
+)
 from .models import IngestionRun, RawRecord
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -228,6 +236,7 @@ def fetch_senate_senators(client, url, destination, names):
     destination = Path(destination)
     raw_file = destination.with_name(destination.name + ".bruto")
     rows = []
+    tamanho = DadosSize()
     for code in sorted(valid):
         client.download(f"{url}/{code}.json", raw_file, max_bytes=MAX_BYTES)
         try:
@@ -236,5 +245,6 @@ def fetch_senate_senators(client, url, destination, names):
             raw_file.unlink(missing_ok=True)
         row = _detail_row(body, code)
         row["NomeCompletoParlamentar"] = valid[code]
+        tamanho.add(row)
         rows.append(row)
     return write_dados(destination, rows)
