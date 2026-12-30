@@ -433,7 +433,7 @@ class PoliteClient:
         last_modified = response.headers.get("Last-Modified", "")
         if len(content_lengths) > 1 or (content_length is not None and declared is None):
             response.close()
-            raise DownloadError(f"Download de {host} recusado: Content-Length inválido.")
+            raise DownloadError(f"Download de {host} recusado: Content-Length ilegível.")
         if declared is not None and declared > limit:
             response.close()
             raise DownloadError(f"{host} anunciou arquivo acima do limite de {limit} bytes.")
