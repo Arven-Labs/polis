@@ -37,7 +37,7 @@ class _ResponseHTTPConnection(http.client.HTTPConnection):
 
 
 class _ResponseHTTPSConnection(http.client.HTTPSConnection):
-    response_class = _WatchedResponse
+    response_class = http.client.HTTPResponse
 
 
 class _ResponseHTTPHandler(urllib.request.HTTPHandler):
