@@ -5,6 +5,7 @@ cliente são falsos: o teste confere quanto o cliente pediu para esperar, sem es
 """
 
 import hashlib
+import http.client
 import io
 import threading
 import time
@@ -538,6 +539,34 @@ def test_resposta_preserva_status_e_cabecalhos_com_content_length_gigante(
         assert resposta.length == length
         assert resposta.chunked is False
         assert resposta.will_close is will_close
+    finally:
+        resposta.close()
+
+
+def test_value_error_antes_dos_cabecalhos_sobe(monkeypatch):
+    def falha(self):
+        raise ValueError("erro de outro lugar")
+
+    monkeypatch.setattr(http.client.HTTPResponse, "begin", falha)
+    resposta = _WatchedResponse(_SocketFalso(b""))
+    try:
+        with pytest.raises(ValueError, match="erro de outro lugar"):
+            resposta.begin()
+    finally:
+        resposta.close()
+
+
+def test_value_error_com_begin_incompleto_sobe(monkeypatch):
+    def falha(self):
+        self.headers = Message()
+        self.status = 200
+        raise ValueError("erro de outro lugar")
+
+    monkeypatch.setattr(http.client.HTTPResponse, "begin", falha)
+    resposta = _WatchedResponse(_SocketFalso(b""))
+    try:
+        with pytest.raises(ValueError, match="erro de outro lugar"):
+            resposta.begin()
     finally:
         resposta.close()
 
