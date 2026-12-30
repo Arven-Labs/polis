@@ -57,7 +57,7 @@ def build_opener():
     # clientes não têm.
     opener = urllib.request.OpenerDirector()
     for handler in (
-        _ResponseHTTPHandler(),
+        urllib.request.HTTPHandler(),
         _ResponseHTTPSHandler(),
         urllib.request.HTTPDefaultErrorHandler(),
         urllib.request.HTTPErrorProcessor(),
