@@ -597,6 +597,18 @@ def test_esquema_sem_motivo_gravado_mantem_o_texto_de_antes(fonte):
 
 
 @pytest.mark.django_db
+def test_erro_de_licenca_usa_o_rotulo_neutro_no_alerta(fonte):
+    conjunto = _em_dia(fonte, "licenca")
+    _coleta_falhou(conjunto, IngestionRun.ErrorCode.LICENSE)
+    sender = FakeSender()
+
+    _enviar(sender)
+
+    linha = _linha_da_coleta_falhada(sender, "fonte/licenca")
+    assert linha == "ALERTA fonte/licenca: Última coleta falhou (Licença não confirmada)"
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     "codigo",
     [
