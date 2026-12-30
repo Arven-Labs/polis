@@ -11,12 +11,11 @@ Falha fechada: sem carga de votações ou sem ids, `idProcesso` que não é inte
 ids demais, corpo que não é lista de objetos, item sem `id` inteiro, item que não foi pedido, `id`
 repetido, QUALQUER id pedido que a fonte não devolveu (a mesma regra em qualquer posição do bloco),
 texto que não é UTF-8 válido, arquivo grande ou valor longo recusam a carga (`JsonListError`), em
-vez de gravar um recorte silenciosamente menor. A soma dos blocos acima do teto do arquivo
-(`MAX_FILE_BYTES`) recusa no bloco em que estoura, sem baixar os seguintes. Custo aceito (ADR 0036,
-decisão 6): um processo que a fonte retire trava a coleta de todos os outros enquanto a votação
-que o cita estiver na janela;
-se a 1ª coleta real mostrar que isso acontece, a regra muda por decisão do dono. As mensagens de
-erro citam só contagens, nunca valores.
+vez de gravar um recorte silenciosamente menor. O tamanho serializado das linhas, somado ao longo
+dos blocos, acima de `MAX_FILE_BYTES` recusa no bloco em que estoura, sem baixar os seguintes.
+Custo aceito (ADR 0036, decisão 6): um processo que a fonte retire trava a coleta de todos os
+outros enquanto a votação que o cita estiver na janela; se a 1ª coleta real mostrar que isso
+acontece, a regra muda por decisão do dono. As mensagens de erro citam só contagens, nunca valores.
 """
 
 from pathlib import Path

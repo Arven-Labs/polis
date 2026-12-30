@@ -75,7 +75,8 @@ class DadosSize:
 
     A conta é a mesma de `write_dados`: o envelope `{"dados":[]}` mais cada linha e as vírgulas
     entre elas. `fetch_pages` e `fetch_senate_processes` usam para recusar enquanto ainda baixam
-    (P-37), sem acumular o que já passou do teto; a linha não é guardada aqui.
+    (P-37), sem acumular o que já passou do teto; a linha não é guardada aqui. `add` devolve a
+    linha codificada (bytes) para `write_dados` gravar; os dois `fetch_*` usam só a conta.
     """
 
     def __init__(self):
