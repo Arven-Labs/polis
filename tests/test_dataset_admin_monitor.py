@@ -176,6 +176,21 @@ def test_o_resultado_da_ultima_execucao_aparece_com_o_codigo_do_erro(admin_clien
     assert "Falha de download" in html
 
 
+def test_o_erro_de_licenca_aparece_com_o_rotulo_neutro(admin_client, fonte):
+    conjunto = _conjunto(fonte, "licenca")
+    _execucao(
+        conjunto,
+        IngestionRun.State.FAILED,
+        ha_horas=2,
+        error_code=IngestionRun.ErrorCode.LICENSE,
+    )
+
+    html = _html(admin_client)
+
+    assert "Falhou: Licença não confirmada" in html
+    assert "Licença mudou ou sumiu" not in html
+
+
 def test_execucao_em_andamento_nao_conta_como_sucesso_nem_como_falha(admin_client, fonte):
     conjunto = _conjunto(fonte, "rodando")
     _execucao(conjunto, IngestionRun.State.SUCCEEDED, ha_horas=1)

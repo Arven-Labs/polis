@@ -329,7 +329,7 @@ class IngestionRun(models.Model):
         MALFORMED_ROW = "malformed_row", "Linha malformada"
         HASH = "hash", "Hash não confere"
         BLOCKED = "blocked", "Bloqueado pela fonte"
-        LICENSE = "license", "Licença mudou ou sumiu"
+        LICENSE = "license", "Licença não confirmada"
         OTHER = "other", "Outro"
 
     dataset = models.ForeignKey(

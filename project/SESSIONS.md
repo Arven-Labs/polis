@@ -2,6 +2,17 @@
 
 Mais recente no topo.
 
+### 2026-12-30 — Sessão 332 (P-49: rótulo neutro "Licença não confirmada" para o erro de licença; PR #1959; sessão individual)
+
+- **Pedido:** o dono seguiu a recomendação da abertura: P-49, opção 1 (mudar só o rótulo, sem guardar motivo), e escolheu a redação A `Licença não confirmada`. Não conta para o marco (produto da vez: anchor).
+- **Feito (código em `26ed0b9`):** `IngestionRun.ErrorCode.LICENSE` em `apps/sources/models.py:332` passa de "Licença mudou ou sumiu" para "Licença não confirmada"; a migração `0020_rotulo_do_erro_de_licenca.py` só altera `choices` (sem SQL; o banco guarda `license` e execuções antigas exibem o rótulo novo). O texto vale nas duas famílias de causa: `license_id` divergente/vazio (`apps/sources/ingestion.py:165-167`) e `CkanError` (`apps/sources/ingestion.py:211-212`). Admin (`DatasetAdmin.last_result` e `IngestionRunAdmin`/filtro) e alerta leem o mesmo `label`; o `IngestionRunAdmin` foi conferido só por leitura (mesmo enum), sem teste direto. `error_detail` segue vazio para `license`; nada mais no código mudou.
+- **Rodadas:** vermelha `43ebc9b` (`Tests` e `Compose`: 2 falharam por asserção — os dois testes novos, com o rótulo antigo no admin e no alerta — e 4.614 passaram); verde `26ed0b9` (`Tests` e `Compose`: 4.616 passaram; 7 checks `success`; `sources.0020` aplicada no Compose).
+- **Revisões:** `adversarial-reviewer` em `26ed0b9`: sem crítico e sem importante; sugestões — registrar que só o rótulo mudou (neste registro) e que `IngestionRunAdmin` ficou só por leitura (acima), aplicadas. Sem `security-auditor` (não é §4: texto e `choices`, sem SQL). Relatório literal em `/tmp/opencode/p49-rotulo/relatorio-adversarial-reviewer.md`.
+- **Mutações (2, base `26ed0b9`, PRs #1960 e #1961, fechadas; `Tests` e `Compose` com os mesmos nomes):** m01 (rótulo antigo no modelo): 6 previstos, 6 caíram (os 2 testes novos + as 4 checagens de `makemigrations --check`); m02 (rótulo antigo na migração): 4 previstos, 4 caíram (as 4 checagens de migração; os testes novos leem o modelo e passam). Nenhum sobrevivente; previsão em `/tmp/opencode/p49-rotulo/mut-previsao.txt`.
+- **Não verificado:** texto visto em navegador ou webhook real; entrega real do alerta; reversão da migração não executada (AlterField de choices, reversível em estado); rodada local (Django só no CI).
+- **Próximo:** P-55, P-44, P-51 e P-37 (~510 MiB por registro) pedem decisão do dono (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios e medições:** `/tmp/opencode/p49-rotulo/` (`relatorio-adversarial-reviewer.md`, `mut-previsao.txt`, `mut-m01.txt`, `mut-m02.txt`, `mut-falhas-tests-*.txt`, `mut-falhas-compose-*.txt`, `ci-red.txt`, `ci-green.txt`, `fechar-mutacoes.txt`).
+
 ### 2026-12-30 — Sessão 331 (P-52: recusa método de compressão do ZIP fora de STORED e DEFLATED; PR #1943; sessão individual)
 
 - **Pedido:** decisão do P-52 assumida por delegação do dono: seguir a recomendação (aceitar só ZIP `STORED` e `DEFLATED`), em sessão individual, começando pela etapa 0 que mede o método dos ZIPs reais do TSE antes de mexer no código; se a etapa 0 mostrasse ZIP real em bzip2/lzma/zstd que inviabilizasse a restrição, parar e registrar. Fluxo normal: testes vermelhos, revisores, mutações e gates. Na pergunta do plano, o dono escolheu a redação "Com o método: BZIP2" (`item do ZIP com método de compressão não aceito: <MÉTODO> (só STORED e DEFLATED)`, `código N` para desconhecido). Não conta para o marco (produto da vez: anchor).
