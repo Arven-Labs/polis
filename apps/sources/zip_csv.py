@@ -101,6 +101,12 @@ MAX_INDEX_BYTES = 1024**2
 # pico de um cabeçalho, que é lido inteiro antes da conta (P-36).
 MAX_IGNORED_CHARS = 100_000
 
+# Teto do nome do item do ZIP (P-37, caminho 5): o nome vai em cada `RawRecord.item_name`, que é
+# `varchar(255)` no banco, e se repete por linha gravada. Decisão do dono (2026-12-30): 255
+# caracteres (`len`, não bytes). O maior nome medido nas fontes em ZIP tem 53 caracteres
+# (`project/fontes/tse.md`, medição de 2026-12-30); nos conjuntos do catálogo, 41.
+MAX_ITEM_NAME_CHARS = 255
+
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
 
@@ -163,6 +169,7 @@ class ZipCsvReader:
         max_rows=None,
         max_ignored_chars=MAX_IGNORED_CHARS,
         max_index_bytes=None,
+        max_item_name_chars=MAX_ITEM_NAME_CHARS,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -185,6 +192,7 @@ class ZipCsvReader:
             max_items,
             max_uncompressed_bytes,
             max_ignored_chars,
+            max_item_name_chars,
         )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
@@ -204,6 +212,7 @@ class ZipCsvReader:
         self.max_rows = MAX_ROWS if max_rows is None else max_rows
         self.max_ignored_chars = max_ignored_chars
         self.max_index_bytes = MAX_INDEX_BYTES if max_index_bytes is None else max_index_bytes
+        self.max_item_name_chars = max_item_name_chars
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0

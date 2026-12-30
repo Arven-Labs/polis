@@ -361,11 +361,28 @@ def test_nome_de_item_hostil_chega_ao_registro_filtrado():
 
 
 def test_nome_de_item_enorme_e_cortado_e_o_motivo_aparece_inteiro():
-    run = ingest(make_dataset(), FakeClient(make_zip({"a" * 300 + ".csv": "SQ_CANDIDATO\n1\n"})))
+    # 200 caracteres cabem no teto de 255 (P-37, caminho 5) e o `repr` passa dos 60 da mensagem.
+    run = ingest(make_dataset(), FakeClient(make_zip({"a" * 200 + ".csv": "SQ_CANDIDATO\n1\n"})))
 
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     # O nome (com as aspas do `repr`) fica em 60 caracteres, `...` incluídos; o motivo não some.
     assert detalhe_gravado(run) == "'" + "a" * 56 + "...: faltam as colunas ['NM_URNA_CANDIDATO']."
+
+
+def test_nome_de_item_acima_do_teto_falha_com_schema_e_nao_grava_nada():
+    dataset = make_dataset()
+    cliente = FakeClient(make_zip({"a" * 252 + ".csv": f"{CABECALHO}\n1;ANA\n"}))
+
+    run = ingest(dataset, cliente)
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert run.error_detail == (
+        "ZIP ou CSV inválido: nome de item do ZIP com mais de 255 caracteres."
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
+    assert RawRecord.objects.count() == 0
+    assert not cliente.destinos[0].parent.exists()
 
 
 @pytest.mark.parametrize(
