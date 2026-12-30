@@ -565,6 +565,7 @@ def test_metodo_de_compressao_desconhecido_e_recusado_pelo_codigo(tmp_path):
         list(ZipCsvReader(zip_path, ALLOW).rows())
 
     assert str(recusa.value) == METODO_NAO_ACEITO.format(nome="código 99")
+    assert recusa.value.__context__ is None
 
 
 @pytest.mark.parametrize(
@@ -656,6 +657,52 @@ def test_metodo_proibido_e_recusado_antes_de_nome_repetido(tmp_path):
                 csv_bytes(ALLOW, [["2", "BIA", "PT"]]),
                 compress_type=zipfile.ZIP_BZIP2,
             )
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == METODO_NAO_ACEITO.format(nome="BZIP2")
+
+
+def test_nome_longo_de_outro_item_e_recusado_antes_do_metodo(tmp_path):
+    nome = "a" * 252 + ".csv"
+    assert len(nome) == 256
+    zip_path = tmp_path / "a.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr(
+            "b.csv",
+            csv_bytes(ALLOW, [["1", "ANA", "PT"]]),
+            compress_type=zipfile.ZIP_BZIP2,
+        )
+        zf.writestr(
+            nome,
+            csv_bytes(ALLOW, [["2", "BIA", "PT"]]),
+            compress_type=zipfile.ZIP_STORED,
+        )
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == (
+        "ZIP ou CSV inválido: nome de item do ZIP com mais de 255 caracteres."
+    )
+
+
+def test_metodo_proibido_e_recusado_antes_do_teto_descomprimido(tmp_path, monkeypatch):
+    zip_path = build_zip(
+        tmp_path / "a.zip",
+        {"a.csv": csv_bytes(ALLOW, [["1", "ANA", "PT"]])},
+        compression=zipfile.ZIP_BZIP2,
+    )
+    original = zipfile.ZipFile.infolist
+
+    def declarando_demais(self):
+        infos = original(self)
+        for info in infos:
+            info.file_size = 2 * 1024**3 + 1
+        return infos
+
+    monkeypatch.setattr(zipfile.ZipFile, "infolist", declarando_demais)
 
     with pytest.raises(InvalidFormatError) as recusa:
         list(ZipCsvReader(zip_path, ALLOW).rows())

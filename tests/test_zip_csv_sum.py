@@ -697,6 +697,27 @@ def test_metodo_fora_de_stored_e_deflated_no_item_brasil_e_recusado(tmp_path, me
         ler(caminho)
 
     assert str(erro.value) == METODO_NAO_ACEITO.format(nome=nome)
+    assert erro.value.__context__ is None
+
+
+def test_metodo_desconhecido_no_item_brasil_e_recusado_pelo_codigo(tmp_path):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {BRASIL: csv_bytes(HEADER, [linha()])},
+        compression=zipfile.ZIP_STORED,
+    )
+    raw = bytearray(caminho.read_bytes())
+    central = raw.find(b"PK\x01\x02")
+    raw[central + 10 : central + 12] = (99).to_bytes(2, "little")
+    caminho.write_bytes(bytes(raw))
+    with zipfile.ZipFile(caminho) as zf:  # a premissa
+        assert zf.infolist()[0].compress_type == 99
+
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(caminho)
+
+    assert str(erro.value) == METODO_NAO_ACEITO.format(nome="código 99")
+    assert erro.value.__context__ is None
 
 
 @pytest.mark.parametrize(
