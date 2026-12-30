@@ -7,7 +7,8 @@ um SHA-256 (não reler carga igual, retenção, falha que não apaga a anterior)
 - `fetch_pages`: baixa as páginas em série pelo `PoliteClient` (pausa, recuo e parada em 403 são
   dele; `itens` ≤ 100, ADR 0008), junta tudo num arquivo ordenado pelo id (o mesmo conteúdo dá o
   mesmo SHA-256 mesmo se a fonte trocar a ordem) e para na primeira página incompleta. Falha
-  fechada: página fora do formato, id repetido ou páginas demais (`MAX_PAGES`).
+  fechada: página fora do formato, id repetido, páginas demais (`MAX_PAGES`) ou soma das linhas
+  acima de `MAX_FILE_BYTES` (recusa na página em que estoura, sem baixar as seguintes).
 - `JsonListReader`: leitura por **nome** de campo; campo permitido que falta é erro (exceto os
   declarados em `optional_columns`, que podem faltar em alguns itens mas não em todos); campo novo é
   ignorado e contado; valor que não seja texto, número ou nulo, ou texto com o caractere NUL,
@@ -57,6 +58,41 @@ def _refuse_constant(_name):
     raise InvalidJsonError("constante JSON não permitida")
 
 
+def _row_bytes(row):
+    """Uma linha como `write_dados` grava: JSON compacto, chaves ordenadas, UTF-8."""
+    try:
+        text = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    except RecursionError:
+        raise InvalidJsonError("JSON aninhado demais") from None
+    try:
+        return text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise InvalidJsonError("texto que não é UTF-8 válido") from None
+
+
+class DadosSize:
+    """Tamanho que `write_dados` vai gravar, linha a linha, com o teto `MAX_FILE_BYTES`.
+
+    A conta é a mesma de `write_dados`: o envelope `{"dados":[]}` mais cada linha e as vírgulas
+    entre elas. `fetch_pages` e `fetch_senate_processes` usam para recusar enquanto ainda baixam
+    (P-37), sem acumular o que já passou do teto; a linha não é guardada aqui. `add` devolve a
+    linha codificada (bytes) para `write_dados` gravar; os dois `fetch_*` usam só a conta.
+    """
+
+    def __init__(self):
+        self.count = 0
+        self.size = len(b'{"dados":[]}')
+
+    def add(self, row):
+        part = _row_bytes(row)
+        size = self.size + len(part) + bool(self.count)
+        if size > MAX_FILE_BYTES:
+            raise InvalidJsonError("arquivo grande demais")
+        self.size = size
+        self.count += 1
+        return part
+
+
 def load_json(path, max_bytes, *, object_pairs_hook=None):
     """Lê o JSON de `path` (até `max_bytes`), recusando `NaN`/`Infinity` e JSON inválido.
 
@@ -90,22 +126,9 @@ def write_dados(destination, rows):
     milhares de linhas não chega a virar um texto de centenas de MB em memória (P-37). Depois de
     validar tudo, grava e alimenta o SHA-256 parte a parte, sem juntar o arquivo inteiro de novo.
     """
-    parts = []
-    size = len(b'{"dados":[]}')
-    for row in rows:
-        try:
-            text = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        except RecursionError:
-            raise InvalidJsonError("JSON aninhado demais") from None
-        try:
-            part = text.encode("utf-8")
-        except UnicodeEncodeError:
-            raise InvalidJsonError("texto que não é UTF-8 válido") from None
-        del text
-        size += len(part) + bool(parts)
-        if size > MAX_FILE_BYTES:
-            raise InvalidJsonError("arquivo grande demais")
-        parts.append(part)
+    tamanho = DadosSize()
+    parts = [tamanho.add(row) for row in rows]
+    size = tamanho.size
     inicio = b'{"dados":['
     fim = b"]}"
     digest = hashlib.sha256()
@@ -159,6 +182,7 @@ def fetch_pages(
     limit = MAX_PAGES if max_pages is None else max_pages
     page_file = destination.with_name(destination.name + ".pagina")
     items = {}
+    tamanho = DadosSize()
     for number in range(1, limit + 1):
         client.download(_page_url(url, number), page_file, max_bytes=MAX_PAGE_BYTES)
         try:
@@ -171,6 +195,7 @@ def fetch_pages(
                 raise InvalidJsonError("item sem identificador escalar")
             if key in items:
                 raise DuplicateItemError("identificador repetido entre as páginas")
+            tamanho.add(item)
             items[key] = item
         if len(page) < page_size:
             break

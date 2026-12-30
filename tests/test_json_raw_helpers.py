@@ -178,6 +178,7 @@ def test_acento_vai_em_utf8_sem_escape(tmp_path):
 
     esperado = '{"dados":[{"nome":"ação"}]}'.encode()
     assert destino.read_bytes() == esperado
+    assert resultado.size_bytes == len(esperado)
     assert resultado.sha256 == hashlib.sha256(esperado).hexdigest()
 
 
