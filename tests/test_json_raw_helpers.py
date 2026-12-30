@@ -137,6 +137,7 @@ def test_load_json_invalido_acima_do_teto_para_no_teto(tmp_path, monkeypatch):
 
 
 def test_load_json_string_sem_fechar_falha_sem_chamar_json_loads(tmp_path, monkeypatch):
+    # Prova a recusa antes do json.loads; a linearidade do scanner fica na sonda da revisão.
     caminho = arquivo(tmp_path, b'"' + b'\\"' * 20_000)
 
     def nao_deveria(*args, **kwargs):
@@ -193,7 +194,17 @@ def test_load_json_string_grande_nao_custa_memoria_na_checagem(tmp_path, pedaco)
 
 
 @pytest.mark.parametrize(
-    "encoding", ["utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le"]
+    "encoding",
+    [
+        "utf-8",
+        "utf-8-sig",
+        "utf-16",
+        "utf-16-le",
+        "utf-16-be",
+        "utf-32",
+        "utf-32-le",
+        "utf-32-be",
+    ],
 )
 def test_load_json_conta_elementos_no_mesmo_encoding_do_json_loads(tmp_path, monkeypatch, encoding):
     texto = '{"a": [1, 2]}'
@@ -202,9 +213,24 @@ def test_load_json_conta_elementos_no_mesmo_encoding_do_json_loads(tmp_path, mon
     assert load_json(arquivo(tmp_path, texto.encode(encoding)), 1_000) == json.loads(texto)
 
 
-def test_load_json_conta_elementos_no_texto_decodificado_sem_bypass(tmp_path, monkeypatch):
-    # Em UTF-16LE o byte 0x22 de "Ģ" virava aspas num scanner de bytes e escondia as listas.
-    conteudo = json.dumps(["Ģ", [[] for _ in range(30)], "x"]).encode("utf-16")
+@pytest.mark.parametrize(
+    "corpo", [b'"\xff"', b'\xff\xfe"'], ids=["utf-8-invalido", "utf-16-truncado"]
+)
+def test_load_json_bytes_invalidos_viram_json_invalido(tmp_path, corpo):
+    with pytest.raises(InvalidJsonError, match="^JSON inválido$"):
+        load_json(arquivo(tmp_path, corpo), 1_000)
+
+
+@pytest.mark.parametrize(
+    "encoding",
+    ["utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be"],
+)
+def test_load_json_conta_elementos_no_texto_decodificado_sem_bypass(
+    tmp_path, monkeypatch, encoding
+):
+    # Em UTF-16LE (e UTF-16/UTF-32) o byte 0x22 de "Ģ" virava aspas num scanner de bytes e
+    # escondia as listas vazias.
+    conteudo = json.dumps(["Ģ", [[] for _ in range(30)], "x"], ensure_ascii=False).encode(encoding)
     monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 20)
 
     with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
