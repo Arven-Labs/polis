@@ -495,6 +495,19 @@ def test_leitor_recusa_json_acima_do_teto_de_elementos(tmp_path, monkeypatch):
         list(JsonListReader(caminho, PERMITIDAS).rows())
 
 
+def test_carga_json_com_nomes_ignorados_acima_do_teto_falha_como_esquema():
+    chave = "K" * 100_001
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi({1: pagina(item(1, **{chave: "v"}))}))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert run.error_detail == "nomes de colunas ignoradas com mais de 100000 caracteres"
+    assert run.dropped_columns == []
+    assert RawRecord.objects.count() == 0
+
+
 def test_fetch_barra_id_repetido_com_erro_proprio(tmp_path):
     paginas = {1: pagina(item(1), item(2)), 2: pagina(item(2))}
 

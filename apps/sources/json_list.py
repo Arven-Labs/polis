@@ -32,6 +32,7 @@ MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_ITEMS = 10_000
 MAX_VALUE_CHARS = 2_000
 MAX_JSON_ELEMENTS = 2_000_000
+MAX_IGNORED_CHARS = 100_000
 
 _JSON_SCAN = re.compile(r'[ \t\r\n]+|"(?:[^"\\]++|\\.)*+"|[\[\{]|[,:\]}]+|[^\s\[\]{},:"]+')
 _JSON_SKIP = " \t\r\n,:]}"
@@ -251,6 +252,7 @@ class JsonListReader:
         *,
         max_items=MAX_ITEMS,
         max_value_chars=MAX_VALUE_CHARS,
+        max_ignored_chars=MAX_IGNORED_CHARS,
         optional_columns=(),
     ):
         if isinstance(allowed_columns, str):
@@ -262,12 +264,14 @@ class JsonListReader:
             raise ValueError("A allowlist deve ter só nomes de campo não vazios.")
         if len(set(columns)) != len(columns):
             raise ValueError("A allowlist de campos tem nomes repetidos.")
-        if not all(isinstance(limit, int) and limit > 0 for limit in (max_items, max_value_chars)):
+        limits = (max_items, max_value_chars, max_ignored_chars)
+        if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
         self.allowed_columns = columns
         self.max_items = max_items
         self.max_value_chars = max_value_chars
+        self.max_ignored_chars = max_ignored_chars
         optional = list(optional_columns)  # um texto vira letras soltas e cai no teste abaixo
         if len(set(optional)) != len(optional) or not set(optional) <= set(columns):
             raise ValueError("As colunas opcionais devem ser nomes únicos da allowlist.")
