@@ -493,6 +493,25 @@ def test_fetch_barra_id_repetido_com_erro_proprio(tmp_path):
         fetch_pages(FakeApi(paginas), API, tmp_path / "juntas.json", page_size=2)
 
 
+def test_soma_das_paginas_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, monkeypatch):
+    # O teto é o do arquivo que `write_dados` gravaria (P-37): a página seguinte não é baixada
+    # depois de a soma já ter passado dele.
+    quatro = {1: pagina(item(1), item(2)), 2: pagina(item(3), item(4))}
+    tamanho = fetch_pages(FakeApi(quatro), API, tmp_path / "quatro.json", page_size=2).size_bytes
+    paginas = {**quatro, 3: pagina(item(5), item(6)), 4: pagina(item(7))}
+
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho)
+    cabe = fetch_pages(FakeApi(quatro), API, tmp_path / "cabe.json", page_size=2)
+    assert cabe.size_bytes == tamanho
+
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho + 1)
+    api = FakeApi(paginas)
+    with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+        fetch_pages(api, API, tmp_path / "nao-cabe.json", page_size=2)
+    assert len(api.calls) == 3, "não pede a página 4 depois de já ter passado do teto"
+    assert not (tmp_path / "nao-cabe.json").exists()
+
+
 # --- coluna opcional: "ao menos um item da carga tem a coluna" ------------------------------------
 
 
