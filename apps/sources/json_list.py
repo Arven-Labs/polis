@@ -139,7 +139,6 @@ def load_json(path, max_bytes, *, object_pairs_hook=None):
     except UnicodeDecodeError:
         raise InvalidJsonError("JSON inválido") from None
     del raw
-    _check_json_elements(text)
     try:
         return json.loads(
             text,
