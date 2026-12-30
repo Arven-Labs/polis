@@ -6,6 +6,7 @@ recusado (um 3xx mandaria o texto para outro lugar), tempo limite, e NENHUM erro
 costuma carregar o segredo (token do Telegram, tópico do ntfy). Servidor local, sem rede externa.
 """
 
+import http.client
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -71,25 +72,31 @@ def test_o_opener_do_webhook_usa_conexoes_com_watched_response(monkeypatch):
     from apps.sources.http_client import _WatchedResponse
 
     vistos = {}
+    handlers = {}
 
     def abrir(connection_class, req, **kwargs):
-        vistos[req.type] = connection_class.response_class
+        vistos[req.type] = (connection_class, kwargs)
 
     opener = webhook.build_opener()
     for handler in opener.handlers:
         if isinstance(handler, urllib.request.HTTPHandler):
+            handlers["http"] = handler
             monkeypatch.setattr(handler, "do_open", abrir)
         elif isinstance(handler, urllib.request.HTTPSHandler):
+            handlers["https"] = handler
             monkeypatch.setattr(handler, "do_open", abrir)
     for esquema in ("http", "https"):
         requisicao = urllib.request.Request(f"{esquema}://example.org/x")  # noqa: S310
-        classe_handler = (
-            urllib.request.HTTPHandler if esquema == "http" else urllib.request.HTTPSHandler
-        )
-        handler = next(h for h in opener.handlers if isinstance(h, classe_handler))
-        getattr(handler, f"{esquema}_open")(requisicao)
+        getattr(handlers[esquema], f"{esquema}_open")(requisicao)
 
-    assert vistos == {"http": _WatchedResponse, "https": _WatchedResponse}
+    classe_http, kwargs_http = vistos["http"]
+    assert classe_http.response_class is _WatchedResponse
+    assert issubclass(classe_http, http.client.HTTPConnection)
+    assert "context" not in kwargs_http
+    classe_https, kwargs_https = vistos["https"]
+    assert classe_https.response_class is _WatchedResponse
+    assert issubclass(classe_https, http.client.HTTPSConnection)
+    assert kwargs_https["context"] is handlers["https"]._context
 
 
 def test_manda_o_texto_puro_em_utf8_por_post(server):
@@ -184,12 +191,15 @@ def test_status_com_content_length_gigante_chega_ao_erro_do_servidor(server, sta
 
     assert str(erro.value) == f"O webhook respondeu {status}."
     assert SEGREDO not in str(erro.value)
+    assert erro.value.__cause__ is None
+    assert erro.value.__context__ is None
 
 
 def test_200_com_content_length_gigante_e_sucesso(server):
     server.script = [{"status": 200, "declared_length": "9" * 5000}]
 
     assert _postar(_url(server)) is None
+    assert len(server.requests) == 1
 
 
 def test_tempo_limite_estoura_em_webhookerror(server):

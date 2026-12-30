@@ -7,9 +7,9 @@ Regras que este módulo aplica, as mesmas do cliente de coleta (`http_client.py`
 - só os esquemas permitidos (https por padrão): `urllib` abriria `file:` e `ftp:` sozinho;
 - redirecionamento (3xx) recusado: seguir um redirecionamento mandaria o texto para outro lugar;
 - tempo limite curto, sem proxy do ambiente;
-- resposta com `Content-Length` de mais de 4300 dígitos no Python 3.14.11 preserva status e
-  cabeçalhos: os handlers usam `_WatchedResponse` de `http_client.py`, como o cliente de coleta
-  (P-57).
+- resposta com `Content-Length` de mais de 4300 dígitos (até o limite de linha do `http.client`,
+  ~64 KiB) no Python 3.14.11 preserva status e cabeçalhos: os handlers usam `_WatchedResponse` de
+  `http_client.py`, como o cliente de coleta (P-57).
 
 Segurança dos erros: a URL costuma carregar o segredo (token do Telegram, tópico do ntfy), então
 nenhuma mensagem de `WebhookError` a cita, nem o host, o corpo da resposta ou o texto da exceção

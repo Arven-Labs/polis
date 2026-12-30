@@ -127,12 +127,15 @@ def test_status_com_content_length_gigante_chega_ao_erro_do_servico(server, stat
 
     assert str(erro.value) == f"o serviço respondeu {status}"
     assert SEGREDO not in str(erro.value)
+    assert erro.value.__cause__ is None
+    assert erro.value.__context__ is None
 
 
 def test_200_com_content_length_gigante_e_sucesso(server):
     server.script = [{"status": 200, "declared_length": "9" * 5000}]
 
     assert _pingar(_url(server)) is None
+    assert len(server.requests) == 1
 
 
 def test_redirecionamento_e_recusado_e_o_destino_nao_recebe_nada(server):
