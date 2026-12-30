@@ -609,6 +609,42 @@ def test_arquivo_acima_do_teto_recusa(tmp_path, monkeypatch):
     assert api.calls == [f"{API}/1.json"]
 
 
+def test_soma_dos_senadores_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, monkeypatch):
+    from apps.sources import json_list
+
+    # O teto é o do arquivo que `write_dados` gravaria (P-37): o detalhe seguinte não é baixado
+    # depois de a soma já ter passado dele. Códigos de mesmo tamanho (4 dígitos) para o segundo
+    # senador sozinho caber no teto: o que estoura é a soma dos dois.
+    dois = {1000: NOME_CIVIL, 1001: NOME_CIVIL}
+    medida = tmp_path / "medida"
+    medida.mkdir()
+    _, resultado, _ = fetch(medida, {1000: detalhe(1000), 1001: detalhe(1001)}, nomes=dois)
+    tamanho = resultado.size_bytes
+
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho)
+    cabe = tmp_path / "cabe"
+    cabe.mkdir()
+    _, resultado_cabe, linhas = fetch(cabe, {1000: detalhe(1000), 1001: detalhe(1001)}, nomes=dois)
+    assert resultado_cabe.size_bytes == tamanho
+    assert len(linhas) == 2
+
+    monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho + 1)
+    nao_cabe = tmp_path / "nao-cabe"
+    nao_cabe.mkdir()
+    api = FakeApi({1000: detalhe(1000), 1001: detalhe(1001), 1002: detalhe(1002)})
+    with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+        fetch_senate_senators(
+            api,
+            API,
+            nao_cabe / "senadores.json",
+            {1000: NOME_CIVIL, 1001: NOME_CIVIL, 1002: NOME_CIVIL},
+        )
+    assert api.calls == [f"{API}/1000.json", f"{API}/1001.json"], (
+        "não pede o terceiro depois de já ter passado do teto"
+    )
+    assert list(nao_cabe.iterdir()) == []
+
+
 def test_recusa_no_segundo_senador_nao_deixa_arquivo_do_primeiro(tmp_path):
     api = FakeApi({1: detalhe(1), 2: detalhe(2)}, corpos={3: b"{}"})
     with pytest.raises(InvalidJsonError):
