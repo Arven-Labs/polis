@@ -16,9 +16,10 @@ Regras que este módulo aplica:
   renomeado.
   Falha não deixa arquivo parcial nem altera um arquivo anterior (ADR 0005, decisão 9: falha
   técnica nunca apaga);
-- `Content-Length` de mais de 4300 dígitos no Python 3.14.11 não perde o status nem a resposta:
-  `_WatchedResponse` deixa o comprimento desconhecido (como o 3.14.10 fazia) e o caminho normal
-  de `_open_blocking`/`_save` decide (P-51);
+- `Content-Length` de mais de 4300 dígitos (até o limite de linha do `http.client`, ~64 KiB) no
+  Python 3.14.11 não perde o status nem a resposta: `_WatchedResponse` deixa o comprimento
+  desconhecido (ou zero em 204/304/1xx/HEAD), como o 3.14.10 fazia, e o caminho normal de
+  `_open_blocking`/`_save` decide (P-51);
 - prazo total por download (`total_timeout`, padrão 1800 s; `inf` o desliga). O `timeout` por
   operação de socket não basta: um host que manda 1 byte a cada 29 s nunca o estoura. O prazo é
   medido com o `clock` injetado e começa a contar ANTES da abertura da resposta (conexão, TLS e
@@ -204,17 +205,24 @@ class _WatchedResponse(http.client.HTTPResponse):
     """Preserva status e cabeçalhos quando `begin()` não converte o `Content-Length`.
 
     No Python 3.14.11 o `begin()` do `http.client` chama `int()` no `Content-Length` só de
-    dígitos sem o `try` que o 3.14.10 tinha: acima de 4300 dígitos o `ValueError` sobe depois de
-    status e cabeçalhos já lidos, e a abertura perde o status (403 vira "Falha de rede", 429 não
-    recua; P-51). Aqui o comprimento fica desconhecido, como no 3.14.10, e a conexão fecha no fim;
-    status e cabeçalhos seguem para `_open_blocking`/`_save`.
+    dígitos sem o `try` que o 3.14.10 tinha: de 4301 dígitos até o limite de linha do
+    `http.client` (~64 KiB), o `ValueError` sobe depois de status e cabeçalhos já lidos, e a
+    abertura perde o status (403 vira "Falha de rede", 429 não recua; P-51). Aqui o comprimento
+    fica desconhecido, como no 3.14.10 (com zero em 204/304/1xx/HEAD) e `will_close` segue a
+    regra do stdlib (comprimento desconhecido fecha a conexão); status e cabeçalhos seguem para
+    `_open_blocking`/`_save`.
     """
 
     def begin(self):
         try:
             super().begin()
         except ValueError:
-            if self.headers is None or getattr(self, "status", None) is None:
+            if (
+                self.headers is None
+                or type(getattr(self, "status", None)) is not int
+                or type(getattr(self, "chunked", None)) is not bool
+                or type(getattr(self, "will_close", None)) is not bool
+            ):
                 raise
             self.length = None
             if (
@@ -533,6 +541,7 @@ def _parse_length(value):
         return None
     # O `int()` recusa mais de 4300 dígitos (`ValueError`). Sem os zeros à esquerda, 20 dígitos já
     # passam de qualquer limite, então cortar ali mantém a recusa por tamanho. No Python 3.14.11 o
-    # `int()` do `http.client` também levanta `ValueError` na abertura; `_WatchedResponse` (P-51)
-    # o converte em comprimento desconhecido e o valor chega aqui como nas outras versões.
+    # `int()` do `http.client` também levanta `ValueError` na abertura (até o limite de linha do
+    # cabeçalho, ~64 KiB); `_WatchedResponse` (P-51) o converte em comprimento desconhecido e o
+    # valor chega aqui como nas outras versões.
     return int(value.lstrip("0")[:20] or "0")
