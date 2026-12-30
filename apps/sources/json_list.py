@@ -114,7 +114,7 @@ def _check_json_elements(text):
     while pos < end:
         token = _JSON_SCAN.match(text, pos)
         if token is None:
-            raise InvalidJsonError("JSON inválido")
+            break
         if text[pos] not in _JSON_SKIP:
             elements += 1
             if elements > MAX_JSON_ELEMENTS:
