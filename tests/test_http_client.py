@@ -8,6 +8,7 @@ import hashlib
 import threading
 import time
 from dataclasses import dataclass, field
+from email.message import Message
 from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -56,7 +57,11 @@ class _Handler(BaseHTTPRequestHandler):
                 time.sleep(resposta.delay)
             self.send_response(resposta.status)
             for nome, valor in resposta.headers.items():
-                self.send_header(nome, valor)
+                if isinstance(valor, list | tuple):
+                    for item in valor:
+                        self.send_header(nome, item)
+                else:
+                    self.send_header(nome, valor)
             if resposta.chunked:
                 self.send_header("Transfer-Encoding", "chunked")
                 self.end_headers()
@@ -424,6 +429,85 @@ def test_content_length_com_milhares_de_zeros_a_esquerda_vale_o_numero(server, c
     assert destino.read_bytes() == CORPO
 
 
+# P-50: `Content-Length` presente mas ilegível (ou repetido) não vira "sem tamanho declarado".
+# Com `chunked` o valor chega a `_save` também no Python 3.14.11, cujo `http.client` já recusa o
+# cabeçalho na abertura da resposta comum; o enquadramento em pedaços ainda garante o corpo
+# íntegro.
+
+
+@pytest.mark.parametrize(
+    "valor",
+    ["+2000", "2000, 2000", "1000abc", "1 000", "", "-1", "   "],
+    ids=["mais", "lista", "texto", "espaco_interno", "vazio", "negativo", "so_espacos"],
+)
+def test_content_length_ilegivel_e_recusado_antes_de_ler_o_corpo(server, clock, tmp_path, valor):
+    assert _parse_length(valor) is None
+    server.script = [Resposta(headers={"Content-Length": valor}, chunked=True)]
+    with pytest.raises(DownloadError) as erro:
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert str(erro.value) == "Download de 127.0.0.1 recusado: Content-Length inválido."
+    assert erro.value.__cause__ is None
+    assert erro.value.__context__ is None
+    assert len(server.requests) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_content_length_ilegivel_nao_altera_o_arquivo_anterior(server, clock, tmp_path):
+    destino = tmp_path / "a.zip"
+    destino.write_bytes(b"versao antiga")
+    server.script = [Resposta(headers={"Content-Length": "+2000"}, chunked=True)]
+    with pytest.raises(DownloadError):
+        make_client(clock).download(url(server), destino)
+    assert destino.read_bytes() == b"versao antiga"
+    assert [p.name for p in tmp_path.iterdir()] == ["a.zip"]
+
+
+@pytest.mark.parametrize(
+    "valores",
+    [
+        ["1000", "+2000"],
+        ["1000", "5000"],
+        ["1000", "1000"],
+        ["+2000", "1000"],
+    ],
+    ids=["segundo_ilegivel", "conflitantes", "iguais", "primeiro_ilegivel"],
+)
+def test_content_length_duplicado_e_recusado(server, clock, tmp_path, valores):
+    server.script = [Resposta(headers={"Content-Length": valores}, chunked=True)]
+    with pytest.raises(DownloadError) as erro:
+        make_client(clock).download(url(server), tmp_path / "a.zip")
+    assert str(erro.value) == "Download de 127.0.0.1 recusado: Content-Length inválido."
+    assert len(server.requests) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_content_length_ilegivel_fecha_a_resposta_sem_ler_o_corpo(clock, tmp_path):
+    resposta = RespostaFalsa(clock, headers={"Content-Length": "+2000"})
+    cliente = cliente_com_resposta_falsa(clock, resposta)
+    with pytest.raises(DownloadError) as erro:
+        cliente.download(URL_FALSA, tmp_path / "a.zip")
+    assert str(erro.value) == "Download de 127.0.0.1 recusado: Content-Length inválido."
+    assert resposta.chamadas_read1 == 0
+    assert resposta.closed is True
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_sem_content_length_continua_aceito(server, clock, tmp_path):
+    server.script = [Resposta(chunked=True)]
+    destino = tmp_path / "a.zip"
+    resultado = make_client(clock).download(url(server), destino)
+    assert destino.read_bytes() == CORPO
+    assert resultado.size_bytes == len(CORPO)
+
+
+def test_content_length_com_espacos_nas_pontas_continua_valendo(server, clock, tmp_path):
+    server.script = [Resposta(headers={"Content-Length": f"  {len(CORPO)}\t"}, chunked=True)]
+    destino = tmp_path / "a.zip"
+    resultado = make_client(clock).download(url(server), destino)
+    assert destino.read_bytes() == CORPO
+    assert resultado.size_bytes == len(CORPO)
+
+
 @pytest.mark.parametrize(
     ("texto", "esperado"),
     [
@@ -538,9 +622,12 @@ def gotejamento(clock, bytes_, passo=PASSO_LENTO):
 class RespostaFalsa:
     """Resposta que o cliente lê só por `read1`; cada passo é (segundos a adiantar, bytes)."""
 
-    def __init__(self, clock, passos=()):
-        self.headers = {}
+    def __init__(self, clock, passos=(), headers=None):
+        self.headers = Message()
+        for nome, valor in (headers or {}).items():
+            self.headers.add_header(nome, valor)
         self.chamadas_read1 = 0
+        self.closed = False
         self._clock = clock
         self._passos = iter(passos)
 
@@ -551,7 +638,7 @@ class RespostaFalsa:
         self.close()
 
     def close(self):
-        pass
+        self.closed = True
 
     def read(self, *args):
         raise AssertionError("o cliente deve ler com read1: read encadeia leituras de socket")
