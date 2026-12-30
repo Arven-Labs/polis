@@ -194,7 +194,6 @@ class ZipCsvReader:
             max_items,
             max_uncompressed_bytes,
             max_ignored_chars,
-            max_item_name_chars,
         )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
