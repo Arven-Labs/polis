@@ -269,7 +269,7 @@ class JsonListReader:
             raise ValueError("A allowlist deve ter só nomes de campo não vazios.")
         if len(set(columns)) != len(columns):
             raise ValueError("A allowlist de campos tem nomes repetidos.")
-        limits = (max_items, max_value_chars, max_ignored_chars)
+        limits = (max_items, max_value_chars)
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
