@@ -635,6 +635,27 @@ def test_nome_do_item_brasil_no_teto_e_aceito(tmp_path):
     assert [item_name for item_name, _ in rows] == [nome]
 
 
+def test_nome_longo_e_recusado_antes_do_teto_descomprimido(tmp_path, monkeypatch):
+    nome = "x" * 245 + "_BRASIL.csv"
+    caminho = build_zip(tmp_path / "a.zip", {nome: csv_bytes(HEADER, [linha()])})
+    original = zipfile.ZipFile.infolist
+
+    def declarando_demais(self):
+        infos = original(self)
+        for info in infos:
+            info.file_size = 5 * 1024**3 + 1
+        return infos
+
+    monkeypatch.setattr(zipfile.ZipFile, "infolist", declarando_demais)
+
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(caminho)
+
+    assert str(erro.value) == (
+        "ZIP ou CSV inválido: nome de item do ZIP com mais de 255 caracteres."
+    )
+
+
 def test_nome_longo_de_outro_item_e_ignorado_no_soma(tmp_path):
     outro = "x" * 1000 + "_AC.csv"
     caminho = build_zip(

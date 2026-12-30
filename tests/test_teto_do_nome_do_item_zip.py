@@ -119,6 +119,20 @@ def test_nome_longo_de_item_nao_csv_e_ignorado(tmp_path):
     assert list(ZipCsvReader(caminho, ALLOW).rows()) == [("dados.csv", {"SQ_CANDIDATO": "1"})]
 
 
+@pytest.mark.parametrize("ordem", ["curto-depois-longo", "longo-depois-curto"])
+def test_nome_longo_em_qualquer_item_csv_e_recusado(tmp_path, ordem):
+    curto, longo = "ok.csv", _nome(256)
+    itens = (
+        {curto: CONTEUDO, longo: CONTEUDO}
+        if ordem == "curto-depois-longo"
+        else {longo: CONTEUDO, curto: CONTEUDO}
+    )
+
+    mensagem, _ = _recusado(_zip(tmp_path / "a.zip", itens))
+
+    assert mensagem == _recusa(255)
+
+
 def test_o_teto_do_nome_e_configuravel(tmp_path):
     no_teto = _zip_ok(tmp_path / "ok", _nome(10))
     assert list(ZipCsvReader(no_teto, ALLOW, max_item_name_chars=10).rows()) == [

@@ -474,9 +474,11 @@ def test_muitos_nomes_longos_repetidos_nao_inflam_a_mensagem(tmp_path):
 
     mensagem = mensagem_de_nomes_repetidos(tmp_path, nomes)
 
-    print(f"mensagem de {len(mensagem)} caracteres")
-    assert len(mensagem) < 20_000
-    assert mensagem.endswith(f" e mais {60 - _DUPLICATE_NAMES_MAX}.")
+    assert mensagem == (
+        "ZIP ou CSV inválido: itens com nome repetido: "
+        f"{nomes[:_DUPLICATE_NAMES_MAX]!r} e mais {60 - _DUPLICATE_NAMES_MAX}."
+    )
+    assert len(mensagem) < 2_000
 
 
 def test_o_leitor_e_de_uso_unico(tmp_path):

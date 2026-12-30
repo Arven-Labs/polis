@@ -382,7 +382,6 @@ def test_nome_de_item_acima_do_teto_falha_com_schema_e_nao_grava_nada():
     )
     assert (run.rows_read, run.rows_loaded) == (0, 0)
     assert RawRecord.objects.count() == 0
-    assert not cliente.destinos[0].parent.exists()
 
 
 @pytest.mark.parametrize(

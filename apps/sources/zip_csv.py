@@ -38,9 +38,9 @@ Atenção para quem consome:
   corromperia os acentos em silêncio.
 - `csv.field_size_limit` (global do processo) não é alterado.
 - Limites de recursos (colunas, caracteres por linha, itens, tamanho descomprimido
-  declarado, nomes de colunas ignoradas, bytes do índice) têm padrões folgados e são
-  configuráveis. O `zipfile` não lê além do tamanho declarado de cada item. Tempo de CPU não é
-  limitado. O índice é medido antes de o `zipfile` abrir o arquivo (`max_index_bytes`).
+  declarado, nomes de colunas ignoradas, bytes do índice, nome do item) têm padrões folgados e
+  são configuráveis. O `zipfile` não lê além do tamanho declarado de cada item. Tempo de CPU não
+  é limitado. O índice é medido antes de o `zipfile` abrir o arquivo (`max_index_bytes`).
 """
 
 import codecs
