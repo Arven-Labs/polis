@@ -83,6 +83,160 @@ def test_o_gancho_de_pares_e_repassado_ao_json(tmp_path):
         load_json(caminho, 1_000, object_pairs_hook=sem_repetir)
 
 
+def test_load_json_aceita_exatamente_o_teto_de_elementos(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    assert load_json(arquivo(tmp_path, b'{"a": [1, 2]}'), 1_000) == {"a": [1, 2]}
+
+
+def test_load_json_recusa_um_elemento_acima_do_teto_com_texto_exato(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    with pytest.raises(InvalidJsonError) as erro:
+        load_json(arquivo(tmp_path, b'{"a": [1, 2, 3]}'), 1_000)
+
+    assert str(erro.value) == "JSON com elementos demais"
+
+
+def test_load_json_nao_conta_pontuacao_nem_texto_das_strings(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+    conteudo = '{"texto": "[[[{{{}}},,,::: ]]] \\"aspas\\" \\\\ açúcar 😀", "lista": []}'
+
+    assert load_json(arquivo(tmp_path, conteudo.encode()), 1_000) == json.loads(conteudo)
+
+
+def test_load_json_conta_cada_lista_vazia_como_um_elemento(tmp_path, monkeypatch):
+    conteudo = b'{"a": [' + b",".join([b"[]"] * 10) + b"]}"
+    caminho = arquivo(tmp_path, conteudo)
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 13)
+
+    assert load_json(caminho, 1_000) == {"a": [[] for _ in range(10)]}
+
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 12)
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(caminho, 1_000)
+
+
+def test_load_json_recusa_pelo_teto_sem_chamar_json_loads(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 100)
+    caminho = arquivo(tmp_path, b"[" + b",".join([b"0"] * 101) + b"]")
+
+    def nao_deveria(*args, **kwargs):
+        raise AssertionError("json.loads foi chamado antes da checagem")
+
+    monkeypatch.setattr(json_list.json, "loads", nao_deveria)
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(caminho, 1_000)
+
+
+def test_load_json_invalido_acima_do_teto_para_no_teto(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(arquivo(tmp_path, b"[" * 10), 1_000)
+
+
+def test_load_json_string_sem_fechar_falha_sem_chamar_json_loads(tmp_path, monkeypatch):
+    # Prova a recusa antes do json.loads; a linearidade do scanner fica na sonda da revisão.
+    caminho = arquivo(tmp_path, b'"' + b'\\"' * 20_000)
+
+    def nao_deveria(*args, **kwargs):
+        raise AssertionError("json.loads foi chamado depois de string sem fechar")
+
+    monkeypatch.setattr(json_list.json, "loads", nao_deveria)
+    with pytest.raises(InvalidJsonError, match="^JSON inválido$"):
+        load_json(caminho, 1_000_000)
+
+
+def test_load_json_conta_booleanos_e_nulo(tmp_path, monkeypatch):
+    caminho = arquivo(tmp_path, b"[true, false, null]")
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 4)
+
+    assert load_json(caminho, 1_000) == [True, False, None]
+
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 3)
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(caminho, 1_000)
+
+
+def test_load_json_nan_acima_do_teto_para_no_teto(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 1)
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(arquivo(tmp_path, b"[NaN]"), 1_000)
+
+
+def test_tamanho_acima_do_limite_vem_antes_dos_elementos(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 1)
+    caminho = arquivo(tmp_path, b"[" + b",".join([b"0"] * 10) + b"]")
+
+    with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+        load_json(caminho, 10)
+
+
+def test_teto_de_elementos_vem_da_constante_de_producao():
+    assert json_list.MAX_JSON_ELEMENTS == 2_000_000
+
+
+@pytest.mark.parametrize("pedaco", [b"a", b"\\n"], ids=["simples", "escape"])
+def test_load_json_string_grande_nao_custa_memoria_na_checagem(tmp_path, pedaco):
+    conteudo = b'"' + pedaco * (1024 * 1024 // len(pedaco)) + b'"'
+
+    tracemalloc.start()
+    try:
+        resultado = load_json(arquivo(tmp_path, conteudo), 2 * 1024**2)
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert len(resultado) > 500_000
+    assert pico < 16 * 1024**2
+
+
+@pytest.mark.parametrize(
+    "encoding",
+    [
+        "utf-8",
+        "utf-8-sig",
+        "utf-16",
+        "utf-16-le",
+        "utf-16-be",
+        "utf-32",
+        "utf-32-le",
+        "utf-32-be",
+    ],
+)
+def test_load_json_conta_elementos_no_mesmo_encoding_do_json_loads(tmp_path, monkeypatch, encoding):
+    texto = '{"a": [1, 2]}'
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    assert load_json(arquivo(tmp_path, texto.encode(encoding)), 1_000) == json.loads(texto)
+
+
+@pytest.mark.parametrize(
+    "corpo", [b'"\xff"', b'\xff\xfe"'], ids=["utf-8-invalido", "utf-16-truncado"]
+)
+def test_load_json_bytes_invalidos_viram_json_invalido(tmp_path, corpo):
+    with pytest.raises(InvalidJsonError, match="^JSON inválido$"):
+        load_json(arquivo(tmp_path, corpo), 1_000)
+
+
+@pytest.mark.parametrize(
+    "encoding",
+    ["utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be"],
+)
+def test_load_json_conta_elementos_no_texto_decodificado_sem_bypass(
+    tmp_path, monkeypatch, encoding
+):
+    # Em UTF-16LE (e UTF-16/UTF-32) o byte 0x22 de "Ģ" virava aspas num scanner de bytes e
+    # escondia as listas vazias.
+    conteudo = json.dumps(["Ģ", [[] for _ in range(30)], "x"], ensure_ascii=False).encode(encoding)
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 20)
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(arquivo(tmp_path, conteudo), 10_000)
+
+
 def test_gravacao_embrulha_em_dados_compacto_e_devolve_sha_e_tamanho_do_arquivo(tmp_path):
     destino = tmp_path / "saida.json"
 
