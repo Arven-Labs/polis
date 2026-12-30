@@ -12,7 +12,8 @@ Regras que este módulo aplica:
 - qualquer outro erro HTTP ou de rede: `DownloadError`, sem nova tentativa;
 - download em fluxo para um arquivo temporário ao lado do destino, conferindo `Content-Length` e
   `max_bytes` (o do cliente, que cada chamada pode só reduzir); `Content-Length` presente e
-  ilegível é recusado (não vira "sem tamanho declarado"); só depois de íntegro é renomeado.
+  ilegível (ou repetido) é recusado (não vira "sem tamanho declarado"); só depois de íntegro é
+  renomeado.
   Falha não deixa arquivo parcial nem altera um arquivo anterior (ADR 0005, decisão 9: falha
   técnica nunca apaga);
 - prazo total por download (`total_timeout`, padrão 1800 s; `inf` o desliga). O `timeout` por
@@ -425,11 +426,12 @@ class PoliteClient:
         return f"Download de {host} acima do prazo de {self._total_timeout:.15g} segundos."
 
     def _save(self, response, host, destination, limit, started, watchdog):
-        content_length = response.headers.get("Content-Length")
+        content_lengths = response.headers.get_all("Content-Length") or []
+        content_length = content_lengths[0] if len(content_lengths) == 1 else None
         declared = _parse_length(content_length)
         etag = response.headers.get("ETag", "")
         last_modified = response.headers.get("Last-Modified", "")
-        if content_length is not None and declared is None:
+        if len(content_lengths) > 1 or (content_length is not None and declared is None):
             response.close()
             raise DownloadError(f"Download de {host} recusado: Content-Length inválido.")
         if declared is not None and declared > limit:
