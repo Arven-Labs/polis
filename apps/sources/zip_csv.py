@@ -319,8 +319,9 @@ class ZipCsvReader:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
         # Antes dos nomes repetidos: um nome longo demais não chega à mensagem que lista nomes
         # (que não os corta) nem a leitura do item (P-37). Todos os nomes antes de todos os
-        # métodos, para a ordem não depender da ordem dos itens no ZIP (P-52); o método vem
-        # antes de qualquer leitura do item, para não descomprimir o que será recusado.
+        # métodos, para a precedência entre nome e método não depender da ordem dos itens no ZIP
+        # (entre métodos proibidos, o primeiro item ainda decide); o método vem antes de qualquer
+        # leitura do item, para não descomprimir o que será recusado (P-52).
         for info in items:
             self._check_item_name(info)
         for info in items:

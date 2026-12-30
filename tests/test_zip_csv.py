@@ -710,6 +710,29 @@ def test_metodo_proibido_e_recusado_antes_do_teto_descomprimido(tmp_path, monkey
     assert str(recusa.value) == METODO_NAO_ACEITO.format(nome="BZIP2")
 
 
+def test_nome_repetido_e_recusado_antes_do_teto_descomprimido(tmp_path, monkeypatch):
+    zip_path = tmp_path / "a.zip"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            zf.writestr("a.csv", csv_bytes(ALLOW, [["1", "ANA", "PT"]]))
+            zf.writestr("a.csv", csv_bytes(ALLOW, [["2", "BIA", "PT"]]))
+    original = zipfile.ZipFile.infolist
+
+    def declarando_demais(self):
+        infos = original(self)
+        for info in infos:
+            info.file_size = 2 * 1024**3 + 1
+        return infos
+
+    monkeypatch.setattr(zipfile.ZipFile, "infolist", declarando_demais)
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == "ZIP ou CSV inválido: itens com nome repetido: ['a.csv']."
+
+
 @pytest.mark.parametrize(
     "erro",
     [
