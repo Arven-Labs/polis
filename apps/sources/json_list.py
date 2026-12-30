@@ -308,7 +308,7 @@ class JsonListReader:
             missing = [column for column in required if column not in item]
             if missing:
                 raise MissingFieldError(f"campo permitido ausente: {missing[0]}")
-            new = set(item).difference(allowed, ignored)
+            new = set(item).difference(allowed)
             ignored_chars += sum(len(column) for column in new)
             if ignored_chars > self.max_ignored_chars:
                 raise InvalidJsonError(
