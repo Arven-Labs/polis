@@ -85,7 +85,7 @@ class DadosSize:
 
     def add(self, row):
         part = _row_bytes(row)
-        size = self.size + len(part) + bool(self.count)
+        size = self.size + len(part)
         if size > MAX_FILE_BYTES:
             raise InvalidJsonError("arquivo grande demais")
         self.size = size
