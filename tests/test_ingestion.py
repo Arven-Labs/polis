@@ -34,9 +34,9 @@ pytestmark = pytest.mark.django_db
 CABECALHO = "SQ_CANDIDATO;NM_URNA_CANDIDATO"
 
 
-def make_zip(items):
+def make_zip(items, *, compression=zipfile.ZIP_DEFLATED):
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(buffer, "w", compression) as zf:
         for name, content in items.items():
             zf.writestr(name, content)
     return buffer.getvalue()
@@ -379,6 +379,25 @@ def test_nome_de_item_acima_do_teto_falha_com_schema_e_nao_grava_nada():
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     assert run.error_detail == (
         "ZIP ou CSV inválido: nome de item do ZIP com mais de 255 caracteres."
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
+    assert RawRecord.objects.count() == 0
+
+
+def test_metodo_de_compressao_proibido_falha_com_schema_e_nao_grava_nada():
+    dataset = make_dataset()
+    dados = make_zip(
+        {"cand_AC.csv": f"{CABECALHO}\n1;ANA\n"},
+        compression=zipfile.ZIP_BZIP2,
+    )
+
+    run = ingest(dataset, FakeClient(dados))
+
+    assert run.state == IngestionRun.State.FAILED
+    assert run.error_code == IngestionRun.ErrorCode.SCHEMA
+    assert run.error_detail == (
+        "ZIP ou CSV inválido: item do ZIP com método de compressão não aceito: "
+        "BZIP2 (só STORED e DEFLATED)."
     )
     assert (run.rows_read, run.rows_loaded) == (0, 0)
     assert RawRecord.objects.count() == 0

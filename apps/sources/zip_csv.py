@@ -11,6 +11,8 @@ Decisões do ADR 0005 que este módulo aplica:
   distintos, somando os itens, o arquivo é recusado;
 - nome de item CSV acima de `max_item_name_chars` caracteres (o nome vai em cada linha gravada
   e a coluna `RawRecord.item_name` é `varchar(255)`): o arquivo é recusado antes de ler o item;
+- item lido comprimido com método fora de `STORED` e `DEFLATED` (bzip2, lzma, zstd, código
+  desconhecido) é recusado antes de descomprimir (P-52, ADR 0039);
 - cabeçalho que ocupa mais de uma linha física recusa o arquivo;
 - linha com número de colunas diferente do cabeçalho, registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas) ou com o caractere NUL numa coluna permitida
@@ -60,6 +62,18 @@ from compression import zstd
 _DECODED_BOMS = ("﻿", "ï»¿")
 
 _ZIP_ENCRYPTED_FLAG = 0x1
+
+# Métodos de compressão aceitos no item lido (P-52, ADR 0039): bzip2, lzma e zstd ficam de fora
+# (uma LZMA que declara dicionário de 1 GiB chegou a 401 MiB de pico fora do CI). Nomes fixos só
+# para a mensagem; método desconhecido sai pelo código numérico.
+_ALLOWED_COMPRESSION = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+_COMPRESSION_NAMES = {
+    zipfile.ZIP_STORED: "STORED",
+    zipfile.ZIP_DEFLATED: "DEFLATED",
+    zipfile.ZIP_BZIP2: "BZIP2",
+    zipfile.ZIP_LZMA: "LZMA",
+    zipfile.ZIP_ZSTANDARD: "ZSTD",
+}
 
 # Teto do DOWNLOAD do ZIP (não do conteúdo descomprimido, que tem o seu limite abaixo). A
 # ingestão o passa ao cliente HTTP, que recusa pelo `Content-Length` ou ao passar dele durante o
@@ -289,6 +303,14 @@ class ZipCsvReader:
                 f"nome de item do ZIP com mais de {self.max_item_name_chars} caracteres"
             )
 
+    def _check_item_compression(self, info):
+        """Recusa método de compressão fora de STORED e DEFLATED antes de descomprimir (P-52)."""
+        if info.compress_type not in _ALLOWED_COMPRESSION:
+            name = _COMPRESSION_NAMES.get(info.compress_type, f"código {info.compress_type}")
+            raise _Rejected(
+                f"item do ZIP com método de compressão não aceito: {name} (só STORED e DEFLATED)"
+            )
+
     def _csv_items(self, zf):
         items = [info for info in zf.infolist() if info.filename.lower().endswith(".csv")]
         if not items:
@@ -296,9 +318,14 @@ class ZipCsvReader:
         if len(items) > self.max_items:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
         # Antes dos nomes repetidos: um nome longo demais não chega à mensagem que lista nomes
-        # (que não os corta) nem a leitura do item (P-37).
+        # (que não os corta) nem a leitura do item (P-37). Todos os nomes antes de todos os
+        # métodos, para a precedência entre nome e método não depender da ordem dos itens no ZIP
+        # (entre métodos proibidos, o primeiro item ainda decide); o método vem antes de qualquer
+        # leitura do item, para não descomprimir o que será recusado (P-52).
         for info in items:
             self._check_item_name(info)
+        for info in items:
+            self._check_item_compression(info)
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
