@@ -120,8 +120,8 @@ def fetch_senate_processes(client, url, destination, ids):
     destination = Path(destination)
     raw_file = destination.with_name(destination.name + ".bruto")
     found = {}
-    tamanho = DadosSize()
     for start in range(0, len(wanted), BLOCK_SIZE):
+        tamanho = DadosSize()
         block = wanted[start : start + BLOCK_SIZE]
         query = urlencode([("idProcesso", key) for key in block])
         client.download(f"{url}?{query}", raw_file, max_bytes=MAX_BYTES)
