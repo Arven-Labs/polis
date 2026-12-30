@@ -252,7 +252,7 @@ def fetch_senate_steps(client, url, destination, ids):
         process_rows, has_key = _process_rows(body, process_id)
         if has_key:
             with_key += 1
-        if len(rows) + len(process_rows) > MAX_ITEMS:
+        if len(rows) > MAX_ITEMS:
             raise InvalidJsonError("linhas demais na carga")
         for row in process_rows:
             tamanho.add(row)
