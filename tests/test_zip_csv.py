@@ -519,19 +519,83 @@ def test_dados_comprimidos_corrompidos_falham(tmp_path):
         list(ZipCsvReader(zip_path, ALLOW).rows())
 
 
+METODO_NAO_ACEITO = (
+    "ZIP ou CSV inválido: item do ZIP com método de compressão não aceito: "
+    "{nome} (só STORED e DEFLATED)."
+)
+
+
 @pytest.mark.parametrize(
-    ("metodo", "erro"),
+    ("metodo", "nome"),
     [
-        (zipfile.ZIP_BZIP2, OSError),
-        (zipfile.ZIP_LZMA, lzma.LZMAError),
-        (zipfile.ZIP_ZSTANDARD, zstd.ZstdError),
+        (zipfile.ZIP_BZIP2, "BZIP2"),
+        (zipfile.ZIP_LZMA, "LZMA"),
+        (zipfile.ZIP_ZSTANDARD, "ZSTD"),
     ],
     ids=["bzip2", "lzma", "zstd"],
 )
-def test_dado_corrompido_nos_outros_metodos_e_formato_invalido(tmp_path, metodo, erro):
-    rows = [[str(i), f"CANDIDATO NUMERO {i * 7919 % 1000}", "PT"] for i in range(500)]
+def test_item_em_metodo_fora_de_stored_e_deflated_e_recusado(tmp_path, metodo, nome):
+    zip_path = build_zip(
+        tmp_path / "a.zip",
+        {"a.csv": csv_bytes(ALLOW, [["1", "ANA", "PT"]])},
+        compression=metodo,
+    )
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == METODO_NAO_ACEITO.format(nome=nome)
+    assert recusa.value.__context__ is None
+
+
+def test_metodo_de_compressao_desconhecido_e_recusado_pelo_codigo(tmp_path):
+    zip_path = build_zip(
+        tmp_path / "a.zip",
+        {"a.csv": csv_bytes(ALLOW, [["1", "ANA", "PT"]])},
+        compression=zipfile.ZIP_STORED,
+    )
+    raw = bytearray(zip_path.read_bytes())
+    central = raw.find(b"PK\x01\x02")
+    raw[central + 10 : central + 12] = (99).to_bytes(2, "little")
+    zip_path.write_bytes(bytes(raw))
+    with zipfile.ZipFile(zip_path) as zf:  # a premissa
+        assert zf.infolist()[0].compress_type == 99
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == METODO_NAO_ACEITO.format(nome="código 99")
+
+
+@pytest.mark.parametrize(
+    "metodo", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED], ids=["stored", "deflated"]
+)
+def test_stored_e_deflated_continuam_aceitos(tmp_path, metodo):
+    zip_path = build_zip(
+        tmp_path / "a.zip",
+        {"a.csv": csv_bytes(ALLOW, [["1", "ANA", "PT"]])},
+        compression=metodo,
+    )
+
+    _, rows = read_all(zip_path)
+
+    assert rows == [
+        ("a.csv", {"SQ_CANDIDATO": "1", "NM_URNA_CANDIDATO": "ANA", "SG_PARTIDO": "PT"})
+    ]
+
+
+@pytest.mark.parametrize(
+    ("metodo", "nome", "erro"),
+    [
+        (zipfile.ZIP_BZIP2, "BZIP2", OSError),
+        (zipfile.ZIP_LZMA, "LZMA", lzma.LZMAError),
+        (zipfile.ZIP_ZSTANDARD, "ZSTD", zstd.ZstdError),
+    ],
+    ids=["bzip2", "lzma", "zstd"],
+)
+def test_metodo_fora_e_recusado_antes_de_descomprimir_dado_corrompido(tmp_path, metodo, nome, erro):
+    rows = [[str(i), f"CANDIDATO NUMERO {i * 7919 % 2000}", "PT"] for i in range(500)]
     zip_path = build_zip(tmp_path / "a.zip", {"a.csv": csv_bytes(ALLOW, rows)}, compression=metodo)
-    assert len(list(ZipCsvReader(zip_path, ALLOW).rows())) == 500  # íntegro continua aceito
     raw = bytearray(zip_path.read_bytes())
     start = 30 + len("a.csv")
     for position in range(start + 10, start + 40):
@@ -543,8 +607,60 @@ def test_dado_corrompido_nos_outros_metodos_e_formato_invalido(tmp_path, metodo,
     with pytest.raises(InvalidFormatError) as recusa:
         list(ZipCsvReader(zip_path, ALLOW).rows())
 
-    assert str(recusa.value) == f"ZIP ou CSV inválido: {erro.__name__}."
+    assert str(recusa.value) == METODO_NAO_ACEITO.format(nome=nome)
     assert recusa.value.__context__ is None
+
+
+def test_metodo_proibido_em_item_nao_lido_e_ignorado(tmp_path):
+    zip_path = tmp_path / "a.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr(
+            "a.csv",
+            csv_bytes(ALLOW, [["1", "ANA", "PT"]]),
+            compress_type=zipfile.ZIP_DEFLATED,
+        )
+        zf.writestr("leiame.pdf", b"nao e csv", compress_type=zipfile.ZIP_BZIP2)
+
+    _, rows = read_all(zip_path)
+
+    assert rows == [
+        ("a.csv", {"SQ_CANDIDATO": "1", "NM_URNA_CANDIDATO": "ANA", "SG_PARTIDO": "PT"})
+    ]
+
+
+def test_nome_longo_e_recusado_antes_do_metodo_proibido(tmp_path):
+    nome = "a" * 252 + ".csv"
+    assert len(nome) == 256
+    zip_path = build_zip(tmp_path / "a.zip", {nome: b"conteudo"}, compression=zipfile.ZIP_BZIP2)
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == (
+        "ZIP ou CSV inválido: nome de item do ZIP com mais de 255 caracteres."
+    )
+
+
+def test_metodo_proibido_e_recusado_antes_de_nome_repetido(tmp_path):
+    zip_path = tmp_path / "a.zip"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            zf.writestr(
+                "a.csv",
+                csv_bytes(ALLOW, [["1", "ANA", "PT"]]),
+                compress_type=zipfile.ZIP_DEFLATED,
+            )
+            zf.writestr(
+                "a.csv",
+                csv_bytes(ALLOW, [["2", "BIA", "PT"]]),
+                compress_type=zipfile.ZIP_BZIP2,
+            )
+
+    with pytest.raises(InvalidFormatError) as recusa:
+        list(ZipCsvReader(zip_path, ALLOW).rows())
+
+    assert str(recusa.value) == METODO_NAO_ACEITO.format(nome="BZIP2")
 
 
 @pytest.mark.parametrize(

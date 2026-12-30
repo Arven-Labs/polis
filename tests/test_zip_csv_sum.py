@@ -84,8 +84,8 @@ def csv_bytes(header, rows):
     return buffer.getvalue().encode("iso-8859-1")
 
 
-def build_zip(path, items):
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+def build_zip(path, items, *, compression=zipfile.ZIP_DEFLATED):
+    with zipfile.ZipFile(path, "w", compression) as zf:
         for name, content in items.items():
             zf.writestr(name, content)
     return path
@@ -666,3 +666,107 @@ def test_nome_longo_de_outro_item_e_ignorado_no_soma(tmp_path):
     _, rows = ler(caminho)
 
     assert [item_name for item_name, _ in rows] == [BRASIL]
+
+
+# --- Método de compressão (P-52) ---
+
+
+METODO_NAO_ACEITO = (
+    "ZIP ou CSV inválido: item do ZIP com método de compressão não aceito: "
+    "{nome} (só STORED e DEFLATED)."
+)
+
+
+@pytest.mark.parametrize(
+    ("metodo", "nome"),
+    [
+        (zipfile.ZIP_BZIP2, "BZIP2"),
+        (zipfile.ZIP_LZMA, "LZMA"),
+        (zipfile.ZIP_ZSTANDARD, "ZSTD"),
+    ],
+    ids=["bzip2", "lzma", "zstd"],
+)
+def test_metodo_fora_de_stored_e_deflated_no_item_brasil_e_recusado(tmp_path, metodo, nome):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {BRASIL: csv_bytes(HEADER, [linha()])},
+        compression=metodo,
+    )
+
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(caminho)
+
+    assert str(erro.value) == METODO_NAO_ACEITO.format(nome=nome)
+
+
+@pytest.mark.parametrize(
+    "metodo", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED], ids=["stored", "deflated"]
+)
+def test_stored_e_deflated_no_item_brasil_continuam_aceitos(tmp_path, metodo):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {BRASIL: csv_bytes(HEADER, [linha()])},
+        compression=metodo,
+    )
+
+    _, rows = ler(caminho)
+
+    assert [item_name for item_name, _ in rows] == [BRASIL]
+
+
+def test_metodo_proibido_em_outro_item_e_ignorado_no_soma(tmp_path):
+    caminho = tmp_path / "a.zip"
+    with zipfile.ZipFile(caminho, "w") as zf:
+        zf.writestr(
+            BRASIL,
+            csv_bytes(HEADER, [linha()]),
+            compress_type=zipfile.ZIP_DEFLATED,
+        )
+        zf.writestr(
+            "votacao_candidato_munzona_2026_AC.csv",
+            csv_bytes(HEADER, [linha()]),
+            compress_type=zipfile.ZIP_BZIP2,
+        )
+
+    _, rows = ler(caminho)
+
+    assert [item_name for item_name, _ in rows] == [BRASIL]
+
+
+def test_nome_longo_e_recusado_antes_do_metodo_proibido_no_soma(tmp_path):
+    nome = "x" * 245 + "_BRASIL.csv"
+    assert len(nome) == 256
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {nome: csv_bytes(HEADER, [linha()])},
+        compression=zipfile.ZIP_BZIP2,
+    )
+
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(caminho)
+
+    assert str(erro.value) == (
+        "ZIP ou CSV inválido: nome de item do ZIP com mais de 255 caracteres."
+    )
+
+
+def test_metodo_proibido_e_recusado_antes_do_teto_descomprimido_no_soma(tmp_path, monkeypatch):
+    caminho = build_zip(
+        tmp_path / "a.zip",
+        {BRASIL: csv_bytes(HEADER, [linha()])},
+        compression=zipfile.ZIP_BZIP2,
+    )
+    original = zipfile.ZipFile.infolist
+
+    def declarando_demais(self):
+        infos = original(self)
+        for info in infos:
+            info.file_size = 5 * 1024**3 + 1
+        return infos
+
+    monkeypatch.setattr(zipfile.ZipFile, "infolist", declarando_demais)
+
+    with pytest.raises(InvalidFormatError) as erro:
+        ler(caminho)
+
+    assert str(erro.value) == METODO_NAO_ACEITO.format(nome="BZIP2")
