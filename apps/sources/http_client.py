@@ -238,8 +238,6 @@ class _WatchedResponse(http.client.HTTPResponse):
 class _WatchedConnectionMixin:
     """Avisa o watchdog quando o socket (já com TLS, se houver) fica pronto."""
 
-    response_class = _WatchedResponse
-
     def __init__(self, *args, on_connect, **kwargs):
         super().__init__(*args, **kwargs)
         self._on_connect = on_connect
