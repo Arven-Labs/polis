@@ -469,13 +469,16 @@ def test_acima_do_maximo_so_os_primeiros_nomes_saem_e_o_resto_vira_contagem(tmp_
 
 def test_muitos_nomes_longos_repetidos_nao_inflam_a_mensagem(tmp_path):
     # O ZIP hostil de nomes de 64 KB gerava mensagem de 32,8 milhões de caracteres (Sessão 182).
-    nomes = [f"{n:02d}" + "x" * 2000 + ".csv" for n in range(60)]
+    # Nomes de 200 caracteres cabem no teto de 255 (P-37, caminho 5) e ainda provam o limite.
+    nomes = [f"{n:02d}" + "x" * 200 + ".csv" for n in range(60)]
 
     mensagem = mensagem_de_nomes_repetidos(tmp_path, nomes)
 
-    print(f"mensagem de {len(mensagem)} caracteres")
-    assert len(mensagem) < 20_000
-    assert mensagem.endswith(f" e mais {60 - _DUPLICATE_NAMES_MAX}.")
+    assert mensagem == (
+        "ZIP ou CSV inválido: itens com nome repetido: "
+        f"{nomes[:_DUPLICATE_NAMES_MAX]!r} e mais {60 - _DUPLICATE_NAMES_MAX}."
+    )
+    assert len(mensagem) < 2_000
 
 
 def test_o_leitor_e_de_uso_unico(tmp_path):

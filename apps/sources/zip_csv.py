@@ -9,6 +9,8 @@ Decisões do ADR 0005 que este módulo aplica:
 - coluna nova fora da allowlist: ignorada e registrada em `ignored_columns` (ao fim da
   leitura, só as dos itens com alguma linha); acima de `max_ignored_chars` caracteres de nomes
   distintos, somando os itens, o arquivo é recusado;
+- nome de item CSV acima de `max_item_name_chars` caracteres (o nome vai em cada linha gravada
+  e a coluna `RawRecord.item_name` é `varchar(255)`): o arquivo é recusado antes de ler o item;
 - cabeçalho que ocupa mais de uma linha física recusa o arquivo;
 - linha com número de colunas diferente do cabeçalho, registro que ocupa mais de uma
   linha física (aspas abertas juntam linhas) ou com o caractere NUL numa coluna permitida
@@ -36,9 +38,9 @@ Atenção para quem consome:
   corromperia os acentos em silêncio.
 - `csv.field_size_limit` (global do processo) não é alterado.
 - Limites de recursos (colunas, caracteres por linha, itens, tamanho descomprimido
-  declarado, nomes de colunas ignoradas, bytes do índice) têm padrões folgados e são
-  configuráveis. O `zipfile` não lê além do tamanho declarado de cada item. Tempo de CPU não é
-  limitado. O índice é medido antes de o `zipfile` abrir o arquivo (`max_index_bytes`).
+  declarado, nomes de colunas ignoradas, bytes do índice, nome do item) têm padrões folgados e
+  são configuráveis. O `zipfile` não lê além do tamanho declarado de cada item. Tempo de CPU não
+  é limitado. O índice é medido antes de o `zipfile` abrir o arquivo (`max_index_bytes`).
 """
 
 import codecs
@@ -100,6 +102,12 @@ MAX_INDEX_BYTES = 1024**2
 # nas fontes em ZIP tem 51 colunas (`project/fontes/tse.md`). Limita o acúmulo entre itens, não o
 # pico de um cabeçalho, que é lido inteiro antes da conta (P-36).
 MAX_IGNORED_CHARS = 100_000
+
+# Teto do nome do item do ZIP (P-37, caminho 5): o nome vai em cada `RawRecord.item_name`, que é
+# `varchar(255)` no banco, e se repete por linha gravada. Decisão do dono (2026-12-30): 255
+# caracteres (`len`, não bytes). O maior nome medido nas fontes em ZIP tem 53 caracteres
+# (`project/fontes/tse.md`, medição de 2026-12-30); nos conjuntos do catálogo, 41.
+MAX_ITEM_NAME_CHARS = 255
 
 # Tamanho máximo do nome do item (com as aspas do `repr`) numa mensagem de erro.
 _NAME_MAX = 60
@@ -163,6 +171,7 @@ class ZipCsvReader:
         max_rows=None,
         max_ignored_chars=MAX_IGNORED_CHARS,
         max_index_bytes=None,
+        max_item_name_chars=MAX_ITEM_NAME_CHARS,
     ):
         if isinstance(allowed_columns, str):
             raise ValueError("A allowlist deve ser uma lista de nomes, não um texto.")
@@ -185,6 +194,7 @@ class ZipCsvReader:
             max_items,
             max_uncompressed_bytes,
             max_ignored_chars,
+            max_item_name_chars,
         )
         if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
@@ -204,6 +214,7 @@ class ZipCsvReader:
         self.max_rows = MAX_ROWS if max_rows is None else max_rows
         self.max_ignored_chars = max_ignored_chars
         self.max_index_bytes = MAX_INDEX_BYTES if max_index_bytes is None else max_index_bytes
+        self.max_item_name_chars = max_item_name_chars
         self._record_lines = 0
         self.rows_read = 0
         self.rejected_rows = 0
@@ -271,12 +282,23 @@ class ZipCsvReader:
         if endrec and endrec[zipfile._ECD_SIZE] > self.max_index_bytes:
             raise _Rejected(f"índice declarado do ZIP com mais de {self.max_index_bytes} bytes")
 
+    def _check_item_name(self, info):
+        """Recusa o nome do item acima do teto, antes de ele chegar às linhas gravadas (P-37)."""
+        if len(info.filename) > self.max_item_name_chars:
+            raise _Rejected(
+                f"nome de item do ZIP com mais de {self.max_item_name_chars} caracteres"
+            )
+
     def _csv_items(self, zf):
         items = [info for info in zf.infolist() if info.filename.lower().endswith(".csv")]
         if not items:
             raise _Rejected("nenhum item CSV no ZIP")
         if len(items) > self.max_items:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
+        # Antes dos nomes repetidos: um nome longo demais não chega à mensagem que lista nomes
+        # (que não os corta) nem a leitura do item (P-37).
+        for info in items:
+            self._check_item_name(info)
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
