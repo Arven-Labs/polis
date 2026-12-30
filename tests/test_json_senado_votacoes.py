@@ -427,8 +427,8 @@ def test_resposta_bruta_com_elementos_demais_falha_como_esquema_sem_gravar(monke
 
 
 def test_achatado_com_elementos_demais_falha_como_esquema_sem_gravar(monkeypatch):
-    # O bruto tem 156 elementos e o achatado 427: o teto entre os dois deixa o fetch passar e
-    # recusa na leitura do arquivo achatado (o `[]` repetido por voto).
+    # O bruto cabe no teto e o achatado não: o fetch passa (sha e tamanho preenchidos) e a
+    # leitura do arquivo achatado recusa o `[]` repetido por voto.
     monkeypatch.setattr("apps.sources.json_list.MAX_JSON_ELEMENTS", 300)
     dataset = make_dataset()
     votos = [voto(numero) for numero in range(1, 7)]
@@ -441,6 +441,7 @@ def test_achatado_com_elementos_demais_falha_como_esquema_sem_gravar(monkeypatch
         "schema",
         "JSON com elementos demais",
     )
+    assert run.sha256_original != "" and run.size_bytes is not None
     assert RawRecord.objects.count() == 0
 
 

@@ -136,6 +136,81 @@ def test_load_json_invalido_acima_do_teto_para_no_teto(tmp_path, monkeypatch):
         load_json(arquivo(tmp_path, b"[" * 10), 1_000)
 
 
+def test_load_json_string_sem_fechar_falha_sem_chamar_json_loads(tmp_path, monkeypatch):
+    caminho = arquivo(tmp_path, b'"' + b'\\"' * 20_000)
+
+    def nao_deveria(*args, **kwargs):
+        raise AssertionError("json.loads foi chamado depois de string sem fechar")
+
+    monkeypatch.setattr(json_list.json, "loads", nao_deveria)
+    with pytest.raises(InvalidJsonError, match="^JSON inválido$"):
+        load_json(caminho, 1_000_000)
+
+
+def test_load_json_conta_booleanos_e_nulo(tmp_path, monkeypatch):
+    caminho = arquivo(tmp_path, b"[true, false, null]")
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 4)
+
+    assert load_json(caminho, 1_000) == [True, False, None]
+
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 3)
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(caminho, 1_000)
+
+
+def test_load_json_nan_acima_do_teto_para_no_teto(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 1)
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(arquivo(tmp_path, b"[NaN]"), 1_000)
+
+
+def test_tamanho_acima_do_limite_vem_antes_dos_elementos(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 1)
+    caminho = arquivo(tmp_path, b"[" + b",".join([b"0"] * 10) + b"]")
+
+    with pytest.raises(InvalidJsonError, match="^arquivo grande demais$"):
+        load_json(caminho, 10)
+
+
+def test_teto_de_elementos_vem_da_constante_de_producao():
+    assert json_list.MAX_JSON_ELEMENTS == 2_000_000
+
+
+@pytest.mark.parametrize("pedaco", [b"a", b"\\n"], ids=["simples", "escape"])
+def test_load_json_string_grande_nao_custa_memoria_na_checagem(tmp_path, pedaco):
+    conteudo = b'"' + pedaco * (1024 * 1024 // len(pedaco)) + b'"'
+
+    tracemalloc.start()
+    try:
+        resultado = load_json(arquivo(tmp_path, conteudo), 2 * 1024**2)
+        pico = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert len(resultado) > 500_000
+    assert pico < 16 * 1024**2
+
+
+@pytest.mark.parametrize(
+    "encoding", ["utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le"]
+)
+def test_load_json_conta_elementos_no_mesmo_encoding_do_json_loads(tmp_path, monkeypatch, encoding):
+    texto = '{"a": [1, 2]}'
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    assert load_json(arquivo(tmp_path, texto.encode(encoding)), 1_000) == json.loads(texto)
+
+
+def test_load_json_conta_elementos_no_texto_decodificado_sem_bypass(tmp_path, monkeypatch):
+    # Em UTF-16LE o byte 0x22 de "Ģ" virava aspas num scanner de bytes e escondia as listas.
+    conteudo = json.dumps(["Ģ", [[] for _ in range(30)], "x"]).encode("utf-16")
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 20)
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(arquivo(tmp_path, conteudo), 10_000)
+
+
 def test_gravacao_embrulha_em_dados_compacto_e_devolve_sha_e_tamanho_do_arquivo(tmp_path):
     destino = tmp_path / "saida.json"
 

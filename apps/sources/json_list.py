@@ -33,8 +33,8 @@ MAX_ITEMS = 10_000
 MAX_VALUE_CHARS = 2_000
 MAX_JSON_ELEMENTS = 2_000_000
 
-_JSON_TOKEN = re.compile(rb'"(?:[^"\\]|\\.)*"|[\[\]{},:]|[^\s\[\]{},:"]+')
-_JSON_PUNCTUATION = frozenset((b",", b":", b"]", b"}"))
+_JSON_SCAN = re.compile(r'[ \t\r\n]+|"(?:[^"\\]++|\\.)*+"|[\[\{]|[,:\]}]+|[^\s\[\]{},:"]+')
+_JSON_SKIP = " \t\r\n,:]}"
 
 ITEM_NAME = "dados"
 
@@ -98,38 +98,51 @@ class DadosSize:
         return part
 
 
-def _check_json_elements(raw):
-    """Recusa `raw` antes do `json.loads` se tiver mais de `MAX_JSON_ELEMENTS` elementos.
+def _check_json_elements(text):
+    """Recusa `text` antes do `json.loads` se tiver mais de `MAX_JSON_ELEMENTS` elementos.
 
     Conta strings (valores e nomes de campo), números, `true`/`false`/`null` e cada lista ou
     objeto aberto; pontuação e espaços não contam. O teto de bytes não limita a memória do
-    `json.loads`: `[]` ocupa 3 bytes no arquivo e ~64 bytes ou mais na memória (P-37). A mensagem
-    nunca cita valores.
+    `json.loads`: `[]` ocupa 3 bytes no arquivo e ~64 bytes ou mais na memória (P-37). O laço é
+    ancorado e a regex de string usa quantificadores possessivos: entrada inválida não re-tenta a
+    partir de cada aspa nem aloca estado de backtracking por caractere. A mensagem nunca cita
+    valores.
     """
     elements = 0
-    for token in _JSON_TOKEN.finditer(raw):
-        if token.group() in _JSON_PUNCTUATION:
-            continue
-        elements += 1
-        if elements > MAX_JSON_ELEMENTS:
-            raise InvalidJsonError("JSON com elementos demais")
+    pos = 0
+    end = len(text)
+    while pos < end:
+        token = _JSON_SCAN.match(text, pos)
+        if token is None:
+            raise InvalidJsonError("JSON inválido")
+        if text[pos] not in _JSON_SKIP:
+            elements += 1
+            if elements > MAX_JSON_ELEMENTS:
+                raise InvalidJsonError("JSON com elementos demais")
+        pos = token.end()
 
 
 def load_json(path, max_bytes, *, object_pairs_hook=None):
     """Lê o JSON de `path` (até `max_bytes`), recusando `NaN`/`Infinity` e JSON inválido.
 
     Compartilhado pelos leitores de `apps/sources`: cada um valida a forma do que recebe. Todo erro
-    é `InvalidJsonError`, sem citar valores. O número de elementos é conferido antes do
-    `json.loads` (`MAX_JSON_ELEMENTS`).
+    é `InvalidJsonError`, sem citar valores. O número de elementos é conferido no texto já
+    decodificado (o mesmo encoding que o `json.loads` usaria) antes do `json.loads`
+    (`MAX_JSON_ELEMENTS`).
     """
     path = Path(path)
     if path.stat().st_size > max_bytes:
         raise InvalidJsonError("arquivo grande demais")
     raw = path.read_bytes()
-    _check_json_elements(raw)
+    try:
+        text = raw.decode(json.detect_encoding(raw), "surrogatepass")
+    except UnicodeDecodeError:
+        raise InvalidJsonError("JSON inválido") from None
+    del raw
+    _check_json_elements(text)
     try:
         return json.loads(
-            raw,
+            text,
             parse_constant=_refuse_constant,
             object_pairs_hook=object_pairs_hook,
         )
