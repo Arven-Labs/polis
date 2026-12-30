@@ -216,7 +216,7 @@ class _WatchedResponse(http.client.HTTPResponse):
     def begin(self):
         try:
             super().begin()
-        except ValueError:
+        except LookupError:
             if (
                 self.headers is None
                 or type(getattr(self, "status", None)) is not int
