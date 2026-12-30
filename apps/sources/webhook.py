@@ -48,7 +48,7 @@ class _ResponseHTTPHandler(urllib.request.HTTPHandler):
 class _ResponseHTTPSHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
         # `context` é o padrão do urllib, como no `https_open` original.
-        return self.do_open(_ResponseHTTPSConnection, req, context=self._context)
+        return self.do_open(_ResponseHTTPSConnection, req)
 
 
 def build_opener():
