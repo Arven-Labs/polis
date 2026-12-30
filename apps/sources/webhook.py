@@ -58,7 +58,7 @@ def build_opener():
     opener = urllib.request.OpenerDirector()
     for handler in (
         _ResponseHTTPHandler(),
-        _ResponseHTTPSHandler(),
+        urllib.request.HTTPSHandler(),
         urllib.request.HTTPDefaultErrorHandler(),
         urllib.request.HTTPErrorProcessor(),
     ):
