@@ -231,8 +231,6 @@ class _WatchedResponse(http.client.HTTPResponse):
                 or self._method == "HEAD"
             ):
                 self.length = 0
-            if not self.will_close and not self.chunked and self.length is None:
-                self.will_close = True
 
 
 class _WatchedConnectionMixin:
