@@ -284,7 +284,7 @@ class ZipCsvReader:
 
     def _check_item_name(self, info):
         """Recusa o nome do item acima do teto, antes de ele chegar às linhas gravadas (P-37)."""
-        if len(info.filename) > self.max_item_name_chars:
+        if len(info.filename) >= self.max_item_name_chars:
             raise _Rejected(
                 f"nome de item do ZIP com mais de {self.max_item_name_chars} caracteres"
             )
