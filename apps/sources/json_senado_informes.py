@@ -255,7 +255,7 @@ def fetch_senate_steps(client, url, destination, ids):
         if len(rows) + len(process_rows) > MAX_ITEMS:
             raise InvalidJsonError("linhas demais na carga")
         for row in process_rows:
-            tamanho.add(row)
+            tamanho.add({} if row else row)
         rows.extend(process_rows)
         new_columns.update(name for row in process_rows for name in row if name.startswith("?"))
         if len(new_columns) > MAX_NEW_KEYS_PER_LOAD:
