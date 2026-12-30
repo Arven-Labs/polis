@@ -295,10 +295,6 @@ class ZipCsvReader:
             raise _Rejected("nenhum item CSV no ZIP")
         if len(items) > self.max_items:
             raise _Rejected(f"mais de {self.max_items} itens CSV")
-        # Antes dos nomes repetidos: um nome longo demais não chega à mensagem que lista nomes
-        # (que não os corta) nem a leitura do item (P-37).
-        for info in items:
-            self._check_item_name(info)
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
         if duplicated:
@@ -306,6 +302,8 @@ class ZipCsvReader:
             more = len(duplicated) - len(listed)
             suffix = f" e mais {more}" if more else ""
             raise _Rejected(f"itens com nome repetido: {listed!r}{suffix}")
+        for info in items:
+            self._check_item_name(info)
         if sum(info.file_size for info in items) > self.max_uncompressed_bytes:
             raise _Rejected("tamanho descomprimido declarado acima do limite")
         return items
