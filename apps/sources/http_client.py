@@ -225,12 +225,6 @@ class _WatchedResponse(http.client.HTTPResponse):
             ):
                 raise
             self.length = None
-            if (
-                self.status in (http.client.NO_CONTENT, http.client.NOT_MODIFIED)
-                or 100 <= self.status < 200
-                or self._method == "HEAD"
-            ):
-                self.length = 0
             if not self.will_close and not self.chunked and self.length is None:
                 self.will_close = True
 
