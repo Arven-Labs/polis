@@ -486,6 +486,15 @@ def test_leitor_nao_aceita_json_fora_do_formato(tmp_path):
         list(JsonListReader(caminho, PERMITIDAS).rows())
 
 
+def test_leitor_recusa_json_acima_do_teto_de_elementos(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 20)
+    caminho = tmp_path / "juntas.json"
+    caminho.write_bytes(b'{"dados": [{"id": 1, "e": [' + b",".join([b"[]"] * 20) + b"]}]}")
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        list(JsonListReader(caminho, PERMITIDAS).rows())
+
+
 def test_fetch_barra_id_repetido_com_erro_proprio(tmp_path):
     paginas = {1: pagina(item(1), item(2)), 2: pagina(item(2))}
 

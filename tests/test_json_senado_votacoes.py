@@ -410,6 +410,40 @@ def test_o_achatado_acima_do_teto_falha_como_esquema_com_o_motivo_de_sempre(monk
     assert RawRecord.objects.count() == 0
 
 
+def test_resposta_bruta_com_elementos_demais_falha_como_esquema_sem_gravar(monkeypatch):
+    monkeypatch.setattr("apps.sources.json_list.MAX_JSON_ELEMENTS", 10)
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi(corpo(votacao(1, [voto(10)]))))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        "schema",
+        "JSON com elementos demais",
+    )
+    assert (run.sha256_original, run.size_bytes) == ("", None)
+    assert RawRecord.objects.count() == 0
+
+
+def test_achatado_com_elementos_demais_falha_como_esquema_sem_gravar(monkeypatch):
+    # O bruto tem 156 elementos e o achatado 427: o teto entre os dois deixa o fetch passar e
+    # recusa na leitura do arquivo achatado (o `[]` repetido por voto).
+    monkeypatch.setattr("apps.sources.json_list.MAX_JSON_ELEMENTS", 300)
+    dataset = make_dataset()
+    votos = [voto(numero) for numero in range(1, 7)]
+
+    run = ingest(dataset, FakeApi(corpo(votacao(1, votos, e=[[] for _ in range(20)]))))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        "schema",
+        "JSON com elementos demais",
+    )
+    assert RawRecord.objects.count() == 0
+
+
 def test_cabecalho_com_muitas_chaves_nao_e_copiado_voto_a_voto_na_memoria(tmp_path, monkeypatch):
     monkeypatch.setattr("apps.sources.json_list.MAX_FILE_BYTES", 2 * 1024**2)
     chaves = {f"k{numero}": 0 for numero in range(5_000)}

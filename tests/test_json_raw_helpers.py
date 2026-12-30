@@ -83,6 +83,59 @@ def test_o_gancho_de_pares_e_repassado_ao_json(tmp_path):
         load_json(caminho, 1_000, object_pairs_hook=sem_repetir)
 
 
+def test_load_json_aceita_exatamente_o_teto_de_elementos(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    assert load_json(arquivo(tmp_path, b'{"a": [1, 2]}'), 1_000) == {"a": [1, 2]}
+
+
+def test_load_json_recusa_um_elemento_acima_do_teto_com_texto_exato(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    with pytest.raises(InvalidJsonError) as erro:
+        load_json(arquivo(tmp_path, b'{"a": [1, 2, 3]}'), 1_000)
+
+    assert str(erro.value) == "JSON com elementos demais"
+
+
+def test_load_json_nao_conta_pontuacao_nem_texto_das_strings(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+    conteudo = '{"texto": "[[[{{{}}},,,::: ]]] \\"aspas\\" \\\\ açúcar 😀", "lista": []}'
+
+    assert load_json(arquivo(tmp_path, conteudo.encode()), 1_000) == json.loads(conteudo)
+
+
+def test_load_json_conta_cada_lista_vazia_como_um_elemento(tmp_path, monkeypatch):
+    conteudo = b'{"a": [' + b",".join([b"[]"] * 10) + b"]}"
+    caminho = arquivo(tmp_path, conteudo)
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 13)
+
+    assert load_json(caminho, 1_000) == {"a": [[] for _ in range(10)]}
+
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 12)
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(caminho, 1_000)
+
+
+def test_load_json_recusa_pelo_teto_sem_chamar_json_loads(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 100)
+    caminho = arquivo(tmp_path, b"[" + b",".join([b"0"] * 101) + b"]")
+
+    def nao_deveria(*args, **kwargs):
+        raise AssertionError("json.loads foi chamado antes da checagem")
+
+    monkeypatch.setattr(json_list.json, "loads", nao_deveria)
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(caminho, 1_000)
+
+
+def test_load_json_invalido_acima_do_teto_para_no_teto(tmp_path, monkeypatch):
+    monkeypatch.setattr(json_list, "MAX_JSON_ELEMENTS", 5)
+
+    with pytest.raises(InvalidJsonError, match="^JSON com elementos demais$"):
+        load_json(arquivo(tmp_path, b"[" * 10), 1_000)
+
+
 def test_gravacao_embrulha_em_dados_compacto_e_devolve_sha_e_tamanho_do_arquivo(tmp_path):
     destino = tmp_path / "saida.json"
 
