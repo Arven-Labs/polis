@@ -315,6 +315,7 @@ class JsonListReader:
                     f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
                 )
             ignored |= new
+            self.ignored_columns = ignored
             values = {column: self._text(item.get(column)) for column in self.allowed_columns}
             if any(value is None for value in values.values()):
                 self.rejected_rows += 1
