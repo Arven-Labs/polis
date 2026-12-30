@@ -431,7 +431,7 @@ class PoliteClient:
         declared = _parse_length(content_length)
         etag = response.headers.get("ETag", "")
         last_modified = response.headers.get("Last-Modified", "")
-        if len(content_lengths) > 1 or (content_length is not None and declared is None):
+        if content_length is not None and declared is None:
             response.close()
             raise DownloadError(f"Download de {host} recusado: Content-Length inválido.")
         if declared is not None and declared > limit:
