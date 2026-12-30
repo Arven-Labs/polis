@@ -217,12 +217,7 @@ class _WatchedResponse(http.client.HTTPResponse):
         try:
             super().begin()
         except ValueError:
-            if (
-                self.headers is None
-                or type(getattr(self, "status", None)) is not int
-                or type(getattr(self, "chunked", None)) is not bool
-                or type(getattr(self, "will_close", None)) is not bool
-            ):
+            if self.headers is None:
                 raise
             self.length = None
             if (
