@@ -33,7 +33,7 @@ class WebhookError(Exception):
 
 
 class _ResponseHTTPConnection(http.client.HTTPConnection):
-    response_class = _WatchedResponse
+    response_class = http.client.HTTPResponse
 
 
 class _ResponseHTTPSConnection(http.client.HTTPSConnection):
