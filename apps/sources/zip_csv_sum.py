@@ -8,7 +8,8 @@ leitura pelo nome da coluna, limites de linha, linhas rejeitadas, teto do nome d
 sem valores).
 
 Falha fechada (ADR 0039, decisão 4): sem item `_BRASIL`, nome do item `_BRASIL.csv` acima do teto
-do `ZipCsvReader` (255 caracteres por padrão), item sem linhas de dados, voto que não é
+do `ZipCsvReader` (255 caracteres por padrão) ou comprimido com método fora de `STORED` e
+`DEFLATED` (P-52) — o `_BRASIL.csv` é o único item lido —, item sem linhas de dados, voto que não é
 inteiro sem sinal de até 12 dígitos, votos válidos acima dos nominais, `CD_ELEICAO` diferente para o
 mesmo candidato e turno, `NM_TIPO_DESTINACAO_VOTOS` diferente para o mesmo candidato e turno
 (fatia 1.5: a destinação é guardada por candidatura, então uma mistura derruba a carga inteira;
@@ -94,6 +95,7 @@ class ZipCsvSumReader(ZipCsvReader):
         if len(items) != 1:
             raise InvalidFormatError(f"o ZIP deve ter exatamente um item {ITEM_SUFFIX}.")
         self._check_item_name(items[0])
+        self._check_item_compression(items[0])
         if items[0].file_size > self.max_uncompressed_bytes:
             raise InvalidFormatError("tamanho descomprimido declarado acima do limite.")
         return items
