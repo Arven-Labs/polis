@@ -135,7 +135,7 @@ def load_json(path, max_bytes, *, object_pairs_hook=None):
         raise InvalidJsonError("arquivo grande demais")
     raw = path.read_bytes()
     try:
-        text = raw.decode(json.detect_encoding(raw), "surrogatepass")
+        text = raw.decode("utf-8", "surrogatepass")
     except UnicodeDecodeError:
         raise InvalidJsonError("JSON inválido") from None
     del raw
