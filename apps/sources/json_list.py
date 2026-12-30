@@ -11,7 +11,8 @@ um SHA-256 (não reler carga igual, retenção, falha que não apaga a anterior)
   acima de `MAX_FILE_BYTES` (recusa na página em que estoura, sem baixar as seguintes).
 - `JsonListReader`: leitura por **nome** de campo; campo permitido que falta é erro (exceto os
   declarados em `optional_columns`, que podem faltar em alguns itens mas não em todos); campo novo é
-  ignorado e contado; valor que não seja texto, número ou nulo, ou texto com o caractere NUL,
+  ignorado e contado (acima de `max_ignored_chars` caracteres de nomes distintos, somando os itens,
+  a carga é recusada); valor que não seja texto, número ou nulo, ou texto com o caractere NUL,
   rejeita a linha (tolerância zero, quem decide é o `ingest`). As mensagens de erro nunca citam
   valores, só nomes de campo.
 """
@@ -32,6 +33,11 @@ MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_ITEMS = 10_000
 MAX_VALUE_CHARS = 2_000
 MAX_JSON_ELEMENTS = 2_000_000
+
+# Teto dos caracteres dos nomes DISTINTOS de colunas ignoradas, somando os itens (P-37 (5)): eles
+# ficam em memória até o fim da carga. Mesmo valor e mesma decisão do dono (2026-12-27) do leitor
+# de ZIP (`zip_csv.MAX_IGNORED_CHARS`).
+MAX_IGNORED_CHARS = 100_000
 
 _JSON_SCAN = re.compile(r'[ \t\r\n]+|"(?:[^"\\]++|\\.)*+"|[\[\{]|[,:\]}]+|[^\s\[\]{},:"]+')
 _JSON_SKIP = " \t\r\n,:]}"
@@ -251,6 +257,7 @@ class JsonListReader:
         *,
         max_items=MAX_ITEMS,
         max_value_chars=MAX_VALUE_CHARS,
+        max_ignored_chars=MAX_IGNORED_CHARS,
         optional_columns=(),
     ):
         if isinstance(allowed_columns, str):
@@ -262,12 +269,14 @@ class JsonListReader:
             raise ValueError("A allowlist deve ter só nomes de campo não vazios.")
         if len(set(columns)) != len(columns):
             raise ValueError("A allowlist de campos tem nomes repetidos.")
-        if not all(isinstance(limit, int) and limit > 0 for limit in (max_items, max_value_chars)):
+        limits = (max_items, max_value_chars, max_ignored_chars)
+        if not all(isinstance(limit, int) and limit > 0 for limit in limits):
             raise ValueError("Os limites devem ser inteiros positivos.")
         self.path = path
         self.allowed_columns = columns
         self.max_items = max_items
         self.max_value_chars = max_value_chars
+        self.max_ignored_chars = max_ignored_chars
         optional = list(optional_columns)  # um texto vira letras soltas e cai no teste abaixo
         if len(set(optional)) != len(optional) or not set(optional) <= set(columns):
             raise ValueError("As colunas opcionais devem ser nomes únicos da allowlist.")
@@ -277,7 +286,11 @@ class JsonListReader:
         self.ignored_columns = set()
 
     def rows(self) -> Iterator[tuple[str, dict[str, str]]]:
-        """Gera `(ITEM_NAME, {campo: texto})` só com os campos da allowlist."""
+        """Gera `(ITEM_NAME, {campo: texto})` só com os campos da allowlist.
+
+        `ignored_columns` só é publicado ao esgotar a leitura com sucesso: recusa ou consumo
+        parcial do gerador não expõe lista parcial.
+        """
         items = _load_items(self.path, MAX_FILE_BYTES)
         if len(items) > self.max_items:
             raise InvalidJsonError("itens demais")
@@ -288,17 +301,26 @@ class JsonListReader:
             if items and not any(column in item for item in items):
                 raise MissingFieldError(f"campo permitido ausente: {column}")
         required = [c for c in self.allowed_columns if c not in self.optional_columns]
+        ignored = set()
+        ignored_chars = 0
         for item in items:
             self.rows_read += 1
             missing = [column for column in required if column not in item]
             if missing:
                 raise MissingFieldError(f"campo permitido ausente: {missing[0]}")
-            self.ignored_columns |= set(item) - allowed
+            new = set(item).difference(allowed, ignored)
+            ignored_chars += sum(len(column) for column in new)
+            if ignored_chars > self.max_ignored_chars:
+                raise InvalidJsonError(
+                    f"nomes de colunas ignoradas com mais de {self.max_ignored_chars} caracteres"
+                )
+            ignored |= new
             values = {column: self._text(item.get(column)) for column in self.allowed_columns}
             if any(value is None for value in values.values()):
                 self.rejected_rows += 1
                 continue
             yield ITEM_NAME, values
+        self.ignored_columns = ignored
 
     def _text(self, value):
         """Texto do valor escalar; `None` se inaceitável (objeto, lista, booleano, NUL, longo)."""
