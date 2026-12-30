@@ -118,7 +118,7 @@ def _check_json_elements(text):
         if text[pos] not in _JSON_SKIP:
             elements += 1
             if elements > MAX_JSON_ELEMENTS:
-                raise InvalidJsonError("JSON com elementos demais")
+                raise InvalidJsonError("JSON inválido")
         pos = token.end()
 
 
