@@ -36,7 +36,7 @@ class _ResponseHTTPConnection(http.client.HTTPConnection):
     response_class = _WatchedResponse
 
 
-class _ResponseHTTPSConnection(http.client.HTTPSConnection):
+class _ResponseHTTPSConnection(http.client.HTTPConnection):
     response_class = _WatchedResponse
 
 
