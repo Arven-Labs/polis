@@ -613,9 +613,9 @@ def test_soma_dos_senadores_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, m
     from apps.sources import json_list
 
     # O teto é o do arquivo que `write_dados` gravaria (P-37): o detalhe seguinte não é baixado
-    # depois de a soma já ter passado dele. Códigos de mesmo tamanho (4 dígitos) para o segundo
-    # senador sozinho caber no teto: o que estoura é a soma dos dois. O 3º detalhe ainda é
-    # baixado porque a linha dele só existe após a resposta; o 4º já não é pedido.
+    # depois de a soma já ter passado dele. Códigos de mesmo tamanho (4 dígitos): as 2 primeiras
+    # linhas cabem no teto exato; a 3ª é a que cruza. O 3º detalhe ainda é baixado porque a linha
+    # dele só existe após a resposta; o 4º já não é pedido. A fronteira exata é o == `tamanho`.
     dois = {1000: NOME_CIVIL, 1001: NOME_CIVIL}
     medida = tmp_path / "medida"
     medida.mkdir()
@@ -627,6 +627,7 @@ def test_soma_dos_senadores_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, m
     cabe.mkdir()
     _, resultado_cabe, linhas = fetch(cabe, {1000: detalhe(1000), 1001: detalhe(1001)}, nomes=dois)
     assert resultado_cabe.size_bytes == tamanho
+    assert resultado_cabe.path.stat().st_size == tamanho
     assert len(linhas) == 2
 
     monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho + 1)

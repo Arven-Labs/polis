@@ -967,8 +967,8 @@ def test_soma_dos_informes_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, mo
     from apps.sources import json_list
 
     # O teto é o do arquivo que `write_dados` gravaria (P-37): o processo seguinte não é baixado
-    # depois de a soma já ter passado dele. A 4ª linha cruza o teto dentro do 2º processo
-    # (2 + 2 informes), então ele já cai ali, sem pedir o 3º.
+    # depois de a soma já ter passado dele. As 3 primeiras linhas cabem no teto exato (2 + 1);
+    # a 4ª cruza dentro do 2º processo (2 + 2 informes), então ele já cai ali, sem pedir o 3º.
     medidas = {
         1000: detalhe(1000, [informe(1), informe(2)]),
         1001: detalhe(1001, [informe(1)]),
@@ -983,6 +983,7 @@ def test_soma_dos_informes_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, mo
     cabe.mkdir()
     _, resultado_cabe, linhas = buscar(cabe, medidas)
     assert resultado_cabe.size_bytes == tamanho
+    assert resultado_cabe.path.stat().st_size == tamanho
     assert len(linhas) == 3
 
     monkeypatch.setattr(json_list, "MAX_FILE_BYTES", tamanho + 1)
@@ -993,7 +994,8 @@ def test_soma_dos_informes_vale_o_teto_na_hora_e_nao_so_na_gravacao(tmp_path, mo
         1001: detalhe(1001, [informe(1), informe(2)]),
         1002: detalhe(1002, [informe(1)]),
     }
-    api, _ = recusa(nao_cabe, detalhes)
+    api, achado = recusa(nao_cabe, detalhes)
+    assert str(achado.value) == "arquivo grande demais"
     assert ids_chamados(api) == [1000, 1001], (
         "não pede o terceiro processo depois de já ter passado do teto"
     )
