@@ -324,7 +324,6 @@ class ZipCsvReader:
         # leitura do item, para não descomprimir o que será recusado (P-52).
         for info in items:
             self._check_item_name(info)
-        for info in items:
             self._check_item_compression(info)
         names = Counter(info.filename for info in items)
         duplicated = sorted(name for name, count in names.items() if count > 1)
