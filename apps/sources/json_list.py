@@ -136,7 +136,7 @@ def load_json(path, max_bytes, *, object_pairs_hook=None):
     raw = path.read_bytes()
     try:
         text = raw.decode(json.detect_encoding(raw), "surrogatepass")
-    except UnicodeDecodeError:
+    except LookupError:
         raise InvalidJsonError("JSON inválido") from None
     del raw
     _check_json_elements(text)
