@@ -182,8 +182,8 @@ def fetch_pages(
     limit = MAX_PAGES if max_pages is None else max_pages
     page_file = destination.with_name(destination.name + ".pagina")
     items = {}
-    tamanho = DadosSize()
     for number in range(1, limit + 1):
+        tamanho = DadosSize()
         client.download(_page_url(url, number), page_file, max_bytes=MAX_PAGE_BYTES)
         try:
             page = _load_items(page_file, MAX_PAGE_BYTES)
