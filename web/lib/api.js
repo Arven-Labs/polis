@@ -324,7 +324,7 @@ function votanteValido(item) {
     typeof item.uf === "string" &&
     typeof item.sigla === "string" &&
     typeof item.tem_perfil === "boolean" &&
-    (!item.tem_perfil || codigoDeSenadorValido(String(item.id_senado)))
+    Number.isInteger(item.id_senado)
   );
 }
 
