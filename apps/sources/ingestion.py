@@ -305,7 +305,7 @@ def _same_as_last_load(dataset, sha256):
             .first()
         )
         if stored is None:
-            return False
+            return True
     sample = RawRecord.objects.filter(run=stored).values_list("values", flat=True).first()
     # O leitor de votos do TSE soma por candidato e acrescenta `LINHAS_SOMADAS` às colunas lidas.
     expected = set(dataset.allowed_columns)
