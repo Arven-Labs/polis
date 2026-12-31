@@ -2,6 +2,16 @@
 
 Mais recente no topo.
 
+### 2026-12-31 — Sessão 339 (P-37 mantido como limite conhecido; PR #1990; sessão individual)
+
+- **Pedido:** o dono seguiu a recomendação da abertura, opção 1: aceitar o limite de ~510 MiB por registro (P-36, só com fonte hostil) e riscar o P-37 como limite conhecido, no mesmo padrão do P-55; sessão individual, só docs, fluxo normal (PR, revisores, gates). Não conta para o marco (produto da vez: anchor).
+- **Feito (só docs, em `6545b60`, ajustes de revisão em `e6756e8` e esta entrada):** `project/PENDING.md` (P-37 riscado e encerrado como limite conhecido na Sessão 339, com decisão e motivo; menções antigas de "aberto"/"por decidir" do P-37 e do P-36 riscadas; a frase da Sessão 304 "Os leitores de ZIP são criados sem `max_record_lines`" marcada como superada pelo teto de 100 linhas da Sessão 305); `project/adr/0039-votos-dos-candidatos-do-tse.md` (Atualização da Sessão 339; menções de P-37 que diziam seguir aberto/por decidir atualizadas); `project/SESSIONS.md` (esta entrada). O texto corrigido deixa claro que o teto de 100 linhas por registro da Sessão 305 permanece. Nenhum arquivo de código, teste ou migração tocado. Conferida a lista de abertos: P-37 agora fechado; restam P-29 (configurar Healthchecks e exercer contra o serviço real), P-30 (rodar/revisar no banco do dono), P-28, P-27, P-26, P-25, P-24, P-22 e P-16 — decisões/atos/dado real do dono; nenhuma frente de código segura sem decisão do dono.
+- **Rodadas:** só docs; CI do commit `6545b60` (6 workflows `success`: `CI Private Files`, `Compose`, `DCO`, `Ponta a ponta`, `Tests`, `Web`; `ci-1.txt`); sem rodada vermelha, testes novos ou mutações.
+- **Revisões:** `security-auditor` em `6545b60`: sem superfície de segurança (§4), nenhum achado. `adversarial-reviewer` em `6545b60`: sem crítico; 2 importantes — a linha do P-36 ainda dizia "Opções, por decidir..." e a frase "sem `max_record_lines` no ZIP" negava o teto de 100 linhas da Sessão 305 — aplicados em `e6756e8`; releitura do delta `6545b60..e6756e8`: achados resolvidos, sem achado novo. Relatórios literais em `/tmp/opencode/p37-limite/relatorio-security-auditor.md`, `.../relatorio-adversarial-reviewer.md` e `.../relatorio-adversarial-reviewer-delta.md`.
+- **Não verificado:** nada de código executado; o limite registrado segue medido fora do CI só com fonte hostil (Sessão 305, `36abd29`); sem ocorrência em dado real.
+- **Próximo:** os demais abertos dependem de decisão/ato do dono (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios e medições:** `/tmp/opencode/p37-limite/` (`body.md`, `relatorio-security-auditor.md`, `relatorio-adversarial-reviewer.md`, `relatorio-adversarial-reviewer-delta.md`, `ci-1.txt`).
+
 ### 2026-12-31 — Sessão 338 (P-55(1) mantido como limite conhecido; PR #1989; sessão individual)
 
 - **Pedido:** por delegação do dono, seguir a recomendação da abertura: manter o P-55(1) como limite conhecido e riscar o P-55 (custo zero), registrando no PEND/ADR que CSV quebrado na origem com linhas coladas em padrão regular ainda vira nome de coluna; depois conferir se sobra frente de código segura sem decisão do dono. Não conta para o marco (produto da vez: anchor).
