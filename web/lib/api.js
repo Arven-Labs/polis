@@ -622,7 +622,7 @@ const ID_MAXIMO_DE_PROPOSICAO = 2 ** 31 - 1; // o maior que o banco guarda (ADR 
 function camposDaProposicaoValidos(item) {
   return (
     Number.isInteger(item?.id_camara) &&
-    item.id_camara >= 1 &&
+    item.id_camara >= 2 &&
     item.id_camara <= ID_MAXIMO_DE_PROPOSICAO &&
     typeof item.titulo === "string" &&
     item.titulo !== "" &&
