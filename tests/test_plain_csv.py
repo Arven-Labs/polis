@@ -319,7 +319,7 @@ def test_bom_duplicado_recusa_a_carga(tmp_path):
 
 def test_so_cabecalho_entrega_zero_linhas_e_quem_consome_olha_rows_read(tmp_path):
     # Caracterização: o leitor não trata "só cabeçalho" como erro (como o de ZIP); o consumidor
-    # vê `rows_read == 0`. É um limite conhecido do ADR 0031.
+    # vê `rows_read == 0` e a ingestão recusa a carga (ADR 0031, Atualização da Sessão 337).
     arquivo = escrever(tmp_path / "votos.csv", CABECALHO_VOTOS, [])
     leitor_ = leitor(arquivo, PERMITIDAS_VOTOS)
 

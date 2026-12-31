@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 
 from apps.sources import (
     json_list,
@@ -230,15 +231,23 @@ def test_cabecalho_em_mais_de_uma_linha_falha_sem_gravar_o_valor(formato, item, 
     [f"{CABECALHO};1;12345678909\n", f"{CABECALHO};nova\n"],
     ids=["cabecalho_engole_a_unica_linha", "so_cabecalho_com_coluna_nova"],
 )
-def test_arquivo_sem_linhas_nao_registra_nomes_de_coluna(formato, item, conteudo):
+def test_arquivo_sem_linhas_falha_como_esquema_e_nao_registra_nomes_de_coluna(
+    formato, item, conteudo
+):
     dataset = make_dataset(format=formato)
 
     run = ingest(dataset, FakeClient(arquivo_no_formato(formato, conteudo)))
 
     run.refresh_from_db()
-    assert (run.state, run.rows_read) == (IngestionRun.State.SUCCEEDED, 0)
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
     assert run.dropped_columns == []
     assert colunas_do_conjunto(dataset) == (None, [])
+    assert RawRecord.objects.count() == 0
 
 
 @pytest.mark.parametrize("vazio_primeiro", [True, False], ids=["vazio_antes", "vazio_depois"])
@@ -258,14 +267,20 @@ def test_item_do_zip_sem_linhas_nao_entrega_nomes_junto_com_os_outros(vazio_prim
     assert colunas_do_conjunto(dataset) == (["nova"], [])
 
 
-def test_cabecalho_que_engole_a_unica_linha_nao_vira_coluna_nova():
+def test_cabecalho_que_engole_a_unica_linha_falha_sem_mexer_nas_colunas():
     dataset = make_dataset()
     Dataset.objects.filter(pk=dataset.pk).update(seen_dropped_columns=["velha"])
 
     run = ingest(dataset, FakeClient(make_zip({"cand_AC.csv": f"{CABECALHO};1;12345678909\n"})))
 
-    assert run.state == IngestionRun.State.SUCCEEDED
+    run.refresh_from_db()
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
     assert colunas_do_conjunto(dataset) == (["velha"], [])
+    assert RawRecord.objects.count() == 0
 
 
 def test_o_leitor_de_soma_recusa_cabecalho_em_mais_de_uma_linha():
@@ -614,8 +629,8 @@ def test_execucao_sem_linhas_nao_conta_na_retencao():
         assert RawRecord.objects.filter(run=run).count() == 1
 
 
-def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava(monkeypatch):
-    # A 2ª coleta do mesmo arquivo não o relê: o leitor é chamado uma vez só.
+def test_arquivo_so_com_cabecalho_falha_nas_duas_vezes_e_o_leitor_roda_de_novo(monkeypatch):
+    # Falha não cria carga `succeeded`: o mesmo arquivo não é pulado como "igual ao anterior".
     leituras = []
     original = zip_csv.ZipCsvReader.rows
 
@@ -627,13 +642,45 @@ def test_arquivo_so_com_cabecalho_coletado_duas_vezes_nao_falha_nem_grava(monkey
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
     primeira = ingest(dataset, FakeClient(dados))
+    assert len(leituras) == 1
     segunda = ingest(dataset, FakeClient(dados))
     assert (primeira.state, segunda.state) == (
-        IngestionRun.State.SUCCEEDED,
-        IngestionRun.State.SUCCEEDED,
+        IngestionRun.State.FAILED,
+        IngestionRun.State.FAILED,
+    )
+    assert (primeira.error_code, segunda.error_code) == (
+        IngestionRun.ErrorCode.SCHEMA,
+        IngestionRun.ErrorCode.SCHEMA,
     )
     assert (primeira.rows_loaded, segunda.rows_loaded) == (0, 0)
-    assert len(leituras) == 1
+    assert len(leituras) == 2
+    assert RawRecord.objects.count() == 0
+
+
+def test_carga_succeeded_de_zero_linhas_antiga_nao_esconde_arquivo_vazio():
+    # Uma execução antiga de 0 linhas, sem carga anterior com linhas do mesmo SHA, não pode fazer a
+    # carga nova pular o arquivo.
+    dataset = make_dataset()
+    dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
+    IngestionRun.objects.create(
+        dataset=dataset,
+        source_url=dataset.url,
+        state=IngestionRun.State.SUCCEEDED,
+        finished_at=timezone.now(),
+        sha256_original=hashlib.sha256(dados).hexdigest(),
+        rows_read=0,
+        rows_loaded=0,
+    )
+
+    run = ingest(dataset, FakeClient(dados))
+
+    run.refresh_from_db()
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
     assert RawRecord.objects.count() == 0
 
 

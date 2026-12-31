@@ -879,7 +879,8 @@ def test_chave_dos_informes_renomeada_em_todos_os_processos_recusa(tmp_path):
 
 @pytest.mark.parametrize("quantos", [1, 9])
 def test_menos_de_10_processos_com_a_chave_vazia_em_todos_passam_com_zero_linhas(tmp_path, quantos):
-    # Abaixo do limiar (ADR 0037, decisão 9: "dezenas de processos"), zero informes é legítimo.
+    # Abaixo do limiar (ADR 0037, decisão 9: "dezenas de processos"), a coleta aceita zero
+    # informes; a ingestão recusa a carga com 0 linhas (P-55, Sessão 337).
     api, _, linhas = buscar(tmp_path, {i: detalhe(i, []) for i in range(1, quantos + 1)})
     assert linhas == []
     assert ids_chamados(api) == list(range(1, quantos + 1))
@@ -1300,6 +1301,21 @@ def test_sem_votacoes_coletadas_o_ingest_falha_no_esquema_sem_pedir_nada():
     assert run.state == IngestionRun.State.FAILED
     assert run.error_code == IngestionRun.ErrorCode.SCHEMA
     assert api.calls == []
+
+
+def test_ingest_de_informes_sem_nenhuma_linha_falha_como_esquema():
+    votacoes, informes = make_datasets()
+    carga_de_votacoes(votacoes, ["1"])
+
+    run = ingest(informes, FakeApi({1: detalhe(1, [])}))
+
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
+    assert RawRecord.objects.filter(run=run).count() == 0
 
 
 def test_o_ingest_marca_dado_recusado_como_esquema_sem_gravar_nada():

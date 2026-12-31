@@ -43,7 +43,9 @@ porque a fonte pode tê-la renomeado;
 ou zero informes na carga com `MIN_PROCESSES_FOR_EMPTY_REFUSAL` processos ou mais, a leitura de
 "dezenas") recusam a carga (`JsonListError`), em vez de gravar um recorte silenciosamente menor.
 `informesLegislativos` AUSENTE ou `[]` vale zero linhas (requerimento sem informes, medido em
-2026-11-29), desde que a carga não caia numa das duas cláusulas. Erro de download (inclusive o 404
+2026-11-29), desde que a carga não caia numa das duas cláusulas; com menos de 10 processos a coleta
+aceita o arquivo `{"dados": []}`, mas a ingestão o recusa como esquema (`a carga não tem linhas de
+dados.`, P-55). Erro de download (inclusive o 404
 de um processo) e bloqueio passam sem mudança: o `ingest` já os mapeia (`ingestion._execute`:
 `DownloadError` vira `download`; `BlockedError` vira `blocked` e `ingest` pausa a fonte). As
 mensagens de erro nunca citam valores, nem ids: só contagens.

@@ -13,8 +13,9 @@ um SHA-256 (não reler carga igual, retenção, falha que não apaga a anterior)
   declarados em `optional_columns`, que podem faltar em alguns itens mas não em todos); campo novo é
   ignorado e contado (acima de `max_ignored_chars` caracteres de nomes distintos, somando os itens,
   a carga é recusada); valor que não seja texto, número ou nulo, ou texto com o caractere NUL,
-  rejeita a linha (tolerância zero, quem decide é o `ingest`). As mensagens de erro nunca citam
-  valores, só nomes de campo.
+  rejeita a linha (tolerância zero, quem decide é o `ingest`). Arquivo `{"dados": []}` sai com
+  `rows_read == 0`; a ingestão recusa essa carga como esquema (P-55). As mensagens de erro nunca
+  citam valores, só nomes de campo.
 """
 
 import hashlib
