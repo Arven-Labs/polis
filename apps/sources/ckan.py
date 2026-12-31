@@ -7,9 +7,8 @@ A resposta é dado externo: tamanho limitado, formato conferido, e a mensagem de
 o conteúdo.
 """
 
+import json
 from pathlib import Path
-
-from .json_list import InvalidJsonError, load_json
 
 MAX_BYTES = 5 * 1024**2
 
@@ -31,8 +30,8 @@ def read_license_id(client, url, workdir, *, max_bytes=MAX_BYTES):
     if destination.stat().st_size > max_bytes:
         raise CkanError("A resposta do CKAN passa do tamanho permitido.")
     try:
-        payload = load_json(destination, max_bytes)
-    except InvalidJsonError:
+        payload = json.loads(destination.read_bytes())
+    except ValueError, RecursionError:
         raise CkanError("A resposta do CKAN não é JSON.") from None
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise CkanError("O CKAN não confirmou a consulta.")
