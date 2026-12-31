@@ -1087,8 +1087,9 @@ function informeDoSenadoValido(item) {
   );
 }
 
-// A votação que cita o processo: o código vira `href` (`/senado/votacoes/<codigo>/`), a data é só
-// `aaaa-mm-dd`, e identificação e resultado sempre vêm preenchidos (a coleta os exige).
+// A votação que cita o processo: o código pode virar `href` (`/senado/votacoes/<codigo>/`) — a
+// página só liga quando ele cabe na rota —, a data é só `aaaa-mm-dd`, e identificação e resultado
+// sempre vêm preenchidos (a coleta os exige).
 function votacaoDoProcessoDoSenadoValida(item) {
   return (
     Number.isInteger(item?.codigo) &&
