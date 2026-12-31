@@ -33,7 +33,7 @@ def read_license_id(client, url, workdir, *, max_bytes=MAX_BYTES):
     try:
         payload = load_json(destination, max_bytes)
     except InvalidJsonError:
-        raise CkanError("A resposta do CKAN não é JSON.") from None
+        raise CkanError("A resposta do CKAN é inválida.") from None
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise CkanError("O CKAN não confirmou a consulta.")
     result = payload.get("result")
