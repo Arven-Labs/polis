@@ -279,10 +279,11 @@ def _same_as_last_load(dataset, sha256):
     O bruto só guarda as colunas que foram lidas: se a allowlist mudou desde a última carga, o
     mesmo arquivo precisa ser relido para trazer as colunas novas (ou deixar de guardar as que
     saíram). Uma execução de arquivo igual grava 0 linhas: o bruto a comparar é o da última carga
-    com linhas do mesmo SHA. Sem nenhuma carga com linhas para o SHA (arquivo só com cabeçalho),
-    não há coluna gravada a comparar e o arquivo pode ser pulado. Limite: a retenção mantém o
-    bruto das cargas anteriores; coluna que saiu da allowlist só some delas depois que saírem da
-    retenção (ADR 0005, decisão 11).
+    com linhas do mesmo SHA. Sem nenhuma carga com linhas para o SHA (uma execução antiga de só
+    cabeçalho, anterior à recusa de carga sem linhas), não há coluna gravada a comparar e o
+    arquivo precisa ser relido para receber a recusa. Limite: a retenção mantém o bruto das
+    cargas anteriores; coluna que saiu da allowlist só some delas depois que saírem da retenção
+    (ADR 0005, decisão 11).
     """
     last = (
         IngestionRun.objects.filter(dataset=dataset, state=IngestionRun.State.SUCCEEDED)
@@ -304,7 +305,7 @@ def _same_as_last_load(dataset, sha256):
             .first()
         )
         if stored is None:
-            return True
+            return False
     sample = RawRecord.objects.filter(run=stored).values_list("values", flat=True).first()
     # O leitor de votos do TSE soma por candidato e acrescenta `LINHAS_SOMADAS` às colunas lidas.
     expected = set(dataset.allowed_columns)
@@ -376,12 +377,14 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             loaded = _store(reader, run, batch_size)
             if reader.rejected_rows:
                 raise _MalformedRows
-            # Só a carga que leu o arquivo e deu certo: falha desfaz junto (ADR 0048). Arquivo sem
-            # linhas (CSV só com cabeçalho, lista JSON vazia) não diz o que a fonte publica.
+            if not reader.rows_read:
+                # Carga que lê o arquivo e não encontra linha (P-55): o CSV só com cabeçalho pode
+                # ser a única linha engolida pelo cabeçalho, e o painel mostraria "Em dia".
+                raise InvalidFormatError("a carga não tem linhas de dados.")
+            # Só a carga que leu o arquivo e deu certo: falha desfaz junto (ADR 0048).
             # Antes da retenção: trava o conjunto e só depois o bruto, na mesma ordem da
             # normalização de identidade (senão há deadlock).
-            if reader.rows_read:
-                dataset.record_dropped_columns(_storable_names(reader.ignored_columns))
+            dataset.record_dropped_columns(_storable_names(reader.ignored_columns))
             _apply_retention(dataset, run, keep_loads)
     except _MalformedRows:
         error_code = IngestionRun.ErrorCode.MALFORMED_ROW

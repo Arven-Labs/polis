@@ -35,7 +35,8 @@ Atenção para quem consome:
 - Um CRC inválido só é detectado ao fim da leitura de um item; as linhas anteriores já
   foram entregues. A atomicidade da carga é da transação de quem consome.
 - Se todas as linhas forem rejeitadas, o leitor não falha: o consumidor deve olhar
-  `rows_read` e `rejected_rows` antes de tratar o arquivo como íntegro.
+  `rows_read` e `rejected_rows` antes de tratar o arquivo como íntegro. Arquivo sem linhas
+  também sai com `rows_read == 0`; a ingestão recusa essa carga como esquema (P-55).
 - Item que começa com BOM UTF-8 falha: decodificar UTF-8 como ISO-8859-1 nunca dá erro e
   corromperia os acentos em silêncio.
 - `csv.field_size_limit` (global do processo) não é alterado.

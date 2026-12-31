@@ -5,7 +5,8 @@ Tudo o mais é herdado e vale igual: leitura pelo NOME da coluna, só a allowlis
 se uma coluna permitida faltar ou se repetir, coluna nova só é ignorada (e registrada se o
 arquivo tiver linhas), cabeçalho de mais de uma linha física é recusado, linha de
 largura errada ou com NUL numa coluna permitida é rejeitada e contada, e nenhuma mensagem de erro
-cita valor de linha.
+cita valor de linha. Arquivo só com cabeçalho sai com `rows_read == 0`; a ingestão recusa essa
+carga como esquema (P-55).
 A exceção é `max_ignored_chars`: há um cabeçalho só, nada se acumula, e o teto não é conferido.
 
 O que muda para os arquivos anuais da Câmara (medidos em 2026-11-24):

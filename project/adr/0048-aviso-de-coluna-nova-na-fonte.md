@@ -9,7 +9,7 @@ A coleta ignora o que não está na allowlist (ADR 0005) e gravava os nomes em `
 
 ## Decisão
 1. **Estado no conjunto:** `Dataset.seen_dropped_columns` (nulo: sem linha de base) e `new_dropped_columns` (pendentes), migração `0019`.
-2. **Quem registra:** só a carga que lê o arquivo e dá certo, na mesma transação. Carga pulada (arquivo igual) ou que falha não registra. Arquivo sem linhas (CSV só com cabeçalho, lista JSON vazia) também não, e num ZIP o item sem linhas não entrega nomes (P-54).
+2. **Quem registra:** só a carga que lê o arquivo e dá certo, na mesma transação. Carga pulada (arquivo igual) ou que falha não registra. Arquivo sem linhas é recusado como `schema` desde a Sessão 337 (P-55, Atualização abaixo), e num ZIP o item sem linhas não entrega nomes (P-54).
 3. **Linha de base:** as colunas ignoradas da última carga anterior concluída e com linhas lidas; sem nenhuma, as da própria carga.
 4. **"Nova":** nunca vista pelo conjunto. A comparação não é com a carga anterior, porque chave opcional de JSON some e volta. Nomes são comparados já cortados em 100 caracteres, que é o que o banco guarda.
 5. **Webhook:** linha `NOTA <fonte>/<conjunto>: a fonte trouxe colunas que a coleta ignora: a, b`, em mensagem separada dos alertas, para uma recusa não segurar alerta. Até 10 nomes por conjunto a cada volta, depois ` e mais N`; os outros saem nas voltas seguintes. Cada nome passa por `safe_detail`.
@@ -59,4 +59,12 @@ O PostgreSQL recusa NUL em texto. **Decisão do dono:** o NUL vira `?` no nome d
 
 - **Coluna nova em arquivo ainda sem linhas** só é vista quando chegar a primeira; a linha de base e a limpeza da pendência pela allowlist (decisão 7) também esperam.
 - **Fonte que passe a publicar cabeçalho multilinha** fica parada, com alerta, até o código mudar. Aspas que não fecham em 100 linhas saem com o texto do teto de registro (ADR 0039).
-- **Sobram** (P-55): linhas coladas em padrão regular ainda viram nome, e a única linha engolida pelo cabeçalho some como sucesso com 0 linhas.
+- **Sobram** (P-55): linhas coladas em padrão regular ainda viram nome~~, e a única linha engolida pelo cabeçalho some como sucesso com 0 linhas~~ (a carga com 0 linhas foi resolvida na Sessão 337, Atualização abaixo).
+
+## Atualização (Sessão 337, 2026-12-30): carga sem linhas (P-55)
+**Decisão do dono (por delegação, Sessão 337, PR #1984):** a carga que lê o arquivo e não encontra nenhuma linha de dados falha como `schema`, com o detalhe `a carga não tem linhas de dados.`. Vale para todos os formatos (CSV, ZIP CSV, lista JSON e demais JSON; `zip_csv_sum` e `senado/informes` que já recusavam mantêm a mensagem própria). Motivo: o CSV cujo cabeçalho engole a única linha (ou o arquivo só com cabeçalho) fechava `succeeded` com 0 linhas, e o painel mostrava "Em dia" (P-55(2); o mesmo risco apontado no ADR 0037 para informes).
+
+- **Não muda:** carga pulada por arquivo igual continua `succeeded` com 0 linhas (ADR 0008, decisão 6); a normalização não lê carga de 0 linhas; nenhum texto de tela. Uma execução `succeeded` de 0 linhas antiga com o mesmo SHA não faz a carga nova pular: o arquivo é relido e recusado.
+- **Consequência:** fonte que publique legitimamente um arquivo com 0 linhas (ex.: virada do ano) fica `failed`/`schema`, com alerta, até publicar linhas ou o dono rever a decisão. Os 64 CSV do catálogo medidos na Sessão 321 tinham linhas; os conjuntos JSON reais não foram remedidos com esta regra.
+- **Limites:** a recusa acontece na ingestão, depois de o leitor terminar e o arquivo ser baixado; os leitores sozinhos continuam devolvendo zero linhas (`rows_read == 0`), e quem consome precisa olhar o contador (a ingestão agora olha). Em ZIP com vários itens, basta um item com linha para a carga passar; um item só com cabeçalho não recusa a carga inteira. A mensagem nova não cita fonte nem item.
+- **P-55(1) segue aberto:** linhas coladas em padrão regular ainda viram nome de coluna.
