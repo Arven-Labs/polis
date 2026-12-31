@@ -159,6 +159,20 @@ def test_valores_viram_texto_e_nulo_vira_vazio():
     assert valores["siglaPartido"] == ""
 
 
+def test_lista_vazia_falha_como_esquema_e_nao_grava_nada():
+    dataset = make_dataset()
+
+    run = ingest(dataset, FakeApi({1: pagina()}))
+
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
+    assert RawRecord.objects.count() == 0
+
+
 # --- o que nunca entra (ADR 0005, decisões 1 e 6) -----------------------------------------------
 
 

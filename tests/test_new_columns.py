@@ -180,12 +180,17 @@ def test_carga_pulada_por_arquivo_igual_nao_mexe_nos_campos(fonte, monkeypatch):
     assert _campos(conjunto) == (["extra"], ["apelido"])
 
 
-def test_arquivo_so_com_cabecalho_e_sem_coluna_ignorada_nao_vira_linha_de_base(fonte):
+def test_arquivo_so_com_cabecalho_falha_e_nao_vira_linha_de_base(fonte):
     conjunto = _conjunto(fonte)
 
     vazia = _carregar(conjunto, [], linhas=())
 
-    assert (vazia.state, vazia.rows_read) == (IngestionRun.State.SUCCEEDED, 0)
+    assert (vazia.state, vazia.error_code, vazia.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
+    assert (vazia.rows_read, vazia.rows_loaded) == (0, 0)
     assert _campos(conjunto) == (None, [])
     _carregar(conjunto, ["extra"])
     assert _campos(conjunto) == (["extra"], [])

@@ -1302,6 +1302,21 @@ def test_sem_votacoes_coletadas_o_ingest_falha_no_esquema_sem_pedir_nada():
     assert api.calls == []
 
 
+def test_ingest_de_informes_sem_nenhuma_linha_falha_como_esquema():
+    votacoes, informes = make_datasets()
+    carga_de_votacoes(votacoes, ["1"])
+
+    run = ingest(informes, FakeApi({1: detalhe(1, [])}))
+
+    assert (run.state, run.error_code, run.error_detail) == (
+        IngestionRun.State.FAILED,
+        IngestionRun.ErrorCode.SCHEMA,
+        "a carga não tem linhas de dados.",
+    )
+    assert (run.rows_read, run.rows_loaded) == (0, 0)
+    assert RawRecord.objects.filter(run=run).count() == 0
+
+
 def test_o_ingest_marca_dado_recusado_como_esquema_sem_gravar_nada():
     votacoes, informes = make_datasets()
     carga_de_votacoes(votacoes, ["1"])
