@@ -377,7 +377,10 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             loaded = _store(reader, run, batch_size)
             if reader.rejected_rows:
                 raise _MalformedRows
-            if not reader.rows_read:
+            if not reader.rows_read and dataset.format in (
+                dataset.Format.ZIP_CSV,
+                dataset.Format.CSV,
+            ):
                 # Carga que lê o arquivo e não encontra linha (P-55): o CSV só com cabeçalho pode
                 # ser a única linha engolida pelo cabeçalho, e o painel mostraria "Em dia".
                 raise InvalidFormatError("a carga não tem linhas de dados.")
