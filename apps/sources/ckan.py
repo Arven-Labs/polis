@@ -1,12 +1,15 @@
 """Leitura da licença declarada num pacote do CKAN (ADR 0008, decisão 2).
 
 Usa o mesmo `PoliteClient.download` da carga (pausa, recuo, bloqueio e teto de tamanho), que
-grava a resposta num arquivo; aqui só se lê esse arquivo. A resposta é dado externo: tamanho
-limitado, formato conferido, e a mensagem de erro nunca cita o conteúdo.
+grava a resposta num arquivo; aqui só se lê esse arquivo com `load_json` (`json_list.py`), como os
+demais leitores JSON: teto de elementos, `NaN`/`Infinity` recusados e encoding detectado (P-37).
+A resposta é dado externo: tamanho limitado, formato conferido, e a mensagem de erro nunca cita
+o conteúdo.
 """
 
-import json
 from pathlib import Path
+
+from .json_list import InvalidJsonError, load_json
 
 MAX_BYTES = 5 * 1024**2
 
@@ -28,8 +31,8 @@ def read_license_id(client, url, workdir, *, max_bytes=MAX_BYTES):
     if destination.stat().st_size > max_bytes:
         raise CkanError("A resposta do CKAN passa do tamanho permitido.")
     try:
-        payload = json.loads(destination.read_bytes())
-    except ValueError, RecursionError:
+        payload = load_json(destination, max_bytes)
+    except InvalidJsonError:
         raise CkanError("A resposta do CKAN não é JSON.") from None
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise CkanError("O CKAN não confirmou a consulta.")
