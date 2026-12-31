@@ -138,9 +138,26 @@ def test_erro_de_io_de_load_json_nao_vira_ckan_error(tmp_path, monkeypatch):
     def falha(destination, max_bytes):
         raise OSError("disco")
 
-    monkeypatch.setattr(ckan, "load_json", falha)
+    monkeypatch.setattr(ckan, "load_json", falha, raising=False)
     with pytest.raises(OSError):
         read_license_id(FakeJsonClient(pacote(license_id="cc-by")), URL, tmp_path)
+
+
+def test_load_json_recebe_o_mesmo_max_bytes_da_chamada(tmp_path, monkeypatch):
+    from apps.sources import ckan
+
+    visto = {}
+
+    def registra(destination, max_bytes):
+        visto["max_bytes"] = max_bytes
+        return {"success": True, "result": {"license_id": "cc-by"}}
+
+    monkeypatch.setattr(ckan, "load_json", registra, raising=False)
+    assert (
+        read_license_id(FakeJsonClient(pacote(license_id="cc-by")), URL, tmp_path, max_bytes=1234)
+        == "cc-by"
+    )
+    assert visto == {"max_bytes": 1234}
 
 
 def test_baixa_com_o_teto_padrao_do_leitor(tmp_path):
