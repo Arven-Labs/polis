@@ -31,7 +31,7 @@ def read_license_id(client, url, workdir, *, max_bytes=MAX_BYTES):
     if destination.stat().st_size > max_bytes:
         raise CkanError("A resposta do CKAN passa do tamanho permitido.")
     try:
-        payload = load_json(destination, max_bytes)
+        payload = load_json(destination, MAX_BYTES)
     except InvalidJsonError:
         raise CkanError("A resposta do CKAN não é JSON.") from None
     if not isinstance(payload, dict) or payload.get("success") is not True:
