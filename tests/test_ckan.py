@@ -85,13 +85,79 @@ def test_aninhamento_gigante_vira_ckan_error_e_nao_recursion_error(tmp_path):
     with pytest.raises(CkanError, match="não é JSON") as achado:
         read_license_id(FakeJsonClient(b"[" * 200_000), URL, tmp_path)
 
-    assert isinstance(achado.value.__context__, RecursionError)
+    assert achado.value.__cause__ is None
+    assert achado.value.__suppress_context__ is True
+    assert not isinstance(achado.value.__context__, RecursionError)
+
+
+def test_json_acima_do_teto_de_elementos_vira_ckan_error(tmp_path, monkeypatch):
+    monkeypatch.setattr("apps.sources.json_list.MAX_JSON_ELEMENTS", 5)
+    with pytest.raises(CkanError, match="não é JSON"):
+        read_license_id(FakeJsonClient(pacote(license_id="cc-by")), URL, tmp_path)
+
+
+@pytest.mark.parametrize("constante", [b"NaN", b"Infinity", b"-Infinity"])
+def test_constante_nao_json_vira_ckan_error(tmp_path, constante):
+    conteudo = b'{"success": true, "result": {"license_id": "cc-by", "extra": ' + constante + b"}}"
+    with pytest.raises(CkanError, match="não é JSON"):
+        read_license_id(FakeJsonClient(conteudo), URL, tmp_path)
 
 
 def test_resposta_grande_demais_levanta_ckan_error(tmp_path):
     grande = pacote(license_id="cc-by", notes="x" * 2000)
-    with pytest.raises(CkanError):
+    with pytest.raises(CkanError, match="passa do tamanho permitido"):
         read_license_id(FakeJsonClient(grande), URL, tmp_path, max_bytes=1000)
+
+
+def test_tamanho_no_limite_e_aceito_e_um_byte_acima_e_recusado(tmp_path):
+    conteudo = json.dumps(pacote(license_id="cc-by")).encode()
+    limite = len(conteudo)
+
+    assert read_license_id(FakeJsonClient(conteudo), URL, tmp_path, max_bytes=limite) == "cc-by"
+    with pytest.raises(CkanError, match="passa do tamanho permitido"):
+        read_license_id(FakeJsonClient(conteudo), URL, tmp_path, max_bytes=limite - 1)
+
+
+@pytest.mark.parametrize(
+    "encoding", ["utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "utf-32"]
+)
+def test_aceita_os_encodings_que_o_json_loads_aceitava(tmp_path, encoding):
+    conteudo = json.dumps(pacote(license_id="cc-by")).encode(encoding)
+
+    assert read_license_id(FakeJsonClient(conteudo), URL, tmp_path) == "cc-by"
+
+
+def test_bytes_invalidos_viram_ckan_error(tmp_path):
+    with pytest.raises(CkanError, match="não é JSON"):
+        read_license_id(FakeJsonClient(b'"\xff"'), URL, tmp_path)
+
+
+def test_erro_de_io_de_load_json_nao_vira_ckan_error(tmp_path, monkeypatch):
+    from apps.sources import ckan
+
+    def falha(destination, max_bytes):
+        raise OSError("disco")
+
+    monkeypatch.setattr(ckan, "load_json", falha, raising=False)
+    with pytest.raises(OSError):
+        read_license_id(FakeJsonClient(pacote(license_id="cc-by")), URL, tmp_path)
+
+
+def test_load_json_recebe_o_mesmo_max_bytes_da_chamada(tmp_path, monkeypatch):
+    from apps.sources import ckan
+
+    visto = {}
+
+    def registra(destination, max_bytes):
+        visto["max_bytes"] = max_bytes
+        return {"success": True, "result": {"license_id": "cc-by"}}
+
+    monkeypatch.setattr(ckan, "load_json", registra, raising=False)
+    assert (
+        read_license_id(FakeJsonClient(pacote(license_id="cc-by")), URL, tmp_path, max_bytes=1234)
+        == "cc-by"
+    )
+    assert visto == {"max_bytes": 1234}
 
 
 def test_baixa_com_o_teto_padrao_do_leitor(tmp_path):
