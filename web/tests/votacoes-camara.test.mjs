@@ -1028,6 +1028,10 @@ const proposicoesFora = {
   },
   "proposicoes que não é lista": () => comProposicoes({ a: 1 }),
   "id_camara em texto": () => comProposicoes([proposicao({ id_camara: "4455667" })]),
+  "id_camara zero (a rota não aceita)": () => comProposicoes([proposicao({ id_camara: 0 })]),
+  "id_camara negativo (a rota não aceita)": () => comProposicoes([proposicao({ id_camara: -1 })]),
+  "id_camara acima do int32 (a rota não aceita)": () =>
+    comProposicoes([proposicao({ id_camara: 2147483648 })]),
   "titulo vazio": () => comProposicoes([proposicao({ titulo: "" })]),
   "titulo que não é texto": () => comProposicoes([proposicao({ titulo: 9001 })]),
   "tipo ausente": () => {

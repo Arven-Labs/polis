@@ -383,6 +383,16 @@ const foraDoFormato = {
     corpo.proposicao.id_camara = "4455667";
     return corpo;
   },
+  "id_camara zero (a rota não aceita)": () => {
+    const corpo = resposta();
+    corpo.proposicao.id_camara = 0;
+    return corpo;
+  },
+  "id_camara acima do int32 (a rota não aceita)": () => {
+    const corpo = resposta();
+    corpo.proposicao.id_camara = 2147483648;
+    return corpo;
+  },
   "ementa vazia em vez de null": () => {
     const corpo = resposta();
     corpo.proposicao.ementa = "";

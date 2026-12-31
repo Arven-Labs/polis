@@ -295,6 +295,27 @@ test("lista fora do formato (código que não é inteiro): erro 500 sem vazar", 
   assert.ok(!html.includes("SEGREDO"));
 });
 
+// O `codigo` vira `href` na lista; a rota do detalhe só casa `[1-9][0-9]{0,8}`. Fora dela, a
+// resposta é recusada inteira, como nas listas de deputados, senadores e processos.
+for (const codigo of [0, -1, 1000000000, 2147483647]) {
+  test(`lista: código fora da rota é recusado inteiro: ${codigo}`, async () => {
+    const controle = await listaOk();
+    assert.equal(controle.status, 200, "controle: a lista válida precisa dar 200");
+
+    const { status, html } = await listaOk(lista({ votacoes: [item({ codigo })] }));
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("PL 1/2026"));
+  });
+}
+
+test("lista: maior código da rota (999999999) vira link", async () => {
+  const { status, html } = await listaOk(lista({ votacoes: [item({ codigo: 999999999 })] }));
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/senado/votacoes/999999999/"'));
+});
+
 test("navegação principal tem o link para as votações do Senado", async () => {
   const { html } = await listaOk();
 
@@ -536,6 +557,41 @@ test("nome vira link para o senador só quando a API diz que há perfil", async 
   assert.ok(html.includes('href="/senado/senadores/1/"'));
   assert.ok(!html.includes('href="/senado/senadores/2/"'));
   assert.ok(html.includes("Bruno"), "controle: o nome sem perfil continua na tabela");
+});
+
+// O link para o perfil só existe com `tem_perfil`; a rota do perfil só casa `[1-9][0-9]{0,8}`.
+// Sem perfil, um id fora da rota (o `PositiveIntegerField` admite) continua aparecendo, sem link.
+for (const id_senado of [0, 1000000000, 2147483647]) {
+  test(`detalhe: voto sem perfil com id de senador fora da rota é aceito, sem link: ${id_senado}`, async () => {
+    const { status, html } = await detalhe(
+      aberta({ votos: [votante(id_senado, "Bruno", "Sim")] }),
+    );
+
+    assert.equal(status, 200);
+    assert.ok(html.includes("Bruno"));
+    assert.ok(!/href="\/senado\/senadores\//.test(html));
+  });
+
+  test(`detalhe: tem_perfil verdadeiro com id de senador fora da rota é recusado: ${id_senado}`, async () => {
+    const controle = await detalhe();
+    assert.equal(controle.status, 200, "controle: a página válida precisa existir");
+
+    const { status, html } = await detalhe(
+      aberta({ votos: [votante(id_senado, "Bruno", "Sim", { tem_perfil: true })] }),
+    );
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("Bruno"));
+  });
+}
+
+test("detalhe: perfil com o maior id da rota (999999999) vira link", async () => {
+  const { status, html } = await detalhe(
+    aberta({ votos: [votante(999999999, "Bruno", "Sim", { tem_perfil: true })] }),
+  );
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/senado/senadores/999999999/"'));
 });
 
 test("votação secreta também liga o nome ao perfil, sem mostrar coluna Voto", async () => {
