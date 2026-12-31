@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2026-12-31 — Sessão 338 (P-55(1) mantido como limite conhecido; PR #1989; sessão individual)
+
+- **Pedido:** por delegação do dono, seguir a recomendação da abertura: manter o P-55(1) como limite conhecido e riscar o P-55 (custo zero), registrando no PEND/ADR que CSV quebrado na origem com linhas coladas em padrão regular ainda vira nome de coluna; depois conferir se sobra frente de código segura sem decisão do dono. Não conta para o marco (produto da vez: anchor).
+- **Feito (só docs, em `5f7c487`):** `project/PENDING.md` (P-55 riscado, encerrado como limite conhecido na Sessão 338, decisão e motivo registrados); `project/adr/0048-aviso-de-coluna-nova-na-fonte.md` (Atualização da Sessão 338: não filtrar nome de coluna pelo conteúdo; pela estrutura o CSV quebrado é igual a coluna nova e o filtro arriscaria recusar coluna legítima; nada no código mudou; menções das Sessões 321 e 337 ajustadas). `project/SESSIONS.md` atualizado neste commit. Nenhum arquivo de código, teste ou migração tocado. Conferida a lista de abertos: P-55 agora fechado; restam decisões/atos do dono — P-37 (~510 MiB por registro: aceitar ou teto de caracteres), P-29 (configurar Healthchecks e exercer contra o serviço real), P-30 (rodar/revisar no banco do dono), P-28 (aparência e decisões do brief), P-27/P-26/P-25/P-24/P-22/P-16 (decisões, dado real ou banco do dono); nenhuma frente de código segura sem decisão do dono.
+- **Rodadas:** só docs; CI do commit `5f7c487` (6 workflows `success`: `CI Private Files`, `Compose`, `DCO`, `Ponta a ponta`, `Tests`, `Web`); sem rodada vermelha, testes novos, revisores (`security-auditor`/`adversarial-reviewer` não se aplicam: não é §4 nem código) ou mutações. Commit de registro só docs.
+- **Não verificado:** nada de código executado; o limite registrado segue não visto em dado real (medido só no leitor com dado sintético na Sessão 321).
+- **Próximo:** P-37 (~510 MiB por registro) e os demais abertos dependem de decisão do dono (`project/PENDING.md`); Dependabot #1809 aberto.
+- **Relatórios e medições:** `/tmp/opencode/p55-limite/` (`body.md`, `ci-1.txt`).
+
 ### 2026-12-31 — Sessão 337 (P-55(2): carga sem linhas falha como erro de esquema; PR #1984; sessão individual)
 
 - **Pedido:** por delegação do dono, opção 1 do P-55(2): recusar carga com 0 linhas como erro de `schema`, com texto novo no padrão das mensagens existentes, registrando decisão e texto no PEND/ADR; fluxo normal com rodada vermelha, PR, revisores, mutações e gates. Não conta para o marco (produto da vez: anchor).
