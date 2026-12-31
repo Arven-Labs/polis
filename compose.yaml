@@ -15,8 +15,6 @@ services:
     command:
       - postgres
       - -c
-      - log_min_error_statement=panic
-      - -c
       - log_error_verbosity=terse
     volumes:
       # No PostgreSQL 18 a imagem guarda os dados em /var/lib/postgresql (não em .../data).
