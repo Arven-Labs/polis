@@ -380,7 +380,7 @@ def _load(dataset, run, path, fields, batch_size, keep_loads):
             if not reader.rows_read:
                 # Carga que lê o arquivo e não encontra linha (P-55): o CSV só com cabeçalho pode
                 # ser a única linha engolida pelo cabeçalho, e o painel mostraria "Em dia".
-                raise InvalidFormatError("a carga não tem linhas de dados.")
+                raise InvalidFormatError("a carga não tem linhas.")
             # Só a carga que leu o arquivo e deu certo: falha desfaz junto (ADR 0048).
             # Antes da retenção: trava o conjunto e só depois o bruto, na mesma ordem da
             # normalização de identidade (senão há deadlock).
