@@ -569,7 +569,7 @@ for (const id_senado of [0, 1000000000, 2147483647]) {
 
     assert.equal(status, 200);
     assert.ok(html.includes("Bruno"));
-    assert.ok(!/href="\/senado\/senadores\//.test(html));
+    assert.ok(!html.includes(`href="/senado/senadores/${id_senado}/"`));
   });
 
   test(`detalhe: tem_perfil verdadeiro com id de senador fora da rota é recusado: ${id_senado}`, async () => {

@@ -282,9 +282,11 @@ function atribuicaoValida(atribuicao) {
   return typeof atribuicao?.fonte === "string" && typeof atribuicao.conjunto === "string";
 }
 
+// O `codigo` vira `href` na lista, então só o que a rota do detalhe aceita.
 function itemDaListaValido(item) {
   return (
     Number.isInteger(item?.codigo) &&
+    codigoDeVotacaoValido(String(item.codigo)) &&
     dataValida(item.data) &&
     typeof item.identificacao === "string" &&
     typeof item.ementa === "string" &&
@@ -312,6 +314,8 @@ export async function buscarVotacoesDoSenado(pagina) {
   return corpo;
 }
 
+// Com `tem_perfil`, o `id_senado` vira `href`, então só o que a rota do perfil aceita. Sem perfil,
+// o id só aparece em texto (ou nem isso) e um inteiro qualquer do banco é aceito.
 function votanteValido(item) {
   return (
     Number.isInteger(item?.id_senado) &&
@@ -319,7 +323,8 @@ function votanteValido(item) {
     textoOuNulo(item.partido) &&
     typeof item.uf === "string" &&
     typeof item.sigla === "string" &&
-    typeof item.tem_perfil === "boolean"
+    typeof item.tem_perfil === "boolean" &&
+    (!item.tem_perfil || codigoDeSenadorValido(String(item.id_senado)))
   );
 }
 
@@ -444,13 +449,15 @@ export const buscarParlamentaresDaPessoa = cache(async (id) => {
 
 // A votação secreta só pode vir com `participacao` e a aberta só com `voto` (ADR 0030, emenda 7,
 // a decisão 2 por item). O que misturar as formas é recusado inteiro: a página prefere quebrar a
-// mostrar "Votou" como se fosse um voto.
+// mostrar "Votou" como se fosse um voto. O `codigo` vira `href`, então só o que a rota da votação
+// aceita.
 function itemDoHistoricoValido(item) {
   if (typeof item?.secreta !== "boolean") return false;
   const chaveCerta = item.secreta ? "participacao" : "voto";
   const chaveErrada = item.secreta ? "voto" : "participacao";
   return (
     Number.isInteger(item.codigo) &&
+    codigoDeVotacaoValido(String(item.codigo)) &&
     dataValida(item.data) &&
     typeof item.identificacao === "string" &&
     typeof item.ementa === "string" &&
@@ -607,11 +614,16 @@ function contagemPorVotoValida(contagem) {
   );
 }
 
+const ID_MAXIMO_DE_PROPOSICAO = 2 ** 31 - 1; // o maior que o banco guarda (ADR 0035)
+
 // Os campos de uma proposição da Câmara (ADR 0032, emenda 5; ADR 0035). `ano` e `ementa` vazios
-// saem `null`, nunca `""` nem chave ausente.
+// saem `null`, nunca `""` nem chave ausente. O `id_camara` vira `href` na busca e na votação, então
+// só o que a rota do detalhe aceita (até int32 no banco).
 function camposDaProposicaoValidos(item) {
   return (
     Number.isInteger(item?.id_camara) &&
+    item.id_camara >= 1 &&
+    item.id_camara <= ID_MAXIMO_DE_PROPOSICAO &&
     typeof item.titulo === "string" &&
     item.titulo !== "" &&
     typeof item.tipo === "string" &&
@@ -774,8 +786,6 @@ function prepararFiltros(parametros, filtros) {
   }
   return { valores, digitados, invalido };
 }
-
-const ID_MAXIMO_DE_PROPOSICAO = 2 ** 31 - 1; // o maior que o banco guarda (ADR 0035)
 
 // Sem `ementa` (ADR 0040). O `id_camara` vira `href`, então só o que a rota do detalhe aceita.
 function itemDaListaDeProposicoesDaCamaraValido(item) {
