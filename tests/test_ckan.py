@@ -10,6 +10,7 @@ import pytest
 
 from apps.sources.ckan import MAX_BYTES, CkanError, read_license_id
 from apps.sources.http_client import BlockedError, DownloadError, DownloadResult
+from apps.sources.json_list import InvalidJsonError
 
 URL = "https://dadosabertos.tse.jus.br/api/3/action/package_show?id=candidatos-2026"
 
@@ -85,7 +86,20 @@ def test_aninhamento_gigante_vira_ckan_error_e_nao_recursion_error(tmp_path):
     with pytest.raises(CkanError, match="não é JSON") as achado:
         read_license_id(FakeJsonClient(b"[" * 200_000), URL, tmp_path)
 
-    assert isinstance(achado.value.__context__, RecursionError)
+    assert isinstance(achado.value.__context__, InvalidJsonError)
+
+
+def test_json_acima_do_teto_de_elementos_vira_ckan_error(tmp_path, monkeypatch):
+    monkeypatch.setattr("apps.sources.json_list.MAX_JSON_ELEMENTS", 5)
+    with pytest.raises(CkanError, match="não é JSON"):
+        read_license_id(FakeJsonClient(pacote(license_id="cc-by")), URL, tmp_path)
+
+
+@pytest.mark.parametrize("constante", [b"NaN", b"Infinity", b"-Infinity"])
+def test_constante_nao_json_vira_ckan_error(tmp_path, constante):
+    conteudo = b'{"success": true, "result": {"license_id": "cc-by", "extra": ' + constante + b"}}"
+    with pytest.raises(CkanError, match="não é JSON"):
+        read_license_id(FakeJsonClient(conteudo), URL, tmp_path)
 
 
 def test_resposta_grande_demais_levanta_ckan_error(tmp_path):
