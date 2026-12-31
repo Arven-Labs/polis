@@ -457,7 +457,7 @@ function itemDoHistoricoValido(item) {
   const chaveErrada = item.secreta ? "voto" : "participacao";
   return (
     Number.isInteger(item.codigo) &&
-    codigoDeVotacaoValido(String(item.codigo)) &&
+    Number.isInteger(item.codigo) &&
     dataValida(item.data) &&
     typeof item.identificacao === "string" &&
     typeof item.ementa === "string" &&
