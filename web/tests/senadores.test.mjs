@@ -655,6 +655,29 @@ test("votos: resposta fora do formato esperado é recusada sem vazar o texto", a
   assert.ok(!html.includes("SEGREDO"));
 });
 
+// O `codigo` da votação vira `href` na tabela; a rota do detalhe só casa `[1-9][0-9]{0,8}`.
+// Fora dela, o histórico é recusado inteiro.
+for (const codigo of [0, -1, 1000000000, 2147483647]) {
+  test(`votos: código de votação fora da rota é recusado: ${codigo}`, async () => {
+    const controle = await comVotos(historico());
+    assert.equal(controle.status, 200, "controle: o histórico válido precisa dar 200");
+
+    const { status, html } = await comVotos(historico({ votos: [itemDeVoto({ codigo })] }));
+
+    assert.equal(status, 500);
+    assert.ok(!html.includes("PL 1/2026"));
+  });
+}
+
+test("votos: maior código de votação da rota (999999999) vira link", async () => {
+  const { status, html } = await comVotos(
+    historico({ votos: [itemDeVoto({ codigo: 999999999 })] }),
+  );
+
+  assert.equal(status, 200);
+  assert.ok(html.includes('href="/senado/votacoes/999999999/"'));
+});
+
 test("votos: perfil 404 não chama a API de votos", async () => {
   const controle = await comVotos(historico());
   assert.equal(controle.status, 200, "controle: a página precisa existir");

@@ -1028,6 +1028,10 @@ const proposicoesFora = {
   },
   "proposicoes que não é lista": () => comProposicoes({ a: 1 }),
   "id_camara em texto": () => comProposicoes([proposicao({ id_camara: "4455667" })]),
+  "id_camara zero (a rota não aceita)": () => comProposicoes([proposicao({ id_camara: 0 })]),
+  "id_camara negativo (a rota não aceita)": () => comProposicoes([proposicao({ id_camara: -1 })]),
+  "id_camara acima do int32 (a view devolve 404)": () =>
+    comProposicoes([proposicao({ id_camara: 2147483648 })]),
   "titulo vazio": () => comProposicoes([proposicao({ titulo: "" })]),
   "titulo que não é texto": () => comProposicoes([proposicao({ titulo: 9001 })]),
   "tipo ausente": () => {
@@ -1139,6 +1143,19 @@ test("detalhe: só as proposições com tramitação ganham link, cada uma na su
   );
   assert.ok(!html.includes("/camara/proposicoes/111/"));
 });
+
+for (const id_camara of [1, 2147483647]) {
+  test(`detalhe: proposição no limite aceito do id_camara (${id_camara}) vira link`, async () => {
+    const { status, html } = await detalhe(
+      comProposicoes([proposicao({ id_camara, total_tramitacoes: 1 })]),
+    );
+
+    assert.equal(status, 200);
+    assert.deepEqual(linksDeTramitacao(html), [
+      [`/camara/proposicoes/${id_camara}/`, "Ver tramitação (1)"],
+    ]);
+  });
+}
 
 // --- Detalhe: totais da fonte e votação sem voto nominal -----------------------------------------
 

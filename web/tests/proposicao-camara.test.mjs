@@ -367,6 +367,18 @@ test("resposta que não é JSON dá 500", async () => {
   assert.equal(status, 500);
 });
 
+for (const id_camara of [1, 2147483647]) {
+  test(`proposição: id_camara no limite aceito (${id_camara}) é aceito`, async () => {
+    const corpo = resposta();
+    corpo.proposicao.id_camara = id_camara;
+
+    const { status, html } = await pagina(corpo, 4455667);
+
+    assert.equal(status, 200);
+    assert.ok(html.includes("PL 11/2003"));
+  });
+}
+
 const foraDoFormato = {
   "proposicao ausente": () => {
     const corpo = resposta();
@@ -381,6 +393,16 @@ const foraDoFormato = {
   "id_camara em texto": () => {
     const corpo = resposta();
     corpo.proposicao.id_camara = "4455667";
+    return corpo;
+  },
+  "id_camara zero (a rota não aceita)": () => {
+    const corpo = resposta();
+    corpo.proposicao.id_camara = 0;
+    return corpo;
+  },
+  "id_camara acima do int32 (a view devolve 404)": () => {
+    const corpo = resposta();
+    corpo.proposicao.id_camara = 2147483648;
     return corpo;
   },
   "ementa vazia em vez de null": () => {
