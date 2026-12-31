@@ -642,6 +642,7 @@ def test_arquivo_so_com_cabecalho_falha_nas_duas_vezes_e_o_leitor_roda_de_novo(m
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
     primeira = ingest(dataset, FakeClient(dados))
+    assert len(leituras) == 1
     segunda = ingest(dataset, FakeClient(dados))
     assert (primeira.state, segunda.state) == (
         IngestionRun.State.FAILED,
@@ -657,7 +658,8 @@ def test_arquivo_so_com_cabecalho_falha_nas_duas_vezes_e_o_leitor_roda_de_novo(m
 
 
 def test_carga_succeeded_de_zero_linhas_antiga_nao_esconde_arquivo_vazio():
-    # Uma execução antiga de 0 linhas, com o mesmo SHA, não pode fazer a carga nova pular o arquivo.
+    # Uma execução antiga de 0 linhas, sem carga anterior com linhas do mesmo SHA, não pode fazer a
+    # carga nova pular o arquivo.
     dataset = make_dataset()
     dados = make_zip({"cand_AC.csv": CABECALHO + ";EXTRA\n"})
     IngestionRun.objects.create(
