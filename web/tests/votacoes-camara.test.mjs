@@ -246,6 +246,16 @@ test("detalhe: Totais e Contagem são estreitas; Votos é .tabela-larga", async 
   assert.ok(html.includes('<table class="tabela tabela-larga" id="votos"><caption>Votos</caption>'));
 });
 
+// P-58: sem título próprio, quem navega por títulos achava os votos sob "Proposições". O título é a
+// própria legenda, para a palavra não aparecer duas vezes.
+test("detalhe: a legenda da tabela de votos é um título de nível 2, uma vez só", async () => {
+  const { html } = await detalhe(comProposicoes([proposicao()]));
+
+  assert.ok(html.includes('<table class="tabela tabela-larga" id="votos"><caption><h2>Votos</h2></caption>'));
+  assert.equal(contar(html, /<h[1-6][^>]*>Votos<\/h[1-6]>/g), 1);
+  assert.deepEqual(saltosDeTitulo(html), []);
+});
+
 test("lista: data e órgão no link, descrição e a marca de voto nominal de cada votação", async () => {
   const { status, html } = await listaOk(
     lista({
