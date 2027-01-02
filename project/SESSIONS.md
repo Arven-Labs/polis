@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2027-01-02 — Sessão 343 (front: título "Votos" na tabela da votação da Câmara; PR #2003; sessão individual)
+
+- **Pedido:** o dono mandou mesclar o #2002 e pôr o título "Votos" na tabela (P-58). Não conta para o marco (produto da vez: anchor).
+- **Feito:** #2002 mesclado (`8d81f45`). No #2003, a legenda da tabela de votos vira `<h2>` (a palavra não se repete); `.tabela caption h2` zera a margem. O tamanho da letra passa a ser o de um `h2`, como o de "Proposições".
+- **Rodada vermelha:** `32def56` (`Web`: 1 falha, o teste novo).
+- **Não verificado:** aparência no navegador e leitor de tela; sem mutações.
+
 ### 2027-01-02 — Sessão 342 (front: títulos "Origem dos dados" sem salto de nível; PR #2002; sessão individual)
 
 - **Pedido:** o dono pediu uma feature de código segura, sem decisão dele. Não conta para o marco (produto da vez: anchor).

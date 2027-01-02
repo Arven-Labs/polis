@@ -97,7 +97,10 @@ function Contagem({ contagem }) {
 function Votantes({ votos }) {
   return (
     <table className="tabela tabela-larga" id="votos">
-      <caption>Votos</caption>
+      {/* Título dentro da legenda (P-58): sem ele os votos ficavam sob "Proposições". */}
+      <caption>
+        <h2>Votos</h2>
+      </caption>
       <thead>
         <tr>
           <th scope="col">Nome</th>

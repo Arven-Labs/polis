@@ -201,11 +201,13 @@ function contar(html, padrao) {
   return (html.match(padrao) ?? []).length;
 }
 
-// A tabela cuja legenda (`<caption>`) é `legenda`: cabeçalho e linhas, cada célula em texto, com o
-// link virando "[texto](href)". `null` se não existe.
+// A tabela cuja legenda (`<caption>`, com ou sem `<h2>` dentro) é `legenda`: cabeçalho e linhas,
+// cada célula em texto, com o link virando "[texto](href)". `null` se não existe.
 function tabela(html, legenda) {
   const corpo = Array.from(html.matchAll(/<table[^>]*>(.*?)<\/table>/gs), (achado) => achado[1]).find(
-    (conteudo) => conteudo.includes(`<caption>${legenda}</caption>`),
+    (conteudo) =>
+      conteudo.includes(`<caption>${legenda}</caption>`) ||
+      conteudo.includes(`<caption><h2>${legenda}</h2></caption>`),
   );
   if (corpo === undefined) return null;
   const texto = (celula) =>
@@ -229,7 +231,7 @@ test("detalhe: as tabelas estreitas (totais, contagem e votos) não viram regiã
   const { status, html } = await detalhe();
 
   assert.equal(status, 200);
-  assert.ok(html.includes("<caption>Votos</caption>"), "premissa: a tabela de votos existe");
+  assert.ok(html.includes("<caption><h2>Votos</h2></caption>"), "premissa: a tabela de votos existe");
   assert.ok(!html.includes('role="region"'));
   assert.ok(!html.includes('class="rolagem"'));
 });
@@ -243,7 +245,7 @@ test("detalhe: Totais e Contagem são estreitas; Votos é .tabela-larga", async 
   assert.ok(
     html.includes('<table class="tabela" id="contagem"><caption>Contagem por voto, contado pelo polis a partir dos votos</caption>'),
   );
-  assert.ok(html.includes('<table class="tabela tabela-larga" id="votos"><caption>Votos</caption>'));
+  assert.ok(html.includes('<table class="tabela tabela-larga" id="votos"><caption><h2>Votos</h2></caption>'));
 });
 
 // P-58: sem título próprio, quem navega por títulos achava os votos sob "Proposições". O título é a
@@ -966,7 +968,7 @@ test("detalhe com votos: as proposições vêm depois da contagem e antes da tab
 
   const contagem = html.indexOf("<caption>Contagem por voto");
   const proposicoes = html.indexOf('<h2 id="proposicoes">Proposições</h2>');
-  const votos = html.indexOf("<caption>Votos</caption>");
+  const votos = html.indexOf("<caption><h2>Votos</h2></caption>");
   assert.ok(contagem !== -1 && proposicoes !== -1 && votos !== -1, "controle: as três existem");
   assert.ok(contagem < proposicoes, "proposições depois da contagem");
   assert.ok(proposicoes < votos, "proposições antes dos votos");

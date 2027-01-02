@@ -554,6 +554,10 @@ details + .nota {
   padding-bottom: 0.5rem;
 }
 
+.tabela caption h2 {
+  margin: 0;
+}
+
 .tabela th,
 .tabela td {
   padding: 0.35rem 0.75rem 0.35rem 0;
