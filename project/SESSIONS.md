@@ -2,6 +2,13 @@
 
 Mais recente no topo.
 
+### 2027-01-02 — Sessão 344 (front: dois links do Senado que saíam de número da API; PR #2004; sessão individual)
+
+- **Pedido:** o dono mandou seguir em tarefa de código segura, sem cadastro nem decisão dele. Não conta para o marco (produto da vez: anchor).
+- **Feito:** as duas sugestões do revisor da Sessão 340 (3.1 e 3.2). Votação do Senado: o link do processo só aparece se o `id_processo` couber na rota (a página continua, sem o link). Página do senador: a paginação usa o código da rota, não o `id_senado` do corpo. Defesa em profundidade: a API de hoje não manda esses valores (`tem_processo` já é limitado no `views.py`, lido; o id 0 não foi medido).
+- **Rodada vermelha:** `63b0b4b` (`Web`: 4 falhas previstas; os 2 controles de limite passaram de primeira).
+- **Não verificado:** navegador e API real; sem mutações.
+
 ### 2027-01-02 — Sessão 343 (front: título "Votos" na tabela da votação da Câmara; PR #2003; sessão individual)
 
 - **Pedido:** o dono mandou mesclar o #2002 e pôr o título "Votos" na tabela (P-58). Não conta para o marco (produto da vez: anchor).

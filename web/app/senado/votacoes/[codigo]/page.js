@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { buscarVotacaoDoSenado } from "../../../../lib/api.js";
+import { buscarVotacaoDoSenado, idDeProcessoDoSenadoValido } from "../../../../lib/api.js";
 import { dataBr } from "../../../../lib/formatar.js";
 import {
   NOTA_DA_SIGLA,
@@ -124,7 +124,7 @@ export default async function VotacaoDoSenado({ params }) {
           <dd>{resultado.completo}</dd>
         </div>
         {/* Só com `tem_processo`: o polis conhece parte dos processos, e a rota dá 404 para o resto. */}
-        {votacao.tem_processo === true && (
+        {votacao.tem_processo === true && idDeProcessoDoSenadoValido(String(votacao.id_processo)) && (
           <div>
             <dt>Processo</dt>
             <dd>
