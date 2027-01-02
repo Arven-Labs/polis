@@ -5,8 +5,10 @@ Mais recente no topo.
 ### 2027-01-02 — Sessão 344 (front: dois links do Senado que saíam de número da API; PR #2004; sessão individual)
 
 - **Pedido:** o dono mandou seguir em tarefa de código segura, sem cadastro nem decisão dele. Não conta para o marco (produto da vez: anchor).
-- **Feito:** as duas sugestões do revisor da Sessão 340 (3.1 e 3.2). Votação do Senado: o link do processo só aparece se o `id_processo` couber na rota (a página continua, sem o link). Página do senador: a paginação usa o código da rota, não o `id_senado` do corpo. Defesa em profundidade: a API de hoje não manda esses valores (`tem_processo` já é limitado no `views.py`, lido; o id 0 não foi medido).
-- **Rodada vermelha:** `63b0b4b` (`Web`: 4 falhas previstas; os 2 controles de limite passaram de primeira).
+- **Feito:** as duas sugestões do revisor da Sessão 340 (3.1 e 3.2). Votação do Senado: o link do processo só aparece se o `id_processo` couber na rota (a página continua, sem o link). Página do senador: a paginação usa o código da rota, não o `id_senado` do corpo. Defesa em profundidade: a API de hoje não manda `tem_processo` verdadeiro com id fora da rota (acima de 9 dígitos o `views.py` barra; 0 e negativo a coleta recusa, `parsing.py:39`; lido, não medido em dado real).
+- **Diferença para a sugestão 3.1:** ela pedia recusar a resposta inteira; aqui só o link some, porque a votação continua útil e o link era a única parte quebrada. O votante com id inválido segue recusando a página, como antes.
+- **Rodada vermelha:** `63b0b4b` (`Web`: 4 falhas previstas; os 2 controles de limite passaram de primeira). Os ajustes nos testes do senador pedidos pela revisão não tiveram rodada vermelha.
+- **Revisões** (em `59a95f3`): `security-auditor` sem achado; `adversarial-reviewer` sem crítico nem importante, sugestões aplicadas.
 - **Não verificado:** navegador e API real; sem mutações.
 
 ### 2027-01-02 — Sessão 343 (front: título "Votos" na tabela da votação da Câmara; PR #2003; sessão individual)
