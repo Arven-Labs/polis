@@ -9,7 +9,14 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, origensDaPagina, titulosDeOrigem } from "./helpers.mjs";
+import {
+  iniciarApiFalsa,
+  iniciarNext,
+  niveisDasOrigens,
+  origensDaPagina,
+  saltosDeTitulo,
+  titulosDeOrigem,
+} from "./helpers.mjs";
 
 const NOTA_DA_SITUACAO =
   "Informes sem situação neste processo: 2 de 3. A fonte nem sempre traz a situação do informe.";
@@ -183,6 +190,13 @@ const ementas = (html) =>
   Array.from(html.matchAll(/<p class="ementa">(.*?)<\/p>/gs), (achado) => achado[1]);
 
 // --- A página ----------------------------------------------------------------------------------
+
+test("processo: cada origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await pagina();
+
+  assert.deepEqual(niveisDasOrigens(html), [2, 2, 2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
+});
 
 // P-28, tarefa 3: só a tabela de 5 colunas (Votações) estoura a 375 px e tem região rolável,
 // rotulada e focável. Informes (4 colunas) cabe a 375 px nas fotos do CI (dado sintético; a 320

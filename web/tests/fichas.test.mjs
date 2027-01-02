@@ -77,11 +77,15 @@ test(".origem é um bloco compacto: sem fundo nem recuo, texto suave de 0.875rem
 });
 
 test(".origem tem título menor, linhas em grid curto e alvo de toque de 24 px no link", () => {
-  const titulo = regraUnica(".origem h3");
-  assert.deepEqual(Object.fromEntries([...titulo].map(([nome, valores]) => [nome, valores.join()])), {
-    margin: "0 0 0.25rem",
-    "font-size": "0.95rem",
-  });
+  // O título é `h2` no bloco da página inteira e `h3` dentro de uma seção: a aparência é a mesma.
+  for (const seletor of [".origem h2", ".origem h3"]) {
+    const titulo = regraUnica(seletor);
+    assert.deepEqual(
+      Object.fromEntries([...titulo].map(([nome, valores]) => [nome, valores.join()])),
+      { margin: "0 0 0.25rem", "font-size": "0.95rem" },
+      seletor,
+    );
+  }
   const linha = regraUnica(".origem dl > div");
   assert.deepEqual(Object.fromEntries([...linha].map(([nome, valores]) => [nome, valores.join()])), {
     "grid-template-columns": "8rem 1fr",
@@ -100,14 +104,14 @@ test(".origem tem título menor, linhas em grid curto e alvo de toque de 24 px n
 // Moldura, recuo ou background de cartão na ficha ou na origem (o sujeito é o composto mais à
 // direita: `section.candidatura`, `main .origem`, uma regra dentro de `@media`) e na linha da
 // origem (`main .origem dl > div`). Só o `border-top` e o `padding` de `.candidatura` são permitidos;
-// as 4 regras de `.origem` são pinadas por igualdade acima. Um descendente que não seja a linha da
+// as 5 regras de `.origem` são pinadas por igualdade acima. Um descendente que não seja a linha da
 // origem (`.origem a:focus-visible`, `.candidatura dl > div`) fica livre: o anel de foco e o
 // separador de linha não são cartão.
 // Limite conhecido: um seletor sem `candidatura` nem `origem` no sujeito (`section`, `main
 // section`, `[class~="candidatura"]`) não é visto; `-webkit-box-shadow` e `filter: drop-shadow` também
 // não. Exige construção deliberada ou um estilo genérico em `section`, que hoje não existe.
 test("só .candidatura declara o traço e o recuo da ficha, e nenhum sujeito ficha ou origem tem moldura", () => {
-  const PINADAS = new Set([".origem", ".origem h3", ".origem dl > div", ".origem a"]);
+  const PINADAS = new Set([".origem", ".origem h2", ".origem h3", ".origem dl > div", ".origem a"]);
   const CARTAO = /^(?:background|padding|all)|^border|^outline|^box-shadow/;
   const quem = [];
   for (const [seletor, corpo] of regrasDoCss()) {
@@ -116,7 +120,7 @@ test("só .candidatura declara o traço e o recuo da ficha, e nenhum sujeito fic
     const daOrigem =
       sujeito.includes("origem") || (seletor.includes(".origem") && /\b(?:dl|div)\b/.test(sujeito));
     if (!daFicha && !daOrigem) continue;
-    if (!daFicha && PINADAS.has(seletor)) continue; // as 4 regras acima são pinadas por igualdade
+    if (!daFicha && PINADAS.has(seletor)) continue; // as 5 regras acima são pinadas por igualdade
     for (const prop of declaracoes(corpo).keys()) {
       const moldura = prop.startsWith("border") || prop.startsWith("outline") || prop === "box-shadow";
       const recuo = daFicha && prop.startsWith("padding");

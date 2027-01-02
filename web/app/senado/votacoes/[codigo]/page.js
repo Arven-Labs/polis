@@ -150,7 +150,7 @@ export default async function VotacaoDoSenado({ params }) {
         rotuloDaColuna={coluna}
         titulo={votacao.secreta ? "Participação" : "Votos"}
       />
-      <Atribuicao atribuicao={atribuicao} />
+      <Atribuicao atribuicao={atribuicao} nivel={2} />
     </>
   );
 }

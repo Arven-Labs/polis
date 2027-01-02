@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2027-01-02 — Sessão 342 (front: títulos "Origem dos dados" sem salto de nível; PR #2002; sessão individual)
+
+- **Pedido:** o dono pediu uma feature de código segura, sem decisão dele. Não conta para o marco (produto da vez: anchor).
+- **Feito:** `Atribuicao.js` ganha `nivel` (padrão 3). As 6 listas e os detalhes de proposição, votação da Câmara, processo e votação do Senado passam 2 (antes `h1` seguido de `h3`, achado 2 do brief de 2026-12-12); pessoa, deputado, senador e busca seguem em 3. `.origem h2` tem o mesmo estilo de `.origem h3`. Nenhum texto visível mudou.
+- **Rodadas:** vermelha `e549826` (`Web`: 11 falhas, todas de nível, `[3]` onde se esperava `[2]`; os 4 controles de nível 3 passaram de primeira, são caracterização). Verde `755db54` (6 workflows `success`; `Web` 1166 de 1166, lido pelo revisor). A asserção de CSS de `.origem h2` em `fichas.test.mjs` não teve rodada vermelha.
+- **Revisão:** `adversarial-reviewer` em `755db54`, sem crítico e sem importante; aplicada a sugestão de incluir `.origem h2` em `PINADAS`; o achado anterior ao PR virou o P-58. Sem `security-auditor` (não toca o §4).
+- **Não verificado:** aparência no navegador e leitor de tela; sem mutações.
+- **Próximo:** P-58 espera texto do dono; os demais abertos do `project/PENDING.md` seguem como na Sessão 339 (não reli).
+
 ### 2027-01-01 — Sessão 341 (bump do psycopg[binary] para 3.3.11; PR #1809; sessão individual)
 
 - **Pedido:** o dono autorizou auditar o #1809 (Dependabot) e mesclar se os dois gates passassem. Não conta para o marco (produto da vez: anchor).

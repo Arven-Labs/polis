@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, niveisDasOrigens, saltosDeTitulo } from "./helpers.mjs";
 
 const ID = "2026-40002532272";
 const CAMINHO_DA_API = `GET /internal/v1/pessoas/${ID}/`;
@@ -698,6 +698,13 @@ test("sem votos (null): nem a linha de votos nem a origem dos votos aparecem", a
   // Conta os títulos renderizados: o texto cru também vai no payload que o Next embute na página.
   assert.equal((html.match(/<h3>Origem da candidatura<\/h3>/g) ?? []).length, 1);
   assert.equal((html.match(/<h3>Origem dos votos<\/h3>/g) ?? []).length, 0);
+});
+
+test("origem na ficha da candidatura continua nível 3, sem salto", async () => {
+  const { html } = await pagina(ID, comVotos());
+
+  assert.deepEqual(niveisDasOrigens(html), [3, 3]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("origem dos votos é um bloco à parte, com o conjunto, a coleta e a licença dos votos", async () => {

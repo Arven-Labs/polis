@@ -69,7 +69,7 @@ export default async function VotacoesDaCamara({ searchParams }) {
         </ol>
       )}
       <Navegacao pagina={pagina} totalPaginas={totalPaginas} />
-      {atribuicao && <Atribuicao atribuicao={atribuicao} />}
+      {atribuicao && <Atribuicao atribuicao={atribuicao} nivel={2} />}
     </>
   );
 }

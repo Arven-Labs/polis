@@ -133,7 +133,7 @@ export default async function Senadores({ searchParams }) {
       {corpo && (
         <Navegacao filtros={preenchidos} pagina={corpo.pagina} totalPaginas={corpo.total_paginas} />
       )}
-      {corpo?.atribuicao && <Atribuicao atribuicao={corpo.atribuicao} />}
+      {corpo?.atribuicao && <Atribuicao atribuicao={corpo.atribuicao} nivel={2} />}
     </>
   );
 }

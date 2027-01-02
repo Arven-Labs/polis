@@ -67,7 +67,7 @@ export default async function VotacoesDoSenado({ searchParams }) {
       )}
       {temResultadoLido && <p className="nota">{NOTA_DO_RESULTADO}</p>}
       <Navegacao pagina={pagina} totalPaginas={totalPaginas} />
-      {atribuicao && <Atribuicao atribuicao={atribuicao} />}
+      {atribuicao && <Atribuicao atribuicao={atribuicao} nivel={2} />}
     </>
   );
 }

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, niveisDasOrigens, saltosDeTitulo } from "./helpers.mjs";
 
 const CAMINHO_DA_LISTA = "/internal/v1/camara/proposicoes/";
 const NOTA_DO_ESCOPO =
@@ -146,6 +146,13 @@ test("lista: mostra a origem dos dados", async () => {
 
   assert.ok(html.includes("Origem dos dados"));
   assert.ok(html.includes("Proposições das votações da Câmara (2026)"));
+});
+
+test("lista: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await listaOk();
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("navegação principal tem o link das proposições da Câmara", async () => {
