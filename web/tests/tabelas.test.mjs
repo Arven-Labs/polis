@@ -43,6 +43,11 @@ function regraUnica(seletor) {
   return declaracoes(achadas[0][1]);
 }
 
+// P-58: o título dentro da legenda não soma a margem do `h2` ao respiro da legenda.
+test(".tabela caption h2 não tem margem própria", () => {
+  assert.deepEqual(regraUnica(".tabela caption h2").get("margin"), ["0"]);
+});
+
 // A região rola na horizontal e nunca passa da coluna; a margem sai da tabela e vem para cá, senão
 // a tabela dentro dela a dobraria. O CONJUNTO de propriedades é exato: um `overflow: hidden` ou um
 // `overflow-y` na mesma regra cortaria ou mudaria a rolagem com as três lidas intactas.

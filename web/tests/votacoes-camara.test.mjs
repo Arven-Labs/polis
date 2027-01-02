@@ -248,8 +248,8 @@ test("detalhe: Totais e Contagem são estreitas; Votos é .tabela-larga", async 
   assert.ok(html.includes('<table class="tabela tabela-larga" id="votos"><caption><h2>Votos</h2></caption>'));
 });
 
-// P-58: sem título próprio, quem navega por títulos achava os votos sob "Proposições". O título é a
-// própria legenda, para a palavra não aparecer duas vezes.
+// P-58: sem título próprio, quem navega por títulos achava os votos sob o título anterior
+// ("Proposições" ou "Nesta página"). O título é a própria legenda, para a palavra não se repetir.
 test("detalhe: a legenda da tabela de votos é um título de nível 2, uma vez só", async () => {
   const { html } = await detalhe(comProposicoes([proposicao()]));
 
