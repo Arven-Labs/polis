@@ -161,7 +161,7 @@ export default async function Senador({ params, searchParams }) {
         </p>
       )}
       <PartidosNosVotos periodos={partidosNosVotos} />
-      <Votos caminho={`/senado/senadores/${senador.id_senado}/`} historico={historico} />
+      <Votos caminho={`/senado/senadores/${codigo}/`} historico={historico} />
     </>
   );
 }

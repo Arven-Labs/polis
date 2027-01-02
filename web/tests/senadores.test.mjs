@@ -488,6 +488,34 @@ const CAMINHO_DOS_VOTOS = `GET /internal/v1/senadores/${CODIGO}/votos/`;
 const comVotos = (corpo, consulta = "") =>
   pagina(CODIGO, { status: 200, corpo: perfil() }, { votos: { status: 200, corpo }, consulta });
 
+// A paginação aponta para a própria página: usa o código da rota, não o que a API devolve no corpo.
+test("votos: a paginação usa o código da rota, mesmo se o perfil trouxer outro `id_senado`", async () => {
+  const { status, html } = await pagina(
+    CODIGO,
+    { status: 200, corpo: perfil({ senador: { id_senado: 0 } }) },
+    {
+      votos: {
+        status: 200,
+        corpo: { ...historico({ total_paginas: 2 }), senador: { id_senado: 0, nome: "Ana do Senado" } },
+      },
+    },
+  );
+
+  assert.equal(status, 200);
+  assert.ok(html.includes(`href="/senado/senadores/${CODIGO}/?pagina=2"`));
+  assert.ok(!html.includes('href="/senado/senadores/0/'));
+});
+
+test("votos: o 'voltar para a primeira página' também usa o código da rota", async () => {
+  const { html } = await pagina(
+    CODIGO,
+    { status: 200, corpo: perfil({ senador: { id_senado: 0 } }) },
+    { votos: { status: 200, corpo: historico({ votos: [], total_paginas: 2 }) } },
+  );
+
+  assert.ok(html.includes(`<a href="/senado/senadores/${CODIGO}/">Voltar para a primeira página</a>`));
+});
+
 test("votos: votação aberta mostra identificação, data, voto e link para a votação", async () => {
   const { status, html } = await comVotos(historico());
 
