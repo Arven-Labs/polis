@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, niveisDasOrigens, saltosDeTitulo } from "./helpers.mjs";
 
 const CAMINHO = "/deputados/";
 const NOTA =
@@ -94,6 +94,13 @@ test("lista: título, nota de escopo, origem dos dados e a dica do partido", asy
   assert.ok(pagina.includes("Ex.: PT, UNIÃO (o acento conta)"), "dica do partido");
   assert.ok(pagina.includes('class="origem"'), "origem dos dados");
   assert.deepEqual(api.chamadas, ["GET /internal/v1/deputados/?pagina=1"]);
+});
+
+test("lista: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await abrir(CAMINHO);
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("menu: 'Deputados' vem logo depois de 'Buscar'", async () => {

@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, niveisDasOrigens, saltosDeTitulo } from "./helpers.mjs";
 
 const CAMINHO_DA_LISTA = "/internal/v1/senado/votacoes/";
 
@@ -145,6 +145,20 @@ test("detalhe: Contagem é estreita; Votos é .tabela-larga", async () => {
     html.includes('<table class="tabela"><caption>Contagem por sigla, contado pelo polis a partir dos votos</caption>'),
   );
   assert.ok(html.includes('<table class="tabela tabela-larga"><caption>Votos</caption>'));
+});
+
+test("lista: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await listaOk();
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
+});
+
+test("detalhe: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await detalhe();
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("lista: identificação, data, ementa, resultado e link para o detalhe", async () => {

@@ -6,7 +6,13 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
+import {
+  iniciarApiFalsa,
+  iniciarNext,
+  niveisDasOrigens,
+  origensDaPagina,
+  saltosDeTitulo,
+} from "./helpers.mjs";
 
 const ID = "57-204554";
 
@@ -422,6 +428,13 @@ test("votos: as três origens da página (perfil, votações e votos) aparecem, 
     ["Origem dos dados: votações", "Votações em plenário"],
     ["Origem dos dados: votos", "Votos nominais em plenário"],
   ]);
+});
+
+test("votos: a origem dentro das seções do deputado continua nível 3, sem salto", async () => {
+  const { html } = await comVotos(historico());
+
+  assert.deepEqual(niveisDasOrigens(html), [3, 3, 3]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("votos: a atribuição das votações fica dentro da seção de votos", async () => {

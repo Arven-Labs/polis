@@ -5,7 +5,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
+import {
+  iniciarApiFalsa,
+  iniciarNext,
+  niveisDasOrigens,
+  origensDaPagina,
+  saltosDeTitulo,
+} from "./helpers.mjs";
 
 const CAMINHO_DOS_PARLAMENTARES = "/internal/v1/busca/parlamentares/";
 const CAMINHO_DO_ATALHO = "/internal/v1/busca/proposicoes/";
@@ -451,6 +457,13 @@ test("as duas casas: cada origem com o título certo, deputados primeiro", async
     ["Origem dos dados: deputados da Câmara", "Deputados sintéticos"],
     ["Origem dos dados: senadores", "Senadores sintéticos"],
   ]);
+});
+
+test("as duas casas: a origem dentro da seção de parlamentares continua nível 3, sem salto", async () => {
+  const { html } = await buscar("?q=silva");
+
+  assert.deepEqual(niveisDasOrigens(html), [3, 3]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("senador S/Partido aparece como Sem partido e deputado sem partido só com a UF", async () => {

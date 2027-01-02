@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext } from "./helpers.mjs";
+import { iniciarApiFalsa, iniciarNext, niveisDasOrigens, saltosDeTitulo } from "./helpers.mjs";
 
 const CAMINHO_DA_LISTA = "/internal/v1/senado/processos/";
 const NOTA_DO_ESCOPO =
@@ -149,6 +149,13 @@ test("lista: mostra a origem dos dados", async () => {
 
   assert.ok(html.includes("Origem dos dados"));
   assert.ok(html.includes("Processos do Senado citados pelas votações"));
+});
+
+test("lista: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await listaOk();
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("navegação principal tem o link dos processos do Senado", async () => {

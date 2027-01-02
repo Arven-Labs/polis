@@ -5,7 +5,13 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
+import {
+  iniciarApiFalsa,
+  iniciarNext,
+  niveisDasOrigens,
+  origensDaPagina,
+  saltosDeTitulo,
+} from "./helpers.mjs";
 
 const CODIGO = "5012";
 const CAMINHO_DA_API = `GET /internal/v1/senadores/${CODIGO}/`;
@@ -153,6 +159,13 @@ test("origem: sem votos só o bloco do perfil", async () => {
 
   assert.equal(status, 200);
   assert.deepEqual(origensDaPagina(html), [["Origem dos dados: perfil", "Senadores em exercício"]]);
+});
+
+test("origem: dentro das seções do senador continua nível 3, sem salto", async () => {
+  const { html } = await pagina();
+
+  assert.deepEqual(niveisDasOrigens(html), [3, 3]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 test("em exercício: a página diz isso e não fala de saída", async () => {

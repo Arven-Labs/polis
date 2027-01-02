@@ -111,22 +111,44 @@ export async function iniciarApiFalsa() {
   return api;
 }
 
-// Os títulos dos blocos de origem (`Atribuicao.js`: `<section class="origem" aria-label=T><h3>T`),
-// na ordem em que aparecem na página. O `aria-label` e o `<h3>` têm de dizer o mesmo: se um
+// Níveis dos títulos na ordem do HTML. Só conta marcação: o payload do React repete o texto como
+// JSON, sem `<hN`.
+export function niveisDeTitulo(html) {
+  return [...html.matchAll(/<h([1-6])[\s>]/g)].map(([, nivel]) => Number(nivel));
+}
+
+// Pares `[anterior, atual]` em que a hierarquia desce mais de um nível (h1 seguido de h3). Subir
+// qualquer número de níveis é permitido. Lista vazia quer dizer sem salto.
+export function saltosDeTitulo(html) {
+  const niveis = niveisDeTitulo(html);
+  return niveis.flatMap((nivel, i) =>
+    i > 0 && nivel > niveis[i - 1] + 1 ? [[niveis[i - 1], nivel]] : [],
+  );
+}
+
+// Nível do título de cada bloco de origem, na ordem da página.
+export function niveisDasOrigens(html) {
+  return [...html.matchAll(/<section(?=[^>]*\bclass="origem")[^>]*><h([1-6])>/g)].map(([, nivel]) =>
+    Number(nivel),
+  );
+}
+
+// Os títulos dos blocos de origem (`Atribuicao.js`: `<section class="origem" aria-label=T><hN>T`,
+// com N 2 ou 3), na ordem em que aparecem. O `aria-label` e o título têm de dizer o mesmo: se um
 // divergir, o helper falha em vez de devolver só um deles. Prova quantidade, texto e ordem de uma
 // vez, o que uma contagem de "Origem dos dados" não prova (dois títulos trocados passam).
 // `origensDaPagina` devolve `[título, conjunto de dados]` por bloco (o `<dd>` do `<dt>Conjunto de
 // dados</dt>` da mesma seção), para provar também que cada título está sobre o dado que descreve:
 // dois blocos com os dados trocados e os títulos na ordem certa passam numa lista só de títulos.
 // Falha se achar menos blocos do que há `class="origem"` na página (marcação que o regex não lê,
-// como um `<!-- -->` do React dentro do `<h3>`), em vez de devolver uma lista menor sem aviso.
+// como um `<!-- -->` do React dentro do título), em vez de devolver uma lista menor sem aviso.
 export function origensDaPagina(html) {
   const esperados = (html.match(/class="origem"/g) ?? []).length;
   const blocos = [
     ...html.matchAll(
-      /<section(?=[^>]*\bclass="origem")([^>]*)><h3>([^<]*)<\/h3>([\s\S]*?)<\/section>/g,
+      /<section(?=[^>]*\bclass="origem")([^>]*)><h([23])>([^<]*)<\/h\2>([\s\S]*?)<\/section>/g,
     ),
-  ].map(([, atributos, titulo, corpo]) => {
+  ].map(([, atributos, , titulo, corpo]) => {
     const rotulo = /\baria-label="([^"]*)"/.exec(atributos)?.[1];
     if (rotulo !== titulo) throw new Error(`aria-label "${rotulo}" difere do título "${titulo}"`);
     const conjunto = /<dt>Conjunto de dados<\/dt><dd>([^<]*)<\/dd>/.exec(corpo)?.[1];

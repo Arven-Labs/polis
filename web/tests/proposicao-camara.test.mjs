@@ -8,7 +8,13 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, origensDaPagina } from "./helpers.mjs";
+import {
+  iniciarApiFalsa,
+  iniciarNext,
+  niveisDasOrigens,
+  origensDaPagina,
+  saltosDeTitulo,
+} from "./helpers.mjs";
 
 const NOTA =
   "Tramitações de 2026. A hora é a da fonte, gravada como horário de Brasília (não verificado). " +
@@ -103,6 +109,13 @@ function tabela(html, legenda) {
 }
 
 // --- A página ----------------------------------------------------------------------------------
+
+test("proposição: cada origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await pagina();
+
+  assert.deepEqual(niveisDasOrigens(html), [2, 2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
+});
 
 test("proposição: título no h1, tipo, número e ano, e a ementa", async () => {
   const { status, html } = await pagina();

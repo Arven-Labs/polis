@@ -8,7 +8,14 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { iniciarApiFalsa, iniciarNext, origensDaPagina, titulosDeOrigem } from "./helpers.mjs";
+import {
+  iniciarApiFalsa,
+  iniciarNext,
+  niveisDasOrigens,
+  origensDaPagina,
+  saltosDeTitulo,
+  titulosDeOrigem,
+} from "./helpers.mjs";
 
 const CAMINHO_DA_LISTA = "/internal/v1/camara/votacoes/";
 // A legenda copia o que a documentação oficial diz, lida em 2026-11-26 em
@@ -1251,6 +1258,27 @@ test("detalhe sem voto nominal: só a atribuição da votação", async () => {
   assert.deepEqual(titulosDeOrigem(html), ["Origem dos dados: votação"]);
   assert.ok(html.includes("Votações da Câmara (2026)"));
   assert.ok(!html.includes("Votos nominais da Câmara (2026)"));
+});
+
+test("lista: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await listaOk();
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
+});
+
+test("detalhe: com as seções, cada origem é um título de nível 2, fora de Proposições", async () => {
+  const { html } = await detalhe(comProposicoes([proposicao()]));
+
+  assert.deepEqual(niveisDasOrigens(html), [2, 2, 2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
+});
+
+test("detalhe sem seções: a origem é um título de nível 2, sem salto depois do h1", async () => {
+  const { html } = await detalhe(semVotos());
+
+  assert.deepEqual(niveisDasOrigens(html), [2]);
+  assert.deepEqual(saltosDeTitulo(html), []);
 });
 
 // --- Detalhe: aprovação --------------------------------------------------------------------------
