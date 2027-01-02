@@ -2,6 +2,11 @@
 
 Mais recente no topo.
 
+### 2027-01-02 — Sessão 345 (só docs: P-59 como limite conhecido; sessão individual)
+
+- **Pedido:** o dono decidiu deixar o P-59 como limite conhecido. Não conta para o marco (produto da vez: anchor).
+- **Feito:** item riscado no `project/PENDING.md`. Nenhum código tocado. O #2004 (Sessão 344) foi mesclado (`163e1c2`) e os 5 workflows da `main` passaram.
+
 ### 2027-01-02 — Sessão 344 (front: dois links do Senado que saíam de número da API; PR #2004; sessão individual)
 
 - **Pedido:** o dono mandou seguir em tarefa de código segura, sem cadastro nem decisão dele. Não conta para o marco (produto da vez: anchor).
