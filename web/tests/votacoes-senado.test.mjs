@@ -685,6 +685,28 @@ test("votação com `tem_processo` verdadeiro liga ao processo pelo `id_processo
   assert.ok(html.includes('<a href="/senado/processos/4321/">Ver o processo no polis</a>'));
 });
 
+// A rota do processo só casa `[1-9][0-9]{0,8}`: fora disso o link daria 404. A página continua.
+for (const id of [0, -1, 1000000000]) {
+  test(`\`id_processo\` fora da rota não vira link, e a votação continua na tela: ${id}`, async () => {
+    const { status, html } = await detalhe(
+      comNaVotacao(aberta(), { id_processo: id, tem_processo: true }),
+    );
+
+    assert.equal(status, 200);
+    assert.ok(html.includes("Ana"), "controle: a votação aparece");
+    assert.ok(!html.includes("Ver o processo no polis"));
+    assert.ok(!html.includes("<dt>Processo</dt>"));
+  });
+}
+
+for (const id of [1, 999999999]) {
+  test(`\`id_processo\` no limite da rota vira link: ${id}`, async () => {
+    const { html } = await detalhe(comNaVotacao(aberta(), { id_processo: id, tem_processo: true }));
+
+    assert.ok(html.includes(`<a href="/senado/processos/${id}/">Ver o processo no polis</a>`));
+  });
+}
+
 test("o link do processo usa `id_processo`, não `codigo_materia` nem o código da votação", async () => {
   const { status, html } = await detalhe(comProcesso(aberta));
 
