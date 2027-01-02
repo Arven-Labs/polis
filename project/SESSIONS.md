@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2027-01-02 — Sessão 343 (front: título "Votos" na tabela da votação da Câmara; PR #2003; sessão individual)
+
+- **Pedido:** o dono mandou mesclar o #2002 e pôr o título "Votos" na tabela (P-58). Não conta para o marco (produto da vez: anchor).
+- **Feito:** #2002 mesclado (`8d81f45`). No #2003, a legenda da tabela de votos vira `<h2>` (a palavra não se repete); `.tabela caption h2` zera a margem. "Votos" passa a ter o tamanho e o negrito de um `h2`, como "Proposições", e fica maior que as legendas de Totais e Contagem e que a da tabela do Senado.
+- **Rodadas:** vermelha `32def56` (`Web`: 1 falha, o teste novo, na primeira asserção; a contagem e a de salto de nível são controles). O teste de CSS em `tabelas.test.mjs` veio depois e não teve rodada vermelha.
+- **Revisão:** `adversarial-reviewer` em `c59b86c`, sem crítico; 1 importante (o P-58 estava fechado com metade aberta: virou o P-59) e sugestões de comentário, teste de CSS e registro, aplicadas.
+- **Não verificado:** aparência no navegador e se os leitores de tela listam um título dentro de `<caption>`; sem mutações.
+- **Próximo:** P-59 é decisão do dono; os demais abertos seguem como na Sessão 339 (não reli).
+
 ### 2027-01-02 — Sessão 342 (front: títulos "Origem dos dados" sem salto de nível; PR #2002; sessão individual)
 
 - **Pedido:** o dono pediu uma feature de código segura, sem decisão dele. Não conta para o marco (produto da vez: anchor).
