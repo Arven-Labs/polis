@@ -2,6 +2,15 @@
 
 Mais recente no topo.
 
+### 2027-01-01 — Sessão 341 (bump do psycopg[binary] para 3.3.11; PR #1809; sessão individual)
+
+- **Pedido:** o dono autorizou auditar o #1809 (Dependabot) e mesclar se os dois gates passassem. Não conta para o marco (produto da vez: anchor).
+- **Feito:** #1809 mesclado por squash (`019a92f`, head revisado `8bc940d`): `psycopg[binary]` 3.3.10 → 3.3.11, só `pyproject.toml` e `uv.lock`.
+- **Revisões e gates:** `security-auditor` aprovado, sem achado crítico, alto ou médio (um baixo: CI sobre `main` antiga); `adversarial-reviewer` sem crítico nem importante; `pr-ready.sh` e `merge-gate` `PRONTO`. O texto de changelog no corpo do PR é da 3.4.0, não lançada.
+- **CI:** o do PR testou o merge em `51c693d`, e o `@dependabot rebase` não teve resposta. Depois do merge, o push na `main` (`019a92f`) passou em `CI Private Files`, `Compose`, `Ponta a ponta`, `Tests` e `Web`.
+- **Não verificado:** desempenho com a 3.3.11; interrupção de consulta (Ctrl-C, aborto do gunicorn); wheels fora de Linux x86_64/aarch64 só por hash, tamanho e URL.
+- **Sugestão em aberto (não feita):** teste que grave e releia `dropped_columns` com aspas, barra invertida e vírgula (o parser de array do psycopg mudou na 3.3.11; os revisores não acharam diferença para saída válida do PostgreSQL).
+
 ### 2026-12-31 — Sessão 340 (front: valida os códigos que viram link no Senado e na Câmara; PR #1991; sessão individual)
 
 - **Pedido:** o dono retomou o PR rascunho #1991 (a sessão anterior foi encerrada por contexto alto; não há outra sessão no polis): aguardar/ler o CI `Web` do head `30e3aab`, confirmar as falhas dos testes vermelhos, aplicar a correção, em sessão individual, seguindo com revisão e mutações até os gates. Não conta para o marco (produto da vez: anchor).
