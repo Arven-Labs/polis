@@ -83,9 +83,17 @@ export default async function ProposicaoDaCamara({ params }) {
       ) : (
         <p className="aviso">{SEM_TRAMITACAO}</p>
       )}
-      <Atribuicao atribuicao={atribuicaoDaProposicao} titulo="Origem dos dados: proposição" />
+      <Atribuicao
+        atribuicao={atribuicaoDaProposicao}
+        titulo="Origem dos dados: proposição"
+        nivel={2}
+      />
       {atribuicaoDasTramitacoes && (
-        <Atribuicao atribuicao={atribuicaoDasTramitacoes} titulo="Origem dos dados: tramitações" />
+        <Atribuicao
+          atribuicao={atribuicaoDasTramitacoes}
+          titulo="Origem dos dados: tramitações"
+          nivel={2}
+        />
       )}
     </>
   );

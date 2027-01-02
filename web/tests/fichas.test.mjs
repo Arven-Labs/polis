@@ -77,11 +77,15 @@ test(".origem é um bloco compacto: sem fundo nem recuo, texto suave de 0.875rem
 });
 
 test(".origem tem título menor, linhas em grid curto e alvo de toque de 24 px no link", () => {
-  const titulo = regraUnica(".origem h3");
-  assert.deepEqual(Object.fromEntries([...titulo].map(([nome, valores]) => [nome, valores.join()])), {
-    margin: "0 0 0.25rem",
-    "font-size": "0.95rem",
-  });
+  // O título é `h2` no bloco da página inteira e `h3` dentro de uma seção: a aparência é a mesma.
+  for (const seletor of [".origem h2", ".origem h3"]) {
+    const titulo = regraUnica(seletor);
+    assert.deepEqual(
+      Object.fromEntries([...titulo].map(([nome, valores]) => [nome, valores.join()])),
+      { margin: "0 0 0.25rem", "font-size": "0.95rem" },
+      seletor,
+    );
+  }
   const linha = regraUnica(".origem dl > div");
   assert.deepEqual(Object.fromEntries([...linha].map(([nome, valores]) => [nome, valores.join()])), {
     "grid-template-columns": "8rem 1fr",

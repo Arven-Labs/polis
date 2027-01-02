@@ -136,7 +136,7 @@ export default async function ProposicoesDaCamara({ searchParams }) {
       {corpo && (
         <Navegacao valores={valores} pagina={corpo.pagina} totalPaginas={corpo.total_paginas} />
       )}
-      {corpo?.atribuicao && <Atribuicao atribuicao={corpo.atribuicao} />}
+      {corpo?.atribuicao && <Atribuicao atribuicao={corpo.atribuicao} nivel={2} />}
     </>
   );
 }
